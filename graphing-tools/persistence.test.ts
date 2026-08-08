@@ -40,7 +40,7 @@ function makeProject(): Project {
 }
 
 describe("shared graph persistence", () => {
-  it("preserves excluded, external, and unresolved import classifications while keeping missing internal targets actionable", () => {
+  it("preserves contract import classifications while keeping missing internal targets actionable", () => {
     const root = mkdtempSync(join(tmpdir(), "repo-graph-import-resolution-"));
     const appPath = join(root, "src", "app.ts");
     const declarationPath = join(root, "convex", "_generated", "api.d.ts");
@@ -67,46 +67,71 @@ describe("shared graph persistence", () => {
             target: `file:${declarationPath}`,
             type: "imports",
             direction: "forward",
-            metadata: JSON.stringify({ resolution: "excluded", reason: "declaration-only", specifier: "../convex/_generated/api" }),
+            metadata: JSON.stringify({
+              resolution: "intentionally-excluded",
+              actionability: "non-actionable",
+              reason: "declaration-only",
+              specifier: "../convex/_generated/api",
+            }),
           },
           {
             source: `file:${appPath}`,
             target: `file:${stylesheetPath}`,
             type: "imports",
             direction: "forward",
-            metadata: JSON.stringify({ resolution: "excluded", reason: "non-typescript", specifier: "./styles.css" }),
+            metadata: JSON.stringify({
+              resolution: "intentionally-excluded",
+              actionability: "non-actionable",
+              reason: "non-typescript",
+              specifier: "./styles.css",
+            }),
           },
           {
             source: `file:${appPath}`,
             target: "external-module:react",
             type: "imports",
             direction: "forward",
-            metadata: JSON.stringify({ resolution: "external", specifier: "react" }),
+            metadata: JSON.stringify({
+              resolution: "external",
+              actionability: "non-actionable",
+              reason: "external-package",
+              specifier: "react",
+            }),
           },
           {
             source: `file:${appPath}`,
             target: `unresolved-import:${appPath}:./runtime-only`,
             type: "imports",
             direction: "forward",
-            metadata: JSON.stringify({ resolution: "unresolved", specifier: "./runtime-only" }),
+            metadata: JSON.stringify({
+              resolution: "unresolved",
+              actionability: "non-actionable",
+              reason: "unresolved-module",
+              specifier: "./runtime-only",
+            }),
           },
           {
             source: `file:${appPath}`,
             target: `file:${missingInternalPath}`,
             type: "imports",
             direction: "forward",
-            metadata: JSON.stringify({ resolution: "missing-internal", specifier: "./missing-internal" }),
+            metadata: JSON.stringify({
+              resolution: "unresolved",
+              actionability: "actionable",
+              reason: "missing-internal-target",
+              specifier: "./missing-internal",
+            }),
           },
         ],
       }, [appPath], { projectRoot: root });
 
       const persisted = db.prepare("SELECT target, metadata FROM edges WHERE type = 'imports' ORDER BY target").all() as Array<{ target: string; metadata: string }>;
       expect(persisted.map((edge) => [edge.target, JSON.parse(edge.metadata)])).toEqual(expect.arrayContaining([
-        [`file:${declarationPath}`, expect.objectContaining({ resolution: "excluded", reason: "declaration-only" })],
-        [`file:${stylesheetPath}`, expect.objectContaining({ resolution: "excluded", reason: "non-typescript" })],
-        ["external-module:react", expect.objectContaining({ resolution: "external", specifier: "react" })],
-        [`unresolved-import:${appPath}:./runtime-only`, expect.objectContaining({ resolution: "unresolved" })],
-        [`file:${missingInternalPath}`, expect.objectContaining({ resolution: "missing-internal" })],
+        [`file:${declarationPath}`, expect.objectContaining({ resolution: "intentionally-excluded", actionability: "non-actionable", reason: "declaration-only" })],
+        [`file:${stylesheetPath}`, expect.objectContaining({ resolution: "intentionally-excluded", actionability: "non-actionable", reason: "non-typescript" })],
+        ["external-module:react", expect.objectContaining({ resolution: "external", actionability: "non-actionable", reason: "external-package", specifier: "react" })],
+        [`unresolved-import:${appPath}:./runtime-only`, expect.objectContaining({ resolution: "unresolved", actionability: "non-actionable", reason: "unresolved-module" })],
+        [`file:${missingInternalPath}`, expect.objectContaining({ resolution: "unresolved", actionability: "actionable", reason: "missing-internal-target" })],
       ]));
 
       const { output, exitCode } = runAudit(db, { json: true });

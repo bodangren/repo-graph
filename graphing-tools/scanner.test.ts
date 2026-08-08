@@ -121,7 +121,7 @@ describe("scanProject", () => {
       expect(importEdges.length).toBeGreaterThan(0);
     });
 
-    it("emits explicit resolution metadata for excluded, external, unresolved, and missing internal imports", () => {
+    it("emits explicit resolution and actionability metadata for excluded, external, unresolved, and missing internal imports", () => {
       const root = mkdtempSync(join(tmpdir(), "repo-graph-scan-import-resolution-"));
       const appPath = join(root, "src", "app.ts");
       const declarationPath = join(root, "convex", "_generated", "api.d.ts");
@@ -154,21 +154,38 @@ describe("scanProject", () => {
 
         expect(resolutionFor("../convex/_generated/api")).toEqual(expect.objectContaining({
           target: `file:${declarationPath}`,
-          metadata: expect.stringContaining('"resolution":"excluded"'),
+          metadata: expect.stringContaining('"resolution":"intentionally-excluded"'),
         }));
         expect(resolutionFor("./styles.css")).toEqual(expect.objectContaining({
           target: `file:${stylesheetPath}`,
-          metadata: expect.stringContaining('"resolution":"excluded"'),
+          metadata: expect.stringContaining('"resolution":"intentionally-excluded"'),
         }));
+        for (const specifier of ["../convex/_generated/api", "./styles.css"]) {
+          expect(resolutionFor(specifier)).toEqual(expect.objectContaining({
+            metadata: expect.stringContaining('"actionability":"non-actionable"'),
+          }));
+        }
         expect(resolutionFor("react")).toEqual(expect.objectContaining({
           metadata: expect.stringContaining('"resolution":"external"'),
+        }));
+        expect(resolutionFor("react")).toEqual(expect.objectContaining({
+          metadata: expect.stringContaining('"actionability":"non-actionable"'),
         }));
         expect(resolutionFor("#runtime-only")).toEqual(expect.objectContaining({
           metadata: expect.stringContaining('"resolution":"unresolved"'),
         }));
+        expect(resolutionFor("#runtime-only")).toEqual(expect.objectContaining({
+          metadata: expect.stringContaining('"actionability":"non-actionable"'),
+        }));
         expect(resolutionFor("./missing-internal")).toEqual(expect.objectContaining({
           target: `file:${join(root, "src", "missing-internal.ts")}`,
-          metadata: expect.stringContaining('"resolution":"missing-internal"'),
+          metadata: expect.stringContaining('"resolution":"unresolved"'),
+        }));
+        expect(resolutionFor("./missing-internal")).toEqual(expect.objectContaining({
+          metadata: expect.stringContaining('"reason":"missing-internal-target"'),
+        }));
+        expect(resolutionFor("./missing-internal")).toEqual(expect.objectContaining({
+          metadata: expect.stringContaining('"actionability":"actionable"'),
         }));
       } finally {
         rmSync(root, { recursive: true, force: true });

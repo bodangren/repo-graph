@@ -594,7 +594,8 @@ describe("Phase 2 Red — bounded incremental reconciliation", () => {
         projectRoot: fixture.root,
       });
       const receipt = result as unknown as {
-        fallbackReason?: string | null;
+        fallback?: unknown;
+        fallbackReason?: string;
         changedFiles?: string[];
         scannedFiles?: string[];
         affectedFiles?: string[];
@@ -610,7 +611,8 @@ describe("Phase 2 Red — bounded incremental reconciliation", () => {
         };
       };
 
-      expect(receipt.fallbackReason).toBeNull();
+      expect(receipt).not.toHaveProperty("fallback");
+      expect(receipt).not.toHaveProperty("fallbackReason");
       expect(receipt.changedFiles).toEqual([path.resolve(fixture.files.consumer)]);
       expect(receipt.scannedFiles).toEqual(expect.arrayContaining([
         path.resolve(fixture.files.consumer),
@@ -649,7 +651,7 @@ describe("Phase 2 Red — bounded incremental reconciliation", () => {
         fixture.db.exec("DROP TABLE meta");
         return [fixture.files.consumer];
       },
-      reason: "missing-metadata",
+      reason: "missing-required-metadata",
     },
     {
       name: "incompatible schema metadata",
@@ -658,7 +660,7 @@ describe("Phase 2 Red — bounded incremental reconciliation", () => {
           .run("graph", JSON.stringify({ schemaVersion: "incompatible", commitSha: null }));
         return [fixture.files.consumer];
       },
-      reason: "schema-version-mismatch",
+      reason: "incompatible-schema",
     },
   ])("reports a stable fallback reason for $name", ({ prepare, reason }) => {
     const fixture = createIncrementalFixture();

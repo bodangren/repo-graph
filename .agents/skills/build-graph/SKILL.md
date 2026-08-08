@@ -138,3 +138,57 @@ gh issue create --repo bodangren/repo-graph --title "..." --body "..."
 
 The skill is named `build-graph`; all executable examples invoke the canonical
 `repo-graph` binary. Never modify `measure/automation-supervisor.py`.
+
+## End-of-Workflow Defect/Friction Checkpoint
+
+This is a required end-of-workflow checkpoint. Every workflow using this skill
+must finish this checkpoint before it is declared complete, even when no issue
+is reported. Record exactly one outcome: `submitted`, `submission-failed`, or
+`no-report-warranted`.
+
+1. **Guard the scope.** Report only a concrete defect or friction observed in
+   the `repo-graph` utility or the `build-graph` skill during this workflow.
+   Reports are limited to observed repo-graph utility or build-graph skill
+   defects. Do not report unrelated defects from a consumer repository, and do
+   not invent a report merely to satisfy this checkpoint.
+
+2. **Search for duplicates first.** Before any issue creation, search both the
+   open and closed issues in `bodangren/repo-graph`:
+
+   ```bash
+   gh issue list --repo bodangren/repo-graph --state open --search "<keywords>"
+   gh issue list --repo bodangren/repo-graph --state closed --search "<keywords>"
+   ```
+
+   Record the searches and their relevant results. Do not create a duplicate;
+   a consumer-repository symptom is not a repo-graph report unless this
+   workflow observed a corresponding in-scope utility or skill defect.
+
+3. **Record exactly one outcome.**
+   - `submitted`: for an observed, in-scope, non-duplicate defect, create the
+     issue with the canonical `repo-graph` utility context and record the
+     created issue URL (for example, `https://github.com/bodangren/repo-graph/issues/123`):
+
+     ```bash
+     gh issue create --repo bodangren/repo-graph --title "<title>" --body "<observed behavior, expected behavior, and minimal reproduction>"
+     ```
+   - `submission-failed`: if issue creation was attempted but failed, record
+     the actual underlying error returned by the submission command.
+   - `no-report-warranted`: when no observed in-scope defect remains after the
+     duplicate search, record this outcome and the concrete reason. Do not
+     invent a report.
+
+4. **Keep synchronization release-gated.** The Phase 1 baseline documents the
+   pre-release tracked/installed checksum mismatch:
+
+   | Copy | Path | SHA-256 |
+   |---|---|---|
+   | Tracked | `.agents/skills/build-graph/SKILL.md` | `dacbc72d35ca918d5765b888f2960c24e4c8141c366185eed77209c8bc880ca3` |
+   | Installed | `/home/daniebo/.agents/skills/build-graph/SKILL.md` | `2c51a75013733725697a510a01d29c1abd091b4348866ead5dd1dbff984d1a6b` |
+
+   During explicit release verification, compare both copies with
+   `sha256sum` and record both paths, both values, and equality. Do not write
+   outside the worktree or synchronize the installed copy during an ordinary
+   workflow; installed-skill synchronization is release-gated and may happen
+   only in the approved release-verification step. All executable examples in
+   this checkpoint continue to use the canonical `repo-graph` name.

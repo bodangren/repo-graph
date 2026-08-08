@@ -21,47 +21,47 @@ _Blast radius: `runAudit` (0 recorded call edges; imported by `audit.test.ts` an
 `update.test.ts` and `repo-graph.ts`), and `contract.ts` (27 importing files).
 The zero caller counts are a known graph limitation and do not mean zero usage._
 
-- [~] Task: Capture issue baselines and closure matrix
-    - [ ] Preserve minimal reproductions for GitHub issues #1, #2, and #3.
-    - [ ] Record current audit output, exit codes, update execution stages,
+- [x] Task: Capture issue baselines and closure matrix (ce758fe)
+    - [x] Preserve minimal reproductions for GitHub issues #1, #2, and #3.
+    - [x] Record current audit output, exit codes, update execution stages,
       scanned-file counts, mutation counts, elapsed time, and peak RSS.
-    - [ ] Define the evidence required before each issue can be closed.
-    - [ ] Define normalized graph comparison rules that exclude nondeterministic
+    - [x] Define the evidence required before each issue can be closed.
+    - [x] Define normalized graph comparison rules that exclude nondeterministic
       metadata while preserving nodes, edges, FTS, files, and documentation.
 
-- [ ] Task: Define derived-node audit contracts
-    - [ ] Specify a shared field/route identity extraction contract usable by
+- [x] Task: Define derived-node audit contracts (ce758fe)
+    - [x] Specify a shared field/route identity extraction contract usable by
       both full scans and standalone audits.
-    - [ ] Define current, stale, and genuinely unsupported derived-node states.
-    - [ ] Preserve `unauditedSymbols` only for unsupported forms.
-    - [ ] Document all exported helpers and result-contract changes with JSDoc.
+    - [x] Define current, stale, and genuinely unsupported derived-node states.
+    - [x] Preserve `unauditedSymbols` only for unsupported forms.
+    - [x] Document all exported helpers and result-contract changes with JSDoc.
 
-- [ ] Task: Define import-resolution contracts
-    - [ ] Add a typed resolution vocabulary covering resolved internal,
+- [x] Task: Define import-resolution contracts (ce758fe)
+    - [x] Add a typed resolution vocabulary covering resolved internal,
       intentionally excluded, external, and unresolved imports.
-    - [ ] Define which classifications are actionable orphan edges.
-    - [ ] Require classification to be persisted in edge metadata.
-    - [ ] Preserve actionable findings for missing internal source targets.
+    - [x] Define which classifications are actionable orphan edges.
+    - [x] Require classification to be persisted in edge metadata.
+    - [x] Preserve actionable findings for missing internal source targets.
 
-- [ ] Task: Define incremental reconciliation contracts
-    - [ ] Define changed-file normalization and affected-closure construction.
-    - [ ] Include reverse importers and cross-boundary relationship owners when
+- [x] Task: Define incremental reconciliation contracts (ce758fe)
+    - [x] Define changed-file normalization and affected-closure construction.
+    - [x] Include reverse importers and cross-boundary relationship owners when
       their graph output can change.
-    - [ ] Define a bounded closure budget and explicit full-scan fallback
+    - [x] Define a bounded closure budget and explicit full-scan fallback
       conditions.
-    - [ ] Extend update results additively with fallback reason, files scanned,
+    - [x] Extend update results additively with fallback reason, files scanned,
       affected-file count, and mutation counts.
-    - [ ] Define atomic partial-reconciliation semantics for nodes, edges,
+    - [x] Define atomic partial-reconciliation semantics for nodes, edges,
       files, FTS, metadata, placeholders, and package ownership.
-    - [ ] Define stage-diagnostic events that use stderr and preserve JSON stdout.
+    - [x] Define stage-diagnostic events that use stderr and preserve JSON stdout.
 
-- [ ] Task: Define continuous-improvement outcome contract
-    - [ ] Specify `submitted`, `submission-failed`, and `no-report-warranted`
+- [x] Task: Define continuous-improvement outcome contract (ce758fe)
+    - [x] Specify `submitted`, `submission-failed`, and `no-report-warranted`
       outcomes.
-    - [ ] Require open-and-closed duplicate search before issue creation.
-    - [ ] Define the repo-graph/build-graph scope guard.
-    - [ ] Require a created URL or actual submission error.
-    - [ ] Define tracked-to-installed skill checksum verification.
+    - [x] Require open-and-closed duplicate search before issue creation.
+    - [x] Define the repo-graph/build-graph scope guard.
+    - [x] Require a created URL or actual submission error.
+    - [x] Define tracked-to-installed skill checksum verification.
 
 - [ ] Task: Measure - User Manual Verification 'Contract & Schema Definition'
       (Protocol in workflow.md)
@@ -73,61 +73,61 @@ _Blast radius: tests cover `runAudit`, `runUpdate`, `createProject`,
 CLI dispatch, and the tracked skill. All core function caller queries currently
 return zero, so importing-file and compiled-CLI coverage is mandatory._
 
-- [ ] Task: Add Red audit reconstruction tests — Terra `xhigh`
-    - [ ] Prove unchanged schema fields and routes audit successfully.
-    - [ ] Prove removed and renamed fields and routes become stale.
-    - [ ] Cover `defineTable`, `z.object`, supported object schemas, and route
+- [x] Task: Add Red audit reconstruction tests — Terra `xhigh` (8e61839)
+    - [x] Prove unchanged schema fields and routes audit successfully.
+    - [x] Prove removed and renamed fields and routes become stale.
+    - [x] Cover `defineTable`, `z.object`, supported object schemas, and route
       declaration forms already recognized by the scanner.
-    - [ ] Prove supported fields/routes leave `unauditedSymbols`.
-    - [ ] Preserve human and JSON reporting for genuinely unsupported forms.
-    - [ ] Confirm the focused tests fail against the current implementation.
+    - [x] Prove supported fields/routes leave `unauditedSymbols`.
+    - [x] Preserve human and JSON reporting for genuinely unsupported forms.
+    - [x] Confirm the focused tests fail against the current implementation.
 
-- [ ] Task: Add Red import-classification tests — Terra `xhigh`
-    - [ ] Cover generated Convex `.d.ts` targets and CSS imports.
-    - [ ] Cover external and unresolved module imports.
-    - [ ] Prove a missing internal TypeScript target remains actionable.
-    - [ ] Assert resolution metadata survives persistence and JSON output.
-    - [ ] Confirm the focused tests fail against the current implementation.
+- [x] Task: Add Red import-classification tests — Terra `xhigh` (8e61839, ca7e89e)
+    - [x] Cover generated Convex `.d.ts` targets and CSS imports.
+    - [x] Cover external and unresolved module imports.
+    - [x] Prove a missing internal TypeScript target remains actionable.
+    - [x] Assert resolution metadata survives persistence and JSON output.
+    - [x] Confirm the focused tests fail against the current implementation.
 
-- [ ] Task: Add Red incremental-equivalence tests — Terra `xhigh`
-    - [ ] Cover add, edit, documentation-only edit, rename, delete, import
+- [x] Task: Add Red incremental-equivalence tests — Terra `xhigh` (8e61839)
+    - [x] Cover add, edit, documentation-only edit, rename, delete, import
       change, call change, schema change, and route change.
-    - [ ] Compare each incremental result with a separate clean full scan.
-    - [ ] Verify cross-boundary calls/imports and unresolved placeholders.
-    - [ ] Verify FTS, file freshness, metadata, package ownership, and custom
+    - [x] Compare each incremental result with a separate clean full scan.
+    - [x] Verify cross-boundary calls/imports and unresolved placeholders.
+    - [x] Verify FTS, file freshness, metadata, package ownership, and custom
       edges.
-    - [ ] Confirm the focused tests fail against the current implementation.
+    - [x] Confirm the focused tests fail against the current implementation.
 
-- [ ] Task: Add Red atomicity and fallback tests — Terra `xhigh`
-    - [ ] Inject failures before, during, and after partial reconciliation.
-    - [ ] Prove the previous database remains readable and unchanged.
-    - [ ] Cover empty input, missing metadata, incompatible schema, oversized
+- [x] Task: Add Red atomicity and fallback tests — Terra `xhigh` (8e61839)
+    - [x] Inject failures before, during, and after partial reconciliation.
+    - [x] Prove the previous database remains readable and unchanged.
+    - [x] Cover empty input, missing metadata, incompatible schema, oversized
       affected closure, and unsafe resolution.
-    - [ ] Assert every fallback reports a stable reason.
-    - [ ] Prove normal explicit-file updates do not enter the full-scan path.
+    - [x] Assert every fallback reports a stable reason.
+    - [x] Prove normal explicit-file updates do not enter the full-scan path.
 
-- [ ] Task: Add architecture and performance tests — Terra `xhigh`
-    - [ ] Instrument project creation, scanning, and persistence to capture
+- [x] Task: Add architecture and performance tests — Terra `xhigh` (8e61839)
+    - [x] Instrument project creation, scanning, and persistence to capture
       exact file and row denominators.
-    - [ ] Prove a small update does not receive the complete source-file set.
-    - [ ] Prove unchanged graph rows are not rewritten.
-    - [ ] Add a scalable synthetic fixture and deterministic benchmark receipt.
-    - [ ] Record elapsed time and peak RSS without using them as fixed pass/fail
+    - [x] Prove a small update does not receive the complete source-file set.
+    - [x] Prove unchanged graph rows are not rewritten.
+    - [x] Add a scalable synthetic fixture and deterministic benchmark receipt.
+    - [x] Record elapsed time and peak RSS without using them as fixed pass/fail
       thresholds.
-    - [ ] Treat regression to whole-project work as a test failure.
+    - [x] Treat regression to whole-project work as a test failure.
 
-- [ ] Task: Add Red skill-workflow tests — Terra `xhigh`
-    - [ ] Assert the tracked skill requires the end-of-workflow checkpoint.
-    - [ ] Assert duplicate search covers open and closed issues.
-    - [ ] Assert the scope guard and explicit no-report outcome.
-    - [ ] Assert successful and failed submission reporting requirements.
-    - [ ] Confirm the tests fail against the current tracked skill.
+- [x] Task: Add Red skill-workflow tests — Terra `xhigh` (8e61839)
+    - [x] Assert the tracked skill requires the end-of-workflow checkpoint.
+    - [x] Assert duplicate search covers open and closed issues.
+    - [x] Assert the scope guard and explicit no-report outcome.
+    - [x] Assert successful and failed submission reporting requirements.
+    - [x] Confirm the tests fail against the current tracked skill.
 
-- [ ] Task: Review and preserve Red evidence — Orchestrator
-    - [ ] Run focused test commands and record the expected failures.
-    - [ ] Reject tests that pass without exercising the reported defect.
-    - [ ] Confirm fixtures follow existing Bun test conventions.
-    - [ ] Confirm the suite tests behavior rather than implementation trivia.
+- [x] Task: Review and preserve Red evidence — Orchestrator (ca7e89e)
+    - [x] Run focused test commands and record the expected failures.
+    - [x] Reject tests that pass without exercising the reported defect.
+    - [x] Confirm fixtures follow existing Bun test conventions.
+    - [x] Confirm the suite tests behavior rather than implementation trivia.
 
 - [ ] Task: Measure - User Manual Verification 'Test'
       (Protocol in workflow.md)

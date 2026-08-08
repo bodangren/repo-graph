@@ -213,6 +213,34 @@ export function persistPartialGraph(
     const existingIds = new Set(
       (db.prepare("SELECT id FROM nodes").all() as Array<{ id: string }>).map((row) => row.id),
     );
+    const existingNodePaths = new Set(
+      (db.prepare("SELECT DISTINCT file_path FROM nodes WHERE file_path <> ''").all() as Array<{ file_path: string }>)
+        .map((row) => row.file_path),
+    );
+    const newlyDiscoveredContextPaths = new Set<string>();
+    for (const node of snapshot.nodes) {
+      if (
+        node.filePath !== ""
+        && !reconcilePaths.has(node.filePath)
+        && !existingNodePaths.has(node.filePath)
+      ) {
+        newlyDiscoveredContextPaths.add(node.filePath);
+      }
+    }
+    const ownedSourceNodeIds = new Set<string>();
+    for (const node of snapshot.nodes) {
+      if (
+        node.filePath !== ""
+        && (reconcilePaths.has(node.filePath) || newlyDiscoveredContextPaths.has(node.filePath))
+      ) {
+        ownedSourceNodeIds.add(node.id);
+      }
+    }
+    const admittedPlaceholderIds = new Set<string>();
+    for (const edge of snapshot.edges) {
+      if (!ownedSourceNodeIds.has(edge.source)) continue;
+      if (snapshotPaths.get(edge.target) === "") admittedPlaceholderIds.add(edge.target);
+    }
     const insertNode = db.prepare(`
       INSERT INTO nodes
         (id, type, name, file_path, line_start, line_end, summary, documentation, tags, complexity, language_notes, layer_id, package_id)
@@ -220,10 +248,9 @@ export function persistPartialGraph(
     `);
     for (const node of snapshot.nodes) {
       const owned = node.filePath !== ""
-        ? reconcilePaths.has(node.filePath)
-        : !existingIds.has(node.id);
-      const missingContextNode = node.filePath !== "" && !existingIds.has(node.id);
-      if (!owned && !missingContextNode) continue;
+        ? reconcilePaths.has(node.filePath) || newlyDiscoveredContextPaths.has(node.filePath)
+        : admittedPlaceholderIds.has(node.id);
+      if (!owned || existingIds.has(node.id)) continue;
       insertNode.run(
         node.id,
         node.type,

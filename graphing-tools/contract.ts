@@ -217,6 +217,165 @@ export interface UpdateProgress {
   edgesInserted: number;
 }
 
+// ── Phase 1 remediation contracts ──────────────────────────────────────────
+
+/** Stable lifecycle stages emitted by an incremental reconciliation. */
+export type UpdateStageName =
+  | "input_normalization"
+  | "metadata_validation"
+  | "closure_discovery"
+  | "bounded_project_creation"
+  | "bounded_scan"
+  | "relationship_reconciliation"
+  | "persistence"
+  | "fts_sync"
+  | "complete"
+  | "fallback";
+
+/** Lifecycle outcome for one update diagnostic event. */
+export type UpdateDiagnosticStatus = "started" | "completed" | "fallback" | "failed";
+
+/**
+ * Progress event for an update.
+ *
+ * Diagnostics are a side channel: they are written to stderr and must never
+ * be included in the machine-readable JSON emitted on stdout.
+ */
+export interface UpdateDiagnosticEvent {
+  stage: UpdateStageName;
+  status: UpdateDiagnosticStatus;
+  channel: "stderr";
+  elapsedMs?: number;
+  rssBytes?: number;
+  filesScanned?: number;
+  affectedFileCount?: number;
+  message?: string;
+}
+
+/** Observer signature for update diagnostics. */
+export type UpdateDiagnosticObserver = (event: UpdateDiagnosticEvent) => void;
+
+/** Whether an update reconciles a bounded closure or the complete project. */
+export type UpdateMode = "incremental" | "full-rescan";
+
+/** Source change kind after input paths have been normalized. */
+export type ChangedFileKind = "added" | "edited" | "deleted" | "renamed";
+
+/** One normalized changed-file record. */
+export interface NormalizedChangedFile {
+  path: string;
+  kind: ChangedFileKind;
+  /** Previous path is required for the old side of a rename. */
+  previousPath?: string;
+}
+
+/** Canonical changed-file set consumed by closure discovery. */
+export interface NormalizedChangeSet {
+  files: NormalizedChangedFile[];
+}
+
+/** Why a file belongs to the bounded reconciliation closure. */
+export type ReconciliationFileRole =
+  | "changed"
+  | "reverse-importer"
+  | "relationship-owner"
+  | "package-owner";
+
+/** One file included in the reconciliation closure and its provenance. */
+export interface ReconciliationFileEntry {
+  path: string;
+  roles: ReconciliationFileRole[];
+  /** Persisted node or file IDs that caused this file to enter the closure. */
+  causes?: string[];
+}
+
+/** Explicit safety limits for changed-file and dependency-closure discovery. */
+export interface ReconciliationClosureBudget {
+  /** Maximum number of files that may be scanned or reconciled. */
+  maxFiles: number;
+  /** Maximum reverse-dependency depth walked from a changed file. */
+  maxDepth: number;
+  /** Maximum cross-boundary relationship owners admitted to the closure. */
+  maxRelationshipOwners: number;
+}
+
+/** Deterministic default safety budget for normal explicit-file updates. */
+export const DEFAULT_RECONCILIATION_CLOSURE_BUDGET = {
+  maxFiles: 512,
+  maxDepth: 3,
+  maxRelationshipOwners: 256,
+} as const satisfies ReconciliationClosureBudget;
+
+/** Changed files plus reverse importers and relationship owners to reconcile. */
+export interface ReconciliationClosure {
+  changedFiles: NormalizedChangedFile[];
+  affectedFiles: ReconciliationFileEntry[];
+  budget: ReconciliationClosureBudget;
+  withinBudget: boolean;
+}
+
+/** Stable reasons that permit an explicit update to fall back to a full scan. */
+export type UpdateFallbackReason =
+  | "empty-input"
+  | "missing-required-metadata"
+  | "incompatible-schema"
+  | "affected-closure-too-large"
+  | "unsafe-resolution";
+
+/** Full-scan fallback receipt included in the additive update result contract. */
+export interface UpdateFallback {
+  reason: UpdateFallbackReason;
+  /** Human-readable context is diagnostic and is not used for comparisons. */
+  message?: string;
+}
+
+/** Mutation counters covering every persisted reconciliation surface. */
+export interface ReconciliationMutationCounts {
+  nodesDeleted: number;
+  nodesInserted: number;
+  edgesDeleted: number;
+  edgesInserted: number;
+  filesUpdated: number;
+  filesDeleted: number;
+  ftsRowsUpdated: number;
+  documentationRowsUpdated: number;
+  placeholdersReconciled: number;
+  packageOwnershipUpdated: number;
+}
+
+/**
+ * Atomicity contract for partial reconciliation.
+ *
+ * Implementations must publish nodes, edges, freshness rows, FTS rows,
+ * documentation, placeholders, package ownership, and graph metadata as one
+ * transaction. A failure must leave all untouched rows and the previous graph
+ * state intact.
+ */
+export interface AtomicReconciliationContract {
+  transactionallyPublished: true;
+  rollbackOnFailure: true;
+  preservesUnchangedRows: true;
+  mutationCounts: ReconciliationMutationCounts;
+}
+
+/**
+ * Complete additive result contract for incremental or fallback updates.
+ *
+ * `fallback` is absent for a normal bounded reconciliation and present when
+ * `mode` is `"full-rescan"` because one of the stable fallback conditions was
+ * encountered.
+ */
+export interface UpdateResultContract {
+  mode: UpdateMode;
+  conflict: boolean;
+  fallbackToFullScan: boolean;
+  fallback?: UpdateFallback;
+  filesScanned: number;
+  affectedFileCount: number;
+  mutations: ReconciliationMutationCounts;
+  atomicity: AtomicReconciliationContract;
+}
+
 // ── Scanner output contract ────────────────────────────────────────────────
 
 /**
@@ -281,6 +440,62 @@ export type NodeType =
   | "route"
   | "param";
 
+/** Scanner-derived node kinds with a shared standalone-audit extractor. */
+export type DerivedNodeType = "field" | "route";
+
+/** Lifecycle state of a persisted scanner-derived identity. */
+export type DerivedNodeAuditState = "current" | "stale" | "unsupported";
+
+/** Stable identity for a supported field or route node. */
+export interface DerivedNodeIdentity {
+  id: NodeId;
+  type: DerivedNodeType;
+  name: string;
+  filePath: string;
+  /** Source positions are diagnostics; identity comparisons use `id`. */
+  lineStart?: number;
+  lineEnd?: number;
+}
+
+/** A source form that the extractor deliberately cannot identify yet. */
+export interface UnsupportedDerivedNode {
+  filePath: string;
+  type?: DerivedNodeType;
+  name?: string;
+  declarationForm?: string;
+  reason: string;
+}
+
+/**
+ * Shared per-file extraction result consumed by both scanning and auditing.
+ * Supported identities are compared with persisted IDs; unsupported entries
+ * remain informational `unauditedSymbols` disclosures.
+ */
+export interface DerivedNodeExtraction {
+  filePath: string;
+  identities: DerivedNodeIdentity[];
+  unsupported: UnsupportedDerivedNode[];
+}
+
+/** Pure extractor shape shared by full scans and standalone audits. */
+export type DerivedNodeExtractor = (
+  sourceText: string,
+  filePath: string,
+) => DerivedNodeExtraction;
+
+/** One persisted derived identity and its audit classification. */
+export interface DerivedNodeAuditEntry extends DerivedNodeIdentity {
+  state: DerivedNodeAuditState;
+  reason?: string;
+}
+
+/** Summary used to keep current, stale, and unsupported states distinct. */
+export interface DerivedNodeAuditSummary {
+  current: DerivedNodeIdentity[];
+  stale: DerivedNodeIdentity[];
+  unsupported: UnsupportedDerivedNode[];
+}
+
 /** Persisted graph edge contract. */
 export interface GraphEdge {
   source: NodeId;
@@ -288,6 +503,7 @@ export interface GraphEdge {
   type: EdgeType | string;
   direction: "forward" | "backward" | "bidirectional";
   weight?: number;
+  /** JSON-encoded metadata; import edges use `ImportResolutionMetadata`. */
   metadata?: string;
 }
 
@@ -308,6 +524,44 @@ export type EdgeType =
   | "queries"
   | "mutates"
   | "param_flow";
+
+// ── Import resolution contract ─────────────────────────────────────────────
+
+/** Classification persisted on every import edge. */
+export type ImportResolution =
+  | "resolved-internal"
+  | "intentionally-excluded"
+  | "external"
+  | "unresolved";
+
+/** Why an import is intentionally excluded or remains unresolved. */
+export type ImportResolutionReason =
+  | "generated"
+  | "declaration-only"
+  | "non-typescript"
+  | "excluded-by-config"
+  | "external-package"
+  | "missing-internal-target"
+  | "unresolved-module";
+
+/** Whether a missing import endpoint is an actionable structural finding. */
+export type ImportActionability = "actionable" | "non-actionable";
+
+/**
+ * JSON metadata persisted with an import edge.
+ *
+ * A missing internal target is `unresolved` and `actionable`; generated,
+ * declaration-only, CSS, and other intentionally excluded targets are
+ * explicitly non-actionable. Consumers must use this metadata rather than
+ * path-name heuristics when deciding whether an orphan edge is a failure.
+ */
+export interface ImportResolutionMetadata {
+  resolution: ImportResolution;
+  actionability: ImportActionability;
+  specifier?: string;
+  targetPath?: string;
+  reason?: ImportResolutionReason;
+}
 
 // ── Config types ──────────────────────────────────────────────────────────
 
@@ -563,3 +817,92 @@ export const AFFECTED_GROUP_NAMES: readonly AffectedGroup[] = [
   "dataAccess",
   "other",
 ] as const;
+
+// ── Continuous-improvement checkpoint contract ─────────────────────────────
+
+/** Allowed reporting scope for a build-graph workflow checkpoint. */
+export type ContinuousImprovementScope = "repo-graph" | "build-graph-skill";
+
+/** Required outcome vocabulary for the end-of-workflow checkpoint. */
+export type ContinuousImprovementOutcomeKind =
+  | "submitted"
+  | "submission-failed"
+  | "no-report-warranted";
+
+/** Receipt proving both open and closed issue searches were performed. */
+export interface DuplicateIssueSearchReceipt {
+  query: string;
+  searchedOpenIssues: true;
+  searchedClosedIssues: true;
+  matches: string[];
+}
+
+/**
+ * Checksum receipt for the tracked and installed build-graph skill copies.
+ * Release verification must set `matches` only after comparing both hashes.
+ */
+export interface SkillChecksumReceipt {
+  trackedPath: string;
+  installedPath: string;
+  trackedSha256: string;
+  installedSha256: string;
+  matches: boolean;
+}
+
+/** Successful, auditable issue submission outcome. */
+export interface ImprovementSubmitted {
+  outcome: "submitted";
+  scope: ContinuousImprovementScope;
+  duplicateSearch: DuplicateIssueSearchReceipt;
+  issueUrl: string;
+}
+
+/** Failed issue submission outcome retaining the actual error. */
+export interface ImprovementSubmissionFailed {
+  outcome: "submission-failed";
+  scope: ContinuousImprovementScope;
+  duplicateSearch: DuplicateIssueSearchReceipt;
+  error: string;
+}
+
+/** Explicit outcome when no in-scope report is warranted. */
+export interface ImprovementNoReportWarranted {
+  outcome: "no-report-warranted";
+  scope: ContinuousImprovementScope;
+  duplicateSearch: DuplicateIssueSearchReceipt;
+  reason: string;
+}
+
+/** Discriminated result of the continuous-improvement checkpoint. */
+export type ContinuousImprovementOutcome =
+  | ImprovementSubmitted
+  | ImprovementSubmissionFailed
+  | ImprovementNoReportWarranted;
+
+/** Checkpoint receipt, including optional release-only skill verification. */
+export interface ContinuousImprovementCheckpoint {
+  outcome: ContinuousImprovementOutcome;
+  skillChecksum?: SkillChecksumReceipt;
+}
+
+// ── Normalized graph comparison contract ───────────────────────────────────
+
+/** Persisted surfaces that must participate in scan/update equivalence. */
+export type NormalizedGraphArtifact =
+  | "nodes"
+  | "edges"
+  | "nodes_fts"
+  | "files"
+  | "documentation"
+  | "metadata";
+
+/** Rules for comparing an incremental graph with a clean full scan. */
+export interface NormalizedGraphComparisonContract {
+  artifacts: readonly NormalizedGraphArtifact[];
+  /** SQLite rowids and other physical index identifiers are excluded. */
+  ignoredPhysicalMetadata: readonly string[];
+  /** Timestamp/commit fields are compared only when supplied as test inputs. */
+  normalizedVolatileMetadata: readonly string[];
+  /** Edge metadata is parsed and canonicalized before comparison. */
+  canonicalizeJsonMetadata: true;
+}

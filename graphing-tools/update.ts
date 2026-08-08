@@ -9,7 +9,16 @@ import { persistGraph, persistSnapshotAtomically } from "./persistence";
 import { scanProject } from "./scanner";
 import { applyCustomEdges } from "./config";
 import { syncNodeFts } from "./search";
-import type { CustomEdgeDef, GraphEdge, GraphNode } from "./contract";
+import type {
+  CustomEdgeDef,
+  GraphEdge,
+  GraphNode,
+  ReconciliationClosureBudget,
+  ReconciliationMutationCounts,
+  UpdateDiagnosticObserver,
+  UpdateFallback,
+  UpdateFallbackReason,
+} from "./contract";
 
 /** Options controlling graph update mode and persistence. */
 export interface RunUpdateOptions {
@@ -29,6 +38,10 @@ export interface RunUpdateOptions {
   projectRoot?: string;
   /** Custom edge definitions loaded from the project configuration. */
   customEdgeDefs?: CustomEdgeDef[];
+  /** Optional safety limits for bounded changed-file reconciliation. */
+  closureBudget?: ReconciliationClosureBudget;
+  /** Optional observer for stderr-only lifecycle diagnostics. */
+  onDiagnostic?: UpdateDiagnosticObserver;
 }
 
 /** Counts and mode returned by a graph update. */
@@ -43,6 +56,16 @@ export interface RunUpdateResult {
   nodesInserted: number;
   edgesDeleted: number;
   edgesInserted: number;
+  /** Stable reason when the additive result uses a full-scan fallback. */
+  fallbackReason?: UpdateFallbackReason;
+  /** Structured fallback receipt for consumers adopting the Phase 1 contract. */
+  fallback?: UpdateFallback;
+  /** Number of source files actually received by the bounded scanner. */
+  filesScanned?: number;
+  /** Changed files plus affected reverse importers and relationship owners. */
+  affectedFileCount?: number;
+  /** Full mutation breakdown including FTS, documentation, and ownership rows. */
+  mutations?: ReconciliationMutationCounts;
 }
 
 /**

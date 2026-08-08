@@ -2,15 +2,31 @@ import { Database } from "bun:sqlite";
 import { existsSync, readFileSync } from "fs";
 import { Project, SyntaxKind } from "ts-morph";
 import { formatTable } from "./query";
-import { ExitCode, type DocumentationIssue, type ExitCodeValue, type NodeDocumentation } from "./contract";
+import {
+  ExitCode,
+  type DerivedNodeAuditSummary,
+  type DocumentationIssue,
+  type ExitCodeValue,
+  type ImportResolutionMetadata,
+  type NodeDocumentation,
+} from "./contract";
 
 /** Complete structural and documentation audit result. */
 export interface AuditResult {
   missingFiles: Array<{ id: string; type: string; name: string; file_path: string }>;
   staleSymbols: Array<{ id: string; type: string; name: string; file_path: string; line_start: number | null }>;
-  orphanEdges: Array<{ source: string; target: string; type: string; missingSide: "source" | "target" | "both" }>;
+  orphanEdges: Array<{
+    source: string;
+    target: string;
+    type: string;
+    missingSide: "source" | "target" | "both";
+    /** Decoded import classification when the edge carries one. */
+    resolution?: ImportResolutionMetadata;
+  }>;
   duplicateNodes: Array<{ name: string; type: string; file_path: string; ids: string[]; count: number }>;
   unauditedSymbols: Array<{ id: string; type: string; name: string; file_path: string; reason: string }>;
+  /** Additive summary reserved for shared derived-node reconstruction. */
+  derivedNodes?: DerivedNodeAuditSummary;
   documentationIssues?: DocumentationIssue[];
 }
 

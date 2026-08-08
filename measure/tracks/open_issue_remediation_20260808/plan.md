@@ -156,38 +156,38 @@ freshness._
     - [x] Preserve real missing-internal-edge failures.
     - [x] Make the import-classification Red suite Green.
 
-- [~] Task: Implement bounded update discovery — Luna `max`
-    - [ ] Replace whole-project `createProject` use for explicit-file updates.
-    - [ ] Reuse deepest-tsconfig ownership and bounded syntax-only project
+- [x] Task: Implement bounded update discovery — Luna `max` (bb5fc09)
+    - [x] Replace whole-project `createProject` use for explicit-file updates.
+    - [x] Reuse deepest-tsconfig ownership and bounded syntax-only project
       patterns from the scanner scalability work.
-    - [ ] Build the required changed/affected closure from the existing graph.
-    - [ ] Include deleted and renamed paths without requiring live source files.
-    - [ ] Stop at the documented safety budget and request an explicit fallback.
-    - [ ] Emit discovery diagnostics without changing stdout contracts.
+    - [x] Build the required changed/affected closure from the existing graph.
+    - [x] Include deleted and renamed paths without requiring live source files.
+    - [x] Stop at the documented safety budget and request an explicit fallback.
+    - [x] Emit discovery diagnostics without changing stdout contracts.
 
-- [~] Task: Implement bounded scanning and relationship repair — Luna `max`
-    - [ ] Scan only the changed/affected closure.
-    - [ ] Re-resolve cross-boundary calls, imports, custom edges, schemas,
+- [x] Task: Implement bounded scanning and relationship repair — Luna `max` (bb5fc09)
+    - [x] Scan only the changed/affected closure.
+    - [x] Re-resolve cross-boundary calls, imports, custom edges, schemas,
       routes, hooks, and framework relationships.
-    - [ ] Preserve deterministic IDs and package ownership.
-    - [ ] Reconcile unresolved/external placeholders without leaking obsolete
+    - [x] Preserve deterministic IDs and package ownership.
+    - [x] Reconcile unresolved/external placeholders without leaking obsolete
       nodes.
-    - [ ] Avoid retaining ts-morph compiler worlds beyond their bounded batch.
+    - [x] Avoid retaining ts-morph compiler worlds beyond their bounded batch.
 
-- [~] Task: Implement atomic partial persistence — Luna `max`
-    - [ ] Delete and insert only rows owned by the reconciliation closure.
-    - [ ] Update dependent edges whose endpoints or resolution changed.
-    - [ ] Synchronize FTS, files, freshness, documentation, and graph metadata.
-    - [ ] Preserve untouched rows byte-for-byte where SQLite permits.
-    - [ ] Use transaction and atomic-promotion patterns that survive injected
+- [x] Task: Implement atomic partial persistence — Luna `max` (bb5fc09)
+    - [x] Delete and insert only rows owned by the reconciliation closure.
+    - [x] Update dependent edges whose endpoints or resolution changed.
+    - [x] Synchronize FTS, files, freshness, documentation, and graph metadata.
+    - [x] Preserve untouched rows byte-for-byte where SQLite permits.
+    - [x] Use transaction and atomic-promotion patterns that survive injected
       failure.
-    - [ ] Make equivalence and rollback suites Green.
+    - [x] Make equivalence and rollback suites Green.
 
-- [~] Task: Implement fallback and progress contracts — Luna `xhigh`
-    - [ ] Add stable fallback reasons to update results and CLI output.
-    - [ ] Keep normal explicit-file updates on the incremental path.
-    - [ ] Emit progress only for long-running stages and only on stderr.
-    - [ ] Preserve valid JSON output under every success and fallback mode.
+- [x] Task: Implement fallback and progress contracts — Luna `xhigh` (bb5fc09)
+    - [x] Add stable fallback reasons to update results and CLI output.
+    - [x] Keep normal explicit-file updates on the incremental path.
+    - [x] Emit progress only for long-running stages and only on stderr.
+    - [x] Preserve valid JSON output under every success and fallback mode.
 
 - [x] Task: Implement continuous-improvement checkpoint — Luna `xhigh` (1379209)
     - [x] Strengthen the tracked build-graph skill with the required checkpoint.

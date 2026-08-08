@@ -562,6 +562,107 @@ describe("Phase 2 Red — bounded incremental reconciliation", () => {
     }
   }, 30_000);
 
+  it("counts multiple relationship edges from one owner once against the closure budget", () => {
+    const fixture = createIncrementalFixture();
+    let cleanDb: Database | undefined;
+    try {
+      // Build the persisted baseline with two edges from the same function in
+      // consumer.ts into shared.ts. They must consume one owner slot, not two.
+      writeFixtureFile(fixture.files.consumer, `
+        import { first, second } from "./shared";
+        export function consume(): number { return first() + second(); }
+      `);
+      fixture.db.close();
+      fixture.db = createCleanGraph(fixture.root);
+
+      writeFixtureFile(fixture.files.shared, `
+        /** Returns the revised greeting. */
+        export function greeting(): string { return "after"; }
+        export function first(): number { return 10; }
+        export function second(): number { return 20; }
+      `);
+
+      const result = runUpdate(fixture.db, fixture.project, [fixture.files.shared], {
+        projectRoot: fixture.root,
+        closureBudget: {
+          maxFiles: 8,
+          maxDepth: 3,
+          maxRelationshipOwners: 1,
+        },
+      });
+      cleanDb = createCleanGraph(fixture.root);
+
+      expect(result).toMatchObject({
+        mode: "incremental",
+        fallbackToFullScan: false,
+        affectedFileCount: 2,
+      });
+      expect(result).not.toHaveProperty("fallback");
+      expect(result).not.toHaveProperty("fallbackReason");
+      expect(result.affectedFiles).toEqual([
+        path.resolve(fixture.files.consumer),
+        path.resolve(fixture.files.shared),
+      ].sort());
+      expect(normalizedGraph(fixture.db)).toEqual(normalizedGraph(cleanDb));
+    } finally {
+      cleanDb?.close();
+      destroyFixture(fixture);
+    }
+  }, 30_000);
+
+  it("adds a newly discovered live import as bounded context without rewriting unrelated freshness", () => {
+    const fixture = createIncrementalFixture();
+    let cleanDb: Database | undefined;
+    try {
+      const lateDependency = path.join(fixture.root, "src", "late-dependency.ts");
+      fixture.db.prepare("UPDATE files SET indexed_at = ? WHERE path = ?")
+        .run(1, fixture.files.shared);
+      writeFixtureFile(lateDependency, "export const lateDependency = 'late';\n");
+      writeFixtureFile(fixture.files.consumer, `
+        import { lateDependency } from "./late-dependency";
+        export function consume(): string { return lateDependency; }
+      `);
+
+      const result = runUpdate(fixture.db, fixture.project, [fixture.files.consumer], {
+        projectRoot: fixture.root,
+      });
+      cleanDb = createCleanGraph(fixture.root);
+
+      const lateFileId = `file:${path.resolve(lateDependency)}`;
+      const importRow = fixture.db.prepare(`
+        SELECT metadata
+        FROM edges
+        WHERE source = ? AND target = ? AND type = 'imports'
+      `).get(`file:${path.resolve(fixture.files.consumer)}`, lateFileId) as { metadata: string } | undefined;
+
+      expect(result).toMatchObject({
+        mode: "incremental",
+        fallbackToFullScan: false,
+      });
+      expect(result.scannedFiles).toContain(path.resolve(lateDependency));
+      expect(result.affectedFiles).not.toContain(path.resolve(lateDependency));
+      expect(JSON.parse(importRow?.metadata ?? "{}"))
+        .toMatchObject({
+          resolution: "resolved-internal",
+          actionability: "non-actionable",
+          specifier: "./late-dependency",
+          targetPath: path.resolve(lateDependency),
+        });
+      expect(fixture.db.prepare("SELECT id FROM nodes WHERE id = ?").get(lateFileId))
+        .toEqual({ id: lateFileId });
+      expect(fixture.db.prepare("SELECT id FROM nodes_fts WHERE id = ?").get(lateFileId))
+        .toEqual({ id: lateFileId });
+      expect(fixture.db.prepare("SELECT path FROM files WHERE path = ?").get(path.resolve(lateDependency)))
+        .toEqual({ path: path.resolve(lateDependency) });
+      expect(fixture.db.prepare("SELECT indexed_at FROM files WHERE path = ?").get(fixture.files.shared))
+        .toEqual({ indexed_at: 1 });
+      expect(normalizedGraph(fixture.db)).toEqual(normalizedGraph(cleanDb));
+    } finally {
+      cleanDb?.close();
+      destroyFixture(fixture);
+    }
+  }, 30_000);
+
   it("does not rewrite the freshness row for an unchanged file", () => {
     const fixture = createIncrementalFixture();
     try {

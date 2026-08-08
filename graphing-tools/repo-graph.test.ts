@@ -80,6 +80,50 @@ describe("repo-graph command dispatch", () => {
     expect(help).not.toContain("Ask for approval");
   });
 
+  it("keeps explicit incremental update JSON on stdout and progress diagnostics on stderr", async () => {
+    const tempDir = mkdtempSync("/tmp/repo-graph-update-json-");
+    const dbPath = join(tempDir, "graph.db");
+    const changedFile = join(fixture, "src", "utils.ts");
+    const stdout: string[] = [];
+    const stderr: string[] = [];
+    const originalLog = console.log;
+    const originalError = console.error;
+
+    try {
+      expect(await main(["bun", "repo-graph", "scan", fixture, dbPath])).toBe(0);
+
+      console.log = (...args: unknown[]) => stdout.push(args.join(" "));
+      console.error = (...args: unknown[]) => stderr.push(args.join(" "));
+
+      expect(await main(["bun", "repo-graph", "update", dbPath, changedFile, "--json"])).toBe(0);
+    } finally {
+      console.log = originalLog;
+      console.error = originalError;
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+
+    expect(stdout).toHaveLength(1);
+    const result = JSON.parse(stdout[0] ?? "") as {
+      mode: string;
+      fallbackToFullScan: boolean;
+      fallback?: unknown;
+      fallbackReason?: unknown;
+      changedFiles: string[];
+    };
+    expect(result).toMatchObject({
+      mode: "incremental",
+      fallbackToFullScan: false,
+      changedFiles: [changedFile],
+    });
+    expect(result.fallback).toBeUndefined();
+    expect(result.fallbackReason).toBeUndefined();
+    expect(stderr).toEqual(expect.arrayContaining([
+      expect.stringContaining("Update closure_discovery started"),
+      expect.stringContaining("Update complete completed"),
+    ]));
+    expect(stderr.join("\n")).not.toContain("\"fallbackToFullScan\"");
+  });
+
   describe("tracked build-graph skill continuous-improvement checkpoint", () => {
     function checkpoint(): { heading: string; body: string } {
       return readTerminalSkillSection(readFileSync(trackedBuildGraphSkill, "utf8"));

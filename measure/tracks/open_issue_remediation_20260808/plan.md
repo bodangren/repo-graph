@@ -197,14 +197,14 @@ freshness._
     - [x] Prepare atomic installed-skill synchronization, gated on filesystem
       approval during release verification.
 
-- [ ] Task: Integrate, refactor, and run focused Green suites — Orchestrator
-    - [ ] Review every delegated diff and reject overlapping or unrelated edits.
-    - [ ] Reconcile public contracts and add JSDoc where required.
-    - [ ] Run audit, update, persistence, scanner, CLI, skill, and integration
+- [x] Task: Integrate, refactor, and run focused Green suites — Orchestrator (668bbe0, 9aec06c, d4a3845)
+    - [x] Review every delegated diff and reject overlapping or unrelated edits.
+    - [x] Reconcile public contracts and add JSDoc where required.
+    - [x] Run audit, update, persistence, scanner, CLI, skill, and integration
       suites.
-    - [ ] Record any necessary Green-phase test adjustments with explicit
+    - [x] Record any necessary Green-phase test adjustments with explicit
       `deferral:` notes.
-    - [ ] Update `graph.db` after structural changes.
+    - [x] Update `graph.db` after structural changes.
 
 - [ ] Task: Measure - User Manual Verification 'Implement'
       (Protocol in workflow.md)

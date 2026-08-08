@@ -189,12 +189,12 @@ freshness._
     - [ ] Emit progress only for long-running stages and only on stderr.
     - [ ] Preserve valid JSON output under every success and fallback mode.
 
-- [~] Task: Implement continuous-improvement checkpoint — Luna `xhigh`
-    - [ ] Strengthen the tracked build-graph skill with the required checkpoint.
-    - [ ] Require duplicate search, scope validation, and explicit outcomes.
-    - [ ] Preserve the canonical `repo-graph` executable name.
-    - [ ] Make the skill-contract tests Green.
-    - [ ] Prepare atomic installed-skill synchronization, gated on filesystem
+- [x] Task: Implement continuous-improvement checkpoint — Luna `xhigh` (1379209)
+    - [x] Strengthen the tracked build-graph skill with the required checkpoint.
+    - [x] Require duplicate search, scope validation, and explicit outcomes.
+    - [x] Preserve the canonical `repo-graph` executable name.
+    - [x] Make the skill-contract tests Green.
+    - [x] Prepare atomic installed-skill synchronization, gated on filesystem
       approval during release verification.
 
 - [ ] Task: Integrate, refactor, and run focused Green suites — Orchestrator

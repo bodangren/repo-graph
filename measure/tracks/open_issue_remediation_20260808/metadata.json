@@ -3,9 +3,9 @@
   "type": "bug",
   "status": "in-progress",
   "created_at": "2026-08-08T11:19:37Z",
-  "updated_at": "2026-08-08T11:23:28Z",
+  "updated_at": "2026-08-08T13:56:11Z",
   "description": "Remediate GitHub issues #1, #2, and #3 as one correctness, incremental-performance, audit, and workflow release.",
   "estimated_tasks": 27,
-  "actual_tasks": null,
-  "deviation_notes": ""
+  "actual_tasks": 23,
+  "deviation_notes": "Phase 4 documentation and project-memory updates are recorded without changing plan/status files. The track remains in-progress pending complete quality gates, compiled-binary and consumer acceptance, installed-skill synchronization, GitHub evidence/closure, and manual verification; this metadata does not claim deployment, checksum equality, push, or final track completion."
 }

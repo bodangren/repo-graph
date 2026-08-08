@@ -23,4 +23,12 @@
 
 - (2026-06-25, git_hook_incremental_updates_20260528) **Generate-then-rename beats direct write for hook installation.** `installHooks` writes the hook content to `<path>.tmp.<pid>` first, then `fs.renameSync` over the target. This avoids leaving a half-written `pre-commit` on the filesystem if the process is interrupted mid-write. The fallback (direct write) handles cross-device renames; the `.tmp` cleanup is best-effort. Reviewers should look for the same pattern when adding other config-file writers.
 
+- (2026-08-08, open_issue_remediation_20260808) **Share the AST boundary, not a second parser.** Standalone audit should consume the scanner's per-file derived-node extraction and classify current, stale, and unsupported identities from the same rules.
+
+- (2026-08-08, open_issue_remediation_20260808) **Budget unique owner files.** Count relationship owners by file rather than by inbound edge; one file with many relationships must consume one owner slot in the bounded closure budget.
+
+- (2026-08-08, open_issue_remediation_20260808) **Publish partial updates atomically.** Nodes, edges, freshness, FTS, documentation, placeholders, package ownership, and graph metadata must commit together, with injected failures restoring the previous graph and untouched rows preserved.
+
+- (2026-08-08, open_issue_remediation_20260808) **Keep regression evidence independent.** Compare bounded updates with clean full scans and verify CLI JSON stdout/stderr separation independently of the implementation path that produced the receipt.
+
 ## Planning Improvements

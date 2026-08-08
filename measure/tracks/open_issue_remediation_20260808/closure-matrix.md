@@ -1,17 +1,19 @@
 # Closure and Evidence Matrix: Open Issue Remediation
 
 This matrix is the durable release gate for issues #1, #2, and #3. Phase 1
-defines the evidence shape and records the pre-fix receipt; runtime behavior,
-Red tests, and final issue closure remain pending in later phases.
+defines the evidence shape and records the pre-fix receipt; Phases 2 and 3
+provide implementation and automated-test evidence. Compiled release
+artifacts, consumer acceptance, skill synchronization, GitHub evidence, and
+final issue closure remain pending.
 
 ## Issue closure matrix
 
 | Issue | Closure claim | Required evidence | Phase 1 baseline/evidence | Status |
 |---|---|---|---|---|
-| [#1](https://github.com/bodangren/repo-graph/issues/1) | Every build-graph workflow ends with an explicit continuous-improvement checkpoint. | Tracked-skill contract check; duplicate search receipt covering open and closed issues; scope-guard proof; `submitted` outcome with created URL, `submission-failed` outcome with actual error, or `no-report-warranted` outcome with reason; tracked/installed skill SHA-256 equality. | `baseline.md` records the passive current skill, both mismatched checksums, and the preserved reproduction. | Pending Phase 3/4 |
-| [#2](https://github.com/bodangren/repo-graph/issues/2) | An explicit small changed-file update scans and persists only the bounded affected closure. | Architecture instrumentation showing the exact scanner/persistence file set; changed/affected closure receipt; add/edit/docs/rename/delete/import/call/schema/route equivalence against a clean full scan; rollback receipt; benchmark with files, nodes, edges, elapsed time, RSS, and fallback status; five-file consumer evidence when available. | `baseline.md` records 1 requested file versus 60 files presented to `scanProject`, `incremental` labeling, 8.69 s, 632,600 KiB RSS, and no update diagnostics. | Pending Phase 2/3/4 |
-| [#3a](https://github.com/bodangren/repo-graph/issues/3) | Supported fields/routes are reconstructed in standalone audit and only genuinely unsupported forms remain unaudited. | Fresh-scan audit exits 0 with current fields/routes; edit/removal/rename produces exact `staleSymbols`; supported forms leave `unauditedSymbols`; unsupported forms remain visible in human and JSON output. | `baseline.md` records two fields plus one route as unaudited and exit 1 in the local minimal fixture; reported consumer counts are 282 fields and 154 routes. | Pending Phase 2/3 |
-| [#3b](https://github.com/bodangren/repo-graph/issues/3) | Import edges carry explicit resolution metadata and excluded targets are non-actionable without hiding missing internal targets. | Generated `.d.ts`, CSS, external package, unresolved external, and missing internal fixtures; persisted metadata assertions; actionable orphan assertion for a missing internal TypeScript target; JSON and human audit receipts. | `baseline.md` records one CSS orphan in the local fixture and the reported consumer's 160 missing-target edges. | Pending Phase 2/3 |
+| [#1](https://github.com/bodangren/repo-graph/issues/1) | Every build-graph workflow ends with an explicit continuous-improvement checkpoint. | Tracked-skill contract check; duplicate search receipt covering open and closed issues; scope-guard proof; `submitted` outcome with created URL, `submission-failed` outcome with actual error, or `no-report-warranted` outcome with reason; tracked/installed skill SHA-256 equality. | Tracked-skill contract passes 4 tests/17 assertions at this documentation base; duplicate-search/outcome receipt and checksum equality remain release evidence. | Implementation evidence recorded; release pending |
+| [#2](https://github.com/bodangren/repo-graph/issues/2) | An explicit small changed-file update scans and persists only the bounded affected closure. | Architecture instrumentation showing the exact scanner/persistence file set; changed/affected closure receipt; add/edit/docs/rename/delete/import/call/schema/route equivalence against a clean full scan; rollback receipt; benchmark with files, nodes, edges, elapsed time, RSS, and fallback status; five-file consumer evidence when available. | Phase 3 notes record the authoritative five-file suite (124 pass/398 assertions), incremental mode with 2 affected and 27 scanned files, no fallback, and bounded receipts; compiled binary and consumer evidence remain pending. | Implementation evidence recorded; release pending |
+| [#3a](https://github.com/bodangren/repo-graph/issues/3) | Supported fields/routes are reconstructed in standalone audit and only genuinely unsupported forms remain unaudited. | Fresh-scan audit exits 0 with current fields/routes; edit/removal/rename produces exact `staleSymbols`; supported forms leave `unauditedSymbols`; unsupported forms remain visible in human and JSON output. | Phase 3 audit implementation and the authoritative five-file suite pass; the Phase 1 consumer counts remain historical, and compiled/consumer release evidence remains pending. | Implementation evidence recorded; release pending |
+| [#3b](https://github.com/bodangren/repo-graph/issues/3) | Import edges carry explicit resolution metadata and excluded targets are non-actionable without hiding missing internal targets. | Generated `.d.ts`, CSS, external package, unresolved external, and missing internal fixtures; persisted metadata assertions; actionable orphan assertion for a missing internal TypeScript target; JSON and human audit receipts. | Phase 3 import-classification implementation and authoritative suite pass; compiled CLI smoke and consumer release evidence remain pending. | Implementation evidence recorded; release pending |
 
 Issue #3 is split into two independently verifiable claims, but it is not
 closable until both rows are complete.
@@ -76,5 +78,34 @@ At the end of every build-graph workflow, record exactly one outcome:
 5. During release verification, attach the tracked/installed skill checksum
    receipt.
 
-This Phase 1 matrix is a contract and baseline, not a claim that any issue is
-already closed.
+This matrix remains a contract and evidence ledger, not a claim that any issue
+is already closed.
+
+## Phase 3 implementation and automated evidence
+
+The implementation checkpoint recorded the following evidence before this
+documentation task:
+
+- Authoritative issue suite: `bun test graphing-tools/audit.test.ts
+  graphing-tools/scanner.test.ts graphing-tools/persistence.test.ts
+  graphing-tools/update.test.ts graphing-tools/repo-graph.test.ts` — 124 pass,
+  0 fail, 398 assertions.
+- Focused bounded-update regressions: 3 pass, 0 fail, 22 assertions; the
+  touched update/repo-graph suites: 39 pass, 0 fail, 169 assertions.
+- Both TypeScript compiler checks and lint passed. Changed-logic coverage was
+  recorded as `incremental.ts` 96.73%, `persistence.ts` 89.86%, `update.ts`
+  86.49%, and `repo-graph.ts` 80.13%; the narrow loaded-module aggregate was
+  64.28% and is not presented as a whole-project coverage claim.
+- The Phase 3 checkpoint recorded a live incremental update with no fallback,
+  2 affected files, 27 scanned files, 62 graph files, and a clean audit with
+  no missing files, stale symbols, orphan edges, duplicate nodes, or
+  unaudited symbols.
+
+## Phase 4 documentation receipt
+
+This task updates README/CLI guidance, the tracked skill, project memory,
+metadata, and this matrix. The plan remains in-progress and the remaining
+release gates are intentionally not claimed: complete quality-gate reruns,
+compiled-binary smoke tests, five-file consumer acceptance, installed-skill
+checksum equality, GitHub duplicate/outcome and closure records, push, and
+final track completion.

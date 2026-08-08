@@ -113,10 +113,91 @@ Categories include missing JSDoc/description, missing or mismatched params,
 missing returns, duplicate/extra tags, and unsupported declaration forms.
 Constructors, `void`, and `Promise<void>` do not require `@returns`.
 
+Standalone audit also reconstructs supported scanner-derived field and route
+identities from live source using the shared extractor. It does not require a
+full graph rescan. In JSON output:
+
+- `derivedNodes.current` contains persisted field/route identities still
+  present in source;
+- removed or renamed identities appear in `derivedNodes.stale` and
+  `staleSymbols`;
+- `unauditedSymbols` and `derivedNodes.unsupported` are only for source forms
+  the shared extractor cannot identify, and include a reason.
+
+Supported field/route forms must not be disclosed as unaudited. Unsupported
+forms remain explicit audit findings so an audit cannot silently claim complete
+coverage. The shared forms include the scanner's `defineTable`, `z.object`,
+supported object-schema, and recognized route declaration extraction rules.
+
+Import edges persist `ImportResolutionMetadata` in `edges.metadata`:
+
+| `resolution` | `actionability` | Use |
+|---|---|---|
+| `resolved-internal` | `non-actionable` | Indexed internal target. |
+| `intentionally-excluded` | `non-actionable` | `generated`, `declaration-only`, `non-typescript`, or `excluded-by-config`. |
+| `external` | `non-actionable` | `external-package` or another external module. |
+| `unresolved` | `actionable` | Missing internal target; `reason: missing-internal-target`. |
+| `unresolved` | `non-actionable` | Unresolved package alias/module; `reason: unresolved-module`. |
+
+The complete reason vocabulary is `generated`, `declaration-only`,
+`non-typescript`, `excluded-by-config`, `external-package`,
+`missing-internal-target`, and `unresolved-module`. Use the persisted metadata
+when deciding whether an orphan import is actionable; do not infer it from
+paths. Generated declarations and CSS imports are non-actionable, while a
+missing internal TypeScript target remains an actionable audit failure.
+
 Expected external and unresolved call targets are represented explicitly and
 excluded from broken-internal-edge findings. Duplicate checks are scoped by
 declaration identity, so parameters with the same name in different
 functions are not false positives.
+
+## Bounded incremental updates
+
+For an explicit changed-file list, use the bounded update path and inspect its
+receipt:
+
+```bash
+repo-graph update ./graph.db src/file1.ts src/file2.ts --json \
+  >update.json 2>update.stderr
+```
+
+The default `ReconciliationClosureBudget` is `maxFiles: 512`, `maxDepth: 3`,
+and `maxRelationshipOwners: 256`. Closure discovery records changed files,
+reverse importers, relationship owners, and package owners with causes. The
+normal result is `mode: "incremental"` with `fallbackToFullScan: false`.
+
+Treat these fields as the operational work receipt:
+
+- `changedFiles`, `scannedFiles`, and `affectedFiles` are the normalized path
+  lists; `scannedFiles` includes read-only dependency context, while
+  `affectedFiles` is the reconciled closure;
+- `filesScanned` and `affectedFileCount` are the corresponding counts;
+- `mutations` contains `nodesDeleted`, `nodesInserted`, `edgesDeleted`,
+  `edgesInserted`, `filesUpdated`, `filesDeleted`, `ftsRowsUpdated`,
+  `documentationRowsUpdated`, `placeholdersReconciled`, and
+  `packageOwnershipUpdated`;
+- `benchmark` contains `repositoryFileCount`, `graphFileCount`,
+  `changedFileCount`, `affectedFileCount`, `scannedFileCount`, `elapsedMs`,
+  `peakRssBytes`, `rowCounts` for nodes/edges/files/FTS rows, and `fallback`;
+- `atomicity` asserts transactional publication, rollback on failure,
+  preservation of unchanged rows, and repeats the mutation counts.
+
+Benchmark proportionality is established from the repository/graph and
+changed/affected/scanned file denominators. `scannedFileCount` can exceed
+`affectedFileCount` because read-only context is included. `elapsedMs` and
+`peakRssBytes` are receipts, not fixed machine-dependent SLAs.
+
+Only these stable reasons permit an explicit update to fall back to a full
+scan: `empty-input`, `missing-required-metadata`, `incompatible-schema`,
+`affected-closure-too-large`, and `unsafe-resolution`. A fallback result has
+`mode: "full-rescan"`, `fallbackToFullScan: true`, `fallbackReason`, and
+`fallback.reason`/`fallback.message`. Its full-project file counts are not
+evidence that the normal incremental path was bounded.
+
+Update lifecycle diagnostics are a side channel. The CLI writes closure,
+bounded-scan, persistence, fallback, and completion events to stderr; with
+`--json`, stdout remains only the JSON result. Parse or redirect the two
+streams independently and never accept mixed diagnostic text as JSON.
 
 ## Maintenance contract
 
@@ -129,15 +210,12 @@ repo-graph update ./graph.db path/to/changed.ts
 ## Continuous improvement
 
 When using `repo-graph` reveals a utility or `build-graph` skill problem, or
-an improvement worth requesting, summarize the observed behavior, expected
-behavior, and a minimal reproduction, then create a GitHub issue with:
-
-```bash
-gh issue create --repo bodangren/repo-graph --title "..." --body "..."
-```
-
-The skill is named `build-graph`; all executable examples invoke the canonical
-`repo-graph` binary. Never modify `measure/automation-supervisor.py`.
+an improvement worth requesting, capture the observed behavior, expected
+behavior, and a minimal reproduction for the required terminal checkpoint.
+That checkpoint performs duplicate searches and records whether a report was
+submitted, failed, or not warranted. The skill is named `build-graph`; all
+executable examples invoke the canonical `repo-graph` binary. Never modify
+`measure/automation-supervisor.py`.
 
 ## End-of-Workflow Defect/Friction Checkpoint
 

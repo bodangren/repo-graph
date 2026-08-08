@@ -34,7 +34,7 @@ repo-graph stats graph.db
 |---------|-------|-------------|
 | `init` | `repo-graph init <db>` | Create a new graph database with schema and indexes |
 | `scan` | `repo-graph scan <project-dir> <db>` | Scan a TypeScript project and populate the database |
-| `update` | `repo-graph update <db> <file...>` | Incrementally update changed files |
+| `update` | `repo-graph update <db> <file...>` | Bounded incremental update for changed files, with explicit full-scan fallbacks |
 
 ### Querying
 
@@ -47,6 +47,7 @@ repo-graph stats graph.db
 | `path` | `repo-graph path <db> <from> <to> [--json]` | Trace shortest dependency path between two nodes |
 | `stats` | `repo-graph stats <db> [--json]` | Print a codebase dashboard with totals, charts, and top lists |
 | `files` | `repo-graph files <db> [pattern] [--json] [--limit N]` | List files with entity counts, optionally filtered by pattern |
+| `audit` | `repo-graph audit <db> [--json] [--docs] [--include-internal]` | Cross-reference persisted nodes and edges against live source |
 | `inspect` | `repo-graph inspect <db> <node> [--json]` | Show full profile of a node (metadata + all edges) |
 
 ### Exit Codes
@@ -96,9 +97,112 @@ repo-graph search graph.db "/api" --type=route
 repo-graph query graph.db "SELECT * FROM edges WHERE metadata LIKE '%/api/lessons%'"
 ```
 
+## Standalone audit
+
+Audit reads the current source for files already represented in the graph; it
+does not require a full graph rescan. Field and route identities are derived
+with the same extractor used by scanning, so supported `defineTable`, `z.object`,
+supported object-schema, and recognized route declaration forms are checked
+directly against persisted IDs.
+
+```bash
+repo-graph audit ./graph.db
+repo-graph audit ./graph.db --json
+repo-graph audit ./graph.db --docs --json
+```
+
+In JSON output, `derivedNodes.current` contains supported field/route identities
+that still exist, while removed or renamed identities appear in both
+`derivedNodes.stale` and `staleSymbols`. `unauditedSymbols` and
+`derivedNodes.unsupported` are reserved for source forms the shared extractor
+does not support yet; each disclosure includes a reason. A supported field or
+route must not be reported as unaudited. Unsupported disclosures remain
+explicit audit findings, rather than being silently treated as current.
+
+`--docs` adds exported/public JSDoc contract findings. Add `--include-internal`
+when internal nodes should be included in that documentation audit.
+
+## Import resolution and actionability
+
+Import edges persist a JSON metadata object in `edges.metadata`. Consumers and
+audits must use this metadata instead of path-name heuristics:
+
+| `resolution` | `actionability` | Meaning |
+|---|---|---|
+| `resolved-internal` | `non-actionable` | Target resolves to an indexed internal source file. |
+| `intentionally-excluded` | `non-actionable` | Target is generated, declaration-only, non-TypeScript, or excluded by config. |
+| `external` | `non-actionable` | Package or module is outside the indexed source set. |
+| `unresolved` | `actionable` | A missing internal TypeScript target; `reason` is `missing-internal-target`. |
+| `unresolved` | `non-actionable` | An unresolved module such as a package alias; `reason` is `unresolved-module`. |
+
+The metadata vocabulary is `resolution`, `actionability`, optional
+`specifier`, optional `targetPath`, and optional `reason`. Reasons are
+`generated`, `declaration-only`, `non-typescript`, `excluded-by-config`,
+`external-package`, `missing-internal-target`, and `unresolved-module`.
+Generated Convex declarations and CSS imports therefore do not become
+actionable orphan edges, while a genuinely missing internal target remains an
+audit failure.
+
+## Bounded incremental updates
+
+An explicit changed-file update discovers a bounded closure from the existing
+graph. The closure includes changed files, reverse importers, relationship
+owners, and the read-only dependency context needed to repair cross-boundary
+relationships. The default safety budget is 512 files, reverse-dependency depth
+3, and 256 cross-boundary relationship owners.
+
+```bash
+repo-graph update ./graph.db src/auth.ts src/utils.ts --json \
+  >update.json 2>update.stderr
+```
+
+The normal result has `mode: "incremental"` and
+`fallbackToFullScan: false`. Its receipt includes:
+
+- `changedFiles`: normalized explicit paths;
+- `scannedFiles` and `filesScanned`: source files presented to the bounded
+  scanner, including read-only context;
+- `affectedFiles` and `affectedFileCount`: changed files plus reverse
+  importers/relationship owners that are reconciled;
+- `mutations`: `nodesDeleted`, `nodesInserted`, `edgesDeleted`,
+  `edgesInserted`, `filesUpdated`, `filesDeleted`, `ftsRowsUpdated`,
+  `documentationRowsUpdated`, `placeholdersReconciled`, and
+  `packageOwnershipUpdated`;
+- `benchmark`: `repositoryFileCount`, `graphFileCount`,
+  `changedFileCount`, `affectedFileCount`, `scannedFileCount`, `elapsedMs`,
+  `peakRssBytes`, persisted `rowCounts` (`nodes`, `edges`, `files`,
+  `ftsRows`), and `fallback`;
+- `atomicity`: transaction, rollback, unchanged-row, and mutation-count
+  receipts.
+
+Use the file-count denominators to verify proportional work:
+`scannedFileCount` and `affectedFileCount` should reflect the bounded closure,
+not the whole repository. `scannedFileCount` may be larger than
+`affectedFileCount` because dependency context can be scanned read-only. No
+fixed wall-clock SLA is implied; elapsed time and peak RSS are benchmark
+measurements, not universal pass/fail thresholds.
+
+If the bounded path cannot safely proceed, the result uses
+`mode: "full-rescan"`, sets `fallbackToFullScan: true`, and includes both
+`fallbackReason` and `fallback: { reason, message }`. The stable reasons are:
+
+- `empty-input`;
+- `missing-required-metadata`;
+- `incompatible-schema`;
+- `affected-closure-too-large`;
+- `unsafe-resolution`.
+
+Fallback receipts report the full-scan file set in `scannedFiles` and
+`affectedFiles`; do not interpret their counts as bounded-update evidence.
+
 ## Output
 
 All commands print relative paths (e.g., `./src/auth.ts`) rather than absolute paths for readability.
+
+For `--json` commands, stdout is the machine-readable contract. Long-running
+scan and update stage diagnostics are written to stderr, including closure,
+bounded-scan, persistence, fallback, and completion events. Redirect or parse
+stdout independently; diagnostic text must never be mixed into JSON.
 
 ### Large monorepo scans
 
@@ -113,11 +217,27 @@ extraction, schema/framework/string/parameter/route passes, call resolution,
 deduplication, and persistence. Machine-readable stdout contracts are
 unchanged.
 
-`repo-graph audit` treats field and route nodes as explicit
-`unauditedSymbols` because standalone stale-symbol reconstruction for those
-derived forms requires a full scan. A current successful full scan plus zero
-missing files, stale symbols, orphan edges, and duplicate nodes is the accepted
-large-consumer integrity contract.
+`repo-graph audit` reconstructs supported field and route identities from live
+source with the scanner's shared extractor. Removed or renamed supported forms
+are reported as stale; only genuinely unsupported forms remain in
+`unauditedSymbols`, with an explicit reason. A current successful full scan
+should therefore have no missing files, stale symbols, actionable orphan edges,
+duplicate nodes, or unsupported disclosures.
+
+## Limitations and release evidence
+
+- The bounded update budget is a safety limit, not a guarantee that every
+  repository fits the incremental path. The documented fallback reasons permit
+  a full rescan when safe closure reconstruction is not possible.
+- `elapsedMs` and `peakRssBytes` are benchmark receipts. There is no fixed,
+  machine-dependent wall-clock SLA.
+- Source tests exercise the TypeScript entry points; release verification must
+  rebuild the canonical `./bin/repo-graph` executable and smoke-test `scan`,
+  `update --json`, and `audit --json` separately.
+- Reported consumer-repository performance or issue counts remain external
+  evidence until the consumer is available for a reproducible run.
+- Synchronizing the tracked and installed `build-graph` skill copies and
+  proving checksum equality are release-gated operations.
 
 ## Schema
 
@@ -136,6 +256,24 @@ bun test --coverage
 bun run typecheck
 bun run typecheck:compat
 ```
+
+## Continuous-improvement checkpoint
+
+Every workflow that uses `repo-graph` ends with one explicit checkpoint
+outcome. Before creating a report, search both open and closed issues for
+duplicates:
+
+```bash
+gh issue list --repo bodangren/repo-graph --state open --search "<keywords>"
+gh issue list --repo bodangren/repo-graph --state closed --search "<keywords>"
+```
+
+Report only an observed defect in the `repo-graph` utility or `build-graph`
+skill. Do not report unrelated consumer-repository defects or invent a report.
+Record exactly one of `submitted` (with the created issue URL),
+`submission-failed` (with the actual underlying error), or
+`no-report-warranted` (with a concrete reason). Installed-skill synchronization
+and checksum equality are release-gated.
 
 ## Development
 

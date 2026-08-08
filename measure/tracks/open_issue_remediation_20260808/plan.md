@@ -1,0 +1,257 @@
+# Implementation Plan: Open Issue Remediation
+
+## Orchestration
+
+- The main task owns decomposition, thread coordination, diff review, integration,
+  graph maintenance, verification, and issue closure.
+- Use Luna at `max` for the incremental-update architecture and persistence work.
+- Use Luna at `xhigh` for audit, import classification, CLI, skill, and
+  documentation implementation.
+- Use Terra at `xhigh` for meaningful unit, integration, rollback, equivalence,
+  and benchmark tests.
+- Give each thread a bounded file/domain assignment. The orchestrator resolves
+  overlaps and runs the authoritative integrated verification.
+- Follow the Measure Red → Green → Refactor → commit → git-note lifecycle for
+  every implementation task.
+
+## Phase 1: Contract & Schema Definition
+
+_Blast radius: `runAudit` (0 recorded call edges; imported by `audit.test.ts` and
+`repo-graph.ts`), `runUpdate` (0 recorded call edges; imported by
+`update.test.ts` and `repo-graph.ts`), and `contract.ts` (27 importing files).
+The zero caller counts are a known graph limitation and do not mean zero usage._
+
+- [ ] Task: Capture issue baselines and closure matrix
+    - [ ] Preserve minimal reproductions for GitHub issues #1, #2, and #3.
+    - [ ] Record current audit output, exit codes, update execution stages,
+      scanned-file counts, mutation counts, elapsed time, and peak RSS.
+    - [ ] Define the evidence required before each issue can be closed.
+    - [ ] Define normalized graph comparison rules that exclude nondeterministic
+      metadata while preserving nodes, edges, FTS, files, and documentation.
+
+- [ ] Task: Define derived-node audit contracts
+    - [ ] Specify a shared field/route identity extraction contract usable by
+      both full scans and standalone audits.
+    - [ ] Define current, stale, and genuinely unsupported derived-node states.
+    - [ ] Preserve `unauditedSymbols` only for unsupported forms.
+    - [ ] Document all exported helpers and result-contract changes with JSDoc.
+
+- [ ] Task: Define import-resolution contracts
+    - [ ] Add a typed resolution vocabulary covering resolved internal,
+      intentionally excluded, external, and unresolved imports.
+    - [ ] Define which classifications are actionable orphan edges.
+    - [ ] Require classification to be persisted in edge metadata.
+    - [ ] Preserve actionable findings for missing internal source targets.
+
+- [ ] Task: Define incremental reconciliation contracts
+    - [ ] Define changed-file normalization and affected-closure construction.
+    - [ ] Include reverse importers and cross-boundary relationship owners when
+      their graph output can change.
+    - [ ] Define a bounded closure budget and explicit full-scan fallback
+      conditions.
+    - [ ] Extend update results additively with fallback reason, files scanned,
+      affected-file count, and mutation counts.
+    - [ ] Define atomic partial-reconciliation semantics for nodes, edges,
+      files, FTS, metadata, placeholders, and package ownership.
+    - [ ] Define stage-diagnostic events that use stderr and preserve JSON stdout.
+
+- [ ] Task: Define continuous-improvement outcome contract
+    - [ ] Specify `submitted`, `submission-failed`, and `no-report-warranted`
+      outcomes.
+    - [ ] Require open-and-closed duplicate search before issue creation.
+    - [ ] Define the repo-graph/build-graph scope guard.
+    - [ ] Require a created URL or actual submission error.
+    - [ ] Define tracked-to-installed skill checksum verification.
+
+- [ ] Task: Measure - User Manual Verification 'Contract & Schema Definition'
+      (Protocol in workflow.md)
+
+## Phase 2: Test
+
+_Blast radius: tests cover `runAudit`, `runUpdate`, `createProject`,
+`scanProject`, scanner-derived identities, persistence, FTS/files metadata,
+CLI dispatch, and the tracked skill. All core function caller queries currently
+return zero, so importing-file and compiled-CLI coverage is mandatory._
+
+- [ ] Task: Add Red audit reconstruction tests — Terra `xhigh`
+    - [ ] Prove unchanged schema fields and routes audit successfully.
+    - [ ] Prove removed and renamed fields and routes become stale.
+    - [ ] Cover `defineTable`, `z.object`, supported object schemas, and route
+      declaration forms already recognized by the scanner.
+    - [ ] Prove supported fields/routes leave `unauditedSymbols`.
+    - [ ] Preserve human and JSON reporting for genuinely unsupported forms.
+    - [ ] Confirm the focused tests fail against the current implementation.
+
+- [ ] Task: Add Red import-classification tests — Terra `xhigh`
+    - [ ] Cover generated Convex `.d.ts` targets and CSS imports.
+    - [ ] Cover external and unresolved module imports.
+    - [ ] Prove a missing internal TypeScript target remains actionable.
+    - [ ] Assert resolution metadata survives persistence and JSON output.
+    - [ ] Confirm the focused tests fail against the current implementation.
+
+- [ ] Task: Add Red incremental-equivalence tests — Terra `xhigh`
+    - [ ] Cover add, edit, documentation-only edit, rename, delete, import
+      change, call change, schema change, and route change.
+    - [ ] Compare each incremental result with a separate clean full scan.
+    - [ ] Verify cross-boundary calls/imports and unresolved placeholders.
+    - [ ] Verify FTS, file freshness, metadata, package ownership, and custom
+      edges.
+    - [ ] Confirm the focused tests fail against the current implementation.
+
+- [ ] Task: Add Red atomicity and fallback tests — Terra `xhigh`
+    - [ ] Inject failures before, during, and after partial reconciliation.
+    - [ ] Prove the previous database remains readable and unchanged.
+    - [ ] Cover empty input, missing metadata, incompatible schema, oversized
+      affected closure, and unsafe resolution.
+    - [ ] Assert every fallback reports a stable reason.
+    - [ ] Prove normal explicit-file updates do not enter the full-scan path.
+
+- [ ] Task: Add architecture and performance tests — Terra `xhigh`
+    - [ ] Instrument project creation, scanning, and persistence to capture
+      exact file and row denominators.
+    - [ ] Prove a small update does not receive the complete source-file set.
+    - [ ] Prove unchanged graph rows are not rewritten.
+    - [ ] Add a scalable synthetic fixture and deterministic benchmark receipt.
+    - [ ] Record elapsed time and peak RSS without using them as fixed pass/fail
+      thresholds.
+    - [ ] Treat regression to whole-project work as a test failure.
+
+- [ ] Task: Add Red skill-workflow tests — Terra `xhigh`
+    - [ ] Assert the tracked skill requires the end-of-workflow checkpoint.
+    - [ ] Assert duplicate search covers open and closed issues.
+    - [ ] Assert the scope guard and explicit no-report outcome.
+    - [ ] Assert successful and failed submission reporting requirements.
+    - [ ] Confirm the tests fail against the current tracked skill.
+
+- [ ] Task: Review and preserve Red evidence — Orchestrator
+    - [ ] Run focused test commands and record the expected failures.
+    - [ ] Reject tests that pass without exercising the reported defect.
+    - [ ] Confirm fixtures follow existing Bun test conventions.
+    - [ ] Confirm the suite tests behavior rather than implementation trivia.
+
+- [ ] Task: Measure - User Manual Verification 'Test'
+      (Protocol in workflow.md)
+
+## Phase 3: Implement
+
+_Blast radius: `scanProject` and `createProject` have 0 recorded call edges but
+are consumed by `repo-graph.ts`, `batched-scan.ts`, update code, and scanner
+tests. `persistence.ts` is imported by five files. Changes also affect every
+CLI consumer relying on scan/update equivalence, audit exit codes, FTS, and
+freshness._
+
+- [ ] Task: Implement shared derived-node reconstruction — Luna `xhigh`
+    - [ ] Extract or expose canonical per-file schema-field and route identity
+      derivation from the scanner.
+    - [ ] Reuse it from standalone audit rather than maintaining a second parser.
+    - [ ] Compare persisted and live identities deterministically.
+    - [ ] Preserve explicit unsupported-form disclosures.
+    - [ ] Make the audit Red suite Green.
+
+- [ ] Task: Implement import-resolution classification — Luna `xhigh`
+    - [ ] Classify resolved targets against the indexed source-file set.
+    - [ ] Persist excluded, external, unresolved, and resolved metadata.
+    - [ ] Update orphan-edge evaluation to use metadata rather than path
+      heuristics.
+    - [ ] Preserve real missing-internal-edge failures.
+    - [ ] Make the import-classification Red suite Green.
+
+- [ ] Task: Implement bounded update discovery — Luna `max`
+    - [ ] Replace whole-project `createProject` use for explicit-file updates.
+    - [ ] Reuse deepest-tsconfig ownership and bounded syntax-only project
+      patterns from the scanner scalability work.
+    - [ ] Build the required changed/affected closure from the existing graph.
+    - [ ] Include deleted and renamed paths without requiring live source files.
+    - [ ] Stop at the documented safety budget and request an explicit fallback.
+    - [ ] Emit discovery diagnostics without changing stdout contracts.
+
+- [ ] Task: Implement bounded scanning and relationship repair — Luna `max`
+    - [ ] Scan only the changed/affected closure.
+    - [ ] Re-resolve cross-boundary calls, imports, custom edges, schemas,
+      routes, hooks, and framework relationships.
+    - [ ] Preserve deterministic IDs and package ownership.
+    - [ ] Reconcile unresolved/external placeholders without leaking obsolete
+      nodes.
+    - [ ] Avoid retaining ts-morph compiler worlds beyond their bounded batch.
+
+- [ ] Task: Implement atomic partial persistence — Luna `max`
+    - [ ] Delete and insert only rows owned by the reconciliation closure.
+    - [ ] Update dependent edges whose endpoints or resolution changed.
+    - [ ] Synchronize FTS, files, freshness, documentation, and graph metadata.
+    - [ ] Preserve untouched rows byte-for-byte where SQLite permits.
+    - [ ] Use transaction and atomic-promotion patterns that survive injected
+      failure.
+    - [ ] Make equivalence and rollback suites Green.
+
+- [ ] Task: Implement fallback and progress contracts — Luna `xhigh`
+    - [ ] Add stable fallback reasons to update results and CLI output.
+    - [ ] Keep normal explicit-file updates on the incremental path.
+    - [ ] Emit progress only for long-running stages and only on stderr.
+    - [ ] Preserve valid JSON output under every success and fallback mode.
+
+- [ ] Task: Implement continuous-improvement checkpoint — Luna `xhigh`
+    - [ ] Strengthen the tracked build-graph skill with the required checkpoint.
+    - [ ] Require duplicate search, scope validation, and explicit outcomes.
+    - [ ] Preserve the canonical `repo-graph` executable name.
+    - [ ] Make the skill-contract tests Green.
+    - [ ] Prepare atomic installed-skill synchronization, gated on filesystem
+      approval during release verification.
+
+- [ ] Task: Integrate, refactor, and run focused Green suites — Orchestrator
+    - [ ] Review every delegated diff and reject overlapping or unrelated edits.
+    - [ ] Reconcile public contracts and add JSDoc where required.
+    - [ ] Run audit, update, persistence, scanner, CLI, skill, and integration
+      suites.
+    - [ ] Record any necessary Green-phase test adjustments with explicit
+      `deferral:` notes.
+    - [ ] Update `graph.db` after structural changes.
+
+- [ ] Task: Measure - User Manual Verification 'Implement'
+      (Protocol in workflow.md)
+
+## Phase 4: Generate Docs & Doctor
+
+_Blast radius: README, CLI help, AGENTS guidance, Measure memory, tracked skill,
+installed skill consumers, and all three GitHub reports. Release verification
+must exercise the compiled binary because source-only tests do not cover the
+installed CLI path._
+
+- [ ] Task: Update documentation and project memory — Luna `xhigh`
+    - [ ] Update README and CLI guidance for audit and incremental semantics.
+    - [ ] Document resolution metadata, fallback reasons, diagnostics, and
+      benchmark interpretation.
+    - [ ] Mark the field/route audit tech-debt item resolved.
+    - [ ] Curate lessons learned while preserving the 50-line bound.
+    - [ ] Update track metadata and verification records.
+
+- [ ] Task: Run complete automated quality gates — Orchestrator
+    - [ ] Run `bun test`.
+    - [ ] Run `bun test --coverage` and require greater than 80% coverage for
+      changed logic.
+    - [ ] Run `bun run typecheck` and `bun run typecheck:compat`.
+    - [ ] Run `bun run lint` while noting the existing lint-selection debt.
+    - [ ] Run `bun run build`.
+    - [ ] Run `bun run generate` and `bun run doctor`.
+    - [ ] Verify generated facts have no uncommitted drift.
+    - [ ] Refresh and audit `graph.db`.
+
+- [ ] Task: Run architecture and consumer acceptance — Orchestrator
+    - [ ] Run the synthetic large-graph architecture benchmark.
+    - [ ] If available, reproduce the original five-file update against a
+      temporary copy of the reported monorepo and graph.
+    - [ ] Record repository/graph size, closure, elapsed time, RSS, mutation
+      counts, and fallback status.
+    - [ ] Compare incremental state with a clean full scan.
+    - [ ] Verify no fixed wall-clock claim is made.
+
+- [ ] Task: Verify release artifacts and close issues — Orchestrator
+    - [ ] Smoke-test compiled `scan`, `update`, `audit`, and JSON modes.
+    - [ ] With approval, synchronize the tracked skill to the installed
+      build-graph skill using atomic replacement.
+    - [ ] Verify tracked and installed skill checksums match.
+    - [ ] Attach acceptance evidence to GitHub issues #1, #2, and #3.
+    - [ ] Close each issue only when its individual closure matrix is complete.
+    - [ ] Record URLs and any GitHub submission errors.
+
+- [ ] Task: Measure - User Manual Verification 'Generate Docs & Doctor'
+      (Protocol in workflow.md)

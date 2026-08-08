@@ -14,7 +14,7 @@
 - Follow the Measure Red → Green → Refactor → commit → git-note lifecycle for
   every implementation task.
 
-## Phase 1: Contract & Schema Definition
+## Phase 1: Contract & Schema Definition [checkpoint: c7292ed]
 
 _Blast radius: `runAudit` (0 recorded call edges; imported by `audit.test.ts` and
 `repo-graph.ts`), `runUpdate` (0 recorded call edges; imported by
@@ -63,7 +63,7 @@ The zero caller counts are a known graph limitation and do not mean zero usage._
     - [x] Require a created URL or actual submission error.
     - [x] Define tracked-to-installed skill checksum verification.
 
-- [ ] Task: Measure - User Manual Verification 'Contract & Schema Definition'
+- [x] Task: Measure - User Manual Verification 'Contract & Schema Definition' (c7292ed)
       (Protocol in workflow.md)
 
 ## Phase 2: Test

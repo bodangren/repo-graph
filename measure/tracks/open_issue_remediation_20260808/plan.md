@@ -66,7 +66,7 @@ The zero caller counts are a known graph limitation and do not mean zero usage._
 - [x] Task: Measure - User Manual Verification 'Contract & Schema Definition' (c7292ed)
       (Protocol in workflow.md)
 
-## Phase 2: Test
+## Phase 2: Test [checkpoint: 892d6d7]
 
 _Blast radius: tests cover `runAudit`, `runUpdate`, `createProject`,
 `scanProject`, scanner-derived identities, persistence, FTS/files metadata,
@@ -129,7 +129,7 @@ return zero, so importing-file and compiled-CLI coverage is mandatory._
     - [x] Confirm fixtures follow existing Bun test conventions.
     - [x] Confirm the suite tests behavior rather than implementation trivia.
 
-- [ ] Task: Measure - User Manual Verification 'Test'
+- [x] Task: Measure - User Manual Verification 'Test' (892d6d7)
       (Protocol in workflow.md)
 
 ## Phase 3: Implement

@@ -1,13 +1,13 @@
 import { Database } from "bun:sqlite";
-import { existsSync, unlinkSync, renameSync } from "fs";
+import { createHash } from "crypto";
+import { existsSync, readFileSync, statSync, unlinkSync, renameSync } from "fs";
 import { resolve } from "path";
 import type { Project } from "ts-morph";
 import type { GraphEdge, GraphNode } from "./contract";
 import { createIndexes } from "./indexes";
 import { createSchema } from "./schema";
-import { recordFileMetadata } from "./files";
 import { setMeta, setMetadata } from "./meta";
-import { syncNodeFts } from "./search";
+import { syncNodeFts, syncNodeFtsDelete, type FtsNodeRow } from "./search";
 import { scanProject } from "./scanner";
 
 /** Complete graph data ready for deterministic persistence. */
@@ -24,6 +24,30 @@ export interface PersistGraphOptions {
   extraFiles?: string[];
   sourceFilePaths?: string[];
   schemaVersion?: string;
+}
+
+/** Options for transactionally reconciling a bounded graph closure. */
+export interface PartialPersistGraphOptions extends PersistGraphOptions {
+  /** Files whose graph-owned nodes and outgoing relationships are replaced. */
+  reconcileFilePaths: readonly string[];
+  /** Explicit paths whose source contents were changed or added. */
+  changedFilePaths: readonly string[];
+  /** Explicit paths that no longer exist and must lose freshness rows. */
+  deletedFilePaths?: readonly string[];
+}
+
+/** Counts returned after a bounded persistence transaction commits. */
+export interface PartialPersistResult {
+  nodesDeleted: number;
+  nodesInserted: number;
+  edgesDeleted: number;
+  edgesInserted: number;
+  filesUpdated: number;
+  filesDeleted: number;
+  ftsRowsUpdated: number;
+  documentationRowsUpdated: number;
+  placeholdersReconciled: number;
+  packageOwnershipUpdated: number;
 }
 
 function documentationJson(node: GraphNode): string | null {
@@ -99,18 +123,328 @@ export function persistGraphFromFiles(db: Database, snapshot: GraphSnapshot, fil
     }
 
     for (const filePath of Array.from(new Set(filePaths)).sort()) {
-      recordFileMetadata(db, options.projectRoot, filePath, null);
+      recordFileMetadataStrict(db, options.projectRoot, filePath);
     }
     for (const filePath of options.extraFiles ?? []) {
-      recordFileMetadata(db, options.projectRoot, filePath, null);
+      recordFileMetadataStrict(db, options.projectRoot, filePath);
     }
     setMetadata(db, {
       schemaVersion: options.schemaVersion ?? "2.0.0",
       commitSha: options.commitSha ?? null,
       lastIndexedAt: Date.now(),
     });
+    if (options.projectRoot) setMeta(db, "project_root", resolve(options.projectRoot));
   })();
 }
+
+/**
+ * Persist only the rows owned by a bounded reconciliation closure.
+ *
+ * Nodes and outgoing relationships for the closure are replaced while
+ * untouched node, edge, FTS, freshness, documentation, and package rows are
+ * left in place. All mutations, including file metadata and graph metadata,
+ * commit as one SQLite transaction and therefore roll back together.
+ *
+ * @param db Open graph database receiving the reconciliation.
+ * @param snapshot Bounded scanner output, including read-only context nodes.
+ * @param options Reconciliation ownership, changed paths, and metadata.
+ * @returns Row and surface mutation counts after commit.
+ */
+export function persistPartialGraph(
+  db: Database,
+  snapshot: GraphSnapshot,
+  options: PartialPersistGraphOptions,
+): PartialPersistResult {
+  createSchema(db);
+  createIndexes(db);
+
+  const reconcilePaths = new Set(options.reconcileFilePaths.map((filePath) => resolve(filePath)));
+  const changedPaths = new Set(options.changedFilePaths.map((filePath) => resolve(filePath)));
+  const deletedPaths = new Set((options.deletedFilePaths ?? []).map((filePath) => resolve(filePath)));
+  const snapshotPaths = new Map(snapshot.nodes.map((node) => [node.id, node.filePath]));
+  const result: PartialPersistResult = {
+    nodesDeleted: 0,
+    nodesInserted: 0,
+    edgesDeleted: 0,
+    edgesInserted: 0,
+    filesUpdated: 0,
+    filesDeleted: 0,
+    ftsRowsUpdated: 0,
+    documentationRowsUpdated: 0,
+    placeholdersReconciled: 0,
+    packageOwnershipUpdated: 0,
+  };
+
+  db.transaction(() => {
+    const oldNodes = readNodesForPaths(db, reconcilePaths);
+    const oldNodeIds = oldNodes.map((node) => node.id);
+    const oldNodeIdSet = new Set(oldNodeIds);
+    const insertedNodeIds = new Set<string>();
+    const oldPlaceholderIds = new Set<string>();
+    if (oldNodeIds.length > 0) {
+      const placeholders = placeholdersReferencedByOwnedEdges(db, oldNodeIds);
+      for (const id of placeholders) oldPlaceholderIds.add(id);
+      for (const node of oldNodes) {
+        syncNodeFtsDelete(db, toFtsRow(node));
+      }
+      const nodePlaceholders = sqlPlaceholders(oldNodeIds);
+      const edgeDelete = db.prepare(
+        `DELETE FROM edges WHERE source IN (${nodePlaceholders}) OR target IN (${nodePlaceholders})`,
+      ).run(...oldNodeIds, ...oldNodeIds);
+      result.edgesDeleted += edgeDelete.changes;
+      const nodeDelete = db.prepare("DELETE FROM nodes WHERE file_path IN (" + sqlPlaceholders(reconcilePaths) + ")")
+        .run(...reconcilePaths);
+      result.nodesDeleted += nodeDelete.changes;
+    }
+
+    if (deletedPaths.size > 0) {
+      const deletedRows = db.prepare(
+        `DELETE FROM files WHERE path IN (${sqlPlaceholders(deletedPaths)})`,
+      ).run(...deletedPaths);
+      result.filesDeleted += deletedRows.changes;
+    }
+    for (const path of changedPaths) {
+      if (!existsSync(path) && !deletedPaths.has(path)) {
+        const deleted = db.prepare("DELETE FROM files WHERE path = ?").run(path);
+        result.filesDeleted += deleted.changes > 0 ? deleted.changes : 1;
+      }
+    }
+
+    const existingIds = new Set(
+      (db.prepare("SELECT id FROM nodes").all() as Array<{ id: string }>).map((row) => row.id),
+    );
+    const insertNode = db.prepare(`
+      INSERT INTO nodes
+        (id, type, name, file_path, line_start, line_end, summary, documentation, tags, complexity, language_notes, layer_id, package_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const node of snapshot.nodes) {
+      const owned = node.filePath !== ""
+        ? reconcilePaths.has(node.filePath)
+        : !existingIds.has(node.id);
+      const missingContextNode = node.filePath !== "" && !existingIds.has(node.id);
+      if (!owned && !missingContextNode) continue;
+      insertNode.run(
+        node.id,
+        node.type,
+        node.name,
+        node.filePath,
+        node.lineStart ?? null,
+        node.lineEnd ?? null,
+        node.summary ?? null,
+        documentationJson(node),
+        node.tags ? JSON.stringify(node.tags) : null,
+        node.complexity ?? null,
+        node.languageNotes ?? null,
+        node.layerId ?? null,
+        node.packageId ?? null,
+      );
+      existingIds.add(node.id);
+      insertedNodeIds.add(node.id);
+      const row = db.prepare("SELECT rowid FROM nodes WHERE id = ?").get(node.id) as { rowid: number } | undefined;
+      if (row) {
+        syncNodeFts(db, toFtsRow({
+          rowid: row.rowid,
+          id: node.id,
+          type: node.type,
+          name: node.name,
+          file_path: node.filePath,
+          line_start: node.lineStart ?? null,
+          line_end: node.lineEnd ?? null,
+          summary: node.summary ?? null,
+          documentation: documentationJson(node),
+          tags: node.tags ? JSON.stringify(node.tags) : null,
+          complexity: node.complexity ?? null,
+          language_notes: node.languageNotes ?? null,
+          layer_id: node.layerId ?? null,
+          package_id: node.packageId ?? null,
+        }));
+        result.ftsRowsUpdated++;
+      }
+      result.nodesInserted++;
+      if (node.documentation) result.documentationRowsUpdated++;
+      if (node.packageId) result.packageOwnershipUpdated++;
+      if (node.filePath === "" && (oldPlaceholderIds.has(node.id) || !oldNodeIdSet.has(node.id))) {
+        result.placeholdersReconciled++;
+      }
+    }
+
+    const snapshotPathById = new Map(snapshot.nodes.map((node) => [node.id, node.filePath]));
+    const edgeKeys = new Set<string>();
+    const insertEdge = db.prepare(`
+      INSERT INTO edges (source, target, type, direction, weight, metadata)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    for (const edge of snapshot.edges) {
+      const sourcePath = snapshotPathById.get(edge.source) ?? persistedNodePath(db, edge.source);
+      const targetPath = snapshotPathById.get(edge.target) ?? persistedNodePath(db, edge.target);
+      const owned = (sourcePath !== undefined && sourcePath !== "" && reconcilePaths.has(sourcePath))
+        || (targetPath !== undefined && targetPath !== "" && reconcilePaths.has(targetPath))
+        || insertedNodeIds.has(edge.source)
+        || insertedNodeIds.has(edge.target);
+      if (!owned) continue;
+      const key = `${edge.source}\u0000${edge.target}\u0000${edge.type}\u0000${edge.direction}\u0000${edge.weight ?? 0.5}\u0000${edge.metadata ?? ""}`;
+      if (edgeKeys.has(key)) continue;
+      edgeKeys.add(key);
+      insertEdge.run(edge.source, edge.target, edge.type, edge.direction, edge.weight ?? 0.5, edge.metadata ?? null);
+      result.edgesInserted++;
+    }
+
+    if (oldPlaceholderIds.size > 0) {
+      const orphanPlaceholderRows = db.prepare(`
+        SELECT rowid, id, type, name, file_path, line_start, line_end, summary,
+               documentation, tags, complexity, language_notes, layer_id, package_id
+        FROM nodes
+        WHERE id IN (${sqlPlaceholders(oldPlaceholderIds)})
+          AND file_path = ''
+          AND NOT EXISTS (
+            SELECT 1 FROM edges WHERE edges.source = nodes.id OR edges.target = nodes.id
+          )
+      `).all(...oldPlaceholderIds) as StoredNodeRow[];
+      for (const placeholder of orphanPlaceholderRows) {
+        syncNodeFtsDelete(db, toFtsRow(placeholder));
+      }
+      const orphanPlaceholders = db.prepare(`
+        DELETE FROM nodes
+        WHERE id IN (${sqlPlaceholders(oldPlaceholderIds)})
+          AND file_path = ''
+          AND NOT EXISTS (
+            SELECT 1 FROM edges WHERE edges.source = nodes.id OR edges.target = nodes.id
+          )
+      `).run(...oldPlaceholderIds);
+      result.nodesDeleted += orphanPlaceholders.changes;
+      result.placeholdersReconciled += orphanPlaceholders.changes;
+    }
+
+    for (const path of [...changedPaths].sort()) {
+      if (existsSync(path)) {
+        recordFileMetadataStrict(db, options.projectRoot, path);
+        result.filesUpdated++;
+      }
+    }
+    for (const path of [...snapshotPaths.values()].filter((path) => path !== "" && !reconcilePaths.has(path))) {
+      if (!existingFileRow(db, path) && existsSync(path)) recordFileMetadataStrict(db, options.projectRoot, path);
+    }
+    setMetadata(db, {
+      schemaVersion: options.schemaVersion ?? "2.0.0",
+      commitSha: options.commitSha ?? null,
+      lastIndexedAt: Date.now(),
+    });
+    if (options.projectRoot) setMeta(db, "project_root", resolve(options.projectRoot));
+  })();
+  return result;
+}
+
+/**
+ * Apply a bounded graph reconciliation to an on-disk database.
+ *
+ * @param dbPath Destination graph database path.
+ * @param snapshot Bounded scanner output.
+ * @param options Reconciliation ownership, changed paths, and metadata.
+ * @returns Row and surface mutation counts after commit.
+ */
+export function persistPartialSnapshotAtomically(
+  dbPath: string,
+  snapshot: GraphSnapshot,
+  options: PartialPersistGraphOptions,
+): PartialPersistResult {
+  const db = new Database(resolve(dbPath));
+  try {
+    return persistPartialGraph(db, snapshot, options);
+  } finally {
+    db.close();
+  }
+}
+
+interface StoredNodeRow {
+  rowid: number;
+  id: string;
+  type: string;
+  name: string;
+  file_path: string;
+  line_start: number | null;
+  line_end: number | null;
+  summary: string | null;
+  documentation: string | null;
+  tags: string | null;
+  complexity: string | null;
+  language_notes: string | null;
+  layer_id: string | null;
+  package_id: string | null;
+}
+
+function toFtsRow(node: StoredNodeRow): FtsNodeRow {
+  return {
+    rowid: node.rowid,
+    id: node.id,
+    name: node.name,
+    filePath: node.file_path,
+    summary: node.summary ?? undefined,
+    documentation: node.documentation ?? undefined,
+    tags: node.tags ?? undefined,
+  };
+}
+
+function readNodesForPaths(db: Database, paths: ReadonlySet<string>): StoredNodeRow[] {
+  if (paths.size === 0) return [];
+  return db.prepare(`
+    SELECT rowid, id, type, name, file_path, line_start, line_end, summary,
+           documentation, tags, complexity, language_notes, layer_id, package_id
+    FROM nodes
+    WHERE file_path IN (${sqlPlaceholders(paths)})
+    ORDER BY id
+  `).all(...paths) as StoredNodeRow[];
+}
+
+function placeholdersReferencedByOwnedEdges(db: Database, nodeIds: readonly string[]): string[] {
+  if (nodeIds.length === 0) return [];
+  return (db.prepare(`
+    SELECT DISTINCT edges.target AS id
+    FROM edges
+    JOIN nodes ON nodes.id = edges.target
+    WHERE edges.source IN (${sqlPlaceholders(nodeIds)}) AND nodes.file_path = ''
+    ORDER BY id
+  `).all(...nodeIds) as Array<{ id: string }>).map((row) => row.id);
+}
+
+function persistedNodePath(db: Database, nodeId: string): string | undefined {
+  const row = db.prepare("SELECT file_path FROM nodes WHERE id = ?").get(nodeId) as { file_path: string } | undefined;
+  return row?.file_path;
+}
+
+function existingFileRow(db: Database, filePath: string): boolean {
+  const row = db.prepare("SELECT 1 AS present FROM files WHERE path = ?").get(filePath) as { present: number } | undefined;
+  return !!row;
+}
+
+function recordFileMetadataStrict(db: Database, _projectRoot: string | undefined, filePath: string): boolean {
+  let stat;
+  try {
+    stat = statSync(filePath);
+  } catch {
+    return false;
+  }
+  const contentHash = (() => {
+    try {
+      return "sha256:" + createHash("sha256").update(readFileSync(filePath)).digest("hex");
+    } catch {
+      return "sha256:unreadable";
+    }
+  })();
+  const nodeCount = (db.prepare("SELECT COUNT(*) AS c FROM nodes WHERE file_path = ?").get(filePath) as { c: number } | undefined)?.c ?? 0;
+  db.prepare(`
+    INSERT OR REPLACE INTO files
+      (path, content_hash, size, modified_at, indexed_at, node_count, errors)
+    VALUES (?, ?, ?, ?, ?, ?, NULL)
+  `).run(filePath, contentHash, stat.size, Math.floor(stat.mtimeMs), Date.now(), nodeCount);
+  return true;
+}
+
+function sqlPlaceholders(values: Iterable<unknown>): string {
+  const count = Array.from(values).length;
+  return Array.from({ length: count }, () => "?").join(",");
+}
+
 /**
  * Persist a graph using source paths from an existing ts-morph Project.
  *

@@ -459,16 +459,24 @@ async function handleUpdate(dbPath: string, filePaths: string[], json?: boolean)
       return ".";
     }
   })();
-  const { project, tsConfigPaths } = await createProject(resolve(projectRootFromMeta));
-  const packageMap = new Map<string, string>();
-  for (const sourceFile of project.getSourceFiles()) {
-    packageMap.set(sourceFile.getFilePath(), getPackageIdForFile(sourceFile.getFilePath(), tsConfigPaths));
-  }
+  // Explicit-file updates start with an empty syntax-only Project. `runUpdate`
+  // discovers the persisted closure first, then adds only changed files,
+  // reverse relationship owners, and live import targets. Full project
+  // creation remains available inside the explicit fallback path.
+  const project = new Project({
+    skipFileDependencyResolution: true,
+    skipLoadingLibFiles: true,
+  });
   const config = loadConfig(resolve(projectRootFromMeta));
   const result = runUpdate(dbPath, project, filePaths, {
     projectRoot: resolve(projectRootFromMeta),
-    packageMap,
     customEdgeDefs: config?.customEdges,
+    onDiagnostic: (event) => {
+      if (event.status === "started" || event.status === "completed" || event.status === "fallback") {
+        const details = event.message ? ` — ${event.message}` : "";
+        console.error(`Update ${event.stage} ${event.status}${details}`);
+      }
+    },
   });
 
   if (json) {
@@ -477,7 +485,7 @@ async function handleUpdate(dbPath: string, filePaths: string[], json?: boolean)
   }
   console.error(
     `Updated ${result.filesUpdated} files (${result.nodesDeleted} → ${result.nodesInserted} nodes, ${result.edgesDeleted} → ${result.edgesInserted} edges)` +
-    (result.fallbackToFullScan ? " [full-rescan fallback]" : ""),
+    (result.fallbackToFullScan ? ` [full-rescan fallback: ${result.fallbackReason ?? "unknown"}]` : ""),
   );
 }
 

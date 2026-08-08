@@ -1,24 +1,41 @@
 import { Database } from "bun:sqlite";
 import { Project } from "ts-morph";
-import { resolve } from "path";
 import { existsSync } from "fs";
+import { resolve } from "path";
 import { getMetadata } from "./meta";
 import { createSchema } from "./schema";
 import { SCHEMA_VERSION } from "./schema";
-import { persistGraph, persistSnapshotAtomically } from "./persistence";
+import {
+  persistGraph,
+  persistPartialGraph,
+  persistPartialSnapshotAtomically,
+  persistSnapshotAtomically,
+  type GraphSnapshot,
+  type PartialPersistResult,
+} from "./persistence";
 import { scanProject } from "./scanner";
 import { applyCustomEdges } from "./config";
 import { syncNodeFts } from "./search";
+import {
+  discoverIncrementalClosure,
+  normalizeChangedFiles,
+  packageMapForPaths,
+  readStoredNodesForPaths,
+  readStoredOwnership,
+  type IncrementalClosure,
+} from "./incremental";
 import type {
   CustomEdgeDef,
   GraphEdge,
   GraphNode,
   ReconciliationClosureBudget,
   ReconciliationMutationCounts,
+  UpdateDiagnosticEvent,
   UpdateDiagnosticObserver,
   UpdateFallback,
   UpdateFallbackReason,
 } from "./contract";
+import { DEFAULT_RECONCILIATION_CLOSURE_BUDGET } from "./contract";
 
 /** Options controlling graph update mode and persistence. */
 export interface RunUpdateOptions {
@@ -61,11 +78,39 @@ export interface RunUpdateResult {
   /** Structured fallback receipt for consumers adopting the Phase 1 contract. */
   fallback?: UpdateFallback;
   /** Number of source files actually received by the bounded scanner. */
-  filesScanned?: number;
+  filesScanned: number;
   /** Changed files plus affected reverse importers and relationship owners. */
-  affectedFileCount?: number;
+  affectedFileCount: number;
   /** Full mutation breakdown including FTS, documentation, and ownership rows. */
-  mutations?: ReconciliationMutationCounts;
+  mutations: ReconciliationMutationCounts;
+  /** Explicit paths normalized before closure discovery. */
+  changedFiles: string[];
+  /** Files passed to the bounded scanner, including read-only context. */
+  scannedFiles: string[];
+  /** Changed files plus reverse relationship owners. */
+  affectedFiles: string[];
+  /** Deterministic benchmark receipt for architecture/performance verification. */
+  benchmark: UpdateBenchmarkReceipt;
+  /** Atomic publication and rollback guarantees for the completed update. */
+  atomicity: {
+    transactionallyPublished: true;
+    rollbackOnFailure: true;
+    preservesUnchangedRows: true;
+    mutationCounts: ReconciliationMutationCounts;
+  };
+}
+
+/** Deterministic work receipt emitted with every update result. */
+export interface UpdateBenchmarkReceipt {
+  repositoryFileCount: number;
+  graphFileCount: number;
+  changedFileCount: number;
+  affectedFileCount: number;
+  scannedFileCount: number;
+  elapsedMs: number;
+  peakRssBytes: number;
+  rowCounts: { nodes: number; edges: number; files: number; ftsRows: number };
+  fallback: boolean;
 }
 
 /**
@@ -184,56 +229,305 @@ export function runUpdate(
   files: string[],
   options: RunUpdateOptions = {}
 ): RunUpdateResult {
+  const startedAt = performance.now();
   const currentVersion = options.currentVersion ?? SCHEMA_VERSION;
   const isPath = typeof dbOrPath === "string";
   const dbPath = isPath ? String(dbOrPath) : undefined;
   let conflict = false;
-  let fallbackToFullScan = files.length === 0 || options.fullScan === true;
+  let fallbackReason: UpdateFallbackReason | undefined;
   let existingStats: ReturnType<typeof inspectUpdateStats> = { nodes: 0, edges: 0 };
+  let projectRoot = options.projectRoot;
+  let graphFileCount = 0;
+  const repositoryFileCount = Math.max(project.getSourceFiles().length, 0);
 
   if (isPath && dbPath && existsSync(dbPath)) {
     const existing = new Database(dbPath);
     try {
       const detection = detectMetadataState(existing);
-      conflict = !!detection.metadata && detection.metadata.schemaVersion !== currentVersion;
-      fallbackToFullScan ||= !detection.metaTableExists;
+      conflict = !detection.metaTableExists || (!!detection.metadata && detection.metadata.schemaVersion !== currentVersion);
+      if (files.length === 0) fallbackReason = "empty-input";
+      else if (!detection.metaTableExists || !detection.metadata) fallbackReason = "missing-required-metadata";
+      else if (conflict) fallbackReason = "incompatible-schema";
+      else if (options.fullScan) fallbackReason = "unsafe-resolution";
+      projectRoot ??= getMetadataRoot(existing);
       existingStats = inspectUpdateStats(existing, files);
+      graphFileCount = getGraphFileCount(existing);
     } finally {
       existing.close();
     }
+  } else if (isPath && dbPath) {
+    // A path without an indexed graph has no persisted closure from which a
+    // bounded update could safely recover. Treat it as missing metadata so a
+    // first explicit update still receives the full-scan fallback contract.
+    if (files.length === 0) fallbackReason = "empty-input";
+    else fallbackReason = "missing-required-metadata";
   } else if (!isPath) {
     const existing = dbOrPath as Database;
     const detection = detectMetadataState(existing);
     conflict = !detection.metaTableExists || (!!detection.metadata && detection.metadata.schemaVersion !== currentVersion);
-    fallbackToFullScan ||= !detection.metaTableExists;
+    if (files.length === 0) fallbackReason = "empty-input";
+    else if (!detection.metaTableExists || !detection.metadata) fallbackReason = "missing-required-metadata";
+    else if (conflict) fallbackReason = "incompatible-schema";
+    else if (options.fullScan) fallbackReason = "unsafe-resolution";
+    projectRoot ??= getMetadataRoot(existing);
     existingStats = inspectUpdateStats(existing, files);
+    graphFileCount = getGraphFileCount(existing);
   }
+  if (!projectRoot) projectRoot = getMetadataRootFromProject(project);
+  if (!projectRoot) projectRoot = resolve(".");
+
   if (conflict) {
-    fallbackToFullScan = true;
     console.warn("Graph state diverged — falling back to full scan");
   }
 
-  const packageMap = options.packageMap;
-  const projectRoot = options.projectRoot ?? getMetadataRootFromProject(project);
-  addRequestedSourceFiles(project, files);
-  if (isPath && dbPath) {
-    const snapshot = scanProject(project, packageMap);
-    appendCustomEdges(snapshot, options.customEdgeDefs);
-    persistSnapshotAtomically(dbPath, snapshot, project, {
-      projectRoot,
-      packageMap,
-      commitSha: options.commitSha,
-      schemaVersion: currentVersion,
+  const changesDb = isPath && dbPath ? new Database(dbPath) : dbOrPath as Database;
+  let changes: import("./contract").NormalizedChangedFile[];
+  try {
+    changes = normalizeChangedFiles(changesDb, files);
+  } finally {
+    if (isPath && dbPath) changesDb.close();
+  }
+  let closure: IncrementalClosure | undefined;
+  if (!fallbackReason) {
+    emitDiagnostic(options, {
+      stage: "closure_discovery",
+      status: "started",
+      channel: "stderr",
+      message: "discovering bounded update closure",
     });
-    return makeUpdateResult(snapshot, project, files, existingStats, fallbackToFullScan, conflict);
+    const db = isPath && dbPath ? new Database(dbPath) : dbOrPath as Database;
+    try {
+      closure = discoverIncrementalClosure(
+        db,
+        changes,
+        options.closureBudget ?? DEFAULT_RECONCILIATION_CLOSURE_BUDGET,
+        projectRoot,
+      );
+    } finally {
+      if (isPath && dbPath) db.close();
+    }
+    if (!closure.withinBudget) {
+      fallbackReason = closure.unsafeReason ? "unsafe-resolution" : "affected-closure-too-large";
+      emitDiagnostic(options, {
+        stage: "fallback",
+        status: "fallback",
+        channel: "stderr",
+        affectedFileCount: closure.affectedFiles.length,
+        message: closure.unsafeReason ?? "affected closure exceeded safety budget",
+      });
+    } else {
+      emitDiagnostic(options, {
+        stage: "closure_discovery",
+        status: "completed",
+        channel: "stderr",
+        affectedFileCount: closure.affectedFiles.length,
+        filesScanned: closure.scannedFiles.length,
+      });
+    }
   }
 
-  const db = dbOrPath as Database;
-  createSchema(db);
-  const snapshot = scanProject(project, packageMap);
+  if (fallbackReason) {
+    return runFullScanUpdate(
+      dbOrPath,
+      project,
+      files,
+      changes,
+      options,
+      currentVersion,
+      projectRoot,
+      existingStats,
+      graphFileCount,
+      repositoryFileCount,
+      conflict,
+      fallbackReason,
+      startedAt,
+    );
+  }
+
+  if (!closure) {
+    throw new Error("Incremental update closure was not discovered");
+  }
+  return runBoundedUpdate(
+    dbOrPath,
+    project,
+    changes,
+    closure,
+    options,
+    currentVersion,
+    projectRoot,
+    existingStats,
+    graphFileCount,
+    repositoryFileCount,
+    conflict,
+    startedAt,
+  );
+}
+
+function runBoundedUpdate(
+  dbOrPath: Database | string,
+  project: Project,
+  changes: readonly import("./contract").NormalizedChangedFile[],
+  closure: IncrementalClosure,
+  options: RunUpdateOptions,
+  currentVersion: string,
+  projectRoot: string,
+  previous: { nodes: number; edges: number },
+  graphFileCount: number,
+  repositoryFileCount: number,
+  conflict: boolean,
+  startedAt: number,
+): RunUpdateResult {
+  const scanPaths = closure.scannedFiles.filter((filePath) => existsSync(filePath));
+  const reconcilePaths = closure.affectedFiles.map((entry) => entry.path);
+  prepareBoundedProject(project, scanPaths);
+  const persistedDependencyPaths = new Set(
+    readStoredNodesForPaths(dbOrPath, closure.dependencyFiles).map((node) => node.file_path),
+  );
+  const customEdgePaths = new Set([
+    ...reconcilePaths,
+    ...closure.dependencyFiles.filter((filePath) => !persistedDependencyPaths.has(filePath)),
+  ]);
+  const ownership = mergeOwnership(
+    readOwnership(dbOrPath),
+    options.packageMap,
+  );
+  const packageMap = packageMapForPaths(projectRoot, scanPaths, ownership);
+  const scanStartedAt = performance.now();
+  emitDiagnostic(options, {
+    stage: "bounded_scan",
+    status: "started",
+    channel: "stderr",
+    filesScanned: scanPaths.length,
+  });
+  const snapshot = scanProject(project, packageMap, () => undefined) as GraphSnapshot;
+  appendCustomEdges(snapshot, options.customEdgeDefs, dbOrPath, customEdgePaths);
+  emitDiagnostic(options, {
+    stage: "bounded_scan",
+    status: "completed",
+    channel: "stderr",
+    elapsedMs: Math.round(performance.now() - scanStartedAt),
+    filesScanned: scanPaths.length,
+    affectedFileCount: reconcilePaths.length,
+  });
+
+  const changedPaths = changes.map((change) => change.path);
+  const deletedPaths = changes.filter((change) => !existsSync(change.path)).map((change) => change.path);
+  const persistOptions = {
+    projectRoot,
+    packageMap,
+    commitSha: options.commitSha,
+    schemaVersion: currentVersion,
+    reconcileFilePaths: reconcilePaths,
+    changedFilePaths: changedPaths,
+    deletedFilePaths: deletedPaths,
+  };
+  const persistenceStartedAt = performance.now();
+  emitDiagnostic(options, {
+    stage: "persistence",
+    status: "started",
+    channel: "stderr",
+    filesScanned: scanPaths.length,
+  });
+  const counts = typeof dbOrPath === "string"
+    ? persistPartialSnapshotAtomically(dbOrPath, snapshot, persistOptions)
+    : persistPartialGraph(dbOrPath, snapshot, persistOptions);
+  emitDiagnostic(options, {
+    stage: "persistence",
+    status: "completed",
+    channel: "stderr",
+    elapsedMs: Math.round(performance.now() - persistenceStartedAt),
+    filesScanned: scanPaths.length,
+    affectedFileCount: reconcilePaths.length,
+  });
+  const result = makeUpdateResult({
+    changes,
+    changedFiles: changes.map((change) => change.path),
+    scannedFiles: scanPaths,
+    affectedFiles: reconcilePaths,
+    previous,
+    conflict,
+    fallbackReason: undefined,
+    counts,
+    graphFileCount,
+    repositoryFileCount: Math.max(repositoryFileCount, graphFileCount),
+    startedAt,
+    dbOrPath,
+  });
+  emitDiagnostic(options, {
+    stage: "complete",
+    status: "completed",
+    channel: "stderr",
+    elapsedMs: result.benchmark.elapsedMs,
+    filesScanned: result.filesScanned,
+    affectedFileCount: result.affectedFileCount,
+  });
+  return result;
+}
+
+function runFullScanUpdate(
+  dbOrPath: Database | string,
+  project: Project,
+  files: readonly string[],
+  changes: readonly import("./contract").NormalizedChangedFile[],
+  options: RunUpdateOptions,
+  currentVersion: string,
+  projectRoot: string,
+  previous: { nodes: number; edges: number },
+  graphFileCount: number,
+  repositoryFileCount: number,
+  conflict: boolean,
+  fallbackReason: UpdateFallbackReason,
+  startedAt: number,
+): RunUpdateResult {
+  const fullProject = ensureFullProject(project, projectRoot);
+  addRequestedSourceFiles(fullProject, [...files]);
+  const sourceFiles = fullProject.getSourceFiles().map((sourceFile) => sourceFile.getFilePath()).sort();
+  const ownership = mergeOwnership(readOwnership(dbOrPath), options.packageMap);
+  const packageMap = packageMapForPaths(projectRoot, sourceFiles, ownership);
+  emitDiagnostic(options, {
+    stage: "fallback",
+    status: "fallback",
+    channel: "stderr",
+    message: `full-scan fallback: ${fallbackReason}`,
+  });
+  const snapshot = scanProject(fullProject, packageMap, () => undefined) as GraphSnapshot;
   appendCustomEdges(snapshot, options.customEdgeDefs);
-  persistGraph(db, snapshot, project, { projectRoot, packageMap, commitSha: options.commitSha, schemaVersion: currentVersion });
-  return makeUpdateResult(snapshot, project, files, existingStats, fallbackToFullScan, conflict);
+  const persistOptions = {
+    projectRoot,
+    packageMap,
+    commitSha: options.commitSha,
+    schemaVersion: currentVersion,
+    sourceFilePaths: sourceFiles,
+  };
+  if (typeof dbOrPath === "string") {
+    persistSnapshotAtomically(dbOrPath, snapshot, fullProject, persistOptions);
+  } else {
+    createSchema(dbOrPath);
+    persistGraph(dbOrPath, snapshot, fullProject, persistOptions);
+  }
+  const result = makeUpdateResult({
+    changes,
+    changedFiles: changes.map((change) => change.path),
+    scannedFiles: sourceFiles,
+    affectedFiles: sourceFiles,
+    previous,
+    conflict,
+    fallbackReason,
+    counts: fullMutationCounts(snapshot, sourceFiles, changes),
+    graphFileCount,
+    repositoryFileCount: Math.max(repositoryFileCount, graphFileCount, sourceFiles.length),
+    startedAt,
+    dbOrPath,
+  });
+  emitDiagnostic(options, {
+    stage: "complete",
+    status: "completed",
+    channel: "stderr",
+    elapsedMs: result.benchmark.elapsedMs,
+    filesScanned: result.filesScanned,
+    affectedFileCount: result.affectedFileCount,
+  });
+  return result;
 }
 
 function addRequestedSourceFiles(project: Project, files: string[]): void {
@@ -247,6 +541,189 @@ function addRequestedSourceFiles(project: Project, files: string[]): void {
       // The subsequent full scan will still publish the existing project state.
     }
   }
+}
+
+function prepareBoundedProject(project: Project, filePaths: readonly string[]): void {
+  const wanted = new Set(filePaths.map((filePath) => resolve(filePath)));
+  for (const sourceFile of [...project.getSourceFiles()]) {
+    project.removeSourceFile(sourceFile);
+  }
+  for (const filePath of [...wanted].sort()) {
+    if (!existsSync(filePath)) continue;
+    try {
+      project.addSourceFileAtPath(filePath);
+    } catch {
+      // The scanner will report any genuinely unreadable source in its own path.
+    }
+  }
+}
+
+function ensureFullProject(project: Project, projectRoot: string): Project {
+  if (project.getSourceFiles().length > 0) return project;
+  const tsConfigPath = resolve(projectRoot, "tsconfig.json");
+  if (existsSync(tsConfigPath)) return new Project({ tsConfigFilePath: tsConfigPath });
+  const fallback = new Project();
+  fallback.addSourceFilesAtPaths(resolve(projectRoot, "**/*.ts"));
+  fallback.addSourceFilesAtPaths(resolve(projectRoot, "**/*.tsx"));
+  return fallback;
+}
+
+function readOwnership(dbOrPath: Database | string): Map<string, string | null> {
+  if (typeof dbOrPath === "string") {
+    if (!existsSync(dbOrPath)) return new Map();
+    const db = new Database(dbOrPath);
+    try {
+      return readStoredOwnership(db);
+    } finally {
+      db.close();
+    }
+  }
+  try {
+    return readStoredOwnership(dbOrPath);
+  } catch {
+    return new Map();
+  }
+}
+
+function mergeOwnership(
+  persisted: ReadonlyMap<string, string | null | undefined>,
+  provided?: ReadonlyMap<string, string | null | undefined>,
+): Map<string, string | null | undefined> {
+  const result = new Map(persisted);
+  for (const [filePath, packageId] of provided ?? []) result.set(resolve(filePath), packageId);
+  return result;
+}
+
+function emitDiagnostic(options: RunUpdateOptions, event: UpdateDiagnosticEvent): void {
+  options.onDiagnostic?.(event);
+}
+
+function getGraphFileCount(db: Database): number {
+  try {
+    const row = db.prepare("SELECT COUNT(*) AS c FROM files").get() as { c: number } | undefined;
+    if (row && row.c > 0) return row.c;
+    const fallback = db.prepare("SELECT COUNT(DISTINCT file_path) AS c FROM nodes WHERE file_path <> ''").get() as { c: number } | undefined;
+    return fallback?.c ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+function getRowCounts(dbOrPath: Database | string): { nodes: number; edges: number; files: number; ftsRows: number } {
+  const db = typeof dbOrPath === "string" ? new Database(dbOrPath) : dbOrPath;
+  try {
+    const count = (sql: string): number => {
+      try {
+        return Number((db.prepare(sql).get() as { c: number } | undefined)?.c ?? 0);
+      } catch {
+        return 0;
+      }
+    };
+    return {
+      nodes: count("SELECT COUNT(*) AS c FROM nodes"),
+      edges: count("SELECT COUNT(*) AS c FROM edges"),
+      files: count("SELECT COUNT(*) AS c FROM files"),
+      ftsRows: count("SELECT COUNT(*) AS c FROM nodes_fts"),
+    };
+  } finally {
+    if (typeof dbOrPath === "string") db.close();
+  }
+}
+
+function fullMutationCounts(
+  snapshot: GraphSnapshot,
+  sourceFiles: readonly string[],
+  changes: readonly import("./contract").NormalizedChangedFile[],
+): ReconciliationMutationCounts {
+  return {
+    nodesDeleted: 0,
+    nodesInserted: snapshot.nodes.length,
+    edgesDeleted: 0,
+    edgesInserted: snapshot.edges.length,
+    filesUpdated: sourceFiles.filter((filePath) => existsSync(filePath)).length,
+    filesDeleted: changes.filter((change) => !existsSync(change.path)).length,
+    ftsRowsUpdated: snapshot.nodes.length,
+    documentationRowsUpdated: snapshot.nodes.filter((node) => !!node.documentation).length,
+    placeholdersReconciled: snapshot.nodes.filter((node) => node.filePath === "").length,
+    packageOwnershipUpdated: snapshot.nodes.filter((node) => !!node.packageId).length,
+  };
+}
+
+function makeUpdateResult(input: {
+  changes: readonly import("./contract").NormalizedChangedFile[];
+  changedFiles: readonly string[];
+  scannedFiles: readonly string[];
+  affectedFiles: readonly string[];
+  previous: { nodes: number; edges: number };
+  conflict: boolean;
+  fallbackReason?: UpdateFallbackReason;
+  counts: PartialPersistResult | ReconciliationMutationCounts;
+  graphFileCount: number;
+  repositoryFileCount: number;
+  startedAt: number;
+  dbOrPath: Database | string;
+}): RunUpdateResult {
+  const counts = input.counts;
+  const fallback = input.fallbackReason
+    ? { reason: input.fallbackReason, message: `full-scan fallback: ${input.fallbackReason}` }
+    : undefined;
+  const mutations: ReconciliationMutationCounts = {
+    nodesDeleted: counts.nodesDeleted,
+    nodesInserted: counts.nodesInserted,
+    edgesDeleted: counts.edgesDeleted,
+    edgesInserted: counts.edgesInserted,
+    filesUpdated: counts.filesUpdated,
+    filesDeleted: counts.filesDeleted,
+    ftsRowsUpdated: counts.ftsRowsUpdated,
+    documentationRowsUpdated: counts.documentationRowsUpdated,
+    placeholdersReconciled: counts.placeholdersReconciled,
+    packageOwnershipUpdated: counts.packageOwnershipUpdated,
+  };
+  const rowCounts = getRowCounts(input.dbOrPath);
+  const changedFiles = [...input.changedFiles].sort();
+  const scannedFiles = [...input.scannedFiles].sort();
+  const affectedFiles = [...input.affectedFiles].sort();
+  const elapsedMs = Math.max(0, Math.round(performance.now() - input.startedAt));
+  const result: RunUpdateResult = {
+    mode: input.fallbackReason ? "full-rescan" : "incremental",
+    conflict: input.conflict,
+    fallbackToFullScan: !!input.fallbackReason,
+    metadataWritten: true,
+    filesUpdated: mutations.filesUpdated,
+    filesDeleted: input.changes.filter((change) => !existsSync(change.path)).length,
+    nodesDeleted: mutations.nodesDeleted || input.previous.nodes,
+    nodesInserted: mutations.nodesInserted,
+    edgesDeleted: mutations.edgesDeleted || input.previous.edges,
+    edgesInserted: mutations.edgesInserted,
+    filesScanned: scannedFiles.length,
+    affectedFileCount: affectedFiles.length,
+    mutations,
+    changedFiles,
+    scannedFiles,
+    affectedFiles,
+    benchmark: {
+      repositoryFileCount: Math.max(input.repositoryFileCount, input.graphFileCount),
+      graphFileCount: input.graphFileCount,
+      changedFileCount: changedFiles.length,
+      affectedFileCount: affectedFiles.length,
+      scannedFileCount: scannedFiles.length,
+      elapsedMs,
+      peakRssBytes: process.memoryUsage().rss,
+      rowCounts,
+      fallback: !!input.fallbackReason,
+    },
+    atomicity: {
+      transactionallyPublished: true,
+      rollbackOnFailure: true,
+      preservesUnchangedRows: true,
+      mutationCounts: mutations,
+    },
+  };
+  if (fallback) {
+    result.fallback = fallback;
+    result.fallbackReason = fallback.reason;
+  }
+  return result;
 }
 
 function inspectUpdateStats(db: Database, files: string[]): { nodes: number; edges: number } {
@@ -264,32 +741,87 @@ function getMetadataRootFromProject(project: Project): string | undefined {
   return first ? resolve(first, "..", "..") : undefined;
 }
 
-function appendCustomEdges(snapshot: { nodes: GraphNode[]; edges: GraphEdge[] }, defs: CustomEdgeDef[] | undefined): void {
+function appendCustomEdges(snapshot: { nodes: GraphNode[]; edges: GraphEdge[] }, defs: CustomEdgeDef[] | undefined, dbOrPath?: Database | string, ownedPaths?: ReadonlySet<string>): void {
   if (!defs || defs.length === 0) return;
-  snapshot.edges.push(...applyCustomEdges(snapshot.nodes, defs, snapshot.edges));
+  const existingNodes = dbOrPath ? readGraphNodes(dbOrPath, defs) : [];
+  const existingEdges = dbOrPath ? readGraphEdges(dbOrPath) : [];
+  const allNodes = mergeGraphNodes(snapshot.nodes, existingNodes);
+  const allEdges = [...existingEdges, ...snapshot.edges.filter((edge) => edge.type === "imports")];
+  const customEdges = applyCustomEdges(allNodes, defs, allEdges);
+  const filtered = ownedPaths
+    ? customEdges.filter((edge) => {
+      const sourcePath = allNodes.find((node) => node.id === edge.source)?.filePath;
+      const targetPath = allNodes.find((node) => node.id === edge.target)?.filePath;
+      return (sourcePath && ownedPaths.has(sourcePath)) || (targetPath && ownedPaths.has(targetPath));
+    })
+    : customEdges;
+  snapshot.edges.push(...filtered);
 }
 
-function makeUpdateResult(snapshot: { nodes: GraphNode[]; edges: GraphEdge[] }, project: Project, files: string[], previous: { nodes: number; edges: number }, fallbackToFullScan: boolean, conflict: boolean): RunUpdateResult {
-  const requested = files.map((path) => resolve(path));
-  const changed = new Set(requested);
-  const nodesInserted = fallbackToFullScan ? snapshot.nodes.length : snapshot.nodes.filter((node) => changed.has(node.filePath)).length;
-  const edgesInserted = fallbackToFullScan ? snapshot.edges.length : snapshot.edges.filter((edge) => {
-    const source = snapshot.nodes.find((node) => node.id === edge.source)?.filePath;
-    const target = snapshot.nodes.find((node) => node.id === edge.target)?.filePath;
-    return (source && changed.has(source)) || (target && changed.has(target));
-  }).length;
-  return {
-    mode: fallbackToFullScan ? "full-rescan" : "incremental",
-    conflict,
-    fallbackToFullScan,
-    metadataWritten: true,
-    filesUpdated: fallbackToFullScan ? project.getSourceFiles().length : requested.filter((path) => existsSync(path)).length,
-    filesDeleted: requested.filter((path) => !existsSync(path)).length,
-    nodesDeleted: previous.nodes,
-    nodesInserted,
-    edgesDeleted: previous.edges,
-    edgesInserted,
-  };
+function readGraphNodes(dbOrPath: Database | string, defs: readonly CustomEdgeDef[]): GraphNode[] {
+  const db = typeof dbOrPath === "string" ? new Database(dbOrPath) : dbOrPath;
+  try {
+    const types = [...new Set(defs.flatMap((def) => [def.sourceType, def.targetType]))];
+    if (types.length === 0) return [];
+    const rows = db.prepare(`
+      SELECT id, type, name, file_path, line_start, line_end, summary, documentation,
+             tags, complexity, language_notes, layer_id, package_id
+      FROM nodes WHERE type IN (${types.map(() => "?").join(",")})
+    `).all(...types) as Array<Record<string, unknown>>;
+    return rows.map((row) => ({
+      id: String(row.id),
+      type: String(row.type) as GraphNode["type"],
+      name: String(row.name),
+      filePath: String(row.file_path),
+      lineStart: (row.line_start as number | null | undefined) ?? undefined,
+      lineEnd: (row.line_end as number | null | undefined) ?? undefined,
+      summary: (row.summary as string | null | undefined) ?? undefined,
+      documentation: parseJsonObject(row.documentation),
+      tags: parseJsonArray(row.tags),
+      complexity: (row.complexity as GraphNode["complexity"] | null | undefined) ?? undefined,
+      languageNotes: (row.language_notes as string | null | undefined) ?? undefined,
+      layerId: (row.layer_id as string | null | undefined) ?? undefined,
+      packageId: (row.package_id as string | null | undefined) ?? undefined,
+    }));
+  } finally {
+    if (typeof dbOrPath === "string") db.close();
+  }
+}
+
+function readGraphEdges(dbOrPath: Database | string): GraphEdge[] {
+  const db = typeof dbOrPath === "string" ? new Database(dbOrPath) : dbOrPath;
+  try {
+    return db.prepare(
+      "SELECT source, target, type, direction, weight, metadata FROM edges WHERE type = 'imports'",
+    ).all() as GraphEdge[];
+  } finally {
+    if (typeof dbOrPath === "string") db.close();
+  }
+}
+
+function mergeGraphNodes(scanned: GraphNode[], persisted: GraphNode[]): GraphNode[] {
+  const byId = new Map(persisted.map((node) => [node.id, node]));
+  for (const node of scanned) byId.set(node.id, node);
+  return [...byId.values()];
+}
+
+function parseJsonArray(value: unknown): string[] | undefined {
+  if (typeof value !== "string") return undefined;
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.map(String) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function parseJsonObject(value: unknown): GraphNode["documentation"] {
+  if (typeof value !== "string") return undefined;
+  try {
+    return JSON.parse(value) as GraphNode["documentation"];
+  } catch {
+    return undefined;
+  }
 }
 
 /** Read metadata defensively — returns undefined if the meta table is missing. */

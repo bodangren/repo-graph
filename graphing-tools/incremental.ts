@@ -99,7 +99,7 @@ export function discoverIncrementalClosure(
     const owners = relationshipOwners(db, targetNodeIds);
     for (const owner of owners) {
       if (!owner.filePath || owner.filePath === current.path) continue;
-      const ownerIdentity = `${owner.filePath}\u0000${owner.source}`;
+      const ownerIdentity = owner.filePath;
       if (seenRelationshipOwners.has(ownerIdentity)) continue;
       seenRelationshipOwners.add(ownerIdentity);
       relationshipOwnerCount++;

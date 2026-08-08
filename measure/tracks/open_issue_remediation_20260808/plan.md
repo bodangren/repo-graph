@@ -140,7 +140,7 @@ tests. `persistence.ts` is imported by five files. Changes also affect every
 CLI consumer relying on scan/update equivalence, audit exit codes, FTS, and
 freshness._
 
-- [ ] Task: Implement shared derived-node reconstruction — Luna `xhigh`
+- [~] Task: Implement shared derived-node reconstruction — Luna `xhigh`
     - [ ] Extract or expose canonical per-file schema-field and route identity
       derivation from the scanner.
     - [ ] Reuse it from standalone audit rather than maintaining a second parser.
@@ -148,7 +148,7 @@ freshness._
     - [ ] Preserve explicit unsupported-form disclosures.
     - [ ] Make the audit Red suite Green.
 
-- [ ] Task: Implement import-resolution classification — Luna `xhigh`
+- [~] Task: Implement import-resolution classification — Luna `xhigh`
     - [ ] Classify resolved targets against the indexed source-file set.
     - [ ] Persist excluded, external, unresolved, and resolved metadata.
     - [ ] Update orphan-edge evaluation to use metadata rather than path
@@ -156,7 +156,7 @@ freshness._
     - [ ] Preserve real missing-internal-edge failures.
     - [ ] Make the import-classification Red suite Green.
 
-- [ ] Task: Implement bounded update discovery — Luna `max`
+- [~] Task: Implement bounded update discovery — Luna `max`
     - [ ] Replace whole-project `createProject` use for explicit-file updates.
     - [ ] Reuse deepest-tsconfig ownership and bounded syntax-only project
       patterns from the scanner scalability work.
@@ -165,7 +165,7 @@ freshness._
     - [ ] Stop at the documented safety budget and request an explicit fallback.
     - [ ] Emit discovery diagnostics without changing stdout contracts.
 
-- [ ] Task: Implement bounded scanning and relationship repair — Luna `max`
+- [~] Task: Implement bounded scanning and relationship repair — Luna `max`
     - [ ] Scan only the changed/affected closure.
     - [ ] Re-resolve cross-boundary calls, imports, custom edges, schemas,
       routes, hooks, and framework relationships.
@@ -174,7 +174,7 @@ freshness._
       nodes.
     - [ ] Avoid retaining ts-morph compiler worlds beyond their bounded batch.
 
-- [ ] Task: Implement atomic partial persistence — Luna `max`
+- [~] Task: Implement atomic partial persistence — Luna `max`
     - [ ] Delete and insert only rows owned by the reconciliation closure.
     - [ ] Update dependent edges whose endpoints or resolution changed.
     - [ ] Synchronize FTS, files, freshness, documentation, and graph metadata.
@@ -183,13 +183,13 @@ freshness._
       failure.
     - [ ] Make equivalence and rollback suites Green.
 
-- [ ] Task: Implement fallback and progress contracts — Luna `xhigh`
+- [~] Task: Implement fallback and progress contracts — Luna `xhigh`
     - [ ] Add stable fallback reasons to update results and CLI output.
     - [ ] Keep normal explicit-file updates on the incremental path.
     - [ ] Emit progress only for long-running stages and only on stderr.
     - [ ] Preserve valid JSON output under every success and fallback mode.
 
-- [ ] Task: Implement continuous-improvement checkpoint — Luna `xhigh`
+- [~] Task: Implement continuous-improvement checkpoint — Luna `xhigh`
     - [ ] Strengthen the tracked build-graph skill with the required checkpoint.
     - [ ] Require duplicate search, scope validation, and explicit outcomes.
     - [ ] Preserve the canonical `repo-graph` executable name.

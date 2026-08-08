@@ -216,15 +216,15 @@ installed skill consumers, and all three GitHub reports. Release verification
 must exercise the compiled binary because source-only tests do not cover the
 installed CLI path._
 
-- [~] Task: Update documentation and project memory — Luna `xhigh`
-    - [ ] Update README and CLI guidance for audit and incremental semantics.
-    - [ ] Document resolution metadata, fallback reasons, diagnostics, and
+- [x] Task: Update documentation and project memory — Luna `xhigh` (07dfa11)
+    - [x] Update README and CLI guidance for audit and incremental semantics.
+    - [x] Document resolution metadata, fallback reasons, diagnostics, and
       benchmark interpretation.
-    - [ ] Mark the field/route audit tech-debt item resolved.
-    - [ ] Curate lessons learned while preserving the 50-line bound.
-    - [ ] Update track metadata and verification records.
+    - [x] Mark the field/route audit tech-debt item resolved.
+    - [x] Curate lessons learned while preserving the 50-line bound.
+    - [x] Update track metadata and verification records.
 
-- [ ] Task: Run complete automated quality gates — Orchestrator
+- [~] Task: Run complete automated quality gates — Orchestrator
     - [ ] Run `bun test`.
     - [ ] Run `bun test --coverage` and require greater than 80% coverage for
       changed logic.

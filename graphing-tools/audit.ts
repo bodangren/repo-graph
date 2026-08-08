@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { existsSync, readFileSync } from "fs";
 import { Project, SyntaxKind } from "ts-morph";
 import { formatTable } from "./query";
-import { extractDerivedGraph } from "./derived-extraction";
+import { extractDerivedGraphFromSourceFile } from "./derived-extraction";
 import {
   ExitCode,
   type DerivedNodeAuditSummary,
@@ -125,7 +125,7 @@ function findStaleSymbols(db: Database): Pick<AuditResult, "staleSymbols" | "una
 
     try {
       sourceFile = project.createSourceFile(filePath, readFileSync(filePath, "utf8"), { overwrite: true });
-      const derived = extractDerivedGraph(readFileSync(filePath, "utf8"), filePath);
+      const derived = extractDerivedGraphFromSourceFile(sourceFile);
       const derivedById = new Map(derived.identities.map((identity) => [identity.id, identity]));
       for (const entry of derived.unsupported) {
         unsupportedDerived.push(entry);

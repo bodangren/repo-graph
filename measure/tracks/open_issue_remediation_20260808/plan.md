@@ -140,21 +140,21 @@ tests. `persistence.ts` is imported by five files. Changes also affect every
 CLI consumer relying on scan/update equivalence, audit exit codes, FTS, and
 freshness._
 
-- [~] Task: Implement shared derived-node reconstruction — Luna `xhigh`
-    - [ ] Extract or expose canonical per-file schema-field and route identity
+- [x] Task: Implement shared derived-node reconstruction — Luna `xhigh` (1f8d0cc)
+    - [x] Extract or expose canonical per-file schema-field and route identity
       derivation from the scanner.
-    - [ ] Reuse it from standalone audit rather than maintaining a second parser.
-    - [ ] Compare persisted and live identities deterministically.
-    - [ ] Preserve explicit unsupported-form disclosures.
-    - [ ] Make the audit Red suite Green.
+    - [x] Reuse it from standalone audit rather than maintaining a second parser.
+    - [x] Compare persisted and live identities deterministically.
+    - [x] Preserve explicit unsupported-form disclosures.
+    - [x] Make the audit Red suite Green.
 
-- [~] Task: Implement import-resolution classification — Luna `xhigh`
-    - [ ] Classify resolved targets against the indexed source-file set.
-    - [ ] Persist excluded, external, unresolved, and resolved metadata.
-    - [ ] Update orphan-edge evaluation to use metadata rather than path
+- [x] Task: Implement import-resolution classification — Luna `xhigh` (ec2fe7a)
+    - [x] Classify resolved targets against the indexed source-file set.
+    - [x] Persist excluded, external, unresolved, and resolved metadata.
+    - [x] Update orphan-edge evaluation to use metadata rather than path
       heuristics.
-    - [ ] Preserve real missing-internal-edge failures.
-    - [ ] Make the import-classification Red suite Green.
+    - [x] Preserve real missing-internal-edge failures.
+    - [x] Make the import-classification Red suite Green.
 
 - [~] Task: Implement bounded update discovery — Luna `max`
     - [ ] Replace whole-project `createProject` use for explicit-file updates.

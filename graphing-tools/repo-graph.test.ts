@@ -1,9 +1,29 @@
 import { describe, expect, it } from "bun:test";
-import { existsSync, mkdtempSync, rmSync } from "fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "fs";
 import { join } from "path";
 import { main } from "./repo-graph";
 
 const fixture = join(process.cwd(), "graphing-tools/fixtures/sample-project");
+const trackedBuildGraphSkill = join(process.cwd(), ".agents/skills/build-graph/SKILL.md");
+
+function readTerminalSkillSection(markdown: string): { heading: string; body: string } {
+  const headings = [...markdown.matchAll(/^## (?<heading>.+)$/gm)];
+  const terminal = headings.at(-1);
+  if (!terminal?.groups?.heading || terminal.index === undefined) {
+    throw new Error("Tracked build-graph skill must have a terminal workflow section");
+  }
+  return {
+    heading: terminal.groups.heading,
+    body: markdown.slice(terminal.index + terminal[0].length),
+  };
+}
+
+function issueSearchIndex(body: string, state: "open" | "closed"): number {
+  return body.search(new RegExp(
+    `gh\\s+(?:issue\\s+list|search\\s+issues)\\b[^\\n]*(?:--state(?:=|\\s+)${state}\\b)`,
+    "i",
+  ));
+}
 
 describe("repo-graph command dispatch", () => {
   it("runs the canonical command surface against a persisted fixture", async () => {
@@ -58,5 +78,51 @@ describe("repo-graph command dispatch", () => {
     expect(help).toContain("Create an issue with:");
     expect(help).toContain("gh issue create --repo bodangren/repo-graph");
     expect(help).not.toContain("Ask for approval");
+  });
+
+  describe("tracked build-graph skill continuous-improvement checkpoint", () => {
+    function checkpoint(): { heading: string; body: string } {
+      return readTerminalSkillSection(readFileSync(trackedBuildGraphSkill, "utf8"));
+    }
+
+    it("requires every workflow to conclude at an explicit defect/friction checkpoint", () => {
+      const terminal = checkpoint();
+
+      expect(terminal.heading).toMatch(/checkpoint/i);
+      expect(terminal.heading).toMatch(/defect|friction/i);
+      expect(terminal.body).toMatch(/end[- ]of[- ]workflow/i);
+    });
+
+    it("searches open and closed repo issues for duplicates before creating a report", () => {
+      const body = checkpoint().body;
+      const openSearch = issueSearchIndex(body, "open");
+      const closedSearch = issueSearchIndex(body, "closed");
+      const createIssue = body.search(/gh\s+issue\s+create\b/i);
+
+      expect(openSearch).toBeGreaterThanOrEqual(0);
+      expect(closedSearch).toBeGreaterThanOrEqual(0);
+      expect(createIssue).toBeGreaterThanOrEqual(0);
+      expect(openSearch).toBeLessThan(createIssue);
+      expect(closedSearch).toBeLessThan(createIssue);
+      expect(body).toMatch(/duplicate/i);
+    });
+
+    it("guards reports to observed repo-graph utility or build-graph skill defects", () => {
+      const body = checkpoint().body;
+
+      expect(body).toMatch(/(?:only|limited to)[\s\S]{0,100}(?:repo-graph utility|build-graph skill)/i);
+      expect(body).toMatch(/do not[\s\S]{0,100}(?:unrelated|consumer repository)/i);
+      expect(body).toMatch(/do not[\s\S]{0,100}invent/i);
+    });
+
+    it("records submitted, failed, and no-report outcomes with their required evidence", () => {
+      const body = checkpoint().body;
+
+      expect(body).toMatch(/submitted/i);
+      expect(body).toMatch(/submitted[\s\S]{0,200}(?:created issue URL|https:\/\/github\.com\/[^\s]+\/issues\/)/i);
+      expect(body).toMatch(/submission-failed/i);
+      expect(body).toMatch(/submission-failed[\s\S]{0,200}(?:actual|underlying)[\s\S]{0,50}error/i);
+      expect(body).toMatch(/no-report-warranted/i);
+    });
   });
 });

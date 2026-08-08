@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { Database } from "bun:sqlite";
-import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from "fs";
+import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { Project } from "ts-morph";
 import { createSchema } from "./schema";
+import { runAudit } from "./audit";
+import { ExitCode } from "./contract";
 import { scanProject } from "./scanner";
 import {
   packageMapForProject,
@@ -38,6 +40,92 @@ function makeProject(): Project {
 }
 
 describe("shared graph persistence", () => {
+  it("preserves excluded, external, and unresolved import classifications while keeping missing internal targets actionable", () => {
+    const root = mkdtempSync(join(tmpdir(), "repo-graph-import-resolution-"));
+    const appPath = join(root, "src", "app.ts");
+    const declarationPath = join(root, "convex", "_generated", "api.d.ts");
+    const stylesheetPath = join(root, "src", "styles.css");
+    const missingInternalPath = join(root, "src", "missing-internal.ts");
+    try {
+      mkdirSync(join(root, "src"), { recursive: true });
+      mkdirSync(join(root, "convex", "_generated"), { recursive: true });
+      writeFileSync(appPath, "export const app = true;\n");
+      writeFileSync(declarationPath, "export declare const api: unknown;\n");
+      writeFileSync(stylesheetPath, ".app { color: rebeccapurple; }\n");
+
+      const db = new Database(":memory:");
+      persistGraphFromFiles(db, {
+        nodes: [{
+          id: `file:${appPath}`,
+          type: "file",
+          name: "app.ts",
+          filePath: appPath,
+        }],
+        edges: [
+          {
+            source: `file:${appPath}`,
+            target: `file:${declarationPath}`,
+            type: "imports",
+            direction: "forward",
+            metadata: JSON.stringify({ resolution: "excluded", reason: "declaration-only", specifier: "../convex/_generated/api" }),
+          },
+          {
+            source: `file:${appPath}`,
+            target: `file:${stylesheetPath}`,
+            type: "imports",
+            direction: "forward",
+            metadata: JSON.stringify({ resolution: "excluded", reason: "non-typescript", specifier: "./styles.css" }),
+          },
+          {
+            source: `file:${appPath}`,
+            target: "external-module:react",
+            type: "imports",
+            direction: "forward",
+            metadata: JSON.stringify({ resolution: "external", specifier: "react" }),
+          },
+          {
+            source: `file:${appPath}`,
+            target: `unresolved-import:${appPath}:./runtime-only`,
+            type: "imports",
+            direction: "forward",
+            metadata: JSON.stringify({ resolution: "unresolved", specifier: "./runtime-only" }),
+          },
+          {
+            source: `file:${appPath}`,
+            target: `file:${missingInternalPath}`,
+            type: "imports",
+            direction: "forward",
+            metadata: JSON.stringify({ resolution: "missing-internal", specifier: "./missing-internal" }),
+          },
+        ],
+      }, [appPath], { projectRoot: root });
+
+      const persisted = db.prepare("SELECT target, metadata FROM edges WHERE type = 'imports' ORDER BY target").all() as Array<{ target: string; metadata: string }>;
+      expect(persisted.map((edge) => [edge.target, JSON.parse(edge.metadata)])).toEqual(expect.arrayContaining([
+        [`file:${declarationPath}`, expect.objectContaining({ resolution: "excluded", reason: "declaration-only" })],
+        [`file:${stylesheetPath}`, expect.objectContaining({ resolution: "excluded", reason: "non-typescript" })],
+        ["external-module:react", expect.objectContaining({ resolution: "external", specifier: "react" })],
+        [`unresolved-import:${appPath}:./runtime-only`, expect.objectContaining({ resolution: "unresolved" })],
+        [`file:${missingInternalPath}`, expect.objectContaining({ resolution: "missing-internal" })],
+      ]));
+
+      const { output, exitCode } = runAudit(db, { json: true });
+      const audit = JSON.parse(output);
+      expect(exitCode).toBe(ExitCode.NotFound);
+      expect(audit.orphanEdges).toEqual([
+        expect.objectContaining({
+          source: `file:${appPath}`,
+          target: `file:${missingInternalPath}`,
+          type: "imports",
+          missingSide: "target",
+        }),
+      ]);
+      db.close();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("persists structured documentation, imports, and ordinary call edges", () => {
     const project = makeProject();
     const db = new Database(":memory:");

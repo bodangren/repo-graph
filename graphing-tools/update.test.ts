@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { Database } from "bun:sqlite";
 import { Project } from "ts-morph";
-import { updateFiles } from "./update";
+import { runUpdate, updateFiles } from "./update";
 import { createSchema } from "./schema";
+import { persistGraph } from "./persistence";
+import { scanProject } from "./scanner";
 
 describe("updateFiles", () => {
   let db: Database;
@@ -277,4 +279,427 @@ describe("runUpdate — incremental update behavior", () => {
     expect(meta!.schemaVersion).toBe("v1");
     newDb.close();
   }, 15000);
+});
+
+// ── Phase 2 Red — bounded incremental reconciliation ──────────────────────
+
+interface IncrementalFixture {
+  root: string;
+  db: Database;
+  project: Project;
+  files: {
+    shared: string;
+    importA: string;
+    importB: string;
+    consumer: string;
+    schema: string;
+    route: string;
+  };
+}
+
+function writeFixtureFile(filePath: string, content: string): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, content);
+}
+
+function createCleanGraph(root: string): Database {
+  const cleanProject = new Project({
+    tsConfigFilePath: path.join(root, "tsconfig.json"),
+  });
+  const cleanDb = new Database(":memory:");
+  createSchema(cleanDb);
+  persistGraph(cleanDb, scanProject(cleanProject), cleanProject, {
+    projectRoot: root,
+  });
+  return cleanDb;
+}
+
+function createIncrementalFixture(): IncrementalFixture {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "repo-graph-incremental-"));
+  const files = {
+    shared: path.join(root, "src", "shared.ts"),
+    importA: path.join(root, "src", "import-a.ts"),
+    importB: path.join(root, "src", "import-b.ts"),
+    consumer: path.join(root, "src", "consumer.ts"),
+    schema: path.join(root, "src", "schema.ts"),
+    route: path.join(root, "app", "users", "route.ts"),
+  };
+  writeFixtureFile(path.join(root, "tsconfig.json"), JSON.stringify({
+    compilerOptions: {
+      target: "ESNext",
+      module: "ESNext",
+      moduleResolution: "Bundler",
+      strict: true,
+      skipLibCheck: true,
+    },
+    include: ["src/**/*.ts", "app/**/*.ts"],
+  }));
+  writeFixtureFile(files.shared, `
+    /** Returns the original greeting. */
+    export function greeting(): string { return "before"; }
+    export function first(): number { return 1; }
+    export function second(): number { return 2; }
+  `);
+  writeFixtureFile(files.importA, "export const imported = 'a';\n");
+  writeFixtureFile(files.importB, "export const imported = 'b';\n");
+  writeFixtureFile(files.consumer, `
+    import { imported } from "./import-a";
+    import { first } from "./shared";
+    export function consume(): string { return imported + first(); }
+  `);
+  writeFixtureFile(files.schema, `
+    import { z } from "zod";
+    export const UserSchema = z.object({ name: z.string(), age: z.number() });
+  `);
+  writeFixtureFile(files.route, `
+    export async function GET(): Promise<Response> {
+      return new Response("users");
+    }
+  `);
+
+  const project = new Project({
+    tsConfigFilePath: path.join(root, "tsconfig.json"),
+  });
+  const db = new Database(":memory:");
+  createSchema(db);
+  persistGraph(db, scanProject(project), project, { projectRoot: root });
+  return { root, db, project, files };
+}
+
+function destroyFixture(fixture: IncrementalFixture): void {
+  fixture.db.close();
+  fs.rmSync(fixture.root, { recursive: true, force: true });
+}
+
+function normalizedGraph(db: Database): Record<string, unknown> {
+  const ftsRows = (() => {
+    try {
+      return db.prepare(`
+        SELECT id, name, file_path, summary, documentation, tags
+        FROM nodes_fts
+        ORDER BY id
+      `).all();
+    } catch {
+      return [];
+    }
+  })();
+  return {
+    nodes: db.prepare(`
+      SELECT id, type, name, file_path, line_start, line_end, summary,
+             documentation, tags, complexity, language_notes, layer_id, package_id
+      FROM nodes
+      ORDER BY id
+    `).all(),
+    edges: db.prepare(`
+      SELECT source, target, type, direction, weight, metadata
+      FROM edges
+      ORDER BY source, target, type, direction, weight, metadata
+    `).all(),
+    files: db.prepare(`
+      SELECT path, content_hash, size, modified_at, node_count, errors
+      FROM files
+      ORDER BY path
+    `).all(),
+    ftsRows,
+  };
+}
+
+type MutationCase = {
+  name: string;
+  mutate: (fixture: IncrementalFixture) => string[];
+};
+
+const mutationCases: MutationCase[] = [
+  {
+    name: "add",
+    mutate: (fixture) => {
+      const added = path.join(fixture.root, "src", "added.ts");
+      writeFixtureFile(added, "export const added = true;\n");
+      return [added];
+    },
+  },
+  {
+    name: "edit",
+    mutate: (fixture) => {
+      writeFixtureFile(fixture.files.shared, `
+        /** Returns the revised greeting. */
+        export function revisedGreeting(): string { return "after"; }
+        export function first(): number { return 1; }
+        export function second(): number { return 2; }
+      `);
+      return [fixture.files.shared];
+    },
+  },
+  {
+    name: "documentation-only edit",
+    mutate: (fixture) => {
+      writeFixtureFile(fixture.files.shared, `
+        /** A deliberately changed public documentation contract. */
+        export function greeting(): string { return "before"; }
+        export function first(): number { return 1; }
+        export function second(): number { return 2; }
+      `);
+      return [fixture.files.shared];
+    },
+  },
+  {
+    name: "rename",
+    mutate: (fixture) => {
+      const renamed = path.join(fixture.root, "src", "renamed-shared.ts");
+      fs.renameSync(fixture.files.shared, renamed);
+      return [fixture.files.shared, renamed];
+    },
+  },
+  {
+    name: "delete",
+    mutate: (fixture) => {
+      fs.unlinkSync(fixture.files.shared);
+      return [fixture.files.shared];
+    },
+  },
+  {
+    name: "import change",
+    mutate: (fixture) => {
+      writeFixtureFile(fixture.files.consumer, `
+        import { imported } from "./import-b";
+        import { first } from "./shared";
+        export function consume(): string { return imported + first(); }
+      `);
+      return [fixture.files.consumer];
+    },
+  },
+  {
+    name: "call change",
+    mutate: (fixture) => {
+      writeFixtureFile(fixture.files.consumer, `
+        import { imported } from "./import-a";
+        import { second } from "./shared";
+        export function consume(): string { return imported + second(); }
+      `);
+      return [fixture.files.consumer];
+    },
+  },
+  {
+    name: "schema change",
+    mutate: (fixture) => {
+      writeFixtureFile(fixture.files.schema, `
+        import { z } from "zod";
+        export const UserSchema = z.object({
+          name: z.string(),
+          age: z.number(),
+          email: z.string(),
+        });
+      `);
+      return [fixture.files.schema];
+    },
+  },
+  {
+    name: "route change",
+    mutate: (fixture) => {
+      writeFixtureFile(fixture.files.route, `
+        export async function POST(): Promise<Response> {
+          return new Response("created");
+        }
+      `);
+      return [fixture.files.route];
+    },
+  },
+];
+
+describe("Phase 2 Red — bounded incremental reconciliation", () => {
+  for (const mutation of mutationCases) {
+    it(`matches an independent clean scan after a ${mutation.name}`, () => {
+      const fixture = createIncrementalFixture();
+      let cleanDb: Database | undefined;
+      try {
+        const changedFiles = mutation.mutate(fixture);
+        const result = runUpdate(fixture.db, fixture.project, changedFiles, {
+          projectRoot: fixture.root,
+        });
+        cleanDb = createCleanGraph(fixture.root);
+
+        expect(result.mode).toBe("incremental");
+        expect(normalizedGraph(fixture.db)).toEqual(normalizedGraph(cleanDb));
+      } finally {
+        cleanDb?.close();
+        destroyFixture(fixture);
+      }
+    }, 30_000);
+  }
+
+  it("scans and persists only the changed/affected closure for a one-file update", () => {
+    const fixture = createIncrementalFixture();
+    const originalGetSourceFiles = fixture.project.getSourceFiles.bind(fixture.project);
+    const allSourceFileCount = originalGetSourceFiles().length;
+    const layerBatches: number[] = [];
+    const projectWithMutableMethods = fixture.project as unknown as {
+      getSourceFiles: typeof fixture.project.getSourceFiles;
+    };
+    projectWithMutableMethods.getSourceFiles = () => {
+      const files = originalGetSourceFiles();
+      const stack = new Error().stack ?? "";
+      if (stack.includes("scanner-core") || stack.includes("persistence")) {
+        layerBatches.push(files.length);
+      }
+      return files;
+    };
+
+    try {
+      writeFixtureFile(fixture.files.consumer, `
+        import { imported } from "./import-a";
+        import { second } from "./shared";
+        export function consume(): string { return imported + second(); }
+      `);
+      runUpdate(fixture.db, fixture.project, [fixture.files.consumer], {
+        projectRoot: fixture.root,
+      });
+
+      expect(layerBatches.length).toBeGreaterThan(0);
+      expect(layerBatches.every((fileCount) => fileCount < allSourceFileCount)).toBe(true);
+    } finally {
+      projectWithMutableMethods.getSourceFiles = originalGetSourceFiles;
+      destroyFixture(fixture);
+    }
+  }, 30_000);
+
+  it("does not rewrite the freshness row for an unchanged file", () => {
+    const fixture = createIncrementalFixture();
+    try {
+      fixture.db.prepare("UPDATE files SET indexed_at = ? WHERE path = ?")
+        .run(1, fixture.files.shared);
+      writeFixtureFile(fixture.files.consumer, `
+        import { imported } from "./import-a";
+        import { second } from "./shared";
+        export function consume(): string { return imported + second(); }
+      `);
+
+      runUpdate(fixture.db, fixture.project, [fixture.files.consumer], {
+        projectRoot: fixture.root,
+      });
+
+      expect(
+        fixture.db.prepare("SELECT indexed_at FROM files WHERE path = ?")
+          .get(fixture.files.shared),
+      ).toEqual({ indexed_at: 1 });
+    } finally {
+      destroyFixture(fixture);
+    }
+  }, 30_000);
+
+  it("emits a deterministic bounded-work benchmark receipt", () => {
+    const fixture = createIncrementalFixture();
+    try {
+      const sourceFileCount = fixture.project.getSourceFiles().length;
+      const result = runUpdate(fixture.db, fixture.project, [fixture.files.consumer], {
+        projectRoot: fixture.root,
+      });
+      const receipt = result as unknown as {
+        fallbackReason?: string | null;
+        changedFiles?: string[];
+        scannedFiles?: string[];
+        affectedFiles?: string[];
+        benchmark?: {
+          repositoryFileCount?: number;
+          graphFileCount?: number;
+          changedFileCount?: number;
+          affectedFileCount?: number;
+          elapsedMs?: number;
+          peakRssBytes?: number;
+          rowCounts?: Record<string, number>;
+          fallback?: boolean;
+        };
+      };
+
+      expect(receipt.fallbackReason).toBeNull();
+      expect(receipt.changedFiles).toEqual([path.resolve(fixture.files.consumer)]);
+      expect(receipt.scannedFiles).toEqual(expect.arrayContaining([
+        path.resolve(fixture.files.consumer),
+      ]));
+      expect(receipt.affectedFiles).toEqual(expect.arrayContaining([
+        path.resolve(fixture.files.consumer),
+      ]));
+      expect(receipt.benchmark).toMatchObject({
+        repositoryFileCount: sourceFileCount,
+        graphFileCount: sourceFileCount,
+        changedFileCount: 1,
+        fallback: false,
+      });
+      expect(receipt.benchmark?.affectedFileCount).toBeGreaterThanOrEqual(1);
+      expect(receipt.benchmark?.affectedFileCount).toBeLessThan(sourceFileCount);
+      expect(receipt.benchmark?.elapsedMs).toBeGreaterThanOrEqual(0);
+      expect(receipt.benchmark?.peakRssBytes).toBeGreaterThan(0);
+      expect(receipt.benchmark?.rowCounts).toEqual(expect.objectContaining({
+        nodes: expect.any(Number),
+        edges: expect.any(Number),
+      }));
+    } finally {
+      destroyFixture(fixture);
+    }
+  }, 30_000);
+
+  it.each([
+    {
+      name: "empty input",
+      prepare: (_fixture: IncrementalFixture) => [] as string[],
+      reason: "empty-input",
+    },
+    {
+      name: "missing metadata",
+      prepare: (fixture: IncrementalFixture) => {
+        fixture.db.exec("DROP TABLE meta");
+        return [fixture.files.consumer];
+      },
+      reason: "missing-metadata",
+    },
+    {
+      name: "incompatible schema metadata",
+      prepare: (fixture: IncrementalFixture) => {
+        fixture.db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)")
+          .run("graph", JSON.stringify({ schemaVersion: "incompatible", commitSha: null }));
+        return [fixture.files.consumer];
+      },
+      reason: "schema-version-mismatch",
+    },
+  ])("reports a stable fallback reason for $name", ({ prepare, reason }) => {
+    const fixture = createIncrementalFixture();
+    try {
+      const result = runUpdate(fixture.db, fixture.project, prepare(fixture), {
+        projectRoot: fixture.root,
+      });
+      expect(result.fallbackToFullScan).toBe(true);
+      expect(result).toMatchObject({ fallbackReason: reason });
+    } finally {
+      destroyFixture(fixture);
+    }
+  }, 30_000);
+
+  it.each([
+    ["before node reconciliation", "nodes"],
+    ["during edge reconciliation", "edges"],
+    ["after FTS reconciliation while recording files", "files"],
+  ])("rolls back every table when persistence fails %s", (_stage, table) => {
+    const fixture = createIncrementalFixture();
+    try {
+      const before = normalizedGraph(fixture.db);
+      fixture.db.exec(`
+        CREATE TRIGGER injected_${table}_failure
+        BEFORE INSERT ON ${table}
+        BEGIN
+          SELECT RAISE(ABORT, 'injected ${table} persistence failure');
+        END;
+      `);
+      writeFixtureFile(fixture.files.consumer, `
+        import { imported } from "./import-a";
+        import { second } from "./shared";
+        export function consume(): string { return imported + second(); }
+      `);
+
+      expect(() => runUpdate(fixture.db, fixture.project, [fixture.files.consumer], {
+        projectRoot: fixture.root,
+      })).toThrow(`injected ${table} persistence failure`);
+      expect(normalizedGraph(fixture.db)).toEqual(before);
+    } finally {
+      destroyFixture(fixture);
+    }
+  }, 30_000);
 });

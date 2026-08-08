@@ -1,10 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { Database } from "bun:sqlite";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
+import { Project } from "ts-morph";
 import { createSchema } from "./schema";
 import { createIndexes } from "./indexes";
 import { setMeta } from "./meta";
 import { runAudit } from "./audit";
 import { ExitCode } from "./contract";
+import { persistGraphFromFiles } from "./persistence";
+import { scanProject } from "./scanner";
 
 describe("runAudit", () => {
   let db: Database;
@@ -352,33 +358,31 @@ describe("runAudit", () => {
   });
 
   describe("unaudited node types", () => {
-    it("reports field and route nodes as unaudited rather than silently ignoring them", () => {
+    it("retains human reporting for genuinely unsupported future node forms", () => {
       const fs = require("fs");
       const tmpDir = "/tmp/audit_test_unaudited_" + Date.now();
       fs.mkdirSync(tmpDir, { recursive: true });
       fs.writeFileSync(tmpDir + "/a.ts", "export const x = 1;");
 
       db.exec(`INSERT INTO nodes (id, type, name, file_path, line_start, line_end) VALUES
-        ('field:${tmpDir}/a.ts:Schema.field', 'field', 'Schema.field', '${tmpDir}/a.ts', 1, 1),
-        ('route:${tmpDir}/a.ts:GET:/api', 'route', 'GET /api', '${tmpDir}/a.ts', 2, 2)`);
+        ('variable:${tmpDir}/a.ts:x', 'variable', 'x', '${tmpDir}/a.ts', 1, 1)`);
 
       const { output, exitCode } = runAudit(db);
       fs.rmSync(tmpDir, { recursive: true });
 
       expect(exitCode).toBe(ExitCode.NotFound);
       expect(output).toContain("unaudited_symbols");
-      expect(output).toContain("field");
-      expect(output).toContain("route");
+      expect(output).toContain("variable");
     });
 
-    it("includes unaudited symbols in JSON output", () => {
+    it("includes genuinely unsupported future node forms in JSON output", () => {
       const fs = require("fs");
       const tmpDir = "/tmp/audit_test_unaudited_json_" + Date.now();
       fs.mkdirSync(tmpDir, { recursive: true });
       fs.writeFileSync(tmpDir + "/a.ts", "export const x = 1;");
 
       db.exec(`INSERT INTO nodes (id, type, name, file_path, line_start, line_end) VALUES
-        ('field:${tmpDir}/a.ts:Schema.field', 'field', 'Schema.field', '${tmpDir}/a.ts', 1, 1)`);
+        ('variable:${tmpDir}/a.ts:x', 'variable', 'x', '${tmpDir}/a.ts', 1, 1)`);
 
       const { output, exitCode } = runAudit(db, { json: true });
       fs.rmSync(tmpDir, { recursive: true });
@@ -386,8 +390,126 @@ describe("runAudit", () => {
       expect(exitCode).toBe(ExitCode.NotFound);
       const parsed = JSON.parse(output);
       expect(parsed.unauditedSymbols.length).toBe(1);
-      expect(parsed.unauditedSymbols[0].type).toBe("field");
+      expect(parsed.unauditedSymbols[0].type).toBe("variable");
     });
+  });
+
+  describe("live field and route reconstruction", () => {
+    it("audits scanner-supported fields and route declarations cleanly without a rescan", () => {
+      const root = mkdtempSync(join(tmpdir(), "repo-graph-audit-live-"));
+      const schemaPath = join(root, "convex", "schema.ts");
+      const nextRoutePath = join(root, "app", "api", "people", "route.ts");
+      const honoPath = join(root, "src", "server.ts");
+      const trpcPath = join(root, "src", "router.ts");
+      const schemaSource = [
+        'import { defineTable } from "convex/server";',
+        'import { v } from "convex/values";',
+        'import { z } from "zod";',
+        "export const settings = { enabled: true, retries: 3 };",
+        "export const profile = z.object({ handle: z.string(), active: z.boolean() });",
+        "export const tables = { people: defineTable({ name: v.string(), age: v.number() }) };",
+      ].join("\n");
+      const nextRouteSource = "export async function GET() { return Response.json({ people: [] }); }\n";
+      const honoSource = "const app = {} as any; app.get('/health', (c: any) => c.json({ ok: true }));\n";
+      const trpcSource = "const router = {} as any; export const appRouter = router({ people: { get: router.query(() => ({ ok: true })) } });\n";
+
+      try {
+        mkdirSync(join(root, "convex"), { recursive: true });
+        mkdirSync(join(root, "app", "api", "people"), { recursive: true });
+        mkdirSync(join(root, "src"), { recursive: true });
+        writeFileSync(schemaPath, schemaSource);
+        writeFileSync(nextRoutePath, nextRouteSource);
+        writeFileSync(honoPath, honoSource);
+        writeFileSync(trpcPath, trpcSource);
+
+        const project = new Project({ useInMemoryFileSystem: true });
+        project.createSourceFile(schemaPath, schemaSource);
+        project.createSourceFile(nextRoutePath, nextRouteSource);
+        project.createSourceFile(honoPath, honoSource);
+        project.createSourceFile(trpcPath, trpcSource);
+        const snapshot = scanProject(project);
+        const derivedNodes = snapshot.nodes.filter((node) => node.type === "field" || node.type === "route");
+        expect(derivedNodes.map((node) => node.name).sort()).toEqual([
+          "GET /api/people",
+          "GET /health",
+          "QUERY people.get",
+          "people.age",
+          "people.name",
+          "profile.active",
+          "profile.handle",
+          "settings.enabled",
+          "settings.retries",
+          "tables.people",
+        ].sort());
+
+        persistGraphFromFiles(db, { nodes: derivedNodes, edges: [] }, [schemaPath, nextRoutePath, honoPath, trpcPath], { projectRoot: root });
+
+        const { output, exitCode } = runAudit(db, { json: true });
+        const parsed = JSON.parse(output);
+        expect(exitCode).toBe(ExitCode.Success);
+        expect(parsed.staleSymbols).toEqual([]);
+        expect(parsed.unauditedSymbols).toEqual([]);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    }, 30_000);
+
+    it("reports removed or renamed supported fields and routes as stale in JSON and human output", () => {
+      const root = mkdtempSync(join(tmpdir(), "repo-graph-audit-stale-derived-"));
+      const schemaPath = join(root, "convex", "schema.ts");
+      const nextRoutePath = join(root, "app", "api", "people", "route.ts");
+      const honoPath = join(root, "src", "server.ts");
+      const trpcPath = join(root, "src", "router.ts");
+      const original = {
+        schema: "export const tables = { people: defineTable({ name: v.string() }) };\nexport const profile = z.object({ handle: z.string() });\nexport const settings = { enabled: true };\n",
+        nextRoute: "export async function GET() { return Response.json({ people: [] }); }\n",
+        hono: "const app = {} as any; app.get('/health', (c: any) => c.json({ ok: true }));\n",
+        trpc: "const router = {} as any; export const appRouter = router({ people: { get: router.query(() => ({ ok: true })) } });\n",
+      };
+
+      try {
+        mkdirSync(join(root, "convex"), { recursive: true });
+        mkdirSync(join(root, "app", "api", "people"), { recursive: true });
+        mkdirSync(join(root, "src"), { recursive: true });
+        writeFileSync(schemaPath, original.schema);
+        writeFileSync(nextRoutePath, original.nextRoute);
+        writeFileSync(honoPath, original.hono);
+        writeFileSync(trpcPath, original.trpc);
+
+        const project = new Project({ useInMemoryFileSystem: true });
+        project.createSourceFile(schemaPath, original.schema);
+        project.createSourceFile(nextRoutePath, original.nextRoute);
+        project.createSourceFile(honoPath, original.hono);
+        project.createSourceFile(trpcPath, original.trpc);
+        const originalDerivedNodes = scanProject(project).nodes.filter((node) => node.type === "field" || node.type === "route");
+        persistGraphFromFiles(db, { nodes: originalDerivedNodes, edges: [] }, [schemaPath, nextRoutePath, honoPath, trpcPath], { projectRoot: root });
+
+        writeFileSync(schemaPath, "export const tables = { people: defineTable({ label: v.string() }) };\nexport const profile = z.object({ nickname: z.string() });\nexport const settings = { active: true };\n");
+        writeFileSync(nextRoutePath, "export async function POST() { return Response.json({ created: true }); }\n");
+        writeFileSync(honoPath, "const app = {} as any; app.post('/ready', (c: any) => c.json({ ok: true }));\n");
+        writeFileSync(trpcPath, "const router = {} as any; export const appRouter = router({ people: { get: router.mutation(() => ({ ok: true })) } });\n");
+
+        const jsonResult = runAudit(db, { json: true });
+        const parsed = JSON.parse(jsonResult.output);
+        const staleNames = parsed.staleSymbols.map((node: { name: string }) => node.name).sort();
+        expect(jsonResult.exitCode).toBe(ExitCode.NotFound);
+        expect(staleNames).toEqual([
+          "GET /api/people",
+          "GET /health",
+          "QUERY people.get",
+          "people.name",
+          "profile.handle",
+          "settings.enabled",
+        ].sort());
+        expect(parsed.unauditedSymbols).toEqual([]);
+
+        const humanResult = runAudit(db);
+        expect(humanResult.output).toContain("stale_symbols");
+        for (const staleName of staleNames) expect(humanResult.output).toContain(staleName);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    }, 30_000);
   });
 
   describe("documentation audit", () => {

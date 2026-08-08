@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeAll } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
 import { Project, SyntaxKind } from "ts-morph";
 import { scanProject, scanSchemas, scanFrameworkEdges } from "./scanner";
 import type { GraphNode, GraphEdge } from "./contract";
@@ -116,6 +119,60 @@ describe("scanProject", () => {
         (e) => e.source === authFile?.id && e.type === "imports"
       );
       expect(importEdges.length).toBeGreaterThan(0);
+    });
+
+    it("emits explicit resolution metadata for excluded, external, unresolved, and missing internal imports", () => {
+      const root = mkdtempSync(join(tmpdir(), "repo-graph-scan-import-resolution-"));
+      const appPath = join(root, "src", "app.ts");
+      const declarationPath = join(root, "convex", "_generated", "api.d.ts");
+      const stylesheetPath = join(root, "src", "styles.css");
+      const source = [
+        'import { api } from "../convex/_generated/api";',
+        'import "./styles.css";',
+        'import "react";',
+        'import "#runtime-only";',
+        'import { missing } from "./missing-internal";',
+        "export const value = api ?? missing;",
+      ].join("\n");
+
+      try {
+        mkdirSync(join(root, "src"), { recursive: true });
+        mkdirSync(join(root, "convex", "_generated"), { recursive: true });
+        writeFileSync(appPath, source);
+        writeFileSync(declarationPath, "export declare const api: unknown;\n");
+        writeFileSync(stylesheetPath, ".app { color: rebeccapurple; }\n");
+
+        const project = new Project({ useInMemoryFileSystem: true });
+        project.createSourceFile(appPath, source);
+        const imports = scanProject(project).edges.filter((edge) =>
+          edge.source === `file:${appPath}` && edge.type === "imports"
+        );
+        const resolutionFor = (specifier: string) => imports.find((edge) => {
+          if (!edge.metadata) return false;
+          return (JSON.parse(edge.metadata) as { specifier?: string }).specifier === specifier;
+        });
+
+        expect(resolutionFor("../convex/_generated/api")).toEqual(expect.objectContaining({
+          target: `file:${declarationPath}`,
+          metadata: expect.stringContaining('"resolution":"excluded"'),
+        }));
+        expect(resolutionFor("./styles.css")).toEqual(expect.objectContaining({
+          target: `file:${stylesheetPath}`,
+          metadata: expect.stringContaining('"resolution":"excluded"'),
+        }));
+        expect(resolutionFor("react")).toEqual(expect.objectContaining({
+          metadata: expect.stringContaining('"resolution":"external"'),
+        }));
+        expect(resolutionFor("#runtime-only")).toEqual(expect.objectContaining({
+          metadata: expect.stringContaining('"resolution":"unresolved"'),
+        }));
+        expect(resolutionFor("./missing-internal")).toEqual(expect.objectContaining({
+          target: `file:${join(root, "src", "missing-internal.ts")}`,
+          metadata: expect.stringContaining('"resolution":"missing-internal"'),
+        }));
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
     });
   });
 

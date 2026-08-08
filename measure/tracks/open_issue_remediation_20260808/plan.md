@@ -132,7 +132,7 @@ return zero, so importing-file and compiled-CLI coverage is mandatory._
 - [x] Task: Measure - User Manual Verification 'Test' (892d6d7)
       (Protocol in workflow.md)
 
-## Phase 3: Implement
+## Phase 3: Implement [checkpoint: c865121]
 
 _Blast radius: `scanProject` and `createProject` have 0 recorded call edges but
 are consumed by `repo-graph.ts`, `batched-scan.ts`, update code, and scanner
@@ -206,7 +206,7 @@ freshness._
       `deferral:` notes.
     - [x] Update `graph.db` after structural changes.
 
-- [ ] Task: Measure - User Manual Verification 'Implement'
+- [x] Task: Measure - User Manual Verification 'Implement' (c865121)
       (Protocol in workflow.md)
 
 ## Phase 4: Generate Docs & Doctor

@@ -216,7 +216,7 @@ installed skill consumers, and all three GitHub reports. Release verification
 must exercise the compiled binary because source-only tests do not cover the
 installed CLI path._
 
-- [ ] Task: Update documentation and project memory — Luna `xhigh`
+- [~] Task: Update documentation and project memory — Luna `xhigh`
     - [ ] Update README and CLI guidance for audit and incremental semantics.
     - [ ] Document resolution metadata, fallback reasons, diagnostics, and
       benchmark interpretation.

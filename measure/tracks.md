@@ -71,7 +71,7 @@ This file tracks all major tracks for the project.
 
 _Status (verified 2026-07-22): the critical correctness and scanner-memory release tracks are complete. The product tracks below are unblocked for separate planning and implementation._
 
-- [ ] **Track: Open Issue Remediation — audit correctness, true incremental updates, and workflow reporting**
+- [~] **Track: Open Issue Remediation — audit correctness, true incremental updates, and workflow reporting**
   *Link: [./tracks/open_issue_remediation_20260808/](./tracks/open_issue_remediation_20260808/)* — Remediate GitHub issues #1, #2, and #3 as one correctness, incremental-performance, audit, and workflow release.
 
 - [x] **Track: Foundational Graph Correctness, JSDoc Audit, TypeScript 7, and Release Hardening** — *completed 2026-07-15*

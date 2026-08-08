@@ -21,7 +21,7 @@ _Blast radius: `runAudit` (0 recorded call edges; imported by `audit.test.ts` an
 `update.test.ts` and `repo-graph.ts`), and `contract.ts` (27 importing files).
 The zero caller counts are a known graph limitation and do not mean zero usage._
 
-- [ ] Task: Capture issue baselines and closure matrix
+- [~] Task: Capture issue baselines and closure matrix
     - [ ] Preserve minimal reproductions for GitHub issues #1, #2, and #3.
     - [ ] Record current audit output, exit codes, update execution stages,
       scanned-file counts, mutation counts, elapsed time, and peak RSS.

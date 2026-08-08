@@ -663,6 +663,76 @@ describe("Phase 2 Red — bounded incremental reconciliation", () => {
     }
   }, 30_000);
 
+  it("does not retain unresolved placeholders emitted only by read-only bounded context", () => {
+    const fixture = createIncrementalFixture();
+    let cleanDb: Database | undefined;
+    try {
+      const context = path.join(fixture.root, "src", "context.ts");
+      const global = path.join(fixture.root, "src", "global.ts");
+      writeFixtureFile(global, `
+        export function globalValue(): string { return "global"; }
+      `);
+      writeFixtureFile(context, `
+        import { globalValue } from "./global";
+        export function contextValue(): string { return globalValue(); }
+      `);
+      writeFixtureFile(fixture.files.consumer, `
+        import { contextValue } from "./context";
+        export function consume(): string { return contextValue(); }
+      `);
+      fixture.db.close();
+      fixture.db = createCleanGraph(fixture.root);
+
+      // Only consumer.ts is explicit. At depth one, context.ts is read-only
+      // scan context while global.ts remains outside the bounded scan.
+      writeFixtureFile(fixture.files.consumer, `
+        import { contextValue } from "./context";
+        /** Changed without changing the context dependency. */
+        export function consume(): string { return contextValue(); }
+      `);
+      const result = runUpdate(fixture.db, fixture.project, [fixture.files.consumer], {
+        projectRoot: fixture.root,
+        closureBudget: {
+          maxFiles: 16,
+          maxDepth: 1,
+          maxRelationshipOwners: 16,
+        },
+      });
+      cleanDb = createCleanGraph(fixture.root);
+
+      const boundedSnapshot = scanProject(fixture.project);
+      const localPlaceholder = boundedSnapshot.nodes.find((node) =>
+        node.filePath === ""
+        && node.name === "globalValue"
+        && node.tags?.includes("unresolved"),
+      );
+      expect(result).toMatchObject({ mode: "incremental", fallbackToFullScan: false });
+      expect(result.scannedFiles).toEqual(expect.arrayContaining([
+        path.resolve(fixture.files.consumer),
+        path.resolve(context),
+      ]));
+      expect(result.scannedFiles).not.toContain(path.resolve(global));
+      expect(localPlaceholder).toBeDefined();
+      if (!localPlaceholder) {
+        throw new Error("bounded scan did not emit the expected unresolved placeholder");
+      }
+      expect(boundedSnapshot.edges).toContainEqual(expect.objectContaining({
+        source: `function:${path.resolve(context)}:contextValue`,
+        target: localPlaceholder.id,
+        type: "calls",
+      }));
+
+      expect(fixture.db.prepare("SELECT id FROM nodes WHERE id = ?").get(localPlaceholder.id))
+        .toBeNull();
+      expect(fixture.db.prepare("SELECT COUNT(*) AS c FROM edges WHERE target = ?").get(localPlaceholder.id))
+        .toEqual({ c: 0 });
+      expect(normalizedGraph(fixture.db)).toEqual(normalizedGraph(cleanDb));
+    } finally {
+      cleanDb?.close();
+      destroyFixture(fixture);
+    }
+  }, 30_000);
+
   it("does not rewrite the freshness row for an unchanged file", () => {
     const fixture = createIncrementalFixture();
     try {

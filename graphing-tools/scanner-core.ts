@@ -17,6 +17,7 @@ import type {
   EdgeType,
   GraphEdge,
   GraphNode,
+  ImportResolutionMetadata,
   NodeDocumentation,
 } from "./contract";
 import {
@@ -248,7 +249,7 @@ function isPublicMethod(method: MethodDeclaration): boolean {
 function resolveImportPath(sourceFile: SourceFile, specifier: string): string | undefined {
   if (!specifier.startsWith(".") && !specifier.startsWith("/")) return undefined;
   const base = resolve(dirname(sourceFile.getFilePath()), specifier);
-  for (const suffix of ["", ".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.tsx", "/index.js", "/index.jsx"]) {
+  for (const suffix of ["", ".d.ts", ".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.tsx", "/index.js", "/index.jsx"]) {
     const candidate = base + suffix;
     try {
       if (statSync(candidate).isFile()) return candidate;
@@ -257,6 +258,113 @@ function resolveImportPath(sourceFile: SourceFile, specifier: string): string | 
     }
   }
   return undefined;
+}
+
+function guessedImportPath(sourceFile: SourceFile, specifier: string): string | undefined {
+  if (!specifier.startsWith(".") && !specifier.startsWith("/")) return undefined;
+  const base = resolve(dirname(sourceFile.getFilePath()), specifier);
+  if (/\.[cm]?[jt]sx?$/.test(base)) return base;
+  return `${base}.ts`;
+}
+
+function isTypeScriptPath(filePath: string): boolean {
+  return /\.(?:[cm]?tsx?|d\.ts)$/.test(filePath);
+}
+
+function excludedImportReason(filePath: string): "generated" | "declaration-only" | "non-typescript" | "excluded-by-config" {
+  if (/(^|[\\/])(?:_generated|generated)(?:[\\/]|$)/.test(filePath)) return "generated";
+  if (filePath.endsWith(".d.ts")) return "declaration-only";
+  if (!isTypeScriptPath(filePath)) return "non-typescript";
+  return "excluded-by-config";
+}
+
+function classifyImport(
+  sourceFile: SourceFile,
+  specifier: string,
+  indexedFiles: ReadonlySet<string>,
+  resolveModule?: ModuleResolver,
+): { target: string; metadata: ImportResolutionMetadata } {
+  const resolved = resolveImportedPath(sourceFile, specifier, resolveModule);
+  if (resolved && !specifier.startsWith(".") && !specifier.startsWith("/")) {
+    const normalizedPath = resolved.replaceAll("\\", "/");
+    if (normalizedPath.includes("/node_modules/")) {
+      return {
+        target: `file:${resolved}`,
+        metadata: {
+          resolution: "external",
+          actionability: "non-actionable",
+          specifier,
+          targetPath: resolved,
+          reason: "external-package",
+        },
+      };
+    }
+  }
+
+  const resolvedReason = resolved ? excludedImportReason(resolved) : undefined;
+  if (resolved && resolvedReason === "excluded-by-config" && (indexedFiles.has(resolved) || resolveModule !== undefined)) {
+    return {
+      target: `file:${resolved}`,
+      metadata: {
+        resolution: "resolved-internal",
+        actionability: "non-actionable",
+        specifier,
+        targetPath: resolved,
+      },
+    };
+  }
+
+  if (resolved) {
+    const reason = resolvedReason ?? excludedImportReason(resolved);
+    return {
+      target: `file:${resolved}`,
+      metadata: {
+        resolution: "intentionally-excluded",
+        actionability: "non-actionable",
+        specifier,
+        targetPath: resolved,
+        reason,
+      },
+    };
+  }
+
+  if (!specifier.startsWith(".") && !specifier.startsWith("/")) {
+    if (specifier.startsWith("#")) {
+      return {
+        target: `unresolved-import:${sourceFile.getFilePath()}:${specifier}`,
+        metadata: {
+          resolution: "unresolved",
+          actionability: "non-actionable",
+          specifier,
+          reason: "unresolved-module",
+        },
+      };
+    }
+    return {
+      target: `external-module:${specifier}`,
+      metadata: {
+        resolution: "external",
+        actionability: "non-actionable",
+        specifier,
+        reason: "external-package",
+      },
+    };
+  }
+
+  const targetPath = guessedImportPath(sourceFile, specifier);
+  const target = targetPath
+    ? `file:${targetPath}`
+    : `unresolved-import:${sourceFile.getFilePath()}:${specifier}`;
+  return {
+    target,
+    metadata: {
+      resolution: "unresolved",
+      actionability: "actionable",
+      specifier,
+      ...(targetPath ? { targetPath } : {}),
+      reason: "missing-internal-target",
+    },
+  };
 }
 
 function addEdge(edges: GraphEdge[], source: string, target: string, type: EdgeType | string, metadata?: unknown): void {
@@ -336,7 +444,8 @@ function resolveImportedPath(
   resolveModule?: ModuleResolver,
 ): string | undefined {
   if (resolveModule) {
-    return resolveModule(sourceFile.getFilePath(), specifier);
+    const resolved = resolveModule(sourceFile.getFilePath(), specifier);
+    if (resolved) return resolved;
   }
   const declaration = sourceFile.getImportDeclarations().find(
     (candidate) => candidate.getModuleSpecifierValue() === specifier,
@@ -619,6 +728,7 @@ export function extractProjectGraph(
   const sourceFiles = [...project.getSourceFiles()].sort(
     (left, right) => left.getFilePath().localeCompare(right.getFilePath()),
   );
+  const indexedFiles = new Set(sourceFiles.map((sourceFile) => sourceFile.getFilePath()));
 
   for (const sourceFile of sourceFiles) {
     const filePath = sourceFile.getFilePath();
@@ -801,12 +911,13 @@ export function extractProjectGraph(
     }
 
     for (const declaration of sourceFile.getImportDeclarations()) {
-      const resolved = resolveImportedPath(
+      const classified = classifyImport(
         sourceFile,
         declaration.getModuleSpecifierValue(),
+        indexedFiles,
         resolveModule,
       );
-      if (resolved) addEdge(edges, fileId, `file:${resolved}`, "imports");
+      addEdge(edges, fileId, classified.target, "imports", classified.metadata);
     }
   }
 

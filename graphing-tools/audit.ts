@@ -2,9 +2,11 @@ import { Database } from "bun:sqlite";
 import { existsSync, readFileSync } from "fs";
 import { Project, SyntaxKind } from "ts-morph";
 import { formatTable } from "./query";
+import { extractDerivedGraph } from "./derived-extraction";
 import {
   ExitCode,
   type DerivedNodeAuditSummary,
+  type DerivedNodeIdentity,
   type DocumentationIssue,
   type ExitCodeValue,
   type ImportResolutionMetadata,
@@ -47,25 +49,42 @@ function findOrphanEdges(db: Database): AuditResult["orphanEdges"] {
     LEFT JOIN nodes nt ON nt.id = e.target
     WHERE ns.id IS NULL OR nt.id IS NULL
   `).all() as Array<{ source: string; target: string; type: string; metadata: string | null; missingSide: "source" | "target" | "both" }>;
-  return rows.filter((row) => {
-    if (row.missingSide !== "target") return true;
-    if (row.target.includes(":*:")) return false;
-    if (row.target.startsWith("unresolved-call:")) return false;
-    if (row.target.startsWith("file:") && row.target.includes("/node_modules/")) return false;
+  return rows.flatMap((row) => {
+    let resolution: ImportResolutionMetadata | undefined;
     try {
-      const metadata = row.metadata ? JSON.parse(row.metadata) as { resolution?: string } : undefined;
-      return metadata?.resolution !== "external" && metadata?.resolution !== "unresolved";
+      resolution = row.metadata ? JSON.parse(row.metadata) as ImportResolutionMetadata : undefined;
     } catch {
-      return true;
+      resolution = undefined;
     }
+    const orphan = {
+      source: row.source,
+      target: row.target,
+      type: row.type,
+      missingSide: row.missingSide,
+      ...(resolution ? { resolution } : {}),
+    };
+    if (row.missingSide !== "target") return [orphan];
+    if (row.target.includes(":*:")) return [];
+    if (row.target.startsWith("unresolved-call:")) return [];
+    if (row.type === "imports") {
+      if (resolution?.actionability === "non-actionable") return [];
+      return [orphan];
+    }
+    if (row.target.startsWith("file:") && row.target.includes("/node_modules/")) return [];
+    if (resolution?.resolution === "external" || resolution?.resolution === "unresolved") return [];
+    return [orphan];
   });
 }
 
-function findStaleSymbols(db: Database): Pick<AuditResult, "staleSymbols" | "unauditedSymbols"> {
+function findStaleSymbols(db: Database): Pick<AuditResult, "staleSymbols" | "unauditedSymbols" | "derivedNodes"> {
   const symbolNodes = db.prepare("SELECT id, type, name, file_path, line_start FROM nodes WHERE type != 'file' AND file_path != ''").all() as
     Array<{ id: string; type: string; name: string; file_path: string; line_start: number | null }>;
 
-  if (symbolNodes.length === 0) return { staleSymbols: [], unauditedSymbols: [] };
+  if (symbolNodes.length === 0) return {
+    staleSymbols: [],
+    unauditedSymbols: [],
+    derivedNodes: { current: [], stale: [], unsupported: [] },
+  };
 
   // Group nodes by file_path
   const byFile = new Map<string, typeof symbolNodes>();
@@ -76,6 +95,9 @@ function findStaleSymbols(db: Database): Pick<AuditResult, "staleSymbols" | "una
 
   const stale: AuditResult["staleSymbols"] = [];
   const unaudited: AuditResult["unauditedSymbols"] = [];
+  const currentDerived: DerivedNodeIdentity[] = [];
+  const staleDerived: DerivedNodeIdentity[] = [];
+  const unsupportedDerived: NonNullable<AuditResult["derivedNodes"]>["unsupported"] = [];
   const project = new Project({
     useInMemoryFileSystem: true,
     skipFileDependencyResolution: true,
@@ -88,12 +110,33 @@ function findStaleSymbols(db: Database): Pick<AuditResult, "staleSymbols" | "una
       // File is missing; all its symbols are stale
       for (const node of nodes) {
         stale.push(node);
+        if (node.type === "field" || node.type === "route") {
+          staleDerived.push({
+            id: node.id,
+            type: node.type as "field" | "route",
+            name: node.name,
+            filePath: node.file_path,
+            ...(node.line_start == null ? {} : { lineStart: node.line_start }),
+          });
+        }
       }
       continue;
     }
 
     try {
       sourceFile = project.createSourceFile(filePath, readFileSync(filePath, "utf8"), { overwrite: true });
+      const derived = extractDerivedGraph(readFileSync(filePath, "utf8"), filePath);
+      const derivedById = new Map(derived.identities.map((identity) => [identity.id, identity]));
+      for (const entry of derived.unsupported) {
+        unsupportedDerived.push(entry);
+        unaudited.push({
+          id: `unsupported-derived:${filePath}:${entry.type ?? "unknown"}:${entry.name ?? entry.declarationForm ?? "form"}`,
+          type: entry.type ?? "derived",
+          name: entry.name ?? entry.declarationForm ?? "unsupported",
+          file_path: filePath,
+          reason: entry.reason,
+        });
+      }
 
       // Build sets of existing symbol names by type
       const existing = new Map<string, Set<string>>();
@@ -142,32 +185,7 @@ function findStaleSymbols(db: Database): Pick<AuditResult, "staleSymbols" | "una
       }
       existing.set("type_alias", typeAliasNames);
 
-      // Schemas: defineTable(schemaName), z.object(...), or exported const object literals
-      const schemaNames = new Set<string>();
-      for (const call of sourceFile.getDescendantsOfKind(SyntaxKind.CallExpression)) {
-        const exprText = call.getExpression().getText();
-        if (exprText === "defineTable" || exprText === "z.object") {
-          const parent = call.getParent();
-          if (parent) {
-            if (parent.getKind() === SyntaxKind.PropertyAssignment) {
-              schemaNames.add(parent.asKind(SyntaxKind.PropertyAssignment)!.getName());
-            } else if (parent.getKind() === SyntaxKind.VariableDeclaration) {
-              schemaNames.add(parent.asKind(SyntaxKind.VariableDeclaration)!.getName());
-            }
-          }
-        }
-      }
-      for (const stmt of sourceFile.getVariableStatements()) {
-        if (stmt.isExported()) {
-          for (const decl of stmt.getDeclarations()) {
-            const init = decl.getInitializer();
-            if (init?.getKind() === SyntaxKind.ObjectLiteralExpression) {
-              schemaNames.add(decl.getName());
-            }
-          }
-        }
-      }
-      existing.set("schema", schemaNames);
+      existing.set("schema", new Set(derived.schemas.map((schema) => schema.name)));
 
       // Params: collect param names per function
       const paramsByFunction = new Map<string, Set<string>>();
@@ -201,13 +219,18 @@ function findStaleSymbols(db: Database): Pick<AuditResult, "staleSymbols" | "una
       // Check each stored node
       for (const node of nodes) {
         if (node.type === "field" || node.type === "route") {
-          unaudited.push({
-            id: node.id,
-            type: node.type,
-            name: node.name,
-            file_path: node.file_path,
-            reason: `Stale-symbol detection for ${node.type} nodes requires full scanner re-run`,
-          });
+          const liveIdentity = derivedById.get(node.id);
+          if (liveIdentity) currentDerived.push(liveIdentity);
+          else {
+            stale.push(node);
+            staleDerived.push({
+              id: node.id,
+              type: node.type as "field" | "route",
+              name: node.name,
+              filePath: node.file_path,
+              ...(node.line_start == null ? {} : { lineStart: node.line_start }),
+            });
+          }
           continue;
         }
 
@@ -223,7 +246,15 @@ function findStaleSymbols(db: Database): Pick<AuditResult, "staleSymbols" | "una
         }
 
         const names = existing.get(node.type);
-        if (names && !names.has(node.name.replace(/@\d+$/, ""))) {
+        if (!names) {
+          unaudited.push({
+            id: node.id,
+            type: node.type,
+            name: node.name,
+            file_path: node.file_path,
+            reason: `Standalone audit does not support ${node.type} nodes yet`,
+          });
+        } else if (!names.has(node.name.replace(/@\d+$/, ""))) {
           stale.push(node);
         }
       }
@@ -234,7 +265,17 @@ function findStaleSymbols(db: Database): Pick<AuditResult, "staleSymbols" | "una
     }
   }
 
-  return { staleSymbols: stale, unauditedSymbols: unaudited };
+  return {
+    staleSymbols: stale,
+    unauditedSymbols: unaudited,
+    derivedNodes: {
+      current: currentDerived.sort((left, right) => left.id.localeCompare(right.id)),
+      stale: staleDerived.sort((left, right) => left.id.localeCompare(right.id)),
+      unsupported: unsupportedDerived.sort((left, right) =>
+        left.filePath.localeCompare(right.filePath) || (left.name ?? "").localeCompare(right.name ?? ""),
+      ),
+    },
+  };
 }
 
 function findDuplicateNodes(db: Database): AuditResult["duplicateNodes"] {
@@ -368,13 +409,14 @@ export function runAudit(
   db: Database,
   opts?: { json?: boolean; docs?: boolean; includeInternal?: boolean }
 ): { output: string; exitCode: ExitCodeValue } {
-  const { staleSymbols, unauditedSymbols } = findStaleSymbols(db);
+  const { staleSymbols, unauditedSymbols, derivedNodes } = findStaleSymbols(db);
   const result: AuditResult = {
     missingFiles: findMissingFiles(db),
     staleSymbols,
     orphanEdges: findOrphanEdges(db),
     duplicateNodes: findDuplicateNodes(db),
     unauditedSymbols,
+    derivedNodes,
     ...(opts?.docs ? { documentationIssues: documentationIssues(db, opts.includeInternal ?? false) } : {}),
   };
 

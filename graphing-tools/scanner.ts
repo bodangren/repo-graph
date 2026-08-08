@@ -1,5 +1,6 @@
 import { Project, SyntaxKind, type SourceFile } from "ts-morph";
 import type { GraphNode, GraphEdge, EdgeType } from "./contract";
+import { extractDerivedGraphFromSourceFile } from "./derived-extraction";
 
 // ── Runtime Schema Extraction Pass (S1) ────────────────────────────────────
 
@@ -17,151 +18,42 @@ export function scanSchemas(
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
 
-  function addNode(node: GraphNode): void {
-    nodes.push(node);
-  }
-
-  function addEdge(source: string, target: string, type: EdgeType): void {
-    edges.push({ source, target, type, direction: "forward", weight: 1.0 });
-  }
-
-  function extractSchemaFromObjectLiteral(
-    schemaName: string,
-    objLiteral: import("ts-morph").ObjectLiteralExpression,
-    filePath: string,
-    lineStart: number,
-    lineEnd: number,
-    isExported: boolean,
-    packageId?: string
-  ): void {
-    const schemaId = `schema:${filePath}:${schemaName}`;
-    addNode({
-      id: schemaId,
-      type: "schema",
-      name: schemaName,
-      filePath,
-      lineStart,
-      lineEnd,
-      tags: isExported ? ["exported"] : undefined,
-      packageId,
-    });
-    addEdge(`file:${filePath}`, schemaId, "contains");
-
-    for (const prop of objLiteral.getProperties()) {
-      if (prop.getKind() === SyntaxKind.PropertyAssignment) {
-        const pa = prop.asKind(SyntaxKind.PropertyAssignment)!;
-        const fieldName = pa.getName();
-        const fieldId = `field:${filePath}:${schemaName}.${fieldName}`;
-
-        addNode({
-          id: fieldId,
-          type: "field",
-          name: `${schemaName}.${fieldName}`,
-          filePath,
-          lineStart: pa.getStartLineNumber(),
-          lineEnd: pa.getEndLineNumber(),
-          packageId,
-        });
-        addEdge(schemaId, fieldId, "has_field");
-
-        // Detect v.id("tableName") references
-        const propInit = pa.getInitializer();
-        if (propInit?.getKind() === SyntaxKind.CallExpression) {
-          const propCall = propInit.asKind(SyntaxKind.CallExpression)!;
-          const propExpr = propCall.getExpression();
-          if (propExpr.getText() === "v.id") {
-            const args = propCall.getArguments();
-            if (args.length > 0 && args[0].getKind() === SyntaxKind.StringLiteral) {
-              const refName = args[0].asKind(SyntaxKind.StringLiteral)!.getLiteralValue();
-              addEdge(fieldId, `schema:*:${refName}`, "references");
-            }
-          }
-        }
-      }
-    }
-  }
-
-  function tryExtractSchema(
-    call: import("ts-morph").CallExpression,
-    filePath: string,
-    packageId?: string
-  ): void {
-    const expr = call.getExpression();
-    const exprText = expr.getText();
-
-    let schemaName: string | undefined;
-    let objLiteral: import("ts-morph").ObjectLiteralExpression | undefined;
-
-    if (exprText === "defineTable" || exprText === "z.object") {
-      const args = call.getArguments();
-      if (args.length > 0 && args[0].getKind() === SyntaxKind.ObjectLiteralExpression) {
-        objLiteral = args[0].asKind(SyntaxKind.ObjectLiteralExpression)!;
-
-        // Try to find a name from parent context
-        const parent = call.getParent();
-        if (parent) {
-          if (parent.getKind() === SyntaxKind.PropertyAssignment) {
-            schemaName = parent.asKind(SyntaxKind.PropertyAssignment)!.getName();
-          } else if (parent.getKind() === SyntaxKind.VariableDeclaration) {
-            schemaName = parent.asKind(SyntaxKind.VariableDeclaration)!.getName();
-          }
-        }
-
-        if (schemaName && objLiteral) {
-          // Determine if exported by walking up to variable statement
-          let isExported = false;
-          let stmt = call.getParent();
-          while (stmt) {
-            if (stmt.getKind() === SyntaxKind.VariableStatement) {
-              isExported = stmt.asKind(SyntaxKind.VariableStatement)!.isExported();
-              break;
-            }
-            if (stmt.getKind() === SyntaxKind.SourceFile) break;
-            stmt = stmt.getParent();
-          }
-
-          extractSchemaFromObjectLiteral(
-            schemaName,
-            objLiteral,
-            filePath,
-            call.getStartLineNumber(),
-            call.getEndLineNumber(),
-            isExported,
-            packageId
-          );
-        }
-      }
-    }
-  }
-
   for (const sourceFile of project.getSourceFiles()) {
     const filePath = sourceFile.getFilePath();
     const packageId = packageMap?.get(filePath);
-
-    // Scan variable declarations for exported const object literals (config schemas)
-    for (const stmt of sourceFile.getVariableStatements()) {
-      const isExported = stmt.isExported();
-      for (const decl of stmt.getDeclarations()) {
-        const varName = decl.getName();
-        const init = decl.getInitializer();
-        if (isExported && init?.getKind() === SyntaxKind.ObjectLiteralExpression) {
-          const objLiteral = init.asKind(SyntaxKind.ObjectLiteralExpression)!;
-          extractSchemaFromObjectLiteral(
-            varName,
-            objLiteral,
-            filePath,
-            decl.getStartLineNumber(),
-            decl.getEndLineNumber(),
-            true,
-            packageId
-          );
-        }
-      }
+    const extraction = extractDerivedGraphFromSourceFile(sourceFile);
+    const fields = extraction.identities.filter((identity) => identity.type === "field");
+    const schemaNames = new Set(extraction.schemas.map((schema) => schema.name));
+    for (const schema of extraction.schemas) {
+      const schemaId = `schema:${filePath}:${schema.name}`;
+      nodes.push({
+        id: schemaId,
+        type: "schema",
+        name: schema.name,
+        filePath,
+        lineStart: schema.lineStart,
+        lineEnd: schema.lineEnd,
+        tags: schema.exported ? ["exported"] : undefined,
+        packageId,
+      });
+      edges.push({ source: `file:${filePath}`, target: schemaId, type: "contains", direction: "forward", weight: 1.0 });
     }
-
-    // Recursively scan all call expressions for defineTable / z.object
-    for (const call of sourceFile.getDescendantsOfKind(SyntaxKind.CallExpression)) {
-      tryExtractSchema(call, filePath, packageId);
+    for (const field of fields) {
+      const schemaName = field.name.slice(0, field.name.indexOf("."));
+      if (!schemaNames.has(schemaName)) continue;
+      nodes.push({
+        id: field.id,
+        type: "field",
+        name: field.name,
+        filePath,
+        lineStart: field.lineStart,
+        lineEnd: field.lineEnd,
+        packageId,
+      });
+      edges.push({ source: `schema:${filePath}:${schemaName}`, target: field.id, type: "has_field", direction: "forward", weight: 1.0 });
+    }
+    for (const reference of extraction.fieldReferences) {
+      edges.push({ source: reference.fieldId, target: `schema:*:${reference.targetSchema}`, type: "references", direction: "forward", weight: 1.0 });
     }
   }
 
@@ -517,7 +409,7 @@ export function scanParamFlow(
 // ── Route Discovery Pass (FR3) ─────────────────────────────────────────────
 
 /**
- * Discover route nodes and route-related relationships.
+ * Discover canonical route identities and materialize route graph nodes.
  *
  * @param project Project to inspect.
  * @param packageMap Optional file-to-package ownership map.
@@ -525,188 +417,33 @@ export function scanParamFlow(
  */
 export function scanRoutes(
   project: Project,
-  packageMap?: Map<string, string>
+  packageMap?: Map<string, string>,
 ): { nodes: GraphNode[]; edges: GraphEdge[] } {
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
-
-  function addNode(node: GraphNode): void {
-    nodes.push(node);
-  }
-
-  function addEdge(source: string, target: string, type: EdgeType): void {
-    edges.push({ source, target, type, direction: "forward", weight: 1.0 });
-  }
-
-  function extractPathParams(path: string): string[] {
-    const params: string[] = [];
-    const regex = /\[(?:\.{3})?([^\]]+)\]/g;
-    let match;
-    while ((match = regex.exec(path)) !== null) {
-      params.push(match[1]);
-    }
-    return params;
-  }
-
-  function extractRouteMode(sourceFile: import("ts-morph").SourceFile): string | undefined {
-    for (const stmt of sourceFile.getVariableStatements()) {
-      if (!stmt.isExported()) continue;
-      for (const decl of stmt.getDeclarations()) {
-        if (decl.getName() === "mode") {
-          const init = decl.getInitializer();
-          if (init?.getKind() === SyntaxKind.StringLiteral) {
-            return init.asKind(SyntaxKind.StringLiteral)!.getLiteralValue();
-          }
-        }
-      }
-    }
-    return undefined;
-  }
-
   for (const sourceFile of project.getSourceFiles()) {
     const filePath = sourceFile.getFilePath();
-    const fileNodeId = `file:${filePath}`;
-
-    // ── Next.js App Router ────────────────────────────────────────────────
-    if (filePath.includes("/app/") || filePath.includes("\\app\\")) {
-      const isRoute = filePath.endsWith("/route.ts") || filePath.endsWith("\\route.ts");
-      const isPage = filePath.endsWith("/page.tsx") || filePath.endsWith("\\page.tsx") ||
-                     filePath.endsWith("/page.ts") || filePath.endsWith("\\page.ts");
-
-      if (isRoute) {
-        const routeMode = extractRouteMode(sourceFile);
-        // Extract HTTP methods from exports
-        for (const func of sourceFile.getFunctions()) {
-          const name = func.getName();
-          if (!name) continue;
-          const method = name.toUpperCase();
-          if (["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"].includes(method)) {
-            // Compute route path from file path
-            const appIndex = filePath.indexOf("/app/");
-            const routePath = appIndex >= 0
-              ? filePath.slice(appIndex + 4, filePath.lastIndexOf("/route.ts"))
-              : filePath;
-            const normalizedPath = routePath.replace(/\[(?:\.{3})?([^\]]+)\]/g, ":$1");
-            const params = extractPathParams(routePath);
-
-            const tags: string[] = [];
-            for (const p of params) tags.push(`param:${p}`);
-            if (routeMode) tags.push(`mode:${routeMode}`);
-
-            const routeId = `route:${filePath}:${method}:${normalizedPath}`;
-            addNode({
-              id: routeId,
-              type: "route",
-              name: `${method} ${normalizedPath}`,
-              filePath,
-              lineStart: func.getStartLineNumber(),
-              lineEnd: func.getEndLineNumber(),
-              tags: tags.length > 0 ? tags : undefined,
-            });
-            addEdge(fileNodeId, routeId, "contains");
-          }
-        }
-      }
-
-      if (isPage) {
-        const routeMode = extractRouteMode(sourceFile);
-        const appIndex = filePath.indexOf("/app/");
-        const routePath = appIndex >= 0
-          ? filePath.slice(appIndex + 4, filePath.lastIndexOf("/page."))
-          : filePath;
-        const normalizedPath = routePath.replace(/\[(?:\.{3})?([^\]]+)\]/g, ":$1");
-        const params = extractPathParams(routePath);
-
-        const tags: string[] = [];
-        for (const p of params) tags.push(`param:${p}`);
-        if (routeMode) tags.push(`mode:${routeMode}`);
-
-        const routeId = `route:${filePath}:GET:${normalizedPath}`;
-        addNode({
-          id: routeId,
-          type: "route",
-          name: `GET ${normalizedPath}`,
-          filePath,
-          tags: tags.length > 0 ? tags : undefined,
-        });
-        addEdge(fileNodeId, routeId, "contains");
-      }
-    }
-
-    // ── Hono ──────────────────────────────────────────────────────────────
-    for (const call of sourceFile.getDescendantsOfKind(SyntaxKind.CallExpression)) {
-      const expr = call.getExpression();
-      const exprText = expr.getText();
-
-      // app.get('/path', handler) or router.get('/path', handler)
-      const honoMatch = exprText.match(/^(\w+)\.(get|post|put|delete|patch)$/);
-      if (honoMatch) {
-        const method = honoMatch[2].toUpperCase();
-        const args = call.getArguments();
-        if (args.length >= 2 && args[0].getKind() === SyntaxKind.StringLiteral) {
-          const path = args[0].asKind(SyntaxKind.StringLiteral)!.getLiteralValue();
-          const routeId = `route:${filePath}:${method}:${path}`;
-          addNode({
-            id: routeId,
-            type: "route",
-            name: `${method} ${path}`,
-            filePath,
-            lineStart: call.getStartLineNumber(),
-            lineEnd: call.getEndLineNumber(),
-          });
-          addEdge(fileNodeId, routeId, "contains");
-        }
-      }
-    }
-
-    // ── tRPC ──────────────────────────────────────────────────────────────
-    for (const call of sourceFile.getDescendantsOfKind(SyntaxKind.CallExpression)) {
-      const expr = call.getExpression();
-      const exprText = expr.getText();
-
-      // router.query('name', resolver) or router.mutation('name', resolver)
-      const trpcMatch = exprText.match(/^(?:\w+\.)*router\.(query|mutation)$/);
-      if (trpcMatch) {
-        const method = trpcMatch[1].toUpperCase();
-        const args = call.getArguments();
-        let name: string | undefined;
-
-        // Pattern 1: router.query('name', handler)
-        if (args.length >= 2 && args[0].getKind() === SyntaxKind.StringLiteral) {
-          name = args[0].asKind(SyntaxKind.StringLiteral)!.getLiteralValue();
-        }
-        // Pattern 2: router.query(handler) — derive name from parent property
-        else if (args.length >= 1) {
-          let current = call.getParent();
-          const pathParts: string[] = [];
-          while (current) {
-            if (current.getKind() === SyntaxKind.PropertyAssignment) {
-              pathParts.unshift(current.asKind(SyntaxKind.PropertyAssignment)!.getName());
-            }
-            if (current.getKind() === SyntaxKind.SourceFile) break;
-            current = current.getParent();
-          }
-          if (pathParts.length > 0) {
-            name = pathParts.join(".");
-          }
-        }
-
-        if (name) {
-          const routeId = `route:${filePath}:${method}:${name}`;
-          addNode({
-            id: routeId,
-            type: "route",
-            name: `${method} ${name}`,
-            filePath,
-            lineStart: call.getStartLineNumber(),
-            lineEnd: call.getEndLineNumber(),
-          });
-          addEdge(fileNodeId, routeId, "contains");
-        }
-      }
+    const extraction = extractDerivedGraphFromSourceFile(sourceFile);
+    for (const route of extraction.routes) {
+      nodes.push({
+        id: route.identity.id,
+        type: "route",
+        name: route.identity.name,
+        filePath,
+        lineStart: route.identity.lineStart,
+        lineEnd: route.identity.lineEnd,
+        tags: route.tags,
+        packageId: packageMap?.get(filePath),
+      });
+      edges.push({
+        source: `file:${filePath}`,
+        target: route.identity.id,
+        type: "contains",
+        direction: "forward",
+        weight: 1.0,
+      });
     }
   }
-
   return { nodes, edges };
 }
 

@@ -127,7 +127,3 @@ FROM edges e
 JOIN nodes n ON n.id = e.source
 WHERE e.type IN ('queries', 'mutates') AND n.package_id = 'frontend';
 ```
-
-## Automation Supervisor
-
-Do NOT modify measure/automation-supervisor.py. This file is centrally managed and hardlinked across all projects.

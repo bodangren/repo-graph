@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T17:15:06.060Z",
+  "generated_at": "2026-11-29T17:16:27.375Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1194,7 +1194,7 @@
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/plan.md",
                 "extension": "md",
-                "size": 7857
+                "size": 8508
               },
               {
                 "type": "file",
@@ -1350,7 +1350,7 @@
                 "type": "file",
                 "path": "runs/gortex_ideas_20261129/jr-green-092b78f.log",
                 "extension": "log",
-                "size": 4347
+                "size": 6380
               },
               {
                 "type": "file",
@@ -1466,7 +1466,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 41033
+            "size": 41805
           }
         ]
       },

@@ -1,0 +1,61 @@
+# Phase 2 acceptance — 092b78f
+
+Verdict: FAIL. Retry recommendation: retry_implementation.
+
+The audited HEAD is 092b78f7ab89fed6188a15b36f52ea2505e55495. Phase base is a9acce3b522d3a773379e7e1e4248067320b70b8. Role base equals audited HEAD. The result JSON records the exact fixtures, commands and findings.
+
+## Independent fixture results
+
+Scratch root: `/tmp/opencode/repo-graph/accept2-9tv8m3bt`. The CLI scans real TypeScript source before each declaration change. The baseline has 31 nodes and 33 edges. `V` below means `bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts verify <scratch>/graph.db`.
+
+| Finding | Result | Command and exit |
+|---|---|---|
+| H1 | Fixed | `V f --new-sig '(a:number,b:string)=>number' --json` after edit: 1; same without git baseline: 2; `V f --diff HEAD --json`: 1 |
+| H2 | Fixed | `V widened --new-sig '()=>number\|string'`: 1; generic removal/addition: 1 each; `V over --diff HEAD`: 1; optional trailing and identical f signature: 0 each |
+| H3 | **Not fixed** | `V Klass --diff HEAD --json`: 0; `V Alias --diff HEAD --json`: 0; both breaking, no callers, pass. Compiler exits 2 for each edit and 0 at baseline. |
+| H4 | Fixed | `V I --diff HEAD --json`: 1 with Impl at depth 1; copy with reach table removed: 1, identical obligation |
+| H5 | Fixed | `V f --new-sig '(a:number,b:string)=>number' --changed c.ts --json`: 0; d.ts depth 2 in uncoveredTransitive |
+| H6 | Fixed | Same command with ./c.ts, absolute c.ts, link.ts symlink and .\c.ts: 0 each |
+| H7 | Fixed | `V f --new-sig '(a:number,b?:string)=>number' --json` with co-change guard and no changed list: 1 |
+| H8 | Fixed | `V hidden --new-sig '()=>number'`: 2; `V fresh --diff HEAD`: 2 ambiguity; `--file b.ts`: 0 additive, selects b.ts after clean re-scan |
+| H9 | Fixed | `V f --diff HEAD..HEAD`: 2; `V f --diff -bad`: 2; source lines 908-915 and 1003 use the same resolved SHA |
+| H10 | Fixed for requested parser cases | `--bogus`, extra positional, missing `--new-sig`, `--depth --json`, `--diff=-bad`: 2, JSON error |
+
+H3: `c.ts` uses `Klass` as a return type and returns `{value:1}`. It uses `Alias` as an input type and returns the input as `number`. The scan records only contains edges to the declarations. Adding a required method to Klass causes TS2741. Widening Alias to `number|string` causes TS2322. Both changes pass verify with no uncovered entries. Fix type-use coverage or fail closed with exit 2 when it cannot be established. Assert the end-to-end exit code on a scan-built graph.
+
+## Mechanical and documentation checks
+
+- Phase 2 has 5 complete tasks and the expected 2 open gate tasks. All eight evidence shas resolve.
+- Exact role-gate output (exit 1):
+  ```
+  INFO: no heavy-run wrapper found; running gate commands directly
+  FAIL: current phase still has 2 non-deferred incomplete tasks
+  ```
+- Typecheck, typecheck:compat, lint, doctor in a clean clone: exit 0 each.
+- Heavy-run full suite: 631 pass, 0 fail, 7264 expect() calls, 34 files, 37.52s.
+- Scratch and real-graph database SHA256 and reach_state unchanged. Scratch checks include --diff.
+- Real graph assertLayoutRole optional and required parameter cases match the Re-check after review: exit 0 and 1, 11 callers each, 5 uncovered direct and 5 uncovered transitive.
+- A5: no current plan pass-count assertion. A6: new edge-loss track is open, not resolved. The Red task still claims all caller edits, though only direct obligations affect the verdict.
+- Review A targets 2e411dc. The remediation commits change production code. They are not test-only. The acceptance role requires a passing applicable review at the new HEAD.
+
+## Measure wiring instruction
+
+Do not wire this implementation as a mandatory pass gate yet. Fix F1 and update the plan and ready text. With a graph scanned from the pre-edit baseline, the canonical command after the edit and before the commit is:
+
+`repo-graph verify <db> <symbol> --diff <pre-edit-commit-sha> --json`
+
+Use `--file <path>` for ambiguity. For a manual proposal use `repo-graph verify <db> <symbol> --new-sig "<signature>" --changed <files> --json` with a known old signature and complete changed-file list. Do not refresh the baseline graph with the pending edit before verifying it. Confirm the JSON object and exit code. Exit 0 with verdict pass permits the gate to proceed, but does not prove caller correctness by itself. Exit 1 with verdict fail means a breaking change has uncovered direct obligations or a guard failed. Exit 1 with an error means the database is missing, not a caller failure. Exit 2 means no verdict is established: invalid command, unknown or ambiguous symbol, unknown baseline, stale graph, invalid guard or failed git operation. Read the error and correct the cause. Update only a stale graph, preserving the pre-edit graph baseline. Treat a missing verdict or other runtime error as an incomplete check. The reviewer confirms the evidence and does not record a pass for an incomplete check.
+
+MEASURE_AGENT_RESULT
+role: measure-phase-acceptance
+status: complete
+track: gortex_ideas_20261129
+phase: Phase 2 — One-verb `verify` + Measure wiring
+commits: none
+tests_run: heavy-run full suite 631 pass, 0 fail; typecheck, typecheck:compat, lint, doctor exit 0; role gate exit 1 with two open tasks; independent H1-H10 fixtures, H3 fails; real graph 0/1 match; database bytes and reach_state unchanged
+files_changed: phase-acceptance-092b78f.json, phase-acceptance-092b78f.log
+plan_updates: none
+known_failures: F1 H3 false pass for class and alias type consumers; F2 Review A stale after implementation remediation; F3 plan and Measure ready text mismatch
+handoff: FAIL, retry_implementation. Route F1 to Green. Correct F3 and obtain a passing current-HEAD review before acceptance rerun. Do not wire verify as a mandatory pass gate yet. Use repo-graph verify <db> <symbol> --diff <pre-edit-commit-sha> --json on the pre-edit graph. Exit 1 with verdict fail is a caller or guard finding, but exit 1 with an error is a missing database. Exit 2 is an incomplete check, not a pass. See the log for the safe call sequence.
+END_MEASURE_AGENT_RESULT
+RESULT: FAIL

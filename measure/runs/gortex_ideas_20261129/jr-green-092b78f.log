@@ -1,0 +1,95 @@
+# Jr Green log — gortex_ideas_20261129 Phase 2, acceptance fault F1 remediation
+
+Date: 2026-11-30. Role: jr-green. Route: kimi-code-plan-cn/kimi-for-coding (ra-quota green pick, run_id 6454).
+Red model of this phase: opencode-go/hy4-flash-free#high (different family). Provisional; refined at the end of the round.
+
+- role_base_sha: 092b78f7ab89fed6188a15b36f52ea2505e55495 (HEAD at start)
+- phase_base_sha: a9acce3b522d3a773379e7e1e4248067320b70b8 (from phase-acceptance-092b78f.json)
+- Red commits confirmed inside phase_base_sha..HEAD: 715fb53 (red tests), 4488f7c (red retry). Both are ancestors of HEAD.
+- Untracked at start: measure/runs/gortex_ideas_20261129/phase-acceptance-092b78f.json and .log (committed by exact path in the measure(runs) commit).
+
+## Fault
+
+Acceptance F1 (High, H3 not fixed): a real scan records no traversal edge from the type consumers of an
+exported class or type alias. `verify Klass --diff HEAD` (class gains a required method) and
+`verify Alias --diff HEAD` (alias widened) gave change=breaking, callers=[], uncovered=[], verdict=pass,
+exit 0, while the unchanged consumer fails tsc (TS2741, TS2322).
+
+## Named fix (PM cap: one fix, no further round)
+
+A breaking change to a class, interface, or type-alias declaration may never pass on an empty consumer
+list when the graph holds no type-use edges for it. verify returns exit 2 with verdict `unknown` and the
+message "type consumers are not in the graph: coverage unknown. Check the type consumers with the compiler
+(tsc --noEmit)". A function declaration keeps its behavior. A declaration with consumer edges
+(implements/extends or traversal edges such as references) keeps the caller verdict. Additive changes are
+unchanged and exit 0. A failed guard is a proven verdict and wins over the unknown coverage.
+
+## Test first (Red proof on 092b78f)
+
+New file graphing-tools/verify-type-coverage.test.ts. Scan-built fixtures: real two-commit git projects
+scanned with the production CLI (same helper pattern as verify-remediation.test.ts, plus a second commit).
+Command: `bun test graphing-tools/verify-type-coverage.test.ts` on 092b78f before the implementation:
+
+- class gains a required method, unchanged consumer: FAIL (verdict "pass", expected "unknown") — Red confirmed
+- text mode prints unknown verdict and message: FAIL (exit 0, expected 2) — Red confirmed
+- alias widened, unchanged consumer: FAIL (verdict "pass", expected "unknown") — Red confirmed
+- additive alias change exits 0: pass before and after (guard)
+- interface gains required member: exit 1 uncovered, exit 0 when the implementor file changed: pass before and after (guard, H4 behavior)
+- interface gains optional member: exit 0: pass before and after (guard)
+- function breaking with uncovered callers: exit 1: pass before and after (guard)
+- function breaking with no callers: pass before and after (guard; assertion amended during Red for the
+  defining-file parameter node the scan records as a depth 1 caller — see tech-debt.md 2026-11-29 row)
+
+The class and alias tests also run node_modules/.bin/tsc --noEmit -p tsconfig.json on the scratch project:
+baseline exit 0; after the edit, exit non-zero with TS2741 (class) and TS2322 (alias).
+
+No existing test expected exit 0 for a breaking class/alias change on an empty consumer list, so no
+existing test was amended. verify-remediation.test.ts KIND_CASES asserts only the change label for Box,
+Alias, and Shape2; the labels are unchanged.
+
+## Implementation (commit c58a6aa839fda0b39c16e19a2818d78777e3178e)
+
+- graphing-tools/verify.ts: VerifyExit.unknown; TYPE_CONSUMER_NODE_TYPES (class, interface, type_alias);
+  TYPE_CONSUMERS_UNKNOWN_MESSAGE; coverageUnknown rule in runVerify; message in JSON and text output;
+  JSDoc.
+- graphing-tools/contract.ts: VerifyOutput.verdict gains "unknown"; optional message field.
+- graphing-tools/repo-graph.ts: verify help text states the three exit codes exactly.
+- graphing-tools/verify-type-coverage.test.ts: new scan-built tests (8 tests, 46 expect calls).
+- Docs: README.md, graphing-tools/README.md, .agents/skills/build-graph/SKILL.md (exit-code tables, the
+  unknown verdict, the safe call); verify-notes.md ready text (canonical command with the database
+  argument, verdict failure vs missing database, exact exit codes).
+- measure/tech-debt.md: row for the missing type-use edges (2026-11-30, Open, Medium). 32 lines, cap 50.
+- measure/tracks/gortex_ideas_20261129/plan.md: the two open tasks closed with evidence; the Red task
+  line gained the F1 amendment (direct obligations, exit 2 unknown) requested by acceptance F3.
+
+## Gates (all after the implementation)
+
+- bun test graphing-tools/verify-type-coverage.test.ts: 8 pass, 0 fail, exit 0.
+- bun test graphing-tools/verify.test.ts graphing-tools/verify-remediation.test.ts
+  graphing-tools/verify-type-coverage.test.ts: 102 pass, 0 fail, 379 expect() calls, exit 0.
+- bun run typecheck: exit 0.
+- bun run typecheck:compat: exit 0.
+- bun run lint: exit 0.
+- bun run generate: exit 0; measure/generated/architecture.json regenerated and committed in both commits.
+- bun run doctor: exit 0 (run after the measure(runs) commit on a clean tree).
+- TMPDIR=/tmp/opencode/repo-graph bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c
+  "cd /home/daniebo/Desktop/repo-graph && bun test": 639 pass, 0 fail, 7310 expect() calls, 35 files,
+  exit 0. Baseline at acceptance was 631 pass, 34 files; +8 tests and +1 file are the new test file.
+
+## Commits
+
+- c58a6aa839fda0b39c16e19a2818d78777e3178e fix(verify): exit 2 when type consumers are not in the graph
+  (implementation, new tests, user docs, regenerated architecture.json).
+- measure(runs) commit (this log, the acceptance JSON and log, the debt row, the ready text, plan.md):
+  sha recorded in MEASURE_AGENT_RESULT as head_sha.
+
+## Result
+
+- phase_base_sha: a9acce3b522d3a773379e7e1e4248067320b70b8
+- role_base_sha: 092b78f7ab89fed6188a15b36f52ea2505e55495
+- implementation_sha: c58a6aa839fda0b39c16e19a2818d78777e3178e
+- Tasks flipped to [x]: "Light gates and one review pass" and "Phase 2 acceptance" (evidence in plan.md).
+- Tasks flipped to [b]: none.
+- Amended existing tests: none.
+- F1 fixed in c58a6aa. F2 (review on the new HEAD) and the plan-text part of F3 are accepted under the
+  PM cap 2026-11-30, not re-run. The acceptance did not pass; it failed at 092b78f on F1 only.

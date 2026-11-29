@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "role": "measure-phase-acceptance",
+  "track": "gortex_ideas_20261129",
+  "phase": "Phase 2 — One-verb `verify` + Measure wiring",
+  "baseline_sha": "092b78f7ab89fed6188a15b36f52ea2505e55495",
+  "phase_base_sha": "a9acce3b522d3a773379e7e1e4248067320b70b8",
+  "role_base_sha": "092b78f7ab89fed6188a15b36f52ea2505e55495",
+  "audited_head_sha": "092b78f7ab89fed6188a15b36f52ea2505e55495",
+  "allowed_test_only_commits": [],
+  "status": "fail",
+  "summary": "Acceptance fails at 092b78f. All 631 tests pass, but two scan-built H3 fixtures give exit 0 for breaking declarations with unchanged type consumers. The ready text also needs an exit-code correction. Review A targets an older implementation.",
+  "blocking_findings": [
+    "F1 [High, H3 not fixed] graphing-tools/verify.ts:537-575,1032-1046; graphing-tools/verify-remediation.test.ts:208-241. A real scan of an exported class Klass and alias Alias records no traversal edge from their type consumers. A required method addition and a widened alias both produce breaking, callers=[], uncovered=[], verdict=pass, exit 0 with --diff HEAD. The unchanged consumer c.ts returns a structural Klass value and assigns Alias to number. The baseline compiles (exit 0); each edit separately fails tsc (TS2741 and TS2322, exit 2). The tests check only the change label for class and alias. Fix: resolve type-use obligations for these declarations or return exit 2 when the graph cannot establish coverage. Add scan-built tests with unchanged type consumers that assert exit codes and compiler errors.",
+    "F2 [High, prerequisite] review-a-correctness-2e411dc.json audits 2e411dc and fails. Commits 61a54cc and c5731ac modify the implementation, not just tests. Commit 092b78f changes documentation and plan evidence. No passing Review A result targets 092b78f. The brief permits one review round in the light lane and requests this independent check, but the acceptance role requires current-HEAD prerequisite results. No test-only exception applies. Obtain a passing applicable review on the new HEAD.",
+    "F3 [Medium, current contract text] measure/tracks/gortex_ideas_20261129/plan.md:21 still says every caller must change for breaking to pass. H5 proves a depth-2 unchanged caller does not fail the verdict. The appended amendment covers the widened return and added key, not the changed verdict rule. verify-notes.md:172-174 also says exit 1 always means a caller or guard failure, but a missing database returns exit 1 with an error object. Fix the plan to specify direct obligations. In both Measure paragraphs use the canonical command with the database argument and distinguish a verdict failure from a missing database."
+  ],
+  "nonblocking_findings": [
+    "N1 [Info] Review B, Review C and browser UX review are not applicable as separate roles in the stated light lane. The brief supplies no separate adversarial result; the independent fixtures exercise the ten Review A findings. The current-HEAD review requirement remains F2.",
+    "N2 [Low] The registry roadmap still says impact/affected become lookups. Phase 1 amended that scope. The new registry card in this phase describes an open edge loss, not a resolved claim. Correct the old roadmap at closeout.",
+    "N3 [Info] git diff --check reports whitespace only in the saved WIP patch under measure/runs; no production whitespace finding. The configured lint gate passes, but tech-debt.md already records its TypeScript selection limitation.",
+    "N4 [Info] The scan-built read-only test requested in Review A L2 remains a debt row. This acceptance supplies independent byte and reach_state checks for both modes."
+  ],
+  "evidence": [
+    "HEAD equals 092b78f7ab89fed6188a15b36f52ea2505e55495 at start and after checks. Exact phase diff a9acce3..HEAD has 26 files. The light card has no spec.md or test-strategy.md; plan, workflow, source report and role receipts define the scope.",
+    "Phase 2 plan: 5 [x], 2 [ ], 0 [~]. All eight Evidence or remediation commits resolve with git cat-file -e <sha>^{commit}: ede80f6, 715fb53, 4488f7c, 51a9180, 61a54cc, c5731ac, ad243b8, b335126. git show confirms each commit has its named deliverable. The open tasks are Light gates and Phase 2 acceptance.",
+    "Review A failed at 2e411dc. The independent CLI fixture in /tmp/opencode/repo-graph/accept2-9tv8m3bt uses a committed scratch TypeScript baseline, a production-schema scan of 31 nodes and 33 edges, and a valid reach marker. No synthetic signature column or injected caller edge is used.",
+    "H1 FIXED in the requested fixture: verify graph.db f --new-sig '(a:number,b:string)=>number' after editing api.ts exits 1 (breaking, c.ts uncovered). --diff HEAD also exits 1. Temporarily moving the scratch .git directory gives exit 2, old signature unknown.",
+    "H2 FIXED in the requested fixtures: manual widened --new-sig '()=>number|string', generic --new-sig '(a:number)=>number', nongeneric --new-sig '<T>(a:number)=>number' each exit 1 with a direct caller. Removing one overload then verify over --diff HEAD exits 1. f --new-sig '(a:number,b?:string)=>number' exits 0 additive; '(a:number)=>number' exits 0 none.",
+    "H3 NOT FIXED as an end-to-end verdict: verify Klass --diff HEAD and verify Alias --diff HEAD each exit 0 breaking/pass with no callers. SQLite shows only contains edges to the class and alias. The real consumer c.ts has kr():Klass returning {value:1} and ar(a:Alias):number returning a. tsc --noEmit -p tsconfig.json exits 0 at baseline, 2 after Klass gains method (TS2741), and 2 after Alias widens (TS2322).",
+    "H4 FIXED: I gains required y:string. verify I --diff HEAD exits 1 with Impl in c.ts at depth 1. Copy the database and drop reach; identical BFS verdict and uncovered entry, exit 1. Original marker format 2, reachRows=15, depthSum=17, nodes=31, unsafe=false.",
+    "H5 FIXED: verify f --new-sig '(a:number,b:string)=>number' --changed c.ts exits 0; uncovered=[], uncoveredTransitive=[d.ts/d/depth 2]. H6 FIXED: same command with ./c.ts, absolute c.ts, link.ts symlink and .\\c.ts each exits 0 with the same lists.",
+    "H7 FIXED: default verify-guards.json co-change rule when api.ts requires other.ts; verify f --new-sig '(a:number,b?:string)=>number' without --changed exits 1, guard pass=false. H8 FIXED for requested fixtures: hidden --new-sig '()=>number' exits 2; two new tracked-file exports fresh --diff HEAD exit 2 ambiguity; --file b.ts exits 0 additive, selects ./b.ts (after a clean re-scan to remove restored-file staleness).",
+    "H9 FIXED: verify f --diff HEAD..HEAD and --diff -bad exit 2. verify.ts:748-755 resolves one commit; :908-915 assigns baseRev to resolved.sha and passes it to git diff. :934 and :1003 use the same baseRev for git show.",
+    "H10 FIXED for requested parser fixtures: --bogus, extra positional, --new-sig --json, --depth --json, --diff=-bad each exit 2 and return JSON error. A missing database exits 1 with JSON error and creates no file; help and all three reference docs document this. The ready Measure paragraphs do not (F3).",
+    "Role gate exact output: INFO: no heavy-run wrapper found; running gate commands directly\\nFAIL: current phase still has 2 non-deferred incomplete tasks. Exit 1. The expected two tasks are the only reported issue. Typecheck, typecheck:compat and lint exit 0. Doctor exits 0 in clean HEAD clone /tmp/opencode/repo-graph/accept2-doctor-092b78f. No generate command ran.",
+    "Full suite via heavy-run.sh exits 0: 631 pass, 0 fail, 7264 expect() calls, 34 files, 37.52s. No intentional-red test remains in the aggregate suite. H3 is a missing end-to-end assertion, not an aggregate failure.",
+    "The scratch scan database SHA256 before and after manual/diff verifier invocations is 481c1a298c25a1090e04ef21ac3e64a2e916aea1c6d1a3399ab7c2d443b5944c. The reach_state string is also equal. The BFS case uses a separate copy. The real database SHA256 before/after is d340d08a84b91423581b6f1ff1c124a0fe77d7ce876af2509b07feb02afc414f; marker {format:2,reachRows:712060,depthSum:1417128,nodes:167307,unsafe:false} and mtime unchanged.",
+    "Real graph re-check at HEAD: assertLayoutRole --new-sig '(allowedRoles: readonly string[], redirectTo?: string) => Promise<void>' --json exits 0 additive/pass. The required redirectTo with --changed ./apps/primary-advantage/lib/layout-guard.ts exits 1 breaking/fail. Each lists 11 callers, 6 direct, 5 transitive, 5 uncovered direct, 5 uncovered transitive, 0 guards, no stale/missing files. Matches the Re-check after review section.",
+    "README.md, graphing-tools/README.md and tracked .agents/skills/build-graph/SKILL.md match the CLI help syntax and successful JSON keys, including uncoveredTransitive and freshness. The docs specify a missing database as exit 1. The ready text needs F3. The historical Results table in verify-notes.md is identified as using pre-review semantics by the Re-check section.",
+    "A5: no current-phase plan all-pass or pinned pass count claim; the actual suite count matches the supplied Green count. Plan verdict criterion still needs F3. A6: the changed registry adds an open edge-loss card and no resolved claim. A3: product tests assert structured output and numeric exit codes; no digit-only count check. A4: five completed tasks, no marker checker change. A7: no Measure banned-term filter change. Residual rows for L1-L3 and remaining limitations exist in tech-debt.md; L4-L6 partly addressed but F3 remains.",
+    "repo-graph callers graph.db runVerify --depth 1 shows handleVerify and verifyIn. Phase source adds the verb and a helper export, extends the contract, and wires main; type checks pass. No dependency changes. The Red retry log records 0 pass/39 fail on the Red HEAD and route opencode-go/hy4-flash-free#high, different from this acceptance route.",
+    "Current HEAD and git diff --exit-code measure/generated/ are unchanged. The worktree lists only this role's two untracked files."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff --stat/--check a9acce3..HEAD; git log --oneline 2e411dc..HEAD; git show --stat <Evidence SHA>; git cat-file -e <sha>^{commit}",
+    "GREEN_TEST_COMMAND=\"bun test graphing-tools/verify.test.ts graphing-tools/verify-remediation.test.ts\" python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --track gortex_ideas_20261129 --role jr-green --baseline 2e411dc26bf59c79369ba06854b6e29f44053c47 --log-file measure/runs/gortex_ideas_20261129/jr-green-2e411dc.log --phase 'Phase 2 — One-verb `verify` + Measure wiring' (exit 1, two incomplete tasks)",
+    "bun run typecheck; bun run typecheck:compat; bun run lint (each exit 0)",
+    "TMPDIR=/tmp/opencode/repo-graph bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (exit 0, 631 pass, 0 fail)",
+    "git clone --quiet --shared --no-hardlinks /home/daniebo/Desktop/repo-graph /tmp/opencode/repo-graph/accept2-doctor-092b78f; bun run doctor in the clean clone with existing node_modules (exit 0)",
+    "python3 inline scratch fixture: bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts scan <scratch> <scratch>/graph.db; verify <scratch>/graph.db <symbol> <args> --json (H1-H10 commands and exit codes listed in evidence)",
+    "In scratch: /home/daniebo/Desktop/repo-graph/node_modules/.bin/tsc --noEmit -p tsconfig.json (baseline 0; Klass and Alias edits each 2)",
+    "bun graphing-tools/repo-graph.ts verify --help (exit 0); verify <missing-db> f --json (exit 1, no file created)",
+    "bun graphing-tools/repo-graph.ts verify /tmp/opencode/repo-graph/monorepo-final2.db assertLayoutRole --new-sig '(allowedRoles: readonly string[], redirectTo?: string) => Promise<void>' --json (exit 0); same with required redirectTo and --changed ./apps/primary-advantage/lib/layout-guard.ts (exit 1)",
+    "Python hashlib SHA256 and read-only sqlite3 SELECT of reach_state on scratch and real database before and after verify",
+    "repo-graph stats graph.db; repo-graph callers graph.db runVerify --depth 1; git diff --exit-code measure/generated/"
+  ],
+  "changed_files": ["measure/runs/gortex_ideas_20261129/phase-acceptance-092b78f.json", "measure/runs/gortex_ideas_20261129/phase-acceptance-092b78f.log"],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {"axis":"correctness","score":2,"evidence":"The scan-built Klass and Alias fixtures return exit 0 even though their unchanged consumers fail tsc."},
+    {"axis":"test_meaning","score":3,"evidence":"verify-remediation.test.ts:230-241 checks class/alias labels but not their consumer verdicts; all 631 tests pass."},
+    {"axis":"scope_discipline","score":4,"evidence":"The exact phase diff adds the planned verb, contracts, docs and tests plus the separate edge-loss card."},
+    {"axis":"evidence_quality","score":4,"evidence":"All eight plan evidence shas resolve and the two real-graph re-checks match; the plan still claims the old transitive verdict rule."}
+  ],
+  "reviewer_ratings": [
+    {"reviewer_role":"review-a","reviewer_route":"openai/gpt-6.2-sol#high","agreed":true,"score":5,"evidence":"The review correctly failed the older implementation; independent scan-built fixtures confirm H3 still fails after remediation, while the requested H1, H2 and H4-H10 cases now pass."}
+  ]
+}

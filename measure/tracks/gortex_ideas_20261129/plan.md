@@ -6,8 +6,11 @@ Build in dependency order: the reach index feeds the verify verb; verify and con
 
 ## Phase 1 — Precomputed depth-3 reach table
 
-- [ ] Task: Build a `reach(source, target, depth)` closure table written at `scan` and kept current inside the bounded `update` safety budget; turn `impact` and `affected` into lookups instead of BFS.
-    - Success: median tokens per blast-radius check before/after, plus wall-clock on the monorepo graph.db (source report #6 counter).
+- [~] Task: Baseline — measure impact/affected query time on the reading-advantage-monorepo graph before any change (scan inside /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh). Record median ms over 5 runs in measure/tracks/gortex_ideas_20261129/baseline.md.
+- [ ] Task: Red — failing tests: (a) scan creates a reach(source, target, depth) table with depth 1..3 rows following IMPACT_TRAVERSAL_EDGE_TYPES; (b) updateFiles keeps it current for changed files inside the existing safety budget; (c) runAffected and impact answer from the reach table (prove it by deleting edges after scan and still getting the table answer, or by a counter) and fall back to the BFS when the table is missing (old graph.db); (d) results equal the old BFS on the existing fixtures.
+- [ ] Task: Green — implement the reach table in graphing-tools/schema.ts, write it at scan and in update.ts, read it in affected.ts and the impact path in query.ts; keep the BFS fallback.
+- [ ] Task: Measure — repeat the baseline after the change, record before/after in baseline.md, and compare reach-table answers with BFS answers on the monorepo graph.
+- [ ] Task: Light gates — bun test, bun run typecheck, bun run typecheck:compat, bun run lint, bun run generate, bun run doctor; one review pass; findings go to measure/tech-debt.md unless the output would be wrong.
 
 ---
 

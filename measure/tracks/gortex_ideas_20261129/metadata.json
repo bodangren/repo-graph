@@ -1,9 +1,9 @@
 {
   "track_id": "gortex_ideas_20261129",
   "type": "feature",
-  "status": "new",
+  "status": "in-progress",
   "created_at": "2026-11-29T00:00:00Z",
-  "updated_at": "2026-11-29T00:00:00Z",
+  "updated_at": "2026-11-29T08:40:00Z",
   "description": "Gortex ideas into repo-graph — precomputed depth-3 reach table, one-verb verify, and a contract layer with orphan detection, adopted from the Gortex trial without the tool",
   "estimated_tasks": 7,
   "actual_tasks": null,

@@ -74,6 +74,9 @@ _Status (verified 2026-07-22): the critical correctness and scanner-memory relea
 - [~] **Track: Open Issue Remediation — audit correctness, true incremental updates, and workflow reporting**
   *Link: [./tracks/open_issue_remediation_20260808/](./tracks/open_issue_remediation_20260808/)* — Remediate GitHub issues #1, #2, and #3 as one correctness, incremental-performance, audit, and workflow release.
 
+- [~] **Track: Gortex ideas into repo-graph (gortex_ideas_20261129)**
+  *Link: [./tracks/gortex_ideas_20261129/](./tracks/gortex_ideas_20261129/)* — build in order: (1) precomputed depth-3 reach table written at scan/update so impact/affected are lookups (measure query time before/after on the monorepo graph); (2) one verify verb (signature change + callers + guards -> deterministic pass/fail before commit), then wire it into Measure implement as a step and into review as the machine verdict; (3) contract layer (route<->fetch, env read<->write) with orphan detection in audit. Backlog: compact output, test taxonomy, token-savings counter, rulepack. Not adopted: Gortex itself (no MCP server, no daemon, no installer).
+
 - [x] **Track: Foundational Graph Correctness, JSDoc Audit, TypeScript 7, and Release Hardening** — *completed 2026-07-15*
   *Link: [./archive/graph_correctness_jsdoc_ts7_20260715/](./archive/graph_correctness_jsdoc_ts7_20260715/)*
   *Status: complete → 12 FRs, 37/37 top-level tasks | Priority: CRITICAL | Implementation: `9a1a602` | Supersedes: `binary_scanner_unification_20260627`*
@@ -95,5 +98,3 @@ _Status (verified 2026-07-22): the critical correctness and scanner-memory relea
   *Link: [./tracks/git_diff_mode_20260716/](./tracks/git_diff_mode_20260716/)* — Add `repo-graph diff <db> <git-ref>`: classify added/removed/modified files against git history, report per-node and per-edge deltas, and compute blast radius via impact traversal with a staleness guard. Implements feature request #6.
   *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion (sound `affected`/`impact` traversal and incremental update comparison).*
 
-- [ ] **Track: Gortex ideas into repo-graph (gortex_ideas_20261129)**
-  *Link: [./tracks/gortex_ideas_20261129/](./tracks/gortex_ideas_20261129/)* — build in order: (1) precomputed depth-3 reach table written at scan/update so impact/affected are lookups (measure query time before/after on the monorepo graph); (2) one verify verb (signature change + callers + guards -> deterministic pass/fail before commit), then wire it into Measure implement as a step and into review as the machine verdict; (3) contract layer (route<->fetch, env read<->write) with orphan detection in audit. Backlog: compact output, test taxonomy, token-savings counter, rulepack. Not adopted: Gortex itself (no MCP server, no daemon, no installer).

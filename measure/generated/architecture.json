@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T21:51:07.278Z",
+  "generated_at": "2026-11-29T21:53:47.822Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1218,7 +1218,7 @@
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/plan.md",
                 "extension": "md",
-                "size": 12727
+                "size": 12879
               },
               {
                 "type": "file",
@@ -1363,6 +1363,12 @@
                 "path": "runs/gortex_ideas_20261129/phase-acceptance-092b78f.log",
                 "extension": "log",
                 "size": 6131
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/jr-green-192fb07.log",
+                "extension": "log",
+                "size": 10458
               },
               {
                 "type": "file",

@@ -136,3 +136,22 @@ Run after the fix: 20 pass, 0 fail.
 Light gates are green on the committed state. The review pass re-run and the
 Phase 3 acceptance stay with the review and acceptance roles; both remain
 open. Green HEAD at handoff: the plan-evidence commit on top of 5467b48.
+
+## Canonical result block
+
+MEASURE_AGENT_RESULT
+role: measure-jr-green
+track: gortex_ideas_20261129
+phase: Phase 3 — Contract layer with orphan detection
+status: complete
+phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
+role_base_sha: 192fb075539a35014135e45d7ccb28bceb035fc3
+green_head_sha: 91e0e87c2b9c91be19f9124861c0a987e00cd47f (this log amendment commit follows; its SHA is reported in the session result)
+commits: 0c7f79e024792b3a089cec8ef35f6edd1832e8fa (plan marker), 5467b4848566d47fa0c11c5c5bbb97ced32ced33 (implementation), 91e0e87c2b9c91be19f9124861c0a987e00cd47f (plan evidence)
+dispositions: F1=FIX; F2=FIX; F3=FIX; F4=FIX; F5=FIX
+tests_run: bun test graphing-tools/contract-remediation.test.ts (before fix 6 pass / 14 fail expected; after fix 20 pass / 0 fail); bun test graphing-tools/contract-layer.test.ts (18 pass / 0 fail, Red tests immutable); focused audit/update/reach/config suite (135 pass / 0 fail); heavy-run full suite bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'bun test' (677 pass / 0 fail); bun run typecheck, bun run typecheck:compat, bun run lint, bun run generate, bash measure/doctor.sh (all pass on committed HEAD)
+files_changed: graphing-tools/contracts.ts, graphing-tools/derived-extraction.ts, graphing-tools/persistence.ts, graphing-tools/audit.ts, graphing-tools/contract-remediation.test.ts (new), graphing-tools/README.md, README.md, .agents/skills/build-graph/SKILL.md, measure/tech-debt.md, measure/tracks/gortex_ideas_20261129/contract-notes.md, measure/tracks/gortex_ideas_20261129/plan.md, measure/generated/architecture.json, measure/runs/gortex_ideas_20261129/review-a-correctness-192fb07.json (new), measure/runs/gortex_ideas_20261129/review-a-correctness-192fb07.log (new), measure/runs/gortex_ideas_20261129/jr-green-192fb07.log (new)
+plan_updates: Light gates and one review pass marked [~] in 0c7f79e (stays [~]; review re-run belongs to review roles); Green task line appended remediation evidence 5467b4848566d47fa0c11c5c5bbb97ced32ced33 in 91e0e87; Phase 3 acceptance left open; no task flipped to [x] or [b] in this round
+known_failures: none; all gates pass on committed HEAD. Residual documented limitations: F6 wrapper resolution out of scope (tech-debt row); env-write files refresh only on full scan; dynamic fetch targets and dynamic methods count as unresolved; process.env["NAME"] and destructured reads not extracted; real-graph false-positive rates predate the fix and were not re-measured in this role; contract checks are static dependency evidence, not a security check or coverage proof
+handoff: Review roles re-run the correctness pass on the remediation HEAD (implementation 5467b4848566d47fa0c11c5c5bbb97ced32ced33 plus this log amendment). Light-gates task stays [~] until the review pass completes; Phase 3 acceptance stays open. Contract-notes real-graph counts are historical; a fresh monorepo scan belongs to a later role, not this one.
+END_MEASURE_AGENT_RESULT

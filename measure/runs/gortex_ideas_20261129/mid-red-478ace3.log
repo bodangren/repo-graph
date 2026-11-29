@@ -1,0 +1,90 @@
+# Mid Red retry log — gortex_ideas Phase 2 verify verb (finding R1)
+
+Role: measure-mid-red (opencode-go/hy4-flash-free#high).
+Track: gortex_ideas_20261129. Phase: Phase 2 — One-verb `verify` + Measure wiring.
+Task: Red retry. Scope: `graphing-tools/verify.test.ts` only. No production edit.
+
+## Bases and state
+
+- role_base_sha: 478ace338265172396e304f941b90fa2d41efe04 (the Red head named
+  in this retry brief). It resolves to a commit.
+- phase_base_sha: a9acce3b522d3a773379e7e1e4248067320b70b8. Derived from git in
+  the first Red round, as recorded in `mid-red-255ba2c.log`; not supplied again.
+- At authoring start HEAD was 8f8da565bbc43f31a31cb23f0bb468756521dbf3, the
+  blocked Green evidence commit. The Green patch was not applied to the main
+  tree. `git status --short` showed no dirty path.
+
+## Finding R1 — contradictions fixed
+
+Green reported four unsatisfiable tests. I checked the reasoning and fixed six
+assertions. All other tests are unchanged.
+
+Defect 1: the guard tests used `newSig "(a: number) => number"` against the
+stored old signature `"(a: number, b: string) => number"`. That removes a
+required parameter, so B "removed parameter" and spec rule (e) require exit 1.
+D1, D4 and D5 expected exit 0; D2 and D3 expected exit 1 from a guard alone but
+also carried a breaking caller verdict. I changed D1, D2, D3, D4 and D5 to the
+additive signature `"(a: number, b: string, c?: boolean) => number"`. The
+verdict now depends only on the guard for D1 to D4, and only on the missing
+guard file for D5. Each test still proves its original point.
+
+Defect 2: the G "new export" row asserted that `uncovered` contained
+`src/client.ts`. A new export has no graph node and no caller, so that
+assertion fabricated a relationship. I gave each DIFF_CASES row an
+`uncoveredCaller` flag. The `added` row now asserts `uncovered` equals `[]` and
+`callers` equals `[]`. The other three diff rows keep their original assertion.
+
+Changed tests: D1, D2, D3, D4, D5, and the G "new export" (`added`) row.
+Unchanged tests: A1-A6, all 12 B rows, C1-C3, D6, D7, E1-E3, F1, the other
+three G rows, H1-H3.
+
+## Verification
+
+- `bun test graphing-tools/verify.test.ts` on the main tree at Red: exit 1,
+  `0 pass / 39 fail`. Failure reasons: 36 `Cannot find module './verify'` and
+  3 CLI exit 4 instead of 0, 1, 2. No syntax error and no new reason.
+- `git apply --check measure/runs/gortex_ideas_20261129/jr-green-478ace3.wip.patch`
+  passed in a copy under `/tmp/opencode/repo-graph/verify-fix-check/`. The patch
+  does not touch `verify.test.ts`, so the test edits cause no conflict.
+- With the patch applied in that temp copy, `bun test graphing-tools/verify.test.ts`
+  returned `39 pass / 0 fail / 107 expect() calls`, exit 0. All 39 tests are
+  satisfiable together. No other contradictory test was found.
+- Scratch logs: `/tmp/opencode/repo-graph/red-r1-run.log` and
+  `/tmp/opencode/repo-graph/patch-verify-run.log`.
+
+## Files and commit
+
+- Modified: `graphing-tools/verify.test.ts`.
+- New: `measure/runs/gortex_ideas_20261129/mid-red-478ace3.log` (this log).
+- Commit message: `test(verify): fix four contradictory Red tests (R1)`.
+  Commit with pathspecs only. No production file, plan file or generated file
+  is staged.
+- Exact resulting HEAD and the commit sha are in the final MEASURE_AGENT_RESULT
+  block of the reply to the orchestrator.
+
+## Handoff
+
+Green should apply the saved patch, run the gates, commit the feature, regenerate
+`measure/generated/architecture.json`, and record the SHA on the Green task line.
+The `nodes.signature` column is added by the fixtures, not by schema.ts; the
+patch reads source through ts-morph instead. Exit-code names and the `--diff`
+signature source remain as recorded in `mid-red-255ba2c.log`. No task is deferred.
+
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+track: gortex_ideas_20261129
+phase: Phase 2 — One-verb `verify` + Measure wiring
+task: Red retry (R1)
+baseline_sha: a9acce3b522d3a773379e7e1e4248067320b70b8
+role_base_sha: 478ace338265172396e304f941b90fa2d41efe04
+phase_base_sha: a9acce3b522d3a773379e7e1e4248067320b70b8
+head: reported in the orchestrator reply after the fix commit
+commits: test(verify): fix four contradictory Red tests (R1)
+tests: graphing-tools/verify.test.ts — 39 tests, 0 pass, 39 fail at Red head; 39 pass, 0 fail with the Green patch in a temp copy
+commands: bun test graphing-tools/verify.test.ts (exit 1 at Red, exit 0 with patch); git apply --check (pass)
+files: graphing-tools/verify.test.ts; measure/runs/gortex_ideas_20261129/mid-red-478ace3.log
+changed_tests: D1; D2; D3; D4; D5; G new export (added)
+remaining_failures: 36 x Cannot find module './verify'; 3 x CLI unknown subcommand verify (exit 4 vs expected 0,1,2)
+handoff: Green applies the saved patch, runs the gates, commits the feature and records the SHA. No other contradictory test found. No tasks deferred.
+status: pass
+END_MEASURE_AGENT_RESULT

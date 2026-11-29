@@ -384,7 +384,7 @@ describe("verify D — guard rules", () => {
       const { runVerify } = await loadVerify();
       const result = runVerify(
         fixture.db,
-        { symbol: "core", newSig: "(a: number) => number", changed: [CORE, CALLER1] },
+        { symbol: "core", newSig: "(a: number, b: string, c?: boolean) => number", changed: [CORE, CALLER1] },
         { json: true, projectRoot: fixture.root }
       );
       expect(result.exitCode).toBe(V.pass);
@@ -404,7 +404,7 @@ describe("verify D — guard rules", () => {
       const { runVerify } = await loadVerify();
       const result = runVerify(
         fixture.db,
-        { symbol: "core", newSig: "(a: number) => number", changed: [CORE] },
+        { symbol: "core", newSig: "(a: number, b: string, c?: boolean) => number", changed: [CORE] },
         { json: true, projectRoot: fixture.root }
       );
       expect(result.exitCode).toBe(V.fail);
@@ -423,7 +423,7 @@ describe("verify D — guard rules", () => {
       const { runVerify } = await loadVerify();
       const result = runVerify(
         fixture.db,
-        { symbol: "core", newSig: "(a: number) => number", changed: [UI, DBFILE] },
+        { symbol: "core", newSig: "(a: number, b: string, c?: boolean) => number", changed: [UI, DBFILE] },
         { json: true, projectRoot: fixture.root }
       );
       expect(result.exitCode).toBe(V.fail);
@@ -442,7 +442,7 @@ describe("verify D — guard rules", () => {
       const { runVerify } = await loadVerify();
       const result = runVerify(
         fixture.db,
-        { symbol: "core", newSig: "(a: number) => number", changed: [UI] },
+        { symbol: "core", newSig: "(a: number, b: string, c?: boolean) => number", changed: [UI] },
         { json: true, projectRoot: fixture.root }
       );
       expect(result.exitCode).toBe(V.pass);
@@ -458,7 +458,7 @@ describe("verify D — guard rules", () => {
       const { runVerify } = await loadVerify();
       const result = runVerify(
         fixture.db,
-        { symbol: "core", newSig: "(a: number) => number" },
+        { symbol: "core", newSig: "(a: number, b: string, c?: boolean) => number" },
         { json: true, projectRoot: fixture.root }
       );
       expect(result.exitCode).toBe(V.pass);
@@ -669,11 +669,11 @@ function makeGitFixture(): GitFixture {
   return { dir, root: repo, dbPath, db, repo };
 }
 
-const DIFF_CASES: Array<{ name: string; symbol: string; expected: Change; exit: number }> = [
-  { name: "optional parameter in changed file", symbol: "core", expected: "additive", exit: V.pass },
-  { name: "new export", symbol: "added", expected: "additive", exit: V.pass },
-  { name: "removed export", symbol: "removed", expected: "breaking", exit: V.fail },
-  { name: "renamed export", symbol: "legacy", expected: "breaking", exit: V.fail },
+const DIFF_CASES: Array<{ name: string; symbol: string; expected: Change; exit: number; uncoveredCaller: boolean }> = [
+  { name: "optional parameter in changed file", symbol: "core", expected: "additive", exit: V.pass, uncoveredCaller: true },
+  { name: "new export", symbol: "added", expected: "additive", exit: V.pass, uncoveredCaller: false },
+  { name: "removed export", symbol: "removed", expected: "breaking", exit: V.fail, uncoveredCaller: true },
+  { name: "renamed export", symbol: "legacy", expected: "breaking", exit: V.fail, uncoveredCaller: true },
 ];
 
 describe("verify G — --diff mode", () => {
@@ -688,7 +688,13 @@ describe("verify G — --diff mode", () => {
         const parsed = jsonRun(result);
         expect(parsed.change).toBe(row.expected);
         const uncovered = parsed.uncovered.map((c: { file: string }) => c.file);
-        expect(uncovered.some((f: string) => f.endsWith("src/client.ts"))).toBe(true);
+        if (row.uncoveredCaller) {
+          expect(uncovered.some((f: string) => f.endsWith("src/client.ts"))).toBe(true);
+        } else {
+          // A new export has no graph node and no caller. Never invent one.
+          expect(uncovered).toEqual([]);
+          expect(parsed.callers).toEqual([]);
+        }
       } finally {
         destroyFixture(fixture);
       }

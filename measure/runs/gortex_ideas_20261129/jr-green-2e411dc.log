@@ -1,0 +1,140 @@
+# Jr Green log — gortex_ideas Phase 2 verify verb (remediation of Review A, 2e411dc)
+
+Role: measure Jr Green (claude-agent/sonnet#high). Red model: opencode-go/hy4-flash-free#high (different family).
+Track: gortex_ideas_20261129. Phase 2, task Green remediation (the one fix for wrong verdicts).
+role_base_sha: 2e411dc26bf59c79369ba06854b6e29f44053c47
+phase_base_sha: a9acce3b522d3a773379e7e1e4248067320b70b8
+Input: measure/runs/gortex_ideas_20261129/review-a-correctness-2e411dc.json (H1-H10, L1-L6).
+This round replaces the stalled round-3 session (ses_dd8419401ffeGtMtzdICOQd4FO). `git status` showed no
+edit from that session at start or end. I did not delegate to a coder subagent.
+
+## Commits
+
+| Commit | SHA | Paths |
+|---|---|---|
+| Group 1 implementation | `61a54cca952a0cff26e9b90cad5fd74cfac8764e` `fix(verify): conservative classifier, direct obligations, git HEAD baseline, strict parser` | `graphing-tools/verify.ts`, `cli.ts`, `contract.ts`, `repo-graph.ts`, `verify.test.ts` (amended rows), `verify-remediation.test.ts` (new), three docs, `measure/generated/architecture.json` |
+| Group 2 implementation | `c5731ace93d3be30bc07315ecb8ef98d7f32dab8` `fix(verify): exact paths and ref handling` | `graphing-tools/verify.ts`, `verify-remediation.test.ts`, three docs, `measure/generated/architecture.json` |
+| Results, debt rows, docs fixes | the commit that holds this log: `measure(runs): record Review A Phase 2 results, debt rows and docs fixes` | this log, the Review A files, `measure/tech-debt.md`, `plan.md`, `verify-notes.md`, README guard sentence, `measure/generated/architecture.json` |
+
+head_sha after the code commits: `c5731ace93d3be30bc07315ecb8ef98d7f32dab8`. The final HEAD is the results commit; the reply reports it.
+
+## Failing first (how I verified)
+
+I wrote `graphing-tools/verify-remediation.test.ts` before the code and ran it on 2e411dc.
+- Group 1 tests (47 at first run): 35 failed, 12 passed. The 12 passes are guard rows that already held (for example the
+  optional-in-the-middle row, the default-on-existing-parameter row, and a valid command line). Spot checks showed
+  the failures came from the review bugs: `none` for a stale baseline (H1), `additive` for a widened return (H2),
+  missing `uncoveredTransitive` (H5), empty implementors (H4), and exit 0 for unknown options (H10).
+- H7 test: failed on 2e411dc (guard passed without `--changed`). I checked it by running the new test file against
+  the stashed (old) `verify.ts`; it passed after the fix.
+- Group 2 tests (7): 6 failed on 61a54cc, 1 passed (the staged-new-file case, kept as a guard).
+
+## Red tests amended (state of record)
+
+- `verify.test.ts` row "widened return type": `additive` to `breaking`. Reason (H2): a caller can assign the
+  result of `(a: number) => number` to `number`. A `number | string` result breaks that assignment.
+- `verify.test.ts` E1: the stable key list gains `uncoveredTransitive` (H5). The orchestrator asked for the key.
+- `verify.test.ts` header comment: states that the production schema has no `nodes.signature` column (L5).
+- Rows "narrowed return stays" and "widened parameter type" stay `additive`. Both are provable by union-member
+  subset text and keep every old call valid.
+
+## Findings
+
+| Id | Result | Test (file `graphing-tools/verify-remediation.test.ts` unless noted) |
+|---|---|---|
+| H1 | fixed | `H1: --new-sig compares with git HEAD, not with the edited working tree`; `H1: a stale defining file without a baseline exits 2 and names --diff`; `H1: a fresh defining file without git still gives a verdict`; `H1: stale files outside the changed set give exit 2` |
+| H2 | fixed | table rows in `remediation 1 — classifier table` (widened return, generic constraint, removed generic, literal spacing, removed annotation); `--diff HEAD classifies functions, classes, interfaces and aliases conservatively` (overload removal, inferred return, generics) |
+| H3 | fixed | same `--diff HEAD classifies ...` test (class gaining a method, widened alias, required interface member); `verify.test.ts` B rows |
+| H4 | fixed | `lists implementors and extenders as direct obligations from both the reach table and the BFS` (real scan; parity with the marker removed); `an interface that gains an optional member passes with implementors listed` |
+| H5 | fixed | `a repaired direct caller and an unchanged indirect caller pass, and the indirect caller is listed`; `an unrepaired direct caller fails and lists only the direct caller as uncovered`; JSON shape test |
+| H6 | fixed | `equivalent spellings of a changed file give the same verdict`; `a symlink to a changed file counts as that file`; `--diff reads NUL-separated names ...` |
+| H7 | fixed | `a co-change guard on the defining file fails without --changed and passes with the counterpart` |
+| H8 | fixed | `an internal function is not a verifiable symbol ...`; `new same-name exports are ambiguous in diff mode, and --file selects one exactly` |
+| H9 | fixed | `rejects ranges, leading dashes, option-like refs and unknown refs with exit 2`; `a new staged file is a new export, and an unreadable repository is exit 2` |
+| H10 | fixed | 17 parser rows plus `a missing database exits with the not-found code and a JSON error` and `a valid command line still runs` |
+| L1 | fixed | table rows "destructured parameter gaining an optional key", "destructured pattern ..."; `L1: an unchanged full declaration given to --new-sig is none` |
+| L2 | partly fixed | scan-built, git-backed fixtures cover export tags, git baselines and reach/BFS parity. Residue in a tech-debt row (byte equality in `--diff` mode) |
+| L3 | documented | README guard sentence; tech-debt row for the source-diff guard |
+| L4 | fixed | `verify-notes.md` ready text A uses `repo-graph verify <db> <symbol> --new-sig ... --changed ...`; exit 2 advises `update` only for a stale graph; text B updated the same way |
+| L5 | fixed | `verify.test.ts` header; JSON excerpt in `verify-notes.md` is labeled an incomplete text excerpt (code fence `text`) |
+| L6 | fixed | `plan.md`: Red `[x]`, Evidence 715fb53, Retry evidence 4488f7c6a075888992108085a0a5068dcf76c8a8; Green line carries the remediation SHAs |
+
+## Behavior of the remediated verifier (for the review roles)
+
+- Classifier is text based. `additive` only for: a new optional trailing parameter or default value (the rest of
+  the signature unchanged), a new export, an interface or type literal that gains optional members, a wider
+  parameter type or narrower return type shown by union-member subset. `none` only when the normalized signature
+  text is identical and the return type is annotated, or the body text is also identical. Everything else on
+  functions, classes, interfaces, and aliases is `breaking`. A function without a return annotation is `breaking`
+  on any signature change (tech-debt row).
+- Verdict uses depth-1 callers plus implementors and extenders. A real scan points `implements` and `extends` edges
+  at the placeholder `<type>:*:<name>`; both targets count, in the reach path and the BFS path. Callers at depth 2
+  and deeper go to `uncoveredTransitive` and never raise exit 1. JSON gains the `uncoveredTransitive` key.
+- Manual mode: old declaration from the graph signature column when present, else git HEAD
+  (`git show HEAD:./<path>`, argument array), else the working tree only when the scan still matches it, else
+  exit 2 `old signature unknown: use --diff <ref>`. The defining file joins the changed set. A stale file outside
+  the changed set gives exit 2.
+- `--diff <ref>`: one `git rev-parse --verify --end-of-options <ref>^{commit}`, ranges and a leading dash are
+  rejected, the sha serves `git diff -z --name-only --relative` and every `git show`. An absent file at the commit
+  is not an error; a failed read is exit 2.
+- Paths: one canonicalizer (separators, `.`/`..`, realpath through the nearest existing parent) for graph paths,
+  supplied paths, `--file` (exact match), stale files, and guard files.
+- Symbols: exported declarations only (tag `exported`, or the source shows an export in the working tree or at the
+  base revision). New same-name exports in diff mode are candidates; more than one gives the ambiguity exit.
+- CLI: strict parser (`parseVerifyArgs` in `cli.ts`), usage errors exit 2 as JSON in `--json` mode, validation
+  before the database opens, missing database exits 1 (`ExitCode.NotFound`) with `Database not found`.
+- New files: `graphing-tools/verify-remediation.test.ts` (55 tests). No other new file.
+
+## Commands
+
+| Command | Exit | Result |
+|---|---|---|
+| `bun test graphing-tools/verify.test.ts graphing-tools/verify-remediation.test.ts` (final) | 0 | 94 pass, 0 fail, 333 expect() calls |
+| `bun run typecheck` | 0 | clean |
+| `bun run typecheck:compat` | 0 | clean |
+| `bun run lint` | 0 | clean |
+| `bun run generate` | 0 | architecture.json regenerated |
+| `bun run doctor` (after each code commit) | 0 | Doctor passed |
+| heavy-run `bun test` (full suite, final code) | 0 | 631 pass, 0 fail, 34 files, 7264 expect() calls |
+
+The first `git add` with `.agents/...` printed an ignore hint and exited 1 (the file is tracked); I re-ran the commit
+with an explicit pathspec. No files were lost. No monorepo scan ran.
+
+## Real-graph re-check (read only, /tmp/opencode/repo-graph/monorepo-final2.db)
+
+Recorded in `measure/tracks/gortex_ideas_20261129/verify-notes.md`, section "### Re-check after review".
+`assertLayoutRole`: (a) additive exit 0, (b) breaking with the defining file only exit 1. Both: 11 callers,
+6 direct, 5 transitive, 5 uncovered direct, 5 uncovered transitive. The database size and mtime did not change.
+Parser checks on the same graph: unknown option, `--depth` followed by a flag, and `--diff=-bad` all exit 2 with
+a JSON error; a missing database exits 1 and creates no file.
+
+## Tech debt rows added (measure/tech-debt.md, 24 to 31 lines)
+
+Text-only classification (compiler assignability check is the full fix); inferred-return conservatism;
+L2 residue; L3 boundary guard on pending edits; non-canonical graph paths in the boundary query; stale-file
+rule strictness and the parameter node as a depth-1 caller; placeholder heritage targets and dash file names.
+
+## Tasks flipped
+
+- Phase 2 Red: `[~]` to `[x]` (L6). Evidence 715fb53, Retry evidence 4488f7c.
+- Phase 2 Green: stays `[x]`; the remediation SHAs are on the line.
+- No `[b]` tasks. No human-gated work.
+- Light gates and acceptance tasks are untouched (orchestrator-owned).
+
+## Anti-pattern check
+
+A5: plan text claims no pass count. A6: `tracks.md` untouched. A7: no `rg -v` filter changed.
+
+Facts changed: none company-facing.
+
+MEASURE_AGENT_RESULT
+status: complete
+role_base_sha: 2e411dc26bf59c79369ba06854b6e29f44053c47
+phase_base_sha: a9acce3b522d3a773379e7e1e4248067320b70b8
+implementation_shas: 61a54cca952a0cff26e9b90cad5fd74cfac8764e, c5731ace93d3be30bc07315ecb8ef98d7f32dab8
+head_sha_after_code: c5731ace93d3be30bc07315ecb8ef98d7f32dab8
+tests: verify.test.ts + verify-remediation.test.ts 94 pass 0 fail; full suite 631 pass 0 fail
+gates: typecheck 0, typecheck:compat 0, lint 0, generate 0, doctor 0
+findings: H1-H10 fixed, L1 fixed, L2 partly (debt), L3 documented (debt), L4-L6 fixed
+handoff: Review A re-review on the final HEAD. Open debt: text-only classifier (TypeScript compiler check is the full fix).
+END_MEASURE_AGENT_RESULT

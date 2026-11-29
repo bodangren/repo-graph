@@ -143,7 +143,8 @@ Each rule needs a text `id` and a `kind` of `co-change` or `boundary`. `when`,
 when no changed file matches `when`, or when a changed file matches `require`.
 `boundary` fails when a changed file matches `when` and `deny`, and an impact
 edge joins the two sets. Paths match relative to the project root when they
-sit inside it.
+sit inside it. A `boundary` rule reads edges of the scanned graph. It cannot see a
+new edge in a pending edit.
 
 ## Schema
 

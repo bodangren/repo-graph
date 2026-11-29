@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: complete
+track: gortex_ideas_20261129
+phase: Phase 2 — One-verb `verify` + Measure wiring
+commits: none
+tests_run: verify tests 39 pass; full suite 576 pass; typecheck, typecheck:compat and doctor pass; two real-graph commands match; independent fixtures show wrong verdicts
+files_changed: review-a-correctness-2e411dc.json and .log
+plan_updates: none
+known_failures: H1-H10 in the JSON; gate fails despite passing tests
+handoff: Route H1-H10 to Green with retry_implementation. Record L1-L6 as tech debt. Keep HEAD unchanged until the orchestrator records this audit.
+END_MEASURE_AGENT_RESULT

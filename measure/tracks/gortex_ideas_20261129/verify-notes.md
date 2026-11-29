@@ -108,11 +108,11 @@ bun graphing-tools/repo-graph.ts verify $DB normalizeRole --new-sig "(role: unkn
 
 Every exit code matches its expectation. Each run took less than one second of wall time on this 1.04 GB graph.
 
-### First 40 lines of one JSON output
+### First 40 lines of one JSON output (an incomplete text excerpt, not valid JSON)
 
-The example below is the start of `$OUT/high-brk-b.json`. `sed` inserted line breaks at object and field borders so the 40-line excerpt fits. The stored CLI output is one minified JSON line.
+The example below is the start of `$OUT/high-brk-b.json`. `sed` inserted line breaks at object and field borders so the 40-line excerpt fits. The excerpt stops inside the `callers` array, so it is incomplete text and not valid JSON. The stored CLI output is one minified JSON line.
 
-```json
+```text
 {"symbol":"normalizeRole","file":"./apps/primary-advantage/lib/authorization.ts","change":"breaking"
 ,"callers":[{"file":"./apps/primary-advantage/app/[locale]/(student)/settings/school-profile/page.tsx","symbol":"SchoolProfileData","depth":1},
 {"file":"./apps/primary-advantage/app/[locale]/(student)/student/read/page.tsx","symbol":"ReadPage","depth":1},
@@ -169,6 +169,37 @@ This was a harness quoting error, not a verify defect. I reran the same three co
 
 ## Text for the Measure skill (the Measure session wires it)
 
-**A. Implement step.** After the pre-edit inspect for an exported symbol, record its current signature. Before the commit, run `build-graph verify <symbol> --new-sig "<signature>" --changed <files>`. Record the exit code and the verdict in the commit body. Exit 1 means fix the uncovered callers or the guard before the commit. Exit 2 means refresh the graph with `update` and run verify again. Exit 0 lets the commit proceed.
+**A. Implement step.** After the pre-edit inspect for an exported symbol, record its current signature. Before the commit, run `repo-graph verify <db> <symbol> --new-sig "<signature>" --changed <files>`. Record the exit code and the verdict in the commit body. Exit 1 means fix the uncovered direct callers or the guard before the commit. Exit 2 means the check could not run to a verdict. Read the message first. Run `repo-graph update <db> <files>` only when the message says the graph is stale. For a usage error, an ambiguous symbol, a bad guard file, or an unknown old signature, fix the command line or use `--diff <ref>`. Exit 0 lets the commit proceed.
 
-**B. Review step.** For each changed exported symbol, run `verify` with `--diff <base-ref>`. The reviewer confirms the machine verdict. Exit 1 is a High finding. Add `Verify: Pass`, `Verify: Fail`, or `Verify: Skipped` to the report block. Exit 2 means refresh the graph and repeat the review.
+**B. Review step.** For each changed exported symbol, run `verify` with `--diff <base-ref>`. The reviewer confirms the machine verdict. Exit 1 is a High finding. Add `Verify: Pass`, `Verify: Fail`, or `Verify: Skipped` to the report block. Exit 2 means the check could not run to a verdict. Run `repo-graph update <db> <files>` only when the message says the graph is stale. Fix the command line or use `--diff <ref>` for the other exit 2 reasons.
+
+### Re-check after review
+
+Date: 2026-11-29. Code: remediation commits `61a54cc` and `c5731ac`. Database: `/tmp/opencode/repo-graph/monorepo-final2.db`, opened read-only. No scan ran. The database size and mtime were the same before and after the runs.
+
+The two re-run commands use `assertLayoutRole` from `./apps/primary-advantage/lib/layout-guard.ts`. The old runs in the Results table above used the pre-review rules: every caller at depth 3 was an obligation.
+
+```
+# (a) additive
+bun graphing-tools/repo-graph.ts verify $DB assertLayoutRole --new-sig "(allowedRoles: readonly string[], redirectTo?: string) => Promise<void>" --json
+# (b) breaking, defining file only
+bun graphing-tools/repo-graph.ts verify $DB assertLayoutRole --new-sig "(allowedRoles: readonly string[], redirectTo: string) => Promise<void>" --changed ./apps/primary-advantage/lib/layout-guard.ts --json
+```
+
+| Case | Exit | Wall s | Change | Verdict | Callers | Direct (depth 1) | Transitive (depth 2-3) | Uncovered (direct) | Uncovered transitive |
+|---|---|---|---|---|---|---|---|---|---|
+| a additive | 0 | 1.01 | additive | pass | 11 | 6 | 5 | 5 | 5 |
+| b breaking | 1 | 0.52 | breaking | fail | 11 | 6 | 5 | 5 | 5 |
+
+- The old signature came from git HEAD (or the clean working tree), not from the proposal. The defining file counts as changed, so its own parameter node (one of the six direct entries) is covered.
+- The verdict in case (b) uses the five uncovered direct callers. The five transitive callers are listed as possible impact. They do not change the exit code.
+- Case (a) lists the same uncovered callers as case (b) and passes, because the change is additive.
+
+Strict parser and database checks on the same graph (`requestIpAddress ... --json`):
+
+| Arguments | Exit | Result |
+|---|---|---|
+| `--bogus` | 2 | JSON error `unknown option --bogus` |
+| `--depth` (value is the next flag) | 2 | JSON error `--depth needs a value` |
+| `--diff=-bad` | 2 | JSON error, `--flag=value` form not accepted |
+| missing database path | 1 | JSON error `Database not found`; no file created |

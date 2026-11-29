@@ -172,7 +172,7 @@ The checksum used `SELECT source, target, depth, extra_paths FROM reach ORDER BY
 ### Claim
 
 Median query time on the monorepo graph changed from 1403.12 ms to 979.77 ms and from 754.11 ms to 538.70 ms for impact, and from 261.10 ms to 267.40 ms, 239.33 ms to 298.51 ms, and 275.00 ms to 308.46 ms for affected. The database grew from 340,537,344 bytes to 1,039,654,912 bytes. The scan wall time rose from 84.76 s to 89.79 s.
-Correction (r4): the impact median gain comes from the rewritten edge query, not from the reach table; impact never reads reach, and affected reads reach only where the validity marker proves the table equal to the BFS.
+Correction (r4): the impact median gain comes from the rewritten edge query, not from the reach table; impact never reads reach, and affected reads reach only where the validity marker checks the node count, the row count and the depth sum only.
 
 ## After remediation r4
 

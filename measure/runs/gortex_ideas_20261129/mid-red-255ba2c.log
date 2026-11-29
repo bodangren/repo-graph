@@ -1,0 +1,151 @@
+# Mid-Red log — gortex_ideas Phase 2 verify verb
+
+Role: measure-mid-red (opencode-go/hy4-flash-free#high).
+Track: gortex_ideas_20261129. Phase: Phase 2 — One-verb `verify` + Measure wiring.
+Task: Red. RED_TEST_COMMAND: `bun test graphing-tools/verify.test.ts`.
+
+## SHA validation
+
+- role_base_sha: 255ba2c6bbf2a73cbf697e0f6c9ab8e47dfa62cf — supplied by the
+  orchestrator; `git cat-file -t` returns `commit`; equalled HEAD at authoring start.
+- phase_base_sha: not supplied as a separate value in this dispatch. Following
+  the precedent in `mid-red-e819ab3.log`, I derived it from git:
+  a9acce3b522d3a773379e7e1e4248067320b70b8 ("measure(plan): Phase 1 accepted,
+  fix stale lines, expand Phase 2") is the commit that created the Phase 2
+  task block. `git cat-file -t` returns `commit`. Phase scope is that
+  commit..HEAD.
+- Both values resolve, so work proceeded. No `phase_base_sha` is invented as a
+  literal orchestrator value; the derivation is recorded here.
+- Concurrent work: d625542 ("measure(plan): mark Phase 2 baseline in progress")
+  landed after the role base. It belongs to the Baseline role. It is not part
+  of this Red commit. Pathspec commits keep the two roles separate.
+
+## Working-tree classification at start
+
+`git status --short` was empty. No dirty paths. No generated or ignored file was
+staged. `measure/generated/architecture.json` was never touched or staged.
+
+## Contract choices fixed by these tests (Green must follow)
+
+- Exported function: `runVerify(db, args, options)` in `graphing-tools/verify.ts`.
+  - `args`: `{ symbol?, newSig?, file?, changed?: string[], diff?: string }`.
+  - `options`: `{ projectRoot?, json?, depth?, guardsPath? }`.
+  - result: `{ output: string, exitCode: number }`.
+- CLI: `repo-graph verify <db> <symbol> --new-sig "<sig>" [--changed <file>...]`
+  and `repo-graph verify <db> <symbol> --diff <ref>`. Also `--file <path>`,
+  `--guards <path>`, `--json`, `--depth N`.
+- `--diff` replaces `--new-sig` and `--changed`: it takes changed files from
+  `git diff --name-only <ref>` in `projectRoot` and the old/new signatures of
+  exported functions, classes, interfaces and types from the two commits.
+  The symbol remains positional. The core diff test seeds a deliberately wrong
+  `nodes.signature` so the test proves the signature came from git.
+- ExitCode names reused from `graphing-tools/contract.ts`:
+  `ExitCode.Success` = 0 for verdict pass, `ExitCode.NotFound` = 1 for verdict
+  fail, `ExitCode.Ambiguous` = 2 for usage, symbol-not-found, ambiguous symbol
+  and stale or missing graph. The orchestrator's numeric contract (0/1/2) wins
+  over the semantic names. Green may add named aliases (`VerifyFail`,
+  `VerifyUsage`) but must keep the numeric values.
+- Old signature field: `graphing-tools/schema.ts` nodes has no `signature`
+  column. Green must add `signature TEXT` to `nodes` and populate it from the
+  scanner, or read the source via `project_root` and `line_start`/`line_end`.
+  The tests add the column in the fixture and seed `nodes.signature` directly.
+  No production file was edited in this Red round.
+- Guard file: default `<db dir>/verify-guards.json`, shape
+  `{"rules":[{"id","kind":"co-change"|"boundary","when","require"|"deny"}]}`.
+  Globs are matched against paths relative to `projectRoot`; tests use exact
+  paths, `src/**` and a `*.test.ts` suffix case is not used. Missing file means
+  no rules; invalid JSON exits 2.
+- JSON shape pinned in E1: exactly `symbol, file, change, callers, uncovered,
+  guards, verdict, freshness`. Each caller has exactly `file, symbol, depth`.
+  `freshness` follows `FreshnessBlock` (`stale`, `missing`, `checkedAt`).
+  Caller `file` values are relative to `projectRoot` in `./src/...` form.
+- Reach path: A3 deletes every edge after `buildReachTable` and still requires
+  the same caller answer; A4 deletes only the `reach_state` meta row and
+  requires the same answer from BFS. Never use the edge-deletion trick for
+  `impact`; this test only covers `verify`.
+
+## Anti-pattern catalog check
+
+A1/A2 supervisor patterns: not used. A3 digit-only count: no `rg '[0-9]+'`;
+assertions use typed arrays and exact values. A4 vacuous pass: no marker
+consistency check; every assertion needs a resolved symbol and callers.
+A5/A6 false claim: the log reports the real Red counts. A7 over-broad `rg -v`
+filter: no shell filters in the test. A8/A9 markers and archived paths: the
+file does not reference archived track plans. The project note in
+`measure/anti-patterns.md` applies the spirit to `*.test.ts`; this file uses
+`bun:test`, not bash, so the standard bash harness does not apply.
+
+## Command evidence
+
+Command: `bun test graphing-tools/verify.test.ts`
+Exit: 1
+Summary: `0 pass / 39 fail / 3 expect() calls / Ran 39 tests across 1 file.`
+Raw output kept at `/tmp/opencode/repo-graph/red-run.log` (scratch only).
+
+Failure reasons (counted from the raw output):
+- 36 failures: `error: Cannot find module './verify' from
+  '/home/daniebo/Desktop/repo-graph/graphing-tools/verify.test.ts'` — the
+  exported `runVerify` module does not exist at HEAD.
+- 3 failures (H1, H2, H3): real CLI returned exit 4 (`RuntimeError`) because
+  `graphing-tools/repo-graph.ts` has no `verify` subcommand. Expected 0, 1, 2.
+- No syntax error and no TypeScript parse error. Every `it` block ran.
+
+One early draft had a passing fixture sanity check (G0). I removed it before
+this run so every new test is a true Red at HEAD.
+
+## Coverage map
+
+- A1-A6: symbol resolution for function/class/interface/type alias, direct and
+  depth-3 callers, reach-table answer after edge deletion, BFS answer after
+  marker deletion, unknown symbol exit 2, ambiguous symbol with `--file`.
+- B: 12-row signature table (5 additive, 7 breaking).
+- C1-C3: uncovered callers; breaking uncovered fails; breaking all-covered
+  passes; additive with uncovered still passes.
+- D1-D7: co-change pass/fail, boundary fail/pass, missing guard file, invalid
+  JSON, text output prints each rule.
+- E1-E3: exact JSON shape, stale graph exit 2, deterministic output.
+- F1: file bytes and `reach_state` unchanged; works with a readonly handle.
+- G: four `--diff` rows (optional param, new export, removed export, renamed
+  export) from a temp git repo with two commits.
+- H1-H3: real CLI entry point, additive pass, breaking fail, unknown symbol.
+
+## Files
+
+- `graphing-tools/verify.test.ts` (new, test only).
+- `measure/runs/gortex_ideas_20261129/mid-red-255ba2c.log` (this log).
+- `measure/tracks/gortex_ideas_20261129/plan.md`: Red set from `[ ]` to `[~]`;
+  Evidence sha appended after the test commit; the task stays `[~]` until the
+  gate passes. The separate one-line plan edit is its own commit.
+- No production source was changed.
+
+## Commits
+
+Test commit message: `test(verify): red tests for the verify verb`.
+Staged paths: `graphing-tools/verify.test.ts` and this log only.
+Plan commit message: `measure(plan): record gortex_ideas Phase 2 Red evidence`.
+Exact resulting HEAD and both commit shas are in the final
+MEASURE_AGENT_RESULT block of the reply to the orchestrator.
+
+## Remaining failures at HEAD (exact)
+
+All 39 tests fail. No test passes at HEAD.
+- `Cannot find module './verify'` for A1-A6, B (12 rows), C1-C3, D1-D7, E1-E3,
+  F1, G (4 rows): 36 tests.
+- CLI exit 4 instead of 0 (H1), 1 (H2), 2 (H3): 3 tests.
+
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+track: gortex_ideas_20261129
+phase: Phase 2 — One-verb `verify` + Measure wiring
+task: Red
+baseline_sha: e819ab39202ba2b0484ccc486d6beb06b6b6db99
+role_base_sha: 255ba2c6bbf2a73cbf697e0f6c9ab8e47dfa62cf
+phase_base_sha: a9acce3b522d3a773379e7e1e4248067320b70b8 (derived from git, not supplied)
+resulting_head: reported in the orchestrator reply after the test commit
+commits: test(verify): red tests for the verify verb; measure(plan): record gortex_ideas Phase 2 Red evidence
+tests: graphing-tools/verify.test.ts — 39 tests, 0 pass, 39 fail at HEAD
+commands: bun test graphing-tools/verify.test.ts (exit 1)
+files: graphing-tools/verify.test.ts; measure/runs/gortex_ideas_20261129/mid-red-255ba2c.log; measure/tracks/gortex_ideas_20261129/plan.md
+remaining_failures: 36 x Cannot find module './verify'; 3 x CLI unknown subcommand verify (exit 4 vs expected 0,1,2)
+status: pass
+END_MEASURE_AGENT_RESULT

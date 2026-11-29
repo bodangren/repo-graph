@@ -1,0 +1,120 @@
+# Jr Green remediation log — gortex_ideas_20261129 Phase 1 (fix round r4)
+
+Route: claude-agent/sonnet#high (Green). Red model of this phase: opencode-go/hy4-flash-free#high. No coder subagent used.
+Input: Review A failed (retry_implementation), findings F1-F7 at 9d97582.
+Guard note: the guard named "Light gates" as the next task. This role did not start it, so no `[~]` marker was set.
+
+## Commits
+
+- implementation: c7582f739f06d58438eca12584a22bab2b865d8e  fix(reach): validity marker, exact refresh, and no synthetic impact edges
+- baseline receipts: 58de30a  measure(baseline): record r4 reach receipts and correct the impact claim
+- plan evidence: 82aa5ee2c1bd1701749c1b93353fbe910d0aff86  measure(plan): record r4 fix evidence sha (Green line only)
+- this log is committed after 82aa5ee as measure(runs)
+
+## Decisions and deviations (each with a reason)
+
+1. Marker. `meta` key `reach_state` = {format "2", reachRows, depthSum, nodes, unsafe}. Written only inside the
+   transaction that finishes a complete build (`buildReachTable`) or a complete refresh (`finalizeReachState`).
+   Cleared at the start of `persistGraphFromFiles`, `persistPartialGraph`, `buildReachTable`, and `deleteFileData`.
+   `canUseReachTable` requires the marker, `unsafe=false`, the `extra_paths` column, and matching node count,
+   row count, and depth sum.
+   Deviation: the marker stores no edge count and the read check does not compare edges. Reason: committed Red
+   test C1 deletes all edges and expects the affected answer from the table. An edge-count check would break
+   C1, and the orchestrator named only C2 as wrong. Every in-code edge mutator clears the marker instead.
+2. Unsafe shape. Deviation from "any self-loop": only a traversal self-loop on a `file` node marks the graph
+   unsafe (table emptied, marker states `unsafe`, reads use the BFS). Reason: the monorepo graph has 149
+   `calls` self-loops, all on function nodes; "any self-loop" would turn reach off on the target graph.
+   Evidence that function self-loops are exact: `/tmp/opencode/repo-graph/scratch/diff.ts`, 4 seeds x 500
+   random graphs x 3 depths with function self-loops, reach vs BFS, 0 mismatches, reach active (G3 asserts it,
+   G5 asserts more than 40 of 80 rounds use the table). File self-loops stay unsafe.
+3. F1 refresh set = sources of removed traversal edges and removed nodes (old edges, before mutation) plus
+   ancestors within 2 reverse hops, plus the sources of added traversal edges and inserted nodes plus ancestors
+   within 2 hops on the new edges, plus all reconciled old nodes and old placeholders. Above 4096 sources the
+   transaction rebuilds the full table. `scratch/incr.ts`: 5 seeds x 500 random bounded updates (with file
+   self-loops), table equals a fresh build, 0 mismatches.
+4. F5/C2. Synthetic fallback, `discoverReachClosure`, and `syntheticReachRows` removed from impact.ts; impact
+   no longer imports reach. AMENDED TEST: reach.test.ts C2 (Red, committed 3a7a460). Reason: it required impact
+   to answer from reach rows after all edges were deleted. That output was fabricated `depends_on` edges that no
+   row in `edges` backs, and it contradicted the persisted-edge contract. C2 now proves the table read for
+   `runAffected` only and asserts that `runImpact` returns no relationship after edge deletion. The orchestrator
+   directed this change.
+5. Amended Green regression test (not a Red test): reach-regression.test.ts migration test now requires BFS
+   parity before migration (the legacy table is never read).
+6. Pre-existing defect found, not fixed (tech-debt High row): `persistPartialGraph` deletes edges that point into
+   reconciled nodes and reinserts only edges the bounded scan sees. A seven-file chain updated at n0 loses
+   `n4 imports n3` (17 edges versus 19 in a clean scan). This also makes the BFS answer wrong and is outside the
+   reach contract. Reach now equals a rebuild over the persisted edges; the review's "15 vs 9 rows" was this
+   edge loss plus stale reach rows. Repro: `ORIENT=up EDIT=drop bun /tmp/opencode/repo-graph/scratch/chain.ts`.
+   Needs its own track.
+
+## Finding table
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| F1 stale rows on update | fixed | reach-exactness F1, F5, F6 (deletion), F7 (new target), F8 (rename), F9 (7-chain closure boundary); all fail on 9d97582 |
+| F2 depth and self-loops | fixed | G1 (triangle depths 1-3), G2 (file self-loop), G3 (function self-loop), G5 (80 random graphs); G1, G2, G3, G5 fail on 9d97582 |
+| F3 legacy table migration | fixed | H1 (legacy diamond: BFS parity before and after createSchema, rebuild on unrelated update), reach-regression migration test; H1 fails on 9d97582 |
+| F4 partial and stale table trusted | fixed | H2 (partial table), H3 (inconsistent route falls back, no invented path), H4 (marker cleared by deleteFileData), H5; all fail on 9d97582 |
+| F5 impact fabricates edges | fixed | I1 (no relationship after edge deletion), amended C2; I1 fails on 9d97582. I2 and I3 pass on both (guards) |
+| F6 normal impact path and timing claim | fixed (claim) / tech-debt row | baseline.md correction line under "### Claim"; impact never reads reach (I2 drops the table and output is equal); tech-debt row |
+| F7 weak update and parity tests | fixed | full normalized-output parity helpers; F2-F4 incremental-mode assertions (`result.mode === "incremental"`); J1, J2 existing fixtures; 8 tests pass on 9d97582 as guards (F2, F3, F4, G4, I2, I3, J1, J2) and 16 fail there; tech-debt row |
+
+HEAD check: `git stash` of the six production files, then `bun test graphing-tools/reach-exactness.test.ts` on
+9d97582 gave 8 pass, 16 fail. After the fix: 24 pass, 0 fail.
+
+## Commands and exit codes
+
+| Command | Exit | Result |
+| --- | ---: | --- |
+| `bun test graphing-tools/reach.test.ts graphing-tools/reach-regression.test.ts graphing-tools/reach-exactness.test.ts graphing-tools/affected.test.ts graphing-tools/query.test.ts graphing-tools/update.test.ts` | 0 | 94 pass, 0 fail, 5835 expect() |
+| `heavy-run.sh -c "cd ... && bun test"` (full suite; log /tmp/opencode/repo-graph/gate-full-suite-r4.log) | 0 | 536 pass, 0 fail, 32 files (512 before plus 24 new) |
+| `bun run typecheck` | 0 | |
+| `bun run typecheck:compat` | 0 | |
+| `bun run lint` | 0 | |
+| `bun run generate` | 0 | architecture.json committed in c7582f7 |
+| `bun run doctor` | 0 | run on c7582f7 and on 82aa5ee |
+| fresh monorepo scan under heavy-run | 0 | 167,307 nodes, 223,701 edges, 712,060 reach rows, 115.72 s (loaded host), DB 1,039,654,912 bytes |
+| equivalence, 5 queries, reach vs copy without reach | 0 | all 5 identical; bytes equal the baseline bytes |
+| timing, 5 runs per query | 0 | see baseline.md "After remediation r4" |
+
+Graph artifact: `./graph.db` is untracked; refreshed with `repo-graph update` (full-rescan fallback on schema).
+`measure/generated/architecture.json` is regenerated and committed.
+
+## Timing medians (ms)
+
+| Query | Baseline | r4 reach | r4 no reach |
+| --- | ---: | ---: | ---: |
+| impact db-contract | 1403.12 | 895.7 | 894.6 |
+| impact button | 754.11 | 536.1 | 510.3 |
+| affected db-contract | 261.10 | 319.9 | 280.0 |
+| affected button | 239.33 | 337.4 | 249.9 |
+| affected both | 275.00 | 340.2 | 271.0 |
+
+Cost facts (tech-debt rows): affected is not faster with reach; DB 340,537,344 to 1,039,654,912 bytes; scan 84.8 s to 89.8 s earlier and 115.7 s now under load.
+
+## Files
+
+New: graphing-tools/reach-exactness.test.ts (24 tests).
+Changed production: graphing-tools/reach.ts, persistence.ts, schema.ts, files.ts, affected.ts, impact.ts.
+Changed tests: reach.test.ts (C2 amended), reach-regression.test.ts (migration test).
+Changed docs: baseline.md, tech-debt.md (21 lines), plan.md (Green line only), generated/architecture.json.
+Scratch (not committed): /tmp/opencode/repo-graph/scratch/{diff,incr,chain}.ts and receipts in /tmp/opencode/repo-graph/.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+track: gortex_ideas_20261129
+phase: Phase 1 — Precomputed depth-3 reach table (fix round r4)
+status: pass
+phase_base_sha: 9a354e42d9f40adf6e582292612afc27d11a9756
+role_base_sha: 9d97582b69eea5867d945bc53360ba60ac9d0640
+implementation_commit: c7582f739f06d58438eca12584a22bab2b865d8e
+plan_evidence_commit: 82aa5ee2c1bd1701749c1b93353fbe910d0aff86
+green_head: 82aa5ee2c1bd1701749c1b93353fbe910d0aff86 (the log commit follows it)
+tasks_flipped_x: none new; Green line keeps [x] with "Fix evidence r4: c7582f739f06d58438eca12584a22bab2b865d8e"
+tasks_flipped_b: none
+targeted_red_command: bun test graphing-tools/reach.test.ts graphing-tools/reach-regression.test.ts graphing-tools/reach-exactness.test.ts graphing-tools/affected.test.ts graphing-tools/query.test.ts graphing-tools/update.test.ts -> 94 pass, 0 fail
+gates: full suite 536 pass 0 fail; typecheck 0; typecheck:compat 0; lint 0; generate 0; doctor 0
+new_files: graphing-tools/reach-exactness.test.ts
+amended_tests: reach.test.ts C2 (reason in decision 4); reach-regression.test.ts migration test
+handoff: Review A findings F1-F7 are fixed or recorded in tech-debt. One pre-existing High defect (edge loss in persistPartialGraph) needs its own track; it makes BFS output wrong after a bounded update and is not a reach defect. Affected is not faster with reach on the monorepo graph; the orchestrator decides whether to keep the table. Facts changed: DB size unchanged at 1,039,654,912 bytes; impact gain credited to the edge query; affected slower by 40-90 ms.
+END_MEASURE_AGENT_RESULT

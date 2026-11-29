@@ -26,6 +26,8 @@ export const VerifyExit = {
   fail: ExitCode.NotFound,
   /** Usage error, symbol not found, ambiguous symbol, or stale graph. */
   usage: ExitCode.Ambiguous,
+  /** Breaking class, interface, or type-alias change with no consumer edges in the graph: coverage is unknown. */
+  unknown: ExitCode.Ambiguous,
 } as const;
 
 /** Numeric exit-code value of the verify verb. */
@@ -518,6 +520,17 @@ function findSymbols(db: Database, symbol: string): SymbolNode[] {
 const INHERITANCE_EDGE_TYPES = ["implements", "extends"] as const;
 
 /**
+ * Node types whose consumers are type users. The scanner records `implements`
+ * and `extends` edges for them but no type-use edges, so an empty caller list
+ * cannot prove that no consumer exists.
+ */
+const TYPE_CONSUMER_NODE_TYPES: ReadonlySet<string> = new Set(["class", "interface", "type_alias"]);
+
+/** Message of the `unknown` verdict: the graph holds no type-use edges for the declaration. */
+const TYPE_CONSUMERS_UNKNOWN_MESSAGE =
+  "type consumers are not in the graph: coverage unknown. Check the type consumers with the compiler (tsc --noEmit)";
+
+/**
  * Read the direct implementors and extenders of a declaration. A real scan points
  * these edges at a placeholder node `<type>:*:<name>` when the heritage clause
  * resolves to an import, so both targets count. The reach table does not hold
@@ -870,6 +883,7 @@ function formatText(
   }
   lines.push("");
   lines.push(`Verdict: ${out.verdict}`);
+  if (out.message) lines.push(out.message);
   return lines.join("\n");
 }
 
@@ -880,14 +894,16 @@ function formatText(
  * edges when the table is not valid) plus its direct implementors and extenders,
  * classifies the change by text, reports direct callers in files that did not
  * change (`uncovered`) and deeper callers as possible impact
- * (`uncoveredTransitive`), evaluates the guard rules, and returns a pass or fail
- * verdict. Only a breaking change with an uncovered direct caller, or a failed
- * guard, fails. It never writes to the database.
+ * (`uncoveredTransitive`), evaluates the guard rules, and returns a pass, fail,
+ * or unknown verdict. Only a breaking change with an uncovered direct caller,
+ * or a failed guard, fails. A breaking change to a class, interface, or type
+ * alias with no consumer edges in the graph is unknown: the scan records no
+ * type-use edges, so coverage cannot be proven. It never writes to the database.
  *
  * @param db Graph database. A read-only handle is enough.
  * @param args Symbol, new signature or git ref, and changed files.
  * @param options Project root, output, depth, and guard-file options.
- * @returns Text or JSON output with exit code 0 (pass), 1 (fail), or 2 (usage error, unknown or ambiguous symbol, stale graph).
+ * @returns Text or JSON output with exit code 0 (pass), 1 (fail), or 2 (usage error, unknown or ambiguous symbol, stale graph, or type consumers not in the graph).
  */
 export function runVerify(db: Database, args: VerifyInput, options: VerifyOptions = {}): VerifyResult {
   if (!args.symbol) return fail(options, "A symbol name is required.");
@@ -1043,7 +1059,14 @@ export function runVerify(db: Database, args: VerifyInput, options: VerifyOption
     guards = evaluateGuards(db, rules, changedFiles, canonRoot);
   }
 
-  const verdict = (change === "breaking" && uncovered.length > 0) || guards.some((guard) => !guard.pass) ? "fail" : "pass";
+  const guardFailed = guards.some((guard) => !guard.pass);
+  // A breaking change to a class, interface or type alias can hide type consumers:
+  // the scan records implements and extends edges but no type-use edges, so an
+  // empty caller list can mean consumers the graph cannot see. Never pass that
+  // case. A failed guard is a proven verdict and wins over the unknown coverage.
+  const coverageUnknown =
+    !guardFailed && change === "breaking" && root !== undefined && TYPE_CONSUMER_NODE_TYPES.has(root.type) && callers.length === 0;
+  const verdict = guardFailed || (change === "breaking" && uncovered.length > 0) ? "fail" : coverageUnknown ? "unknown" : "pass";
   const strip = ({ absoluteFile: _absoluteFile, ...caller }: VerifyCaller & { absoluteFile: string }): VerifyCaller => caller;
   const out: VerifyOutput = {
     symbol: symbolName,
@@ -1054,9 +1077,10 @@ export function runVerify(db: Database, args: VerifyInput, options: VerifyOption
     uncoveredTransitive: uncoveredTransitive.map(strip),
     guards: guards.map(({ id, kind, pass }) => ({ id, kind, pass })),
     verdict,
+    ...(coverageUnknown ? { message: TYPE_CONSUMERS_UNKNOWN_MESSAGE } : {}),
     freshness: buildFreshnessBlock(db, projectRoot),
   };
-  const exitCode = verdict === "pass" ? VerifyExit.pass : VerifyExit.fail;
+  const exitCode = verdict === "pass" ? VerifyExit.pass : verdict === "fail" ? VerifyExit.fail : VerifyExit.unknown;
   return {
     output: options.json ? JSON.stringify(out) : formatText(out, reason, guards.map((guard) => guard.detail)),
     exitCode,

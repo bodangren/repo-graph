@@ -742,7 +742,10 @@ export interface VerifyOutput {
   /** Callers at depth 2 and deeper outside the changed set. Possible impact. The verdict ignores this list. */
   uncoveredTransitive: VerifyCaller[];
   guards: VerifyGuardResult[];
-  verdict: "pass" | "fail";
+  /** `pass` or `fail` is a proven verdict. `unknown` means no verdict could be established. */
+  verdict: "pass" | "fail" | "unknown";
+  /** Present only with an `unknown` verdict: why coverage cannot be proven. */
+  message?: string;
   freshness: FreshnessBlock;
 }
 

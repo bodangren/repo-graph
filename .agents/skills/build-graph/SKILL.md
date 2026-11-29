@@ -63,7 +63,7 @@ repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--ch
 
 `--json` is the machine-readable form. Exit codes are 0 success, 1 not
 found/issues, 2 ambiguous, 3 misuse, and 4 runtime failure. `verify` reuses
-codes 0, 1, and 2 for pass, fail, and usage error.
+codes 0, 1, and 2 for pass, fail verdict, and no verdict.
 
 `impact` uses a direction-preserving, cycle-safe BFS over persisted edges. A
 file root remains a file root and expands to every explicitly contained
@@ -91,11 +91,14 @@ repo-graph verify ./graph.db normalizeRole --diff HEAD~1 --json
 `--diff <ref>` compares the working tree with a git ref and supplies the changed
 files. It replaces `--new-sig` and `--changed`. `--file` resolves an ambiguous
 name. `--depth N` defaults to 3. Exit code 0 means pass: additive, or breaking
-with every direct caller changed, and all guards pass. Exit code 1 means fail:
-breaking with uncovered direct callers, a failed guard, or a missing database
-file. Exit code 2 means usage error or unproven: bad arguments, missing or
-ambiguous symbol, unknown old signature, stale graph, bad guard file, or failed
-git diff.
+with every direct caller changed, and all guards pass. Exit code 1 means a fail
+verdict: an uncovered direct caller or implementor, or a failed guard. With the
+JSON error object, exit code 1 is a missing database. Exit code 2 means no
+verdict could be established: usage error, unknown symbol, ambiguity, unknown
+baseline, stale file, bad guard file, failed git diff, or type consumers not in
+the graph. The safe call is
+`repo-graph verify <db> <symbol> --diff <pre-edit-commit-sha> --json`. Only
+exit 0 allows the commit. Exit 2 is never a pass.
 
 With `--json`, stdout is one JSON object with these stable keys:
 
@@ -115,6 +118,13 @@ With `--json`, stdout is one JSON object with these stable keys:
 
 A usage error emits `{"error": "..."}`. An ambiguous name adds a `candidates`
 array.
+
+The verdict is `pass`, `fail`, or `unknown`. An `unknown` verdict means a
+breaking change to a class, interface, or type alias has no consumer edges in
+the graph. The scan records `implements` and `extends` edges but no type-use
+edges, so an empty caller list cannot prove coverage. The JSON adds a `message`
+field: `type consumers are not in the graph: coverage unknown. Check the type
+consumers with the compiler (tsc --noEmit)`. The exit code is 2.
 
 Verify classifies by text. It reports `additive` or `none` only when it can show that every old use stays valid. All other changes are `breaking`. Additive changes are: a new optional trailing parameter or default value, a new export, an interface that gains an optional member, a type literal that gains an optional property, a wider parameter type, and a narrower return type. The rest of the declaration must be unchanged. Breaking changes include: a wider return type (a caller can assign the result to the old type), a changed generic or overload set, a removed return annotation, a class that gains a member, and a wider type alias. `none` means the declaration text is identical after comment and whitespace normalization. A TypeScript-compiler assignability check is the full fix.
 

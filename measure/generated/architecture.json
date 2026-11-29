@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T16:52:36.202Z",
+  "generated_at": "2026-11-29T17:15:06.060Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -50,7 +50,7 @@
         "type": "file",
         "path": "verify.ts",
         "extension": "ts",
-        "size": 46147
+        "size": 47789
       },
       {
         "type": "file",
@@ -110,7 +110,7 @@
         "type": "file",
         "path": "contract.ts",
         "extension": "ts",
-        "size": 28402
+        "size": 28610
       },
       {
         "type": "file",
@@ -270,6 +270,12 @@
       },
       {
         "type": "file",
+        "path": "verify-type-coverage.test.ts",
+        "extension": "ts",
+        "size": 12047
+      },
+      {
+        "type": "file",
         "path": "update.ts",
         "extension": "ts",
         "size": 32925
@@ -380,7 +386,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 8680
+        "size": 9399
       },
       {
         "type": "file",
@@ -500,7 +506,7 @@
         "type": "file",
         "path": "repo-graph.ts",
         "extension": "ts",
-        "size": 32127
+        "size": 32322
       },
       {
         "type": "file",
@@ -1206,7 +1212,7 @@
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/verify-notes.md",
                 "extension": "md",
-                "size": 18256
+                "size": 18918
               }
             ]
           },
@@ -1282,7 +1288,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 6745
+        "size": 7105
       },
       {
         "type": "file",
@@ -1330,9 +1336,21 @@
               },
               {
                 "type": "file",
+                "path": "runs/gortex_ideas_20261129/phase-acceptance-092b78f.log",
+                "extension": "log",
+                "size": 6131
+              },
+              {
+                "type": "file",
                 "path": "runs/gortex_ideas_20261129/mid-red-e819ab3.log",
                 "extension": "log",
                 "size": 6161
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/jr-green-092b78f.log",
+                "extension": "log",
+                "size": 4347
               },
               {
                 "type": "file",
@@ -1381,6 +1399,12 @@
                 "path": "runs/gortex_ideas_20261129/review-a-correctness-2e411dc.json",
                 "extension": "json",
                 "size": 15951
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/phase-acceptance-092b78f.json",
+                "extension": "json",
+                "size": 13606
               },
               {
                 "type": "file",
@@ -1442,7 +1466,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 41031
+            "size": 41033
           }
         ]
       },

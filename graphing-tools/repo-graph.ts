@@ -143,9 +143,10 @@ function printHelp(subcommand?: string): void {
     console.log("  --file <path>        Choose one symbol when the name is ambiguous.");
     console.log("  --guards <path>      Guard rules file. Default: verify-guards.json beside the database.");
     console.log("  --depth N            Caller depth, 1 to 3 uses the reach table. Default: 3.");
-    console.log("  Change classes: additive, breaking, none.");
-    console.log("  Exit codes: 0 pass, 1 fail or missing database, 2 usage error, unknown symbol, unknown old signature, or stale graph.");
-    console.log("  Fail means a breaking change with uncovered direct callers, or a failed guard rule.");
+    console.log("  Change classes: additive, breaking, none. Verdicts: pass, fail, unknown.");
+    console.log("  Exit codes: 0 pass; 1 fail verdict (an uncovered direct caller or implementor, or a failed guard), or a missing database with a JSON error object;");
+    console.log("  2 no verdict could be established (usage error, unknown symbol, ambiguity, unknown baseline, stale file, or type consumers not in the graph).");
+    console.log("  Only exit 0 allows the commit. Exit 2 is never a pass.");
   } else if (subcommand === "version") {
     console.log("Usage: repo-graph version");
     console.log("  Print the canonical executable version.");

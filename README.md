@@ -65,9 +65,9 @@ Verify reuses the numeric exit codes below with verb-specific meanings:
 
 | Code | Meaning for `verify` |
 |------|----------------------|
-| `0` | Pass — additive, or breaking with every direct caller changed, and all guards pass |
-| `1` | Fail — breaking with uncovered direct callers, or a failed guard. Also a missing database file |
-| `2` | Usage error or unproven — bad arguments, missing or ambiguous symbol, unknown old signature, stale graph, bad guard file, or failed git diff |
+| `0` | Pass — additive, or breaking with every direct caller changed, and all guards pass. The only exit code that allows a commit |
+| `1` | Fail verdict — an uncovered direct caller or implementor, or a failed guard. With the JSON error object, a missing database |
+| `2` | No verdict could be established — usage error, unknown symbol, ambiguity, unknown baseline, stale file, bad guard file, failed git diff, or type consumers not in the graph. Never a pass |
 
 With `--json`, stdout is one JSON object with these stable keys:
 
@@ -86,6 +86,10 @@ With `--json`, stdout is one JSON object with these stable keys:
 ```
 
 A usage error emits `{"error": "..."}`. An ambiguous name adds a `candidates` array.
+
+The verdict is `pass`, `fail`, or `unknown`. An `unknown` verdict means a breaking change to a class, interface, or type alias has no consumer edges in the graph. The scan records `implements` and `extends` edges but no type-use edges, so an empty caller list cannot prove coverage. The JSON adds a `message` field: `type consumers are not in the graph: coverage unknown. Check the type consumers with the compiler (tsc --noEmit)`. The exit code is 2.
+
+The safe call is `repo-graph verify <db> <symbol> --diff <pre-edit-commit-sha> --json`. Only exit 0 allows the commit. Exit 2 is never a pass.
 
 Verify classifies by text. It reports `additive` or `none` only when it can show that every old use stays valid. All other changes are `breaking`. Additive changes are: a new optional trailing parameter or default value, a new export, an interface that gains an optional member, a type literal that gains an optional property, a wider parameter type, and a narrower return type. The rest of the declaration must be unchanged. Breaking changes include: a wider return type (a caller can assign the result to the old type), a changed generic or overload set, a removed return annotation, a class that gains a member, and a wider type alias. `none` means the declaration text is identical after comment and whitespace normalization. A TypeScript-compiler assignability check is the full fix.
 

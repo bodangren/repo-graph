@@ -191,6 +191,53 @@ export function parseArgs(argv: string[]): ParsedArgs {
       if (flags.length < 2) throw new Error("Usage: repo-graph impact <db> <node-or-file> [--json] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]");
       return { subcommand: "impact", args: { dbPath: flags[0], nodeOrFile: flags[1], json, depth, edgeType, includeSource, fromPackage, toPackage } };
     }
+    case "verify": {
+      const usage = "Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]";
+      const positional: string[] = [];
+      const changed: string[] = [];
+      let newSig: string | undefined;
+      let diff: string | undefined;
+      let file: string | undefined;
+      let guardsPath: string | undefined;
+      let depth: number | undefined;
+      let json = false;
+      const rest = args.slice(1);
+      const valueOf = (flag: string, i: number): string => {
+        const next = rest[i + 1];
+        if (next === undefined) throw new Error(`Usage: ${flag} requires a value`);
+        return next;
+      };
+      for (let i = 0; i < rest.length; i++) {
+        const a = rest[i];
+        if (a === "--json" || a === "-j") json = true;
+        else if (a === "--new-sig") newSig = valueOf(a, i++);
+        else if (a === "--diff") diff = valueOf(a, i++);
+        else if (a === "--file") file = valueOf(a, i++);
+        else if (a === "--guards") guardsPath = valueOf(a, i++);
+        else if (a === "--depth" || a === "-d") depth = Number(valueOf(a, i++));
+        else if (a === "--changed") {
+          while (i + 1 < rest.length && !rest[i + 1].startsWith("--")) changed.push(rest[++i]);
+        } else positional.push(a);
+      }
+      if (positional.length < 2) throw new Error(usage);
+      if (diff !== undefined && (newSig !== undefined || changed.length > 0)) {
+        throw new Error(`${usage}\n--diff replaces --new-sig and --changed.`);
+      }
+      return {
+        subcommand: "verify",
+        args: {
+          dbPath: positional[0],
+          symbol: positional[1],
+          newSig,
+          file,
+          changed: changed.length > 0 ? changed : undefined,
+          diff,
+          guardsPath,
+          json,
+          depth,
+        },
+      };
+    }
     case "help": {
       return { subcommand: "help", args: { subcommand: args[1] as Subcommand | undefined } };
     }

@@ -16,6 +16,7 @@ import { runAudit } from "./audit";
 import { runExplore } from "./explore";
 import { runAffected } from "./affected";
 import { runImpact } from "./impact";
+import { runVerify, VerifyExit } from "./verify";
 import { setMeta, getProjectRoot } from "./meta";
 import { installHooks } from "./hooks";
 import { ExitCode, type BuildGraphConfig, type CustomEdgeDef } from "./contract";
@@ -133,6 +134,18 @@ function printHelp(subcommand?: string): void {
   } else if (subcommand === "impact") {
     console.log("Usage: repo-graph impact <db> <node-or-file> [--json] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]");
     console.log("  Show the bidirectional blast radius of a single node or file.");
+  } else if (subcommand === "verify") {
+    console.log("Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]");
+    console.log("  Check one exported symbol before a commit. The command never writes the database.");
+    console.log("  --new-sig <sig>      New signature, for example \"(a: number, b?: string) => number\".");
+    console.log("  --diff <git-ref>     Compare the working tree with the ref. It sets the changed files.");
+    console.log("  --changed <file>...  Files that changed with the symbol.");
+    console.log("  --file <path>        Choose one symbol when the name is ambiguous.");
+    console.log("  --guards <path>      Guard rules file. Default: verify-guards.json beside the database.");
+    console.log("  --depth N            Caller depth, 1 to 3 uses the reach table. Default: 3.");
+    console.log("  Change classes: additive, breaking, none.");
+    console.log("  Exit codes: 0 pass, 1 fail, 2 usage error, unknown symbol, or stale graph.");
+    console.log("  Fail means a breaking change with uncovered callers, or a failed guard rule.");
   } else if (subcommand === "version") {
     console.log("Usage: repo-graph version");
     console.log("  Print the canonical executable version.");
@@ -159,6 +172,7 @@ function printHelp(subcommand?: string): void {
     console.log("  explore  <db> <query> [--json]        Agent graph query with relationships + snippets");
     console.log("  affected <db> [file...] [--stdin]     Downstream impact from changed files");
     console.log("  impact   <db> <node-or-file> [--json] Bidirectional blast radius of a symbol");
+    console.log("  verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards");
     console.log("  version                               Print the executable version");
     console.log("  help     [command]                    Show help for a command");
     console.log("");
@@ -652,6 +666,33 @@ async function readStdin(maxBytes: number): Promise<string> {
   return buf.toString("utf8");
 }
 
+async function handleVerify(
+  dbPath: string,
+  symbol: string,
+  options: {
+    newSig?: string;
+    file?: string;
+    changed?: string[];
+    diff?: string;
+    guardsPath?: string;
+    json: boolean;
+    depth?: number;
+  }
+): Promise<number> {
+  const db = new Database(dbPath, { readonly: true });
+  try {
+    const result = runVerify(
+      db,
+      { symbol, newSig: options.newSig, file: options.file, changed: options.changed, diff: options.diff },
+      { json: options.json, depth: options.depth, guardsPath: options.guardsPath }
+    );
+    if (result.output) console.log(result.output);
+    return result.exitCode;
+  } finally {
+    db.close();
+  }
+}
+
 async function handleImpact(
   dbPath: string,
   nodeOrFile: string,
@@ -679,7 +720,17 @@ async function handleImpact(
  * @returns The command exit code.
  */
 export async function main(argv: string[]): Promise<number> {
-  const parsed = parseArgs(argv);
+  let parsed: ReturnType<typeof parseArgs>;
+  try {
+    parsed = parseArgs(argv);
+  } catch (err) {
+    // The verify verb reports usage errors with its own exit code.
+    if (argv[2] === "verify" && err instanceof Error && err.message.startsWith("Usage")) {
+      console.error(err.message);
+      return VerifyExit.usage;
+    }
+    throw err;
+  }
 
   switch (parsed.subcommand) {
     case "init":
@@ -719,6 +770,16 @@ export async function main(argv: string[]): Promise<number> {
       return await handleAffected(parsed.args.dbPath, parsed.args.files, parsed.args.json ?? false, parsed.args.depth, parsed.args.testsOnly, parsed.args.filter, parsed.args.stdin);
     case "impact":
       return await handleImpact(parsed.args.dbPath, parsed.args.nodeOrFile, parsed.args.json ?? false, parsed.args.depth, parsed.args.edgeType, parsed.args.includeSource, parsed.args.fromPackage, parsed.args.toPackage);
+    case "verify":
+      return await handleVerify(parsed.args.dbPath, parsed.args.symbol, {
+        newSig: parsed.args.newSig,
+        file: parsed.args.file,
+        changed: parsed.args.changed,
+        diff: parsed.args.diff,
+        guardsPath: parsed.args.guardsPath,
+        json: parsed.args.json ?? false,
+        depth: parsed.args.depth,
+      });
     case "help":
       printHelp(parsed.args.subcommand);
       break;

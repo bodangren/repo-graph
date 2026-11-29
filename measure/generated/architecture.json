@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T12:26:48.991Z",
+  "generated_at": "2026-11-29T13:47:54.967Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -9,6 +9,12 @@
         "path": "incremental.ts",
         "extension": "ts",
         "size": 14980
+      },
+      {
+        "type": "file",
+        "path": "verify.test.ts",
+        "extension": "ts",
+        "size": 30988
       },
       {
         "type": "file",
@@ -39,6 +45,12 @@
         "path": "layout.test.ts",
         "extension": "ts",
         "size": 1249
+      },
+      {
+        "type": "file",
+        "path": "verify.ts",
+        "extension": "ts",
+        "size": 31593
       },
       {
         "type": "file",
@@ -98,7 +110,7 @@
         "type": "file",
         "path": "contract.ts",
         "extension": "ts",
-        "size": 27119
+        "size": 28147
       },
       {
         "type": "file",
@@ -110,7 +122,7 @@
         "type": "file",
         "path": "impact.ts",
         "extension": "ts",
-        "size": 24843
+        "size": 25089
       },
       {
         "type": "directory",
@@ -320,7 +332,7 @@
         "type": "file",
         "path": "cli.ts",
         "extension": "ts",
-        "size": 10019
+        "size": 11923
       },
       {
         "type": "file",
@@ -482,7 +494,7 @@
         "type": "file",
         "path": "repo-graph.ts",
         "extension": "ts",
-        "size": 29023
+        "size": 31705
       },
       {
         "type": "file",
@@ -1066,7 +1078,7 @@
         "type": "file",
         "path": "tracks.md",
         "extension": "md",
-        "size": 7546
+        "size": 8033
       },
       {
         "type": "directory",
@@ -1122,6 +1134,24 @@
           },
           {
             "type": "directory",
+            "path": "tracks/incremental_edge_loss_20261129",
+            "children": [
+              {
+                "type": "file",
+                "path": "tracks/incremental_edge_loss_20261129/plan.md",
+                "extension": "md",
+                "size": 317
+              },
+              {
+                "type": "file",
+                "path": "tracks/incremental_edge_loss_20261129/metadata.json",
+                "extension": "json",
+                "size": 389
+              }
+            ]
+          },
+          {
+            "type": "directory",
             "path": "tracks/graph_visualization_export_20260528",
             "children": [
               {
@@ -1152,19 +1182,25 @@
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/plan.md",
                 "extension": "md",
-                "size": 4116
+                "size": 7265
               },
               {
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/baseline.md",
                 "extension": "md",
-                "size": 12378
+                "size": 12404
               },
               {
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/metadata.json",
                 "extension": "json",
                 "size": 437
+              },
+              {
+                "type": "file",
+                "path": "tracks/gortex_ideas_20261129/verify-notes.md",
+                "extension": "md",
+                "size": 5055
               }
             ]
           },
@@ -1240,7 +1276,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 4089
+        "size": 4274
       },
       {
         "type": "file",
@@ -1270,9 +1306,21 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/gortex_ideas_20261129/phase-acceptance-9b0cd36.json",
+                "extension": "json",
+                "size": 13066
+              },
+              {
+                "type": "file",
                 "path": "runs/gortex_ideas_20261129/review-a-correctness-9d97582.json",
                 "extension": "json",
                 "size": 9522
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/jr-green-478ace3.log",
+                "extension": "log",
+                "size": 8083
               },
               {
                 "type": "file",
@@ -1294,9 +1342,33 @@
               },
               {
                 "type": "file",
+                "path": "runs/gortex_ideas_20261129/mid-red-255ba2c.log",
+                "extension": "log",
+                "size": 8256
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/jr-green-478ace3.wip.patch",
+                "extension": "patch",
+                "size": 44921
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/phase-acceptance-9b0cd36.log",
+                "extension": "log",
+                "size": 4434
+              },
+              {
+                "type": "file",
                 "path": "runs/gortex_ideas_20261129/jr-green-9d97582.log",
                 "extension": "log",
                 "size": 9468
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/mid-red-478ace3.log",
+                "extension": "log",
+                "size": 4907
               },
               {
                 "type": "file",

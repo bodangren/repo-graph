@@ -8,7 +8,7 @@
 // ── Subcommands ────────────────────────────────────────────────────────────
 
 /** Supported repo-graph subcommands. */
-export type Subcommand = "init" | "scan" | "update" | "query" | "search" | "deps" | "callers" | "path" | "stats" | "files" | "help" | "version" | "inspect" | "audit" | "config" | "explore" | "affected" | "impact" | "install-hooks";
+export type Subcommand = "init" | "scan" | "update" | "query" | "search" | "deps" | "callers" | "path" | "stats" | "files" | "help" | "version" | "inspect" | "audit" | "config" | "explore" | "affected" | "impact" | "verify" | "install-hooks";
 
 // ── Per-subcommand argument shapes ─────────────────────────────────────────
 
@@ -158,9 +158,22 @@ export interface ImpactArgs {
   toPackage?: string;
 }
 
+/** Arguments for the verify verb. */
+export interface VerifyCommandArgs {
+  dbPath: string;
+  symbol: string;
+  newSig?: string;
+  file?: string;
+  changed?: string[];
+  diff?: string;
+  guardsPath?: string;
+  json?: boolean;
+  depth?: number;
+}
+
 // ── Union of all possible parsed argument sets ─────────────────────────────
 
-type ParsedArgsHints = Partial<InitArgs & ScanArgs & UpdateArgs & InstallHooksArgs & QueryArgs & DepsArgs & CallersArgs & PathArgs & StatsArgs & FilesArgs & SearchArgs & HelpArgs & InspectArgs & AuditArgs & ExploreArgs & AffectedArgs & ImpactArgs>;
+type ParsedArgsHints = Partial<InitArgs & ScanArgs & UpdateArgs & InstallHooksArgs & QueryArgs & DepsArgs & CallersArgs & PathArgs & StatsArgs & FilesArgs & SearchArgs & HelpArgs & InspectArgs & AuditArgs & ExploreArgs & AffectedArgs & ImpactArgs & VerifyCommandArgs>;
 type ParsedArgsFor<T> = T & ParsedArgsHints;
 
 /** Discriminated union produced by CLI argument parsing. */
@@ -182,6 +195,7 @@ export type ParsedArgs =
   | { subcommand: "explore"; args: ParsedArgsFor<ExploreArgs> }
   | { subcommand: "affected"; args: ParsedArgsFor<AffectedArgs> }
   | { subcommand: "impact"; args: ParsedArgsFor<ImpactArgs> }
+  | { subcommand: "verify"; args: ParsedArgsFor<VerifyCommandArgs> }
   | { subcommand: "install-hooks"; args: ParsedArgsFor<InstallHooksArgs> }
   | { subcommand: "config"; args: ParsedArgsFor<{}> };
 
@@ -698,6 +712,35 @@ export interface ImpactOutput {
   truncated: boolean;
   sourceSnippets?: SourceSnippet[];
   nextQuery?: string;
+}
+
+/** Signature-change class reported by `repo-graph verify`. */
+export type VerifyChange = "additive" | "breaking" | "none";
+
+/** One caller of a verified symbol. */
+export interface VerifyCaller {
+  file: string;
+  symbol: string;
+  depth: number;
+}
+
+/** Result of one guard rule. */
+export interface VerifyGuardResult {
+  id: string;
+  kind: "co-change" | "boundary";
+  pass: boolean;
+}
+
+/** Top-level JSON output for `repo-graph verify`. */
+export interface VerifyOutput {
+  symbol: string;
+  file: string;
+  change: VerifyChange;
+  callers: VerifyCaller[];
+  uncovered: VerifyCaller[];
+  guards: VerifyGuardResult[];
+  verdict: "pass" | "fail";
+  freshness: FreshnessBlock;
 }
 
 /** Category reported by the documentation audit. */

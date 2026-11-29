@@ -674,7 +674,14 @@ function patternToRegex(pat: string): RegExp {
   return new RegExp(escaped);
 }
 
-function buildFreshnessBlock(db: Database, projectRoot?: string): FreshnessBlock {
+/**
+ * Build the freshness block from the stored file records.
+ *
+ * @param db Graph database to read.
+ * @param projectRoot Optional root used to relativize file paths.
+ * @returns Stale files, missing files, and the last index time.
+ */
+export function buildFreshnessBlock(db: Database, projectRoot?: string): FreshnessBlock {
   const stale = getStaleFiles(db);
   const rel = (p: string) => (projectRoot ? toRelativePath(p, projectRoot) : p);
   const indexedRows = db

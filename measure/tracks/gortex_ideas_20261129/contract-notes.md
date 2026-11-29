@@ -228,6 +228,112 @@ Unresolved targets are counted per file under meta key `contract_unresolved`. Th
 - Fixed in the Green remediation round: literal fetch segments now match parameter route segments with the same method and segment count at audit time (F1); exported arrow route handlers are extracted as providers with file and line (F2); quoted-key and literal-template method forms resolve, and unknown method forms count as unresolved instead of claiming GET (F3); turbo task-level `env` lists and `next.config.ts` provide env contracts (F4); a graph without the contract-layer initialization marker reports `initialized: false` with a diagnostic instead of partial orphan results (F5).
 - Still open: general wrapper resolution (F6, tech-debt row), the env-only update limitation, and the dynamic extraction limits listed above. The real-graph counts in this note predate the remediation and were not re-run in this role.
 
+### Real-graph re-check after remediation (2026-11-30, R2)
+
+This re-check runs the same static scan on the same source tree after Green fixed F1-F5. It adds evidence only. It does not change the original Real-graph check above, and it does not make a new acceptance claim. All database reads were read-only. No network call and no vulnerability probe ran. Env values, secrets, and query strings are not recorded.
+
+#### Scan receipt
+
+The exact task command used `/tmp/opencode/repo-graph/monorepo-contracts-r2.db` as its output:
+
+```bash
+bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && /usr/bin/time -v bun graphing-tools/repo-graph.ts scan /home/daniebo/Desktop/reading-advantage-monorepo /tmp/opencode/repo-graph/monorepo-contracts-r2.db'
+```
+
+That run exited 4. The scanner reached persistence, then printed `disk I/O error`. This matches the documented failure mode: the atomic temporary database sits beside the output path, and the `/tmp` user quota is exhausted. No scratch file was deleted or moved.
+
+The successful run wrote the database to `/dev/shm/monorepo-contracts-r2.db` (14 GB free) and used a symlink at the required path. This is the one deviation. Symlink: `/tmp/opencode/repo-graph/monorepo-contracts-r2.db -> /dev/shm/monorepo-contracts-r2.db`.
+
+```bash
+bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && /usr/bin/time -v bun graphing-tools/repo-graph.ts scan /home/daniebo/Desktop/reading-advantage-monorepo /dev/shm/monorepo-contracts-r2.db"
+```
+
+| Field | Prior scan | This scan | Delta |
+|---|---:|---:|---:|
+| Exit status | 0 | 0 | — |
+| Wall time (`/usr/bin/time -v`) | 93.64 s | 147.89 s (2:27.89) | +54.25 s (+57.9 %) |
+| Scanner elapsed time | 93.099 s | 147.087 s | +53.988 s |
+| Max RSS | 3,029,560 KB | 3,055,948 KB | +26,388 KB (+0.87 %) |
+| Nodes | 168,008 | 168,064 | +56 (+0.03 %) |
+| Edges | 225,607 | 225,669 | +62 (+0.03 %) |
+
+The host ran other heavy jobs. The job used 166.73 s user and 22.04 s system time over 147.89 s wall time. Wall time is not a controlled benchmark.
+
+#### Contract counts
+
+Source: `audit --json` and read-only SQL on the scanned graph. The contract-layer initialization marker is present with value `1`; audit reports `initialized: true`.
+
+| Item | Prior scan | This scan | Delta |
+|---|---:|---:|---:|
+| Contract nodes, HTTP (`http:`) | 488 | 511 | +23 |
+| Contract nodes, env (`env:`) | 211 | 212 | +1 |
+| Contract nodes, total | 699 | 723 | +24 |
+| `provides` edges | 520 | 554 | +34 |
+| `consumes` edges | 1,386 | 1,382 | -4 |
+| Matched contracts, HTTP (exact) | 237 | 245 | +8 |
+| Matched contracts, env (exact) | 2 | 3 | +1 |
+| Matched contracts, exact total | 239 | 248 | +9 |
+| Matched contracts, audit total (with pattern credits) | 239 | 252 | +13 |
+| Unresolved dynamic fetch targets | 127 (81 files) | 131 (85 files) | +4 (+4 files) |
+
+Exact matched contracts are distinct contract nodes with at least one `provides` and one `consumes` edge. The audit total also credits consumers matched to a provider route pattern in the second pass.
+
+Five largest per-file unresolved counts: 8 in `services/worker/src/__tests__/health-server.test.ts`, 7 in `apps/reading-advantage/lib/classroom-utils.ts`, 5 in `apps/reading-advantage/components/questions/mc-question-card.tsx`, 5 in `apps/reading-advantage/components/questions/sa-question-card.tsx`, and 4 in `apps/reading-advantage/components/lesson/lesson-progress-bar.tsx`. These match the prior check.
+
+Orphan counts are audit entries, not distinct contracts. One contract can own several provider or consumer sites.
+
+| Orphan kind | Audit entries, prior | Audit entries, this scan | Distinct contracts, prior | Distinct contracts, this scan |
+|---|---:|---:|---:|---:|
+| `dead-route` | 241 | 264 | 225 | 248 |
+| `unserved-fetch` | 33 | 16 | 26 | 14 |
+| `unread-env` | 16 | 17 | 16 | 17 |
+| `unset-env` | 859 | 857 | 193 | 192 |
+
+The `dead-route` rise follows F2. More exported arrow handlers are now extracted as providers. The `unserved-fetch` drop follows F1 and F2. The monorepo config still has no `contracts.allow` list, so no dead route was suppressed. `audit --json` exited 1 because other issues and contract orphans exist.
+
+#### Static sample accuracy and earlier cases
+
+Twelve distinct contracts from the prior orphan sample were re-checked against the new graph. Three ordinary matched dependency cases were re-checked. Status comes from provider and consumer edges in the new graph and from the audit orphan lists.
+
+| Sample | Prior verdict | This scan | Resolution |
+|---|---|---|---|
+| `http:DELETE /api/admin/employees/{}/sessions` | false positive, `jsonRequest` wrapper | still `dead-route`, one provider, no consumer | Not resolved. F6 is still open. |
+| `http:GET /api/students/me/lessons/{}/progress` | false positive, literal `me` | no orphan; provider pattern `http:GET /api/students/{}/lessons/{}/progress` credits the consumer | Resolved by F1. |
+| `http:GET /api/v1/articles/generate/custom-generate/user-generated` | false positive, arrow handler | no orphan; one provider at `route.ts:26`, one consumer | Resolved by F2. |
+| `http:DELETE /api/licenses` | real | still `dead-route`, provider only | Unchanged. |
+| `http:DELETE /api/upload/csv/cleanup` | real | still `dead-route`, provider only | Unchanged. |
+| `http:GET /__ping` | real | still `unserved-fetch`, consumer only | Unchanged. |
+| `env:PGBOUNCER_AUTH_QUERY` | real | still `unread-env`, provider only | Unchanged. |
+| `env:PGBOUNCER_AUTH_TYPE` | real | still `unread-env`, provider only | Unchanged. |
+| `env:PGBOUNCER_AUTH_USER` | real | still `unread-env`, provider only | Unchanged. |
+| `env:A34_REQUIRE_SOURCES` | real | still `unset-env`, consumer only | Unchanged. |
+| `env:A45_STORYTIME_SOURCE_ROOT` | real | still `unset-env`, consumer only | Unchanged. |
+| `env:ACCESS_KEY` | real | still `unset-env`, 15 consumers, no provider | Unchanged. |
+
+Source re-read confirms the remaining wrapper case. `apps/accounts/app/accounts-console.tsx:236` still calls `jsonRequest(...)` with the DELETE path. The scanner does not follow wrapper calls.
+
+Ordinary application dependency cases: all three previously matched pairs still match with the same method and path.
+
+| Contract | Consumer site | Provider site | Result |
+|---|---|---|---|
+| `http:DELETE /api/classes/{}` | `class-detail-header.tsx:66` | `app/api/classes/[classId]/route.ts:96` | matched |
+| `http:DELETE /api/licenses/{}` | `license-table.tsx:309` | `app/api/licenses/[id]/route.ts:210` | matched |
+| `http:DELETE /api/v1/articles/{}` | `article-actions.tsx:35` | `app/api/v1/articles/[article_id]/route.ts:33` | matched |
+
+Wrong match rate in that ordinary sample: 0 % (0/3), unchanged from the prior check.
+
+Sampled false positives fell from 3/12 (25.0 %) to 1/12 (8.3 %). `unserved-fetch` fell from 2/3 (66.7 %) to 0/3. `dead-route` stays at 1/3 (33.3 %) and remains above the 30 % task threshold. `unread-env` and `unset-env` stay at 0/3 each. These rates describe the same 12 sampled contracts. No full-graph accuracy measurement was run.
+
+#### Limitations
+
+- General wrapper resolution (F6) is still open. The remaining `dead-route` false positive comes from `jsonRequest`. It keeps the `dead-route` sample rate above the threshold. A debt row for this limitation is already in `measure/tech-debt.md` (2026-11-30, contract orphan audit misses wrapper calls).
+- Unresolved dynamic fetch targets rose to 131. They stay out of orphan lists by design.
+- The contract layer proves static dependency shape only. It is not a security check and not a coverage proof. This note makes no comprehensive security or coverage claim.
+- Env-write files are read at scan time only. A bounded update does not refresh env contracts after an env-file edit.
+- `process.env["NAME"]`, destructured env reads, and wrapper calls are not extracted. Query strings and env values are not recorded.
+- The symlink and the `/dev/shm` database are scratch artifacts. They are not committed files.
+- No acceptance claim is made here. This section records evidence only.
+
 ---
 
 ## Text for the Measure skill (the Measure session wires it)

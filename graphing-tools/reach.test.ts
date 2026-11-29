@@ -380,34 +380,35 @@ describe("Phase 1 Red C — reach read path and fallbacks", () => {
     }
   }, 30_000);
 
-  it("C2: runImpact blast radius still answers after all edges are deleted", () => {
+  // Amended in remediation r4 (Review A F5). The original C2 required runImpact to
+  // answer from reach rows after every edge was deleted. That output was fabricated
+  // (`depends_on` edges no row in `edges` backs) and contradicted the persisted-edge
+  // contract. C2 now proves the table read for runAffected only and pins that
+  // runImpact never invents a relationship.
+  it("C2: runAffected answers from the reach table after edge deletion; runImpact never invents edges", async () => {
     const db = new Database(":memory:");
     try {
       createSchema(db);
       setMeta(db, "project_root", "/hand");
-      seedHandGraph(db, 3);
-      const a = "function:/hand/n1.ts:n1";
-      const b = "function:/hand/n2.ts:n2";
-      const c = "function:/hand/n3.ts:n3";
-      insertReach(db, b, a, 1);
-      insertReach(db, c, b, 1);
-      insertReach(db, c, a, 2);
+      seedHandGraph(db, 3, "file");
+      const api = await loadReachApi();
+      api.buildReachTable(db);
 
-      const options = { json: true, projectRoot: "/hand", depth: 3 };
-      const beforeResult = runImpact(db, a, options);
-      expect(beforeResult.exitCode).toBe(ExitCode.Success);
-      const before = (JSON.parse(beforeResult.output).relationships as Array<{ targetName: string }>)
-        .map((row) => row.targetName).sort();
-      expect(before.length).toBeGreaterThan(0);
-      expect(before).toContain("n2");
-      expect(before).toContain("n3");
+      const affectedOptions = { json: true, projectRoot: "/hand", depth: 3 };
+      const before = JSON.parse(runAffected(db, ["/hand/n1.ts"], affectedOptions).output);
+      expect(before.affected.map((row: { path: string }) => row.path).sort()).toEqual(["./n2.ts", "./n3.ts"]);
+
+      const impactOptions = { json: true, projectRoot: "/hand", depth: 3 };
+      const impactBefore = JSON.parse(runImpact(db, "/hand/n1.ts", impactOptions).output);
+      expect(impactBefore.relationships.length).toBeGreaterThan(0);
 
       db.exec("DELETE FROM edges");
-      const afterResult = runImpact(db, a, options);
-      expect(afterResult.exitCode).toBe(ExitCode.Success);
-      const after = (JSON.parse(afterResult.output).relationships as Array<{ targetName: string }>)
-        .map((row) => row.targetName).sort();
+      const after = JSON.parse(runAffected(db, ["/hand/n1.ts"], affectedOptions).output);
       expect(after).toEqual(before);
+
+      const impactAfter = runImpact(db, "/hand/n1.ts", impactOptions);
+      expect(impactAfter.exitCode).toBe(ExitCode.Success);
+      expect(JSON.parse(impactAfter.output).relationships).toEqual([]);
     } finally {
       db.close();
     }

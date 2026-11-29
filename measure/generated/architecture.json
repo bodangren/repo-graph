@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T10:39:57.919Z",
+  "generated_at": "2026-11-29T11:59:26.585Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -56,7 +56,7 @@
         "type": "file",
         "path": "files.ts",
         "extension": "ts",
-        "size": 4089
+        "size": 4252
       },
       {
         "type": "file",
@@ -86,7 +86,7 @@
         "type": "file",
         "path": "reach.ts",
         "extension": "ts",
-        "size": 14699
+        "size": 22184
       },
       {
         "type": "file",
@@ -110,7 +110,7 @@
         "type": "file",
         "path": "impact.ts",
         "extension": "ts",
-        "size": 29942
+        "size": 24843
       },
       {
         "type": "directory",
@@ -266,7 +266,7 @@
         "type": "file",
         "path": "reach-regression.test.ts",
         "extension": "ts",
-        "size": 8134
+        "size": 8429
       },
       {
         "type": "file",
@@ -332,7 +332,7 @@
         "type": "file",
         "path": "schema.ts",
         "extension": "ts",
-        "size": 7344
+        "size": 7676
       },
       {
         "type": "file",
@@ -372,6 +372,12 @@
       },
       {
         "type": "file",
+        "path": "reach-exactness.test.ts",
+        "extension": "ts",
+        "size": 34088
+      },
+      {
+        "type": "file",
         "path": "persistence.test.ts",
         "extension": "ts",
         "size": 10587
@@ -386,7 +392,7 @@
         "type": "file",
         "path": "affected.ts",
         "extension": "ts",
-        "size": 18356
+        "size": 19391
       },
       {
         "type": "file",
@@ -464,7 +470,7 @@
         "type": "file",
         "path": "persistence.ts",
         "extension": "ts",
-        "size": 23047
+        "size": 25689
       },
       {
         "type": "file",
@@ -482,7 +488,7 @@
         "type": "file",
         "path": "reach.test.ts",
         "extension": "ts",
-        "size": 22958
+        "size": 23319
       },
       {
         "type": "file",
@@ -1152,7 +1158,7 @@
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/baseline.md",
                 "extension": "md",
-                "size": 9462
+                "size": 12378
               },
               {
                 "type": "file",
@@ -1234,7 +1240,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 1964
+        "size": 3472
       },
       {
         "type": "file",
@@ -1264,6 +1270,12 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/gortex_ideas_20261129/review-a-correctness-9d97582.json",
+                "extension": "json",
+                "size": 9522
+              },
+              {
+                "type": "file",
                 "path": "runs/gortex_ideas_20261129/mid-red-e819ab3.log",
                 "extension": "log",
                 "size": 6161
@@ -1273,6 +1285,18 @@
                 "path": "runs/gortex_ideas_20261129/jr-green-a329ddb.log",
                 "extension": "log",
                 "size": 4943
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/jr-green-9d97582.log",
+                "extension": "log",
+                "size": 680
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/review-a-correctness-9d97582.log",
+                "extension": "log",
+                "size": 625
               }
             ]
           }
@@ -1304,7 +1328,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 36571
+            "size": 37343
           }
         ]
       },

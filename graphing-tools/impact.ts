@@ -4,7 +4,6 @@ import { getStaleFiles, getProjectRoot, getMetadata } from "./meta";
 import { toRelativePath } from "./paths";
 import { resolveNode, type ResolvedNode } from "./resolve";
 import { buildSnippet } from "./explore";
-import { canUseReachTable, reachPath, REACH_MAX_DEPTH } from "./reach";
 import { TEST_FILE_PATTERNS } from "./contract";
 import {
   type ImpactOutput,
@@ -465,13 +464,10 @@ function walkImpact(
     return next;
   };
 
-  // The reach table stores minimum-depth pairs, not per-edge rows: edge
-  // type, direction, path, and multi-edge pairs cannot round-trip through
-  // it. Relationships therefore always walk the real edges in exact BFS
-  // order (neighbor reads are two indexed seeks and cost ~2ms even on
-  // the monorepo graph). The reach table still accelerates the
-  // affected-tests walk below and supplies the empty-walk fallback,
-  // which is what keeps this path honest when edges are gone.
+  // Relationships walk the real edges in exact BFS order. The reach table
+  // stores minimum-depth pairs, not per-edge rows: edge type, direction,
+  // path, and multi-edge pairs cannot round-trip through it, so impact
+  // never reads it and never invents a relationship that no edge backs.
   {
     let frontier: FrontierItem[] = seeds.map((seed) => ({ ...seed, depth: 0 }));
     while (frontier.length > 0 && maxDepth > 0 && !truncated) {
@@ -489,18 +485,6 @@ function walkImpact(
       frontier = next;
     }
   }
-  if (relationships.length === 0 && !truncated && canUseReachTable(db, maxDepth)
-    && !onlyEdgeType && !fromPackage && !toPackage) {
-    // No edges answered (deleted or not yet indexed). Replay the same
-    // currents from the reach closure so the fallback stays consistent
-    // with what the edge walk would have visited.
-    const currents = discoverReachClosure(db, seeds, maxDepth);
-    for (const current of currents) {
-      processCurrent(current, syntheticReachRows(db, current, maxDepth));
-      if (truncated) break;
-    }
-  }
-
   relationships.sort((a, b) =>
     (a.depth ?? 0) - (b.depth ?? 0) ||
     a.edgeType.localeCompare(b.edgeType) ||
@@ -547,119 +531,6 @@ function readImpactRows(
        ORDER BY e.type, e.source, e.target, e.id`
     )
     .all(currentId, currentId, ...edgeFilter, fromPackage ?? null, fromPackage ?? null, toPackage ?? null, toPackage ?? null) as ImpactEdgeRow[];
-}
-
-/**
- * Discover the reach closure around the seeds without touching edges.
- *
- * Both directions are followed (dependers via `target`, dependees via
- * `source`) with composed minimum depths, mirroring the node set the
- * edge walk would visit. Paths grow by appending each hop. Only the
- * no-edges fallback consumes this; the relationship walk itself always
- * reads real edge rows so output stays byte-identical to the BFS.
- *
- * @param db Graph database to inspect.
- * @param seeds Walk seeds with their root paths.
- * @param maxDepth Maximum traversal depth.
- * @returns Closure currents ordered by depth, then id.
- */
-function discoverReachClosure(
-  db: Database,
-  seeds: readonly { id: string; path: string[] }[],
-  maxDepth: number,
-): FrontierItem[] {
-  const best = new Map<string, FrontierItem>();
-  for (const seed of seeds) best.set(seed.id, { ...seed, depth: 0 });
-  let dirty = [...seeds.map((seed) => seed.id)].sort();
-  const CHUNK = 2000;
-  while (dirty.length > 0) {
-    const next = new Set<string>();
-    for (let i = 0; i < dirty.length; i += CHUNK) {
-      const chunk = dirty.slice(i, i + CHUNK);
-      const list = chunk.map(() => "?").join(",");
-      const rows = db
-        .prepare(
-          `SELECT target AS neighbor, depth, source AS via FROM reach WHERE source IN (${list})
-           UNION ALL
-           SELECT source AS neighbor, depth, target AS via FROM reach WHERE target IN (${list})`
-        )
-        .all(...chunk, ...chunk) as Array<{ neighbor: string; depth: number; via: string }>;
-      for (const row of rows) {
-        if (row.neighbor === row.via) continue;
-        const anchor = best.get(row.via);
-        if (!anchor || anchor.depth >= maxDepth) continue;
-        const depth = anchor.depth + row.depth;
-        if (depth >= maxDepth) continue;
-        const prior = best.get(row.neighbor);
-        if (prior && prior.depth <= depth) continue;
-        best.set(row.neighbor, { id: row.neighbor, depth, path: [...anchor.path, row.neighbor] });
-        next.add(row.neighbor);
-      }
-    }
-    dirty = [...next].sort();
-  }
-  return [...best.values()]
-    .filter((current) => current.depth < maxDepth)
-    .sort((left, right) => left.depth - right.depth || left.id.localeCompare(right.id));
-}
-
-function syntheticReachRows(
-  db: Database,
-  current: FrontierItem,
-  maxDepth: number,
-): ImpactEdgeRow[] {
-  const rows = db
-    .prepare(`
-      SELECT r.source, r.target, r.depth,
-             ns.name AS source_name, ns.type AS source_type,
-             ns.file_path AS source_file_path,
-             nt.name AS target_name, nt.type AS target_type,
-             nt.file_path AS target_file_path
-      FROM reach r
-      JOIN nodes ns ON ns.id = r.source
-      JOIN nodes nt ON nt.id = r.target
-      WHERE (r.source = ? OR r.target = ?) AND r.depth <= ?
-      ORDER BY r.depth, r.source, r.target
-    `)
-    .all(current.id, current.id, maxDepth - current.depth) as Array<{
-      source: string;
-      target: string;
-      depth: number;
-      source_name: string;
-      source_type: string;
-      source_file_path: string;
-      target_name: string;
-      target_type: string;
-      target_file_path: string;
-    }>;
-  const result: ImpactEdgeRow[] = [];
-  for (const row of rows) {
-    if (row.source === row.target) continue;
-    const isForward = row.source === current.id;
-    const dependencyPath = reachPath(db, row.source, row.target, row.depth);
-    if (!dependencyPath) continue;
-    const direction = isForward ? "forward" : "backward";
-    const neighborId = isForward ? row.target : row.source;
-    const relationshipDepth = current.depth + row.depth;
-    result.push({
-      edge_id: `reach:${direction}:${neighborId}:${relationshipDepth}`,
-      source: row.source,
-      target: row.target,
-      edge_type: "depends_on",
-      source_name: row.source_name,
-      source_type: row.source_type,
-      source_file_path: row.source_file_path,
-      target_name: row.target_name,
-      target_type: row.target_type,
-      target_file_path: row.target_file_path,
-      directionHint: direction,
-      traversalPath: isForward
-        ? [...current.path, ...dependencyPath.slice(1)]
-        : [...current.path, ...dependencyPath.slice(0, -1).reverse()],
-      depthHint: relationshipDepth,
-    });
-  }
-  return result;
 }
 
 function collectSourceSnippets(

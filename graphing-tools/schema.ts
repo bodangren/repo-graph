@@ -185,6 +185,15 @@ export function createSchema(db: Database): void {
   db.exec(REACH_TABLE_SQL);
   db.exec(REACH_INDEX_SQL);
 
+  // Backward-compat: add extra_paths to a reach table created before it existed.
+  // The added column starts NULL; the validity marker keeps such a table unread
+  // until a complete rebuild records it.
+  try {
+    db.exec(`ALTER TABLE reach ADD COLUMN extra_paths TEXT`);
+  } catch {
+    // Column already exists — ignore
+  }
+
   // FTS5 virtual table — defensive: catch and continue if FTS5 is unavailable.
   // Triggers that auto-mirror nodes -> nodes_fts are intentionally omitted:
   // they would inflate `DELETE FROM nodes ... .changes` with FTS5 shadow

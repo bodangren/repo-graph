@@ -9,9 +9,13 @@ import { createSchema } from "./schema";
 import { setMeta, setMetadata } from "./meta";
 import { syncNodeFts, syncNodeFtsDelete, type FtsNodeRow } from "./search";
 import { scanProject } from "./scanner";
+import { IMPACT_TRAVERSAL_EDGE_TYPES } from "./contract";
 import {
   buildReachTable,
   canUseReachTable,
+  finalizeReachState,
+  invalidateReachState,
+  reachAncestors,
   REACH_MAX_DEPTH,
   refreshReachTable,
 } from "./reach";
@@ -56,6 +60,27 @@ export interface PartialPersistResult {
   packageOwnershipUpdated: number;
 }
 
+/**
+ * Largest number of source nodes one incremental reach refresh may touch.
+ * Larger closures rebuild the full table inside the same transaction.
+ * The value equals the default closure file budget times eight nodes.
+ */
+const REACH_REFRESH_MAX_SOURCES = 4096;
+
+/** Distance, in reverse hops, from a changed edge to the farthest changed source row. */
+const REACH_ANCESTOR_HOPS = REACH_MAX_DEPTH - 1;
+
+function traversalSourcesOfEdges(db: Database, nodeIds: readonly string[]): string[] {
+  if (nodeIds.length === 0) return [];
+  const types = IMPACT_TRAVERSAL_EDGE_TYPES.map(() => "?").join(",");
+  const list = sqlPlaceholders(nodeIds);
+  return (db.prepare(
+    `SELECT DISTINCT source FROM edges
+     WHERE (source IN (${list}) OR target IN (${list})) AND type IN (${types})`,
+  ).all(...nodeIds, ...nodeIds, ...IMPACT_TRAVERSAL_EDGE_TYPES) as Array<{ source: string }>)
+    .map((row) => row.source);
+}
+
 function documentationJson(node: GraphNode): string | null {
   return node.documentation ? JSON.stringify(node.documentation) : null;
 }
@@ -94,6 +119,7 @@ export function persistGraphFromFiles(db: Database, snapshot: GraphSnapshot, fil
   `);
 
   db.transaction(() => {
+    invalidateReachState(db);
     clearDerivedState(db);
     for (const node of snapshot.nodes) {
       insertNode.run(
@@ -162,7 +188,7 @@ export function persistPartialGraph(
   snapshot: GraphSnapshot,
   options: PartialPersistGraphOptions,
 ): PartialPersistResult {
-  const refreshExistingReach = canUseReachTable(db, REACH_MAX_DEPTH);
+  let refreshExistingReach = canUseReachTable(db, REACH_MAX_DEPTH);
   createSchema(db);
   createIndexes(db);
 
@@ -184,8 +210,22 @@ export function persistPartialGraph(
   };
 
   db.transaction(() => {
+    // The marker returns only when this transaction finishes the reach refresh.
+    invalidateReachState(db);
     const oldNodes = readNodesForPaths(db, reconcilePaths);
     const oldNodeIds = oldNodes.map((node) => node.id);
+    // Rows that route through a removed edge go stale. Capture the sources of every
+    // edge about to be deleted, plus their ancestors, while the old edges still exist.
+    let staleReachSources: Set<string> | undefined;
+    if (refreshExistingReach) {
+      staleReachSources = reachAncestors(
+        db,
+        [...oldNodeIds, ...traversalSourcesOfEdges(db, oldNodeIds)],
+        REACH_ANCESTOR_HOPS,
+        REACH_REFRESH_MAX_SOURCES,
+      );
+      if (!staleReachSources) refreshExistingReach = false;
+    }
     const oldNodeIdSet = new Set(oldNodeIds);
     const insertedNodeIds = new Set<string>();
     const oldPlaceholderIds = new Set<string>();
@@ -306,6 +346,7 @@ export function persistPartialGraph(
 
     const snapshotPathById = new Map(snapshot.nodes.map((node) => [node.id, node.filePath]));
     const edgeKeys = new Set<string>();
+    const addedTraversalSources = new Set<string>();
     const insertEdge = db.prepare(`
       INSERT INTO edges (source, target, type, direction, weight, metadata)
       VALUES (?, ?, ?, ?, ?, ?)
@@ -323,6 +364,9 @@ export function persistPartialGraph(
       edgeKeys.add(key);
       insertEdge.run(edge.source, edge.target, edge.type, edge.direction, edge.weight ?? 0.5, edge.metadata ?? null);
       result.edgesInserted++;
+      if ((IMPACT_TRAVERSAL_EDGE_TYPES as readonly string[]).includes(edge.type)) {
+        addedTraversalSources.add(edge.source);
+      }
     }
 
     if (oldPlaceholderIds.size > 0) {
@@ -351,8 +395,29 @@ export function persistPartialGraph(
       result.placeholdersReconciled += orphanPlaceholders.changes;
     }
 
-    if (refreshExistingReach) {
-      refreshReachTable(db, [...oldNodeIds, ...insertedNodeIds]);
+    // Add the rows that route through a new edge, found on the new edges. Rows from
+    // before the mutation were captured above. A closure beyond the budget rebuilds
+    // the full table in this transaction.
+    let refreshSources: Set<string> | undefined;
+    if (refreshExistingReach && staleReachSources) {
+      const newSources = reachAncestors(
+        db,
+        [...insertedNodeIds, ...addedTraversalSources],
+        REACH_ANCESTOR_HOPS,
+        REACH_REFRESH_MAX_SOURCES,
+      );
+      if (newSources) {
+        refreshSources = new Set([
+          ...staleReachSources,
+          ...newSources,
+          ...oldNodeIds,
+          ...oldPlaceholderIds,
+        ]);
+      }
+    }
+    if (refreshSources && refreshSources.size <= REACH_REFRESH_MAX_SOURCES) {
+      refreshReachTable(db, [...refreshSources]);
+      finalizeReachState(db);
     } else {
       buildReachTable(db);
     }

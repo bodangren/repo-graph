@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 import { statSync, readFileSync, existsSync } from "fs";
 import { createHash } from "crypto";
+import { invalidateReachState } from "./reach";
 
 /** Per-file metadata recorded into the `files` table during scan/update. */
 export interface FileMetadataRecord {
@@ -103,6 +104,8 @@ export function deleteFileData(
   let nodesDeleted = 0;
   let edgesDeleted = 0;
   try {
+    // This mutation does not refresh reach rows, so the table is no longer trusted.
+    invalidateReachState(db);
     // Delete edges first while the node rows still exist for the
     // subquery-based edge lookup.
     const edgeStmt = db.prepare(

@@ -224,8 +224,12 @@ function computeAffected(
 
     const seedList = Array.from(seedNodeIds);
     if (useReach) {
-      emitReachAffected(db, seedList, fileNodeRows, opts, seen);
-      continue;
+      const fromReach = new Map<string, AffectedFileEntry>();
+      if (emitReachAffected(db, seedList, fileNodeRows, opts, fromReach)) {
+        mergeAffectedEntries(seen, fromReach);
+        continue;
+      }
+      // Inconsistent reach rows: answer this file from the real edges.
     }
 
     // Recursive walk: from each seed, follow incoming edges over
@@ -337,8 +341,10 @@ function canonicalizeProvenance(seen: Map<string, AffectedFileEntry>): void {
  * @param seedList Changed-file seed node ids.
  * @param fileNodeRows Seed file and symbol node rows.
  * @param opts Traversal, filtering, and output options.
- * @param seen Affected entries accumulated across changed files.
- * @returns Nothing.
+ * @param seen Affected entries for this changed file; filled only in part
+ *   when the reach rows are inconsistent.
+ * @returns False when a stored pair has no real route, so the caller must
+ *   answer from the BFS instead.
  */
 function emitReachAffected(
   db: Database,
@@ -346,9 +352,9 @@ function emitReachAffected(
   fileNodeRows: Array<{ id: string; file_path: string; type: string }>,
   opts: ComputeOptions,
   seen: Map<string, AffectedFileEntry>
-): void {
+): boolean {
   const derivations = readReachDerivations(db, seedList, opts.depth);
-  if (derivations.length === 0) return;
+  if (derivations.length === 0) return true;
   const sourceIds = [...new Set(derivations.map((row) => row.source))].sort();
   const fileOf = new Map<string, string>();
   const fileRows = db
@@ -372,14 +378,35 @@ function emitReachAffected(
   for (const row of derivations) {
     const filePath = fileOf.get(row.source);
     if (!filePath) continue;
-    const routes = reachRoutes(db, row.source, row.target, row.depth, row.extraMids);
-    const realRoutes = routes.length > 0 ? routes : [[row.source, row.target]];
-    for (const dependencyPath of realRoutes) {
+    const routes = reachRoutes(db, row.source, row.target, row.depth, row.extraMids, opts.depth);
+    if (routes.length === 0) return false;
+    for (const dependencyPath of routes) {
       pushSeedFirst(filePath, dependencyPath.slice().reverse());
     }
   }
 
-  emitReachSelfPaths(db, fileNodeRows, opts, derivations, pushSeedFirst);
+  return emitReachSelfPaths(db, fileNodeRows, opts, derivations, pushSeedFirst);
+}
+
+/**
+ * Merge entries from one changed file into the accumulated entries.
+ *
+ * @param seen Entries accumulated across changed files.
+ * @param incoming Entries produced for one changed file.
+ * @returns Nothing.
+ */
+function mergeAffectedEntries(
+  seen: Map<string, AffectedFileEntry>,
+  incoming: Map<string, AffectedFileEntry>
+): void {
+  for (const entry of incoming.values()) {
+    const existing = seen.get(entry.path);
+    if (!existing) {
+      seen.set(entry.path, entry);
+    } else {
+      for (const path of entry.paths) existing.paths.push(path);
+    }
+  }
 }
 
 /**
@@ -388,15 +415,15 @@ function emitReachAffected(
  * A cyclic path `[s, ..., s]` of `aLen + bLen <= depth` edges combines a
  * forward derivation `A = [s, ..., m]` of `(s, m)` with a forward
  * derivation `B = [m, ..., s]` of `(m, s)` as `reverse(B) ++
- * reverse(A).tail`. Direct self-loop edges have no reach rows and are
- * not reported.
+ * reverse(A).tail`. Graphs with a file self-loop never reach this code:
+ * the validity marker refuses reach reads for them.
  *
  * @param db Graph database to inspect.
  * @param fileNodeRows Seed file and symbol node rows.
  * @param opts Traversal, filtering, and output options.
  * @param derivations Reach rows with targets in the seed set.
  * @param pushSeedFirst Entry sink taking seed-first provenance paths.
- * @returns Nothing.
+ * @returns False when a stored pair has no real route.
  */
 function emitReachSelfPaths(
   db: Database,
@@ -404,14 +431,14 @@ function emitReachSelfPaths(
   opts: ComputeOptions,
   derivations: Array<{ source: string; target: string; depth: number; extraMids: string[] | null }>,
   pushSeedFirst: (filePath: string, seedFirstPath: string[]) => void
-): void {
+): boolean {
   const fileSeeds = fileNodeRows.filter((row) => row.type === "file");
-  if (fileSeeds.length === 0) return;
+  if (fileSeeds.length === 0) return true;
   const seedSet = new Set(fileSeeds.map((row) => row.id));
   const backward = derivations.filter((row) => seedSet.has(row.target));
-  if (backward.length === 0) return;
+  if (backward.length === 0) return true;
   const forward = readReachSources(db, [...seedSet], opts.depth);
-  if (forward.length === 0) return;
+  if (forward.length === 0) return true;
   const fileOfSeed = new Map(fileSeeds.map((row) => [row.id, row.file_path] as const));
   const backwardBySeed = new Map<string, typeof backward>();
   for (const row of backward) {
@@ -433,9 +460,9 @@ function emitReachSelfPaths(
       if (middle === seed) continue;
       const outward = forwardByPair.get(`${seed}\u0000${middle}`) ?? [];
       for (const fwd of outward) {
-        const aRoutes = reachRoutes(db, fwd.source, fwd.target, fwd.depth, fwd.extraMids);
-        const bRoutes = reachRoutes(db, back.source, back.target, back.depth, back.extraMids);
-        if (aRoutes.length === 0 || bRoutes.length === 0) continue;
+        const aRoutes = reachRoutes(db, fwd.source, fwd.target, fwd.depth, fwd.extraMids, opts.depth);
+        const bRoutes = reachRoutes(db, back.source, back.target, back.depth, back.extraMids, opts.depth);
+        if (aRoutes.length === 0 || bRoutes.length === 0) return false;
         for (const a of aRoutes) {
           for (const b of bRoutes) {
             if (a.length - 1 + (b.length - 1) > opts.depth) continue;
@@ -446,6 +473,7 @@ function emitReachSelfPaths(
       }
     }
   }
+  return true;
 }
 
 function makeAffectedEntry(

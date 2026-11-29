@@ -176,7 +176,7 @@ describe("reach regression — output equals the BFS", () => {
     }
   });
 
-  it("migrates a reach table that predates extra_paths and then matches the BFS", () => {
+  it("never reads a reach table that predates extra_paths and matches the BFS before and after migration", () => {
     const db = openSeeded();
     try {
       const a = seedFile(db, "A.ts");
@@ -197,12 +197,19 @@ describe("reach regression — output equals the BFS", () => {
           `('${b}', '${a}', 1), ('${c}', '${a}', 1), ('${d}', '${b}', 1), ('${d}', '${c}', 1), ('${d}', '${a}', 2)`
       );
 
-      // Degraded but crash-free: every pair reports its shortest route.
-      const degraded = affectedJson(db, [`${ROOT}/A.ts`]);
-      const degradedEntry = (JSON.parse(degraded) as {
-        affected: Array<{ path: string; paths: string[][] }>;
-      }).affected.find((row) => row.path === "./D.ts");
-      expect(degradedEntry?.paths.length).toBe(1);
+      // A table without the validity marker is never read, so the answer is already
+      // the BFS answer before the migration: two provenance paths for D.ts.
+      const bfsBefore = withoutReach(db);
+      try {
+        const before = affectedJson(db, [`${ROOT}/A.ts`]);
+        expect(before).toBe(affectedJson(bfsBefore, [`${ROOT}/A.ts`]));
+        const beforeEntry = (JSON.parse(before) as {
+          affected: Array<{ path: string; paths: string[][] }>;
+        }).affected.find((row) => row.path === "./D.ts");
+        expect(beforeEntry?.paths.length).toBe(2);
+      } finally {
+        bfsBefore.close();
+      }
 
       buildReachTable(db);
       const columns = db.prepare("PRAGMA table_info(reach)").all() as Array<{ name: string }>;

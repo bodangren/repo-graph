@@ -37,3 +37,132 @@ Files read in full: `phase-s3-review-correctness.json`, `phase-s4-review-correct
 - Skipped on a stale `graph.db`: the two Task 1 reviews in `reading-advantage-monorepo/measure/tracks/durable_job_worker_platform_20260713/` and the three `final-review-*.md` files in `archive/monorepo_package_review_20260907/`.
 - Skipped on a non-TypeScript change: the three `review-a-*.json` files in `advantage-pr/measure/runs/repo_hardening_20261017/` and the Phase 2 reviews in `advantage-pr/measure/archive/video_spec_20261029/`.
 - Not a past track: `repo-graph/measure/runs/gortex_ideas_20261129/review-a-correctness-63a3b72.json` and `review-a-correctness-9d97582.json`. Both state that no non-additive signature change lacks a caller update. Both carry High findings about reach-table correctness, not caller misses.
+
+## Real-graph check
+
+Date: 2026-11-29. Graph: `/tmp/opencode/repo-graph/monorepo-final2.db`. No new scan. The verb only reads the database. The graph stores `project_root = /home/daniebo/Desktop/reading-advantage-monorepo` and a valid `reach_state`. No `verify-guards.json` sits beside the graph, so every run reports zero guard rules.
+
+All commands ran from `/home/daniebo/Desktop/repo-graph`. Each command is the `bun graphing-tools/repo-graph.ts verify ...` call below, wrapped as `/usr/bin/time -f '%e' <command> --json > $OUT/<name>.json 2>$OUT/<name>.time`. Wall time comes from the last line of the time file. The nine runs use these shell settings and values:
+
+```
+cd /home/daniebo/Desktop/repo-graph
+DB=/tmp/opencode/repo-graph/monorepo-final2.db
+OUT=/tmp/opencode/repo-graph
+set -f
+```
+
+Case (a) adds an optional trailing parameter. Case (b) adds a required trailing parameter and lists only the defining file in `--changed`. Case (c) uses the same required parameter and lists the defining file plus every file from the case (b) uncovered list. The case (c) file lists stay in `$OUT/low-changed.txt` (2 files), `$OUT/mid-changed.txt` (6 files), and `$OUT/high-changed.txt` (105 files).
+
+### Symbol 1 — `requestIpAddress` in `./apps/accounts/lib/server/http.ts`
+
+Current signature: `export async function requestIpAddress(): Promise<string>` at line 80. Direct callers in the graph: 1. Callers reported by verify at depth 3: 2.
+
+```
+# (a) additive
+bun graphing-tools/repo-graph.ts verify $DB requestIpAddress --new-sig "(ipHeader?: string) => Promise<string>" --json
+# (b) breaking, defining file only
+bun graphing-tools/repo-graph.ts verify $DB requestIpAddress --new-sig "(ipHeader: string) => Promise<string>" --changed ./apps/accounts/lib/server/http.ts --json
+# (c) breaking, defining file plus caller file
+bun graphing-tools/repo-graph.ts verify $DB requestIpAddress --new-sig "(ipHeader: string) => Promise<string>" --changed $(cat $OUT/low-changed.txt) --json
+```
+
+### Symbol 2 — `assertLayoutRole` in `./apps/primary-advantage/lib/layout-guard.ts`
+
+Current signature: `export async function assertLayoutRole(allowedRoles: readonly string[]): Promise<void>` at line 8. Direct callers in the graph: 5. Callers reported by verify at depth 3: 11.
+
+```
+# (a) additive
+bun graphing-tools/repo-graph.ts verify $DB assertLayoutRole --new-sig "(allowedRoles: readonly string[], redirectTo?: string) => Promise<void>" --json
+# (b) breaking, defining file only
+bun graphing-tools/repo-graph.ts verify $DB assertLayoutRole --new-sig "(allowedRoles: readonly string[], redirectTo: string) => Promise<void>" --changed ./apps/primary-advantage/lib/layout-guard.ts --json
+# (c) breaking, defining file plus five caller files
+bun graphing-tools/repo-graph.ts verify $DB assertLayoutRole --new-sig "(allowedRoles: readonly string[], redirectTo: string) => Promise<void>" --changed $(cat $OUT/mid-changed.txt) --json
+```
+
+### Symbol 3 — `normalizeRole` in `./apps/primary-advantage/lib/authorization.ts`
+
+Current signature: `export function normalizeRole(role: unknown): string` at line 19. Direct callers in the graph: 31. Callers reported by verify at depth 3: 267.
+
+```
+# (a) additive
+bun graphing-tools/repo-graph.ts verify $DB normalizeRole --new-sig "(role: unknown, fallback?: string) => string" --json
+# (b) breaking, defining file only
+bun graphing-tools/repo-graph.ts verify $DB normalizeRole --new-sig "(role: unknown, fallback: string) => string" --changed ./apps/primary-advantage/lib/authorization.ts --json
+# (c) breaking, defining file plus 104 caller files
+bun graphing-tools/repo-graph.ts verify $DB normalizeRole --new-sig "(role: unknown, fallback: string) => string" --changed $(cat $OUT/high-changed.txt) --json
+```
+
+### Results
+
+| Symbol | Case | Expected exit | Exit | Wall ms | Change | Verdict | Callers | Uncovered callers | Uncovered files |
+|---|---|---|---|---|---|---|---|---|---|
+| requestIpAddress | a additive | 0 | 0 | 670 | additive | pass | 2 | 2 | 1 |
+| requestIpAddress | b breaking | 1 | 1 | 640 | breaking | fail | 2 | 2 | 1 |
+| requestIpAddress | c breaking | 0 | 0 | 680 | breaking | pass | 2 | 0 | 0 |
+| assertLayoutRole | a additive | 0 | 0 | 660 | additive | pass | 11 | 11 | 6 |
+| assertLayoutRole | b breaking | 1 | 1 | 680 | breaking | fail | 11 | 10 | 5 |
+| assertLayoutRole | c breaking | 0 | 0 | 660 | breaking | pass | 11 | 0 | 0 |
+| normalizeRole | a additive | 0 | 0 | 690 | additive | pass | 267 | 267 | 105 |
+| normalizeRole | b breaking | 1 | 1 | 690 | breaking | fail | 267 | 242 | 104 |
+| normalizeRole | c breaking | 0 | 0 | 640 | breaking | pass | 267 | 0 | 0 |
+
+Every exit code matches its expectation. Each run took less than one second of wall time on this 1.04 GB graph.
+
+### First 40 lines of one JSON output
+
+The example below is the start of `$OUT/high-brk-b.json`. `sed` inserted line breaks at object and field borders so the 40-line excerpt fits. The stored CLI output is one minified JSON line.
+
+```json
+{"symbol":"normalizeRole","file":"./apps/primary-advantage/lib/authorization.ts","change":"breaking"
+,"callers":[{"file":"./apps/primary-advantage/app/[locale]/(student)/settings/school-profile/page.tsx","symbol":"SchoolProfileData","depth":1},
+{"file":"./apps/primary-advantage/app/[locale]/(student)/student/read/page.tsx","symbol":"ReadPage","depth":1},
+{"file":"./apps/primary-advantage/app/api/classrooms/route.ts","symbol":"GET","depth":1},
+{"file":"./apps/primary-advantage/app/api/users/[id]/route.ts","symbol":"PATCH","depth":1},
+{"file":"./apps/primary-advantage/app/api/users/me/school/admins/[adminId]/route.ts","symbol":"DELETE","depth":1},
+{"file":"./apps/primary-advantage/app/api/users/me/school/admins/route.ts","symbol":"POST","depth":1},
+{"file":"./apps/primary-advantage/app/api/users/me/school/route.ts","symbol":"DELETE","depth":1},
+{"file":"./apps/primary-advantage/app/api/users/me/school/route.ts","symbol":"GET","depth":1},
+{"file":"./apps/primary-advantage/app/api/users/me/school/route.ts","symbol":"POST","depth":1},
+{"file":"./apps/primary-advantage/app/api/users/search/route.ts","symbol":"GET","depth":1},
+{"file":"./apps/primary-advantage/lib/authorization.ts","symbol":"canAccessSchoolResource","depth":1},
+{"file":"./apps/primary-advantage/lib/authorization.ts","symbol":"canChangeRoleFor","depth":1},
+{"file":"./apps/primary-advantage/lib/authorization.ts","symbol":"canOwnClassChallenges","depth":1},
+{"file":"./apps/primary-advantage/lib/authorization.ts","symbol":"canRunContentTooling","depth":1},
+{"file":"./apps/primary-advantage/lib/authorization.ts","symbol":"canSetPasswordFor","depth":1},
+{"file":"./apps/primary-advantage/lib/authorization.ts","symbol":"effectiveRoleOf","depth":1},
+{"file":"./apps/primary-advantage/lib/authorization.ts","symbol":"isAdminOrSystem","depth":1},
+{"file":"./apps/primary-advantage/lib/authorization.ts","symbol":"role","depth":1},
+{"file":"./apps/primary-advantage/lib/layout-guard.ts","symbol":"assertLayoutRole","depth":1},
+{"file":"./apps/primary-advantage/lib/student-view.ts","symbol":"assertStudentWriter","depth":1},
+{"file":"./apps/primary-advantage/lib/student-view.ts","symbol":"isStudentWriter","depth":1},
+{"file":"./apps/primary-advantage/lib/student-view.ts","symbol":"roleHomeFor","depth":1},
+{"file":"./apps/primary-advantage/lib/student-view.ts","symbol":"studentViewModeFor","depth":1},
+{"file":"./apps/primary-advantage/proxy.ts","symbol":"middleware","depth":1},
+{"file":"./apps/primary-advantage/server/controllers/articleController.ts","symbol":"fetchArticles","depth":1},
+{"file":"./apps/primary-advantage/server/models/assignmentModel.ts","symbol":"getAssignmentById","depth":1},
+{"file":"./apps/primary-advantage/server/models/teacherModel.ts","symbol":"updateTeacher","depth":1},
+{"file":"./apps/primary-advantage/server/utils/assignment-access.ts","symbol":"canManageClassroom","depth":1},
+{"file":"./apps/primary-advantage/server/utils/assignment-access.ts","symbol":"canReadStudentRecords","depth":1},
+{"file":"./apps/primary-advantage/server/utils/assignment-access.ts","symbol":"isAssignmentManager","depth":1},
+{"file":"./apps/primary-advantage/server/utils/school-access.ts","symbol":"canManageSchool","depth":1},
+{"file":"./apps/primary-advantage/server/utils/school-admin-rows.ts","symbol":"withSchoolAdminRows","depth":1},
+{"file":"./apps/primary-advantage/__tests__/storytime-removal-adversarial.test.ts","symbol":"proxyResponse","depth":2},
+{"file":"./apps/primary-advantage/actions/article.ts","symbol":"getLessonSummaryData","depth":2},
+{"file":"./apps/primary-advantage/actions/flashcard.ts","symbol":"getLessonFlashcards","depth":2},
+{"file":"./apps/primary-advantage/actions/lesson-games.ts","symbol":"getLessonGameInputAction","depth":2},
+{"file":"./apps/primary-advantage/actions/lesson-games.ts","symbol":"getLessonGameResultsAction","depth":2},
+{"file":"./apps/primary-advantage/app/[locale]/(student)/settings/layout.tsx","symbol":"SettingsPageLayout","depth":2},
+{"file":"./apps/primary-advantage/app/[locale]/(student)/settings/user-profile/page.tsx","symbol":"UserProfileSettingsPage","depth":2},
+```
+
+### Quoting mistake on the first case (c) attempt
+
+The first case (c) attempt wrapped each changed path in double quotes inside `$OUT/*-changed.txt`. Bash kept the quotes as literal characters after expansion. No path matched a caller file. The three results were unchanged and are recorded here:
+
+| Symbol | Exit | Verdict | Callers | Uncovered callers | Uncovered files |
+|---|---|---|---|---|---|
+| requestIpAddress | 1 | fail | 2 | 2 | 1 |
+| assertLayoutRole | 1 | fail | 11 | 11 | 6 |
+| normalizeRole | 1 | fail | 267 | 267 | 105 |
+
+This was a harness quoting error, not a verify defect. I reran the same three commands with bare paths and `set -f`. All three then returned the expected exit code 0.

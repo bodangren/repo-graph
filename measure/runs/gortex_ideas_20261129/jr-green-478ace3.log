@@ -1,0 +1,134 @@
+# Jr Green log — gortex_ideas Phase 2 verify verb
+
+Role: measure Jr Green (claude-agent/sonnet#high). Red model: opencode-go/hy4-flash-free#high (different family).
+Track: gortex_ideas_20261129. Phase 2, task Green.
+role_base_sha: 478ace338265172396e304f941b90fa2d41efe04 (Red head).
+phase_base_sha: not supplied in this brief. The Red commit 715fb53 is inside role_base_sha..HEAD.
+Status: BLOCKED. Four committed Red tests cannot pass. A Mid Red retry is needed.
+
+## What I did
+
+- Read the Red log, `graphing-tools/verify.test.ts`, the plan task, affected.ts, reach.ts, impact.ts, contract.ts.
+- Wrote a full implementation against the Red contract: `graphing-tools/verify.ts` plus the
+  `verify` verb in cli.ts, contract.ts, repo-graph.ts, and an `export` on `buildFreshnessBlock` in impact.ts.
+- Ran `bun test graphing-tools/verify.test.ts`: 35 pass, 4 fail, 39 tests, exit 1.
+- The four failures are test defects. No production behavior can satisfy them without
+  breaking the spec or fabricating data. I did not edit the Red test.
+- I did not commit the implementation. The Green gate does not pass, so no task is `[x]`.
+- The implementation is saved as a patch that applies to the clean Red head:
+  `measure/runs/gortex_ideas_20261129/jr-green-478ace3.wip.patch`
+  (`git apply measure/runs/gortex_ideas_20261129/jr-green-478ace3.wip.patch`).
+  The working tree is clean of production edits.
+
+## Red test defects (exact)
+
+### Defect 1 — D1, D4, D5 contradict B "removed parameter" and spec rule (e)
+
+B "removed parameter" calls
+`runVerify(db, {symbol:"core", newSig:"(a: number) => number"}, {json:true, projectRoot})`
+on the base fixture (old signature `(a: number, b: string) => number`, uncovered callers exist)
+and expects exit 1 and change `breaking`.
+
+D5 makes the identical call (same db state, same args, same options, no guard file)
+and expects exit 0. No pure function can return both. The same holds for:
+
+- D1: `newSig "(a: number) => number"`, `changed [CORE, CALLER1]`, expects pass.
+  Callers `caller2`, `caller3`, and `uncovered` (OTHER) are not in the changed list, so the
+  change is breaking with uncovered callers. Spec (e) and test C1 require exit 1.
+- D4: `newSig "(a: number) => number"`, `changed [UI]`, expects pass. Same reason.
+- D5: described above.
+
+Spec (e): exit 0 only for an additive change, or a breaking change with every caller changed.
+These three tests use a breaking signature with uncovered callers and expect pass.
+
+Proposed Red fix: in D1, D4, D5 use an additive new signature, for example
+`(a: number, b: string, c?: boolean) => number`, so the verdict depends on the guard only.
+D2 and D3 expect fail; they should use the same additive signature, so the failure comes from
+the guard and not from the breaking change.
+
+### Defect 2 — G "new export" (`added`) cannot satisfy its uncovered assertion
+
+The G loop asserts `uncovered` contains a path ending `src/client.ts` for every row.
+For `added` (a new export): the graph fixture has no `added` node and no edge to it.
+`client.ts` calls only `core`, `removed`, `legacy`. A new export has no callers, so
+`uncovered` is empty by definition. Listing `client.ts` would fabricate a relationship.
+
+My implementation resolves a new export from the changed files in `--diff` mode, returns
+change `additive` and exit 0, and an empty `uncovered`. The `added` row then fails only on
+the `uncovered.some(client.ts)` line.
+
+Proposed Red fix: for the `added` row, assert `uncovered` equals `[]` (or skip that assertion
+for rows whose symbol has no node).
+
+## Test fixture note (not a failure)
+
+The fixtures put node files under `/project/...` but `project_root` is a temp directory. Paths
+therefore are not under the project root. Guard glob matching (`src/core.ts`, `src/ui/**`) must
+still match. The implementation matches a path inside the root as a project-relative path, and a
+path outside the root at any directory boundary. Real graphs always have paths inside the root.
+
+## Implementation choices (for the review roles)
+
+- Signature source: no `nodes.signature` column and no scanner change. The tests add the
+  column themselves, so none is needed in schema.ts. The verb reads `nodes.signature` only
+  when the column exists and the value is set; else it reads the declaration from the source file
+  (`file_path`) with the TypeScript parser from ts-morph. `--diff` reads the old text with
+  `git show <ref>:./<path>` and the new text from the working tree, and ignores the stored signature.
+  Scan-cost impact: none (no scan or schema change).
+- Classification: fixed rule table in `classifyFunction`. Classes and interfaces compare member
+  headers; a removed or changed member is breaking; a new required interface member is breaking.
+  Type aliases: a widened union is additive; other changes are breaking.
+- Callers: reach table when `canUseReachTable(db, depth)` is true, else reverse BFS over
+  `IMPACT_TRAVERSAL_EDGE_TYPES`. Both give the minimum depth per source. File nodes count as callers.
+- Uncovered: every caller within `--depth` (default 3) whose file is not in the changed list.
+- Stale graph: exit 2 when the `graph` meta schema version differs from `SCHEMA_VERSION`.
+  Stale source files are reported in `freshness` only. Post-edit verify always sees edited files.
+- Guard output is exactly `{id, kind, pass}` (the tests use `toEqual`). Reasons print in text mode only.
+- CLI usage errors for `verify` exit 2 (main catches the parse error). Other verbs keep exit 3.
+- Read-only: the CLI opens the database with `{ readonly: true }`. The verb runs SELECT queries only.
+  F1 passes.
+
+## Commands (run on the uncommitted implementation, before it was saved as a patch)
+
+| Command | Exit | Result |
+|---|---|---|
+| `bun test graphing-tools/verify.test.ts` | 1 | 35 pass, 4 fail (D1, D4, D5, G added) |
+| `bun run typecheck` | 0 | clean |
+| `bun run typecheck:compat` | 0 | clean |
+| `bun run lint` | 0 | clean |
+| `bun test graphing-tools/cli.test.ts contract.test.ts repo-graph.test.ts impact.test.ts` | 0 | 142 pass, 0 fail |
+
+Not run, because the Green gate failed: full suite via heavy-run, `bun run generate`, `bun run doctor`.
+No monorepo scan or timing run.
+
+## Files
+
+- New in this commit: this log and `jr-green-478ace3.wip.patch` (evidence only).
+- In the patch: new `graphing-tools/verify.ts`; edits to `graphing-tools/cli.ts`,
+  `graphing-tools/contract.ts`, `graphing-tools/impact.ts`, `graphing-tools/repo-graph.ts`.
+- `plan.md`: Green stays `[ ]` (untouched). No task is flipped.
+
+## Handoff to the orchestrator
+
+Request a Mid Red retry that fixes only the two defects above in `graphing-tools/verify.test.ts`.
+Then re-dispatch Green with the patch: apply it, run the gates, commit the feature as
+`feat(verify): add the verify verb with signature classification, uncovered callers, and guard rules`,
+regenerate `measure/generated/architecture.json`, then record the SHA in plan.md.
+
+MEASURE_AGENT_RESULT
+role: measure-jr-green
+track: gortex_ideas_20261129
+phase: Phase 2 — One-verb `verify` + Measure wiring
+task: Green
+role_base_sha: 478ace338265172396e304f941b90fa2d41efe04
+implementation_sha: none (not committed; the Green gate fails on defective Red tests)
+head_sha: reported in the orchestrator reply after the log commit
+commands: bun test graphing-tools/verify.test.ts (exit 1); bun run typecheck (0); bun run typecheck:compat (0); bun run lint (0); bun test cli/contract/repo-graph/impact tests (0)
+tests: targeted 35 pass / 4 fail of 39; full suite not run
+files: measure/runs/gortex_ideas_20261129/jr-green-478ace3.log; measure/runs/gortex_ideas_20261129/jr-green-478ace3.wip.patch
+deviations: no implementation commit; no plan.md change; no Red test edit
+residual_risks: 4 Red tests unsatisfiable (D1, D4, D5, G added); patch not yet run through full suite, generate, doctor
+handoff: Mid Red retry for D1, D4, D5 (use an additive new signature) and G "added" (assert uncovered equals [] for a symbol with no node). Then re-dispatch Green with the saved patch.
+dispositions: none (no routed findings)
+status: blocked
+END_MEASURE_AGENT_RESULT

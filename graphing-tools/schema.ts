@@ -94,12 +94,21 @@ export const EDGE_TRAVERSAL_INDEX_SQL = `
  *
  * Existing graph databases gain this derived table without a schema-version
  * conflict. Application code rebuilds the rows after graph mutations.
+ *
+ * `extra_paths` carries the remaining derivations for pairs reachable by
+ * more than one route: a JSON array with one entry per extra derivation.
+ * Each entry lists the middle node ids of that derivation joined by
+ * `REACH_MID_SEPARATOR` (the empty string marks a direct-edge derivation).
+ * Single-route pairs store NULL. The column exists so the affected read
+ * path reproduces every BFS provenance path without touching `edges`
+ * (the Red C1 proof deletes `edges` and still requires the same output).
  */
 export const REACH_TABLE_SQL = `
   CREATE TABLE IF NOT EXISTS reach (
     source TEXT NOT NULL,
     target TEXT NOT NULL,
     depth INTEGER NOT NULL CHECK (depth BETWEEN 1 AND 3),
+    extra_paths TEXT,
     PRIMARY KEY (source, target)
   );
 `;

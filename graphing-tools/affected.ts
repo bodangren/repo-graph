@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { resolve, isAbsolute, relative } from "path";
 import { getProjectRoot } from "./meta";
 import { toRelativePath } from "./paths";
-import { canUseReachTable, reachPath } from "./reach";
+import { canUseReachTable, reachRoutes, readReachDerivations, readReachSources } from "./reach";
 import {
   type AffectedOutput,
   type AffectedGroup,
@@ -224,47 +224,18 @@ function computeAffected(
 
     const seedList = Array.from(seedNodeIds);
     if (useReach) {
-      const reachRows = db
-        .prepare(`
-          SELECT r.source, r.target, r.depth, n.file_path
-          FROM reach r
-          JOIN nodes n ON n.id = r.source
-          WHERE r.target IN (${seedList.map(() => "?").join(",")})
-            AND r.depth <= ?
-            AND n.type = 'file'
-          ORDER BY r.depth, r.source, r.target
-        `)
-        .all(...seedList, opts.depth) as Array<{
-          source: string;
-          target: string;
-          depth: number;
-          file_path: string;
-        }>;
-      for (const row of reachRows) {
-        const dependencyPath = reachPath(db, row.source, row.target, row.depth)
-          ?? [row.source, row.target];
-        const entry = makeAffectedEntry(
-          db,
-          row.file_path,
-          opts,
-          dependencyPath.slice().reverse().join(" ← "),
-        );
-        if (!entry) continue;
-        if (opts.testsOnly && entry.group !== "tests") continue;
-        if (opts.filter && !matchesGlob(row.file_path, opts.filter)) continue;
-        const existing = seen.get(entry.path);
-        if (!existing) {
-          seen.set(entry.path, entry);
-        } else if (entry.paths.length > 0) {
-          for (const path of entry.paths) existing.paths.push(path);
-        }
-      }
+      emitReachAffected(db, seedList, fileNodeRows, opts, seen);
       continue;
     }
 
     // Recursive walk: from each seed, follow incoming edges over
     // IMPACT_TRAVERSAL_EDGE_TYPES up to `depth` hops, collecting
-    // every distinct file_path.
+    // every distinct file_path. The outer ORDER BY canonicalizes
+    // provenance order (shortest first, then byte order) so the reach
+    // index, which stores the same route set, reproduces these rows
+    // byte for byte. Recursive CTE evaluation already yields this
+    // order on current databases; the clause pins it against plan or
+    // insertion drift.
     const sql = `
       WITH RECURSIVE upstream(id, depth, path) AS (
         SELECT id, 0, id FROM nodes WHERE id IN (${seedList.map(() => "?").join(",")})
@@ -275,10 +246,13 @@ function computeAffected(
         WHERE u.depth < ?
           AND e.type IN (${placeholders})
       )
-      SELECT DISTINCT n.file_path, u.path
-      FROM upstream u
-      JOIN nodes n ON n.id = u.id
-      WHERE n.type = 'file' AND u.depth > 0
+      SELECT file_path, path FROM (
+        SELECT DISTINCT n.file_path AS file_path, u.path AS path, u.depth AS depth
+        FROM upstream u
+        JOIN nodes n ON n.id = u.id
+        WHERE n.type = 'file' AND u.depth > 0
+      )
+      ORDER BY depth, path
     `;
     const rows = db
       .prepare(sql)
@@ -310,12 +284,168 @@ function computeAffected(
     dataAccess: 3,
     other: 4,
   };
+  canonicalizeProvenance(seen);
   return Array.from(seen.values()).sort((a, b) => {
     const ga = groupOrder[a.group];
     const gb = groupOrder[b.group];
     if (ga !== gb) return ga - gb;
     return a.path.localeCompare(b.path);
   });
+}
+
+/**
+ * Separator joining node ids inside one provenance path string.
+ * Matches the `u.path || ' ← ' || e.source` concatenation in the BFS.
+ */
+const PROVENANCE_SEPARATOR = " ← ";
+
+/**
+ * Sort every entry's provenance paths by (length, path) and drop
+ * duplicate sequences. The BFS emits rows in traversal order; the
+ * reach path emits them per pair. Both orders coincide with this
+ * canonical order on the same route set, so the two agree byte for
+ * byte. Idempotent: already-canonical input is unchanged.
+ *
+ * @param seen Affected entries keyed by display path.
+ * @returns Nothing.
+ */
+function canonicalizeProvenance(seen: Map<string, AffectedFileEntry>): void {
+  for (const entry of seen.values()) {
+    const ranked = entry.paths.map((path) => ({ path, key: path.join(PROVENANCE_SEPARATOR) }));
+    ranked.sort((a, b) =>
+      a.path.length - b.path.length || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
+    );
+    const deduped: string[][] = [];
+    for (const item of ranked) {
+      if (deduped.length === 0 || deduped[deduped.length - 1].join(PROVENANCE_SEPARATOR) !== item.key) {
+        deduped.push(item.path);
+      }
+    }
+    entry.paths = deduped;
+  }
+}
+
+/**
+ * Emit affected-file entries from the reach table without reading edges.
+ *
+ * Every stored derivation of every (file source → seed) pair becomes one
+ * provenance path, so multi-route pairs report each route exactly like
+ * the BFS. Seed files that reach themselves through a dependency cycle
+ * additionally report the cyclic paths.
+ *
+ * @param db Graph database to inspect.
+ * @param seedList Changed-file seed node ids.
+ * @param fileNodeRows Seed file and symbol node rows.
+ * @param opts Traversal, filtering, and output options.
+ * @param seen Affected entries accumulated across changed files.
+ * @returns Nothing.
+ */
+function emitReachAffected(
+  db: Database,
+  seedList: string[],
+  fileNodeRows: Array<{ id: string; file_path: string; type: string }>,
+  opts: ComputeOptions,
+  seen: Map<string, AffectedFileEntry>
+): void {
+  const derivations = readReachDerivations(db, seedList, opts.depth);
+  if (derivations.length === 0) return;
+  const sourceIds = [...new Set(derivations.map((row) => row.source))].sort();
+  const fileOf = new Map<string, string>();
+  const fileRows = db
+    .prepare(`SELECT id, file_path FROM nodes WHERE id IN (${sourceIds.map(() => "?").join(",")}) AND type = 'file'`)
+    .all(...sourceIds) as Array<{ id: string; file_path: string }>;
+  for (const row of fileRows) fileOf.set(row.id, row.file_path);
+
+  const pushSeedFirst = (filePath: string, seedFirstPath: string[]): void => {
+    const entry = makeAffectedEntry(db, filePath, opts, seedFirstPath.join(PROVENANCE_SEPARATOR));
+    if (!entry) return;
+    if (opts.testsOnly && entry.group !== "tests") return;
+    if (opts.filter && !matchesGlob(filePath, opts.filter)) return;
+    const existing = seen.get(entry.path);
+    if (!existing) {
+      seen.set(entry.path, entry);
+    } else if (entry.paths.length > 0) {
+      for (const path of entry.paths) existing.paths.push(path);
+    }
+  };
+
+  for (const row of derivations) {
+    const filePath = fileOf.get(row.source);
+    if (!filePath) continue;
+    const routes = reachRoutes(db, row.source, row.target, row.depth, row.extraMids);
+    const realRoutes = routes.length > 0 ? routes : [[row.source, row.target]];
+    for (const dependencyPath of realRoutes) {
+      pushSeedFirst(filePath, dependencyPath.slice().reverse());
+    }
+  }
+
+  emitReachSelfPaths(db, fileNodeRows, opts, derivations, pushSeedFirst);
+}
+
+/**
+ * Report changed files that reach themselves through a dependency cycle.
+ *
+ * A cyclic path `[s, ..., s]` of `aLen + bLen <= depth` edges combines a
+ * forward derivation `A = [s, ..., m]` of `(s, m)` with a forward
+ * derivation `B = [m, ..., s]` of `(m, s)` as `reverse(B) ++
+ * reverse(A).tail`. Direct self-loop edges have no reach rows and are
+ * not reported.
+ *
+ * @param db Graph database to inspect.
+ * @param fileNodeRows Seed file and symbol node rows.
+ * @param opts Traversal, filtering, and output options.
+ * @param derivations Reach rows with targets in the seed set.
+ * @param pushSeedFirst Entry sink taking seed-first provenance paths.
+ * @returns Nothing.
+ */
+function emitReachSelfPaths(
+  db: Database,
+  fileNodeRows: Array<{ id: string; file_path: string; type: string }>,
+  opts: ComputeOptions,
+  derivations: Array<{ source: string; target: string; depth: number; extraMids: string[] | null }>,
+  pushSeedFirst: (filePath: string, seedFirstPath: string[]) => void
+): void {
+  const fileSeeds = fileNodeRows.filter((row) => row.type === "file");
+  if (fileSeeds.length === 0) return;
+  const seedSet = new Set(fileSeeds.map((row) => row.id));
+  const backward = derivations.filter((row) => seedSet.has(row.target));
+  if (backward.length === 0) return;
+  const forward = readReachSources(db, [...seedSet], opts.depth);
+  if (forward.length === 0) return;
+  const fileOfSeed = new Map(fileSeeds.map((row) => [row.id, row.file_path] as const));
+  const backwardBySeed = new Map<string, typeof backward>();
+  for (const row of backward) {
+    const list = backwardBySeed.get(row.target) ?? [];
+    list.push(row);
+    backwardBySeed.set(row.target, list);
+  }
+  const forwardByPair = new Map<string, typeof forward>();
+  for (const row of forward) {
+    const key = `${row.source}\u0000${row.target}`;
+    const list = forwardByPair.get(key) ?? [];
+    list.push(row);
+    forwardByPair.set(key, list);
+  }
+  for (const seed of seedSet) {
+    const incoming = backwardBySeed.get(seed) ?? [];
+    for (const back of incoming) {
+      const middle = back.source;
+      if (middle === seed) continue;
+      const outward = forwardByPair.get(`${seed}\u0000${middle}`) ?? [];
+      for (const fwd of outward) {
+        const aRoutes = reachRoutes(db, fwd.source, fwd.target, fwd.depth, fwd.extraMids);
+        const bRoutes = reachRoutes(db, back.source, back.target, back.depth, back.extraMids);
+        if (aRoutes.length === 0 || bRoutes.length === 0) continue;
+        for (const a of aRoutes) {
+          for (const b of bRoutes) {
+            if (a.length - 1 + (b.length - 1) > opts.depth) continue;
+            if (a.length - 1 + (b.length - 1) < 2) continue;
+            pushSeedFirst(fileOfSeed.get(seed) ?? seed, [...b].reverse().concat([...a].reverse().slice(1)));
+          }
+        }
+      }
+    }
+  }
 }
 
 function makeAffectedEntry(

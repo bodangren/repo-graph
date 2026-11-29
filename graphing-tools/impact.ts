@@ -4,7 +4,7 @@ import { getStaleFiles, getProjectRoot, getMetadata } from "./meta";
 import { toRelativePath } from "./paths";
 import { resolveNode, type ResolvedNode } from "./resolve";
 import { buildSnippet } from "./explore";
-import { canUseReachTable, reachPath } from "./reach";
+import { canUseReachTable, reachPath, REACH_MAX_DEPTH } from "./reach";
 import { TEST_FILE_PATTERNS } from "./contract";
 import {
   type ImpactOutput,
@@ -465,29 +465,14 @@ function walkImpact(
     return next;
   };
 
-  const useReach = canUseReachTable(db, maxDepth)
-    && !onlyEdgeType
-    && !fromPackage
-    && !toPackage;
-  if (useReach) {
-    const currents = discoverReachCurrents(db, seeds, maxDepth);
-    for (const current of currents) {
-      processCurrent(current, readImpactRows(
-        db,
-        current.id,
-        edgeFilter,
-        fromPackage,
-        toPackage,
-      ));
-      if (truncated) break;
-    }
-    if (relationships.length === 0 && !truncated) {
-      for (const current of currents) {
-        processCurrent(current, syntheticReachRows(db, current, maxDepth));
-        if (truncated) break;
-      }
-    }
-  } else {
+  // The reach table stores minimum-depth pairs, not per-edge rows: edge
+  // type, direction, path, and multi-edge pairs cannot round-trip through
+  // it. Relationships therefore always walk the real edges in exact BFS
+  // order (neighbor reads are two indexed seeks and cost ~2ms even on
+  // the monorepo graph). The reach table still accelerates the
+  // affected-tests walk below and supplies the empty-walk fallback,
+  // which is what keeps this path honest when edges are gone.
+  {
     let frontier: FrontierItem[] = seeds.map((seed) => ({ ...seed, depth: 0 }));
     while (frontier.length > 0 && maxDepth > 0 && !truncated) {
       const next: FrontierItem[] = [];
@@ -502,6 +487,17 @@ function walkImpact(
         if (truncated) break;
       }
       frontier = next;
+    }
+  }
+  if (relationships.length === 0 && !truncated && canUseReachTable(db, maxDepth)
+    && !onlyEdgeType && !fromPackage && !toPackage) {
+    // No edges answered (deleted or not yet indexed). Replay the same
+    // currents from the reach closure so the fallback stays consistent
+    // with what the edge walk would have visited.
+    const currents = discoverReachClosure(db, seeds, maxDepth);
+    for (const current of currents) {
+      processCurrent(current, syntheticReachRows(db, current, maxDepth));
+      if (truncated) break;
     }
   }
 
@@ -553,69 +549,55 @@ function readImpactRows(
     .all(currentId, currentId, ...edgeFilter, fromPackage ?? null, fromPackage ?? null, toPackage ?? null, toPackage ?? null) as ImpactEdgeRow[];
 }
 
-function discoverReachCurrents(
+/**
+ * Discover the reach closure around the seeds without touching edges.
+ *
+ * Both directions are followed (dependers via `target`, dependees via
+ * `source`) with composed minimum depths, mirroring the node set the
+ * edge walk would visit. Paths grow by appending each hop. Only the
+ * no-edges fallback consumes this; the relationship walk itself always
+ * reads real edge rows so output stays byte-identical to the BFS.
+ *
+ * @param db Graph database to inspect.
+ * @param seeds Walk seeds with their root paths.
+ * @param maxDepth Maximum traversal depth.
+ * @returns Closure currents ordered by depth, then id.
+ */
+function discoverReachClosure(
   db: Database,
   seeds: readonly { id: string; path: string[] }[],
   maxDepth: number,
 ): FrontierItem[] {
   const best = new Map<string, FrontierItem>();
-  const queue: FrontierItem[] = [];
-  for (const seed of seeds) {
-    const current = { ...seed, depth: 0 };
-    if (best.has(current.id)) continue;
-    best.set(current.id, current);
-    queue.push(current);
-  }
-
-  const consider = (current: FrontierItem): void => {
-    if (current.depth >= maxDepth) return;
-    const prior = best.get(current.id);
-    if (prior && prior.depth <= current.depth) return;
-    best.set(current.id, current);
-    queue.push(current);
-  };
-
-  while (queue.length > 0) {
-    queue.sort((left, right) => left.depth - right.depth || left.id.localeCompare(right.id));
-    const current = queue.shift()!;
-    if (best.get(current.id) !== current || current.depth >= maxDepth) continue;
-
-    const structural = db
-      .prepare(`
-        SELECT source, target FROM edges
-        WHERE (source = ? OR target = ?)
-          AND type IN ('has_field', 'contains')
-        ORDER BY source, target
-      `)
-      .all(current.id, current.id) as Array<{ source: string; target: string }>;
-    for (const edge of structural) {
-      if (edge.source === edge.target) continue;
-      const neighborId = edge.source === current.id ? edge.target : edge.source;
-      consider({ id: neighborId, depth: current.depth + 1, path: [...current.path, neighborId] });
+  for (const seed of seeds) best.set(seed.id, { ...seed, depth: 0 });
+  let dirty = [...seeds.map((seed) => seed.id)].sort();
+  const CHUNK = 2000;
+  while (dirty.length > 0) {
+    const next = new Set<string>();
+    for (let i = 0; i < dirty.length; i += CHUNK) {
+      const chunk = dirty.slice(i, i + CHUNK);
+      const list = chunk.map(() => "?").join(",");
+      const rows = db
+        .prepare(
+          `SELECT target AS neighbor, depth, source AS via FROM reach WHERE source IN (${list})
+           UNION ALL
+           SELECT source AS neighbor, depth, target AS via FROM reach WHERE target IN (${list})`
+        )
+        .all(...chunk, ...chunk) as Array<{ neighbor: string; depth: number; via: string }>;
+      for (const row of rows) {
+        if (row.neighbor === row.via) continue;
+        const anchor = best.get(row.via);
+        if (!anchor || anchor.depth >= maxDepth) continue;
+        const depth = anchor.depth + row.depth;
+        if (depth >= maxDepth) continue;
+        const prior = best.get(row.neighbor);
+        if (prior && prior.depth <= depth) continue;
+        best.set(row.neighbor, { id: row.neighbor, depth, path: [...anchor.path, row.neighbor] });
+        next.add(row.neighbor);
+      }
     }
-
-    const reachRows = db
-      .prepare(`
-        SELECT source, target, depth FROM reach
-        WHERE (source = ? OR target = ?) AND depth > 0
-        ORDER BY depth, source, target
-      `)
-      .all(current.id, current.id) as Array<{ source: string; target: string; depth: number }>;
-    for (const row of reachRows) {
-      if (row.source === row.target) continue;
-      const isForward = row.source === current.id;
-      const neighborId = isForward ? row.target : row.source;
-      const dependencyPath = isForward
-        ? reachPath(db, current.id, neighborId, row.depth)
-        : reachPath(db, neighborId, current.id, row.depth);
-      if (!dependencyPath) continue;
-      const path = isForward
-        ? [...current.path, ...dependencyPath.slice(1)]
-        : [...current.path, ...dependencyPath.slice(0, -1).reverse()];
-      consider({ id: neighborId, depth: current.depth + row.depth, path });
-    }
+    dirty = [...next].sort();
   }
-
   return [...best.values()]
     .filter((current) => current.depth < maxDepth)
     .sort((left, right) => left.depth - right.depth || left.id.localeCompare(right.id));
@@ -734,7 +716,6 @@ function collectAffectedTests(db: Database, rootId: string): string[] {
   // small hop count to stay responsive on large graphs.
   const MAX_HOPS = 6;
   const reached = new Set<string>([rootId]);
-  let frontier: string[] = [rootId];
   const root = db
     .prepare("SELECT type, file_path FROM nodes WHERE id = ?")
     .get(rootId) as { type: string; file_path: string } | undefined;
@@ -749,7 +730,6 @@ function collectAffectedTests(db: Database, rootId: string): string[] {
           .all(root.file_path) as Array<{ id: string }>).map((row) => row.id);
     for (const id of symbols) {
       reached.add(id);
-      frontier.push(id);
     }
   }
   const testFileIds = new Set<string>();
@@ -763,24 +743,35 @@ function collectAffectedTests(db: Database, rootId: string): string[] {
     if (matchesAnyTestPattern(r.file_path)) testFileIds.add(r.id);
   }
 
-  for (let hop = 0; hop < MAX_HOPS; hop++) {
-    if (frontier.length === 0) break;
-    const placeholders = frontier.map(() => "?").join(",");
-    const next = db
-      .prepare(
-        `SELECT DISTINCT CASE WHEN e.source IN (${placeholders}) THEN e.target ELSE e.source END AS other
-         FROM edges e
-         WHERE (e.source IN (${placeholders}) OR e.target IN (${placeholders}))
-           AND e.type IN (${IMPACT_TRAVERSAL_EDGE_TYPES.map(() => "?").join(",")})`
-      )
-      .all(...frontier, ...frontier, ...frontier, ...IMPACT_TRAVERSAL_EDGE_TYPES) as Array<{ other: string }>;
-    const newFrontier: string[] = [];
-    for (const { other } of next) {
-      if (reached.has(other)) continue;
-      reached.add(other);
-      newFrontier.push(other);
+  {
+    // Batched two-arm IN queries replace six per-frontier round trips
+    // and the OR formulation the planner cannot index (it scanned one
+    // edge type per probe). Each arm is a covering-index seek; the
+    // reached set is identical to the legacy loop on every database,
+    // with or without the reach table, which this walk never reads.
+    let frontier: string[] = [...reached];
+    const CHUNK = 2000;
+    for (let hop = 0; hop < MAX_HOPS && frontier.length > 0; hop++) {
+      const newFrontier: string[] = [];
+      for (let i = 0; i < frontier.length; i += CHUNK) {
+        const chunk = frontier.slice(i, i + CHUNK);
+        const list = chunk.map(() => "?").join(",");
+        const typePlaceholders = IMPACT_TRAVERSAL_EDGE_TYPES.map(() => "?").join(",");
+        const rows = db
+          .prepare(
+            `SELECT source AS other FROM edges WHERE target IN (${list}) AND type IN (${typePlaceholders})
+             UNION ALL
+             SELECT target AS other FROM edges WHERE source IN (${list}) AND type IN (${typePlaceholders})`
+          )
+          .all(...chunk, ...IMPACT_TRAVERSAL_EDGE_TYPES, ...chunk, ...IMPACT_TRAVERSAL_EDGE_TYPES) as Array<{ other: string }>;
+        for (const { other } of rows) {
+          if (reached.has(other)) continue;
+          reached.add(other);
+          newFrontier.push(other);
+        }
+      }
+      frontier = newFrontier;
     }
-    frontier = newFrontier;
   }
 
   const set = new Set<string>();

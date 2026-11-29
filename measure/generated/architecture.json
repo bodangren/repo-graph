@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T20:48:33.739Z",
+  "generated_at": "2026-11-29T21:12:34.736Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -392,7 +392,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 9399
+        "size": 11335
       },
       {
         "type": "file",
@@ -1206,13 +1206,13 @@
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/contract-notes.md",
                 "extension": "md",
-                "size": 4462
+                "size": 16790
               },
               {
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/plan.md",
                 "extension": "md",
-                "size": 12297
+                "size": 12542
               },
               {
                 "type": "file",
@@ -1306,7 +1306,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 7105
+        "size": 7621
       },
       {
         "type": "file",
@@ -1369,6 +1369,12 @@
                 "path": "runs/gortex_ideas_20261129/jr-green-092b78f.log",
                 "extension": "log",
                 "size": 10358
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/jr-green-e4f1bf6.log",
+                "extension": "log",
+                "size": 10190
               },
               {
                 "type": "file",
@@ -1490,7 +1496,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 42346
+            "size": 42468
           }
         ]
       },

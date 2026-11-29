@@ -186,6 +186,48 @@ explicit audit findings, rather than being silently treated as current.
 `--docs` adds exported/public JSDoc contract findings. Add `--include-internal`
 when internal nodes should be included in that documentation audit.
 
+## Contracts (HTTP and environment)
+
+A scan also records two static dependency families. HTTP contract ids have the
+form `http:<METHOD> <path>`. Route parameters written as `[id]`, `:id`, or
+`${id}` normalize to `{}`. Env contract ids have the form `env:<NAME>`. A route
+handler or an env-file write provides a contract. A `fetch(...)` call site or a
+`process.env.NAME` read consumes it. The graph stores `provides` and `consumes`
+edges with the source file and line in `edges.metadata`. These edge types stay
+outside impact traversal, so `affected` and `impact` output does not change.
+
+`repo-graph audit --json` adds a `contractOrphans` object. It holds `matched`,
+`unresolved`, and four lists: `deadRoutes`, `unservedFetches`, `unreadEnvs`, and
+`unsetEnvs`. Each orphan entry holds `kind`, `contractId`, `file`, and `line`.
+Text output adds a `contract_orphans` table. A provider without a consumer is a
+dead route or an unread env. A consumer without a provider is an unserved fetch
+or an unset env. Dynamic fetch targets that cannot be normalized are counted as
+`unresolved` and never listed as orphans. Their per-file counts sit under meta
+key `contract_unresolved`.
+
+Framework-called routes can be allowed in `build-graph.config.json` below the
+project root:
+
+```json
+{"contracts": {"allow": ["http:GET /api/health", "http:POST /webhooks/example"]}}
+```
+
+Only dead-route orphans use the allow list. A missing or malformed config gives
+an empty list.
+
+Env writes come from `.env`, `.env.example`, `.env.local`, `turbo.json` `env`
+and `globalEnv` lists, docker-compose `environment` sections, and `next.config`
+`env` keys. Only variable names and source lines are stored. Env values are
+never read into the graph. Discovery is project-root only. Nested env files are
+not providers. An env-file edit alone does not refresh env contracts in a
+bounded update; run a full scan for that change. `process.env["NAME"]` and
+destructured reads are not extracted. A dynamic request `method` falls back to
+GET. Only direct `fetch(...)` call sites are matched. Wrapper calls, form posts,
+and external clients are outside the match set. A literal path segment does not
+match a parameter segment, and some exported arrow-function route handlers are
+not extracted as providers. Contract checks are static dependency evidence.
+They are not a security check and not a coverage proof.
+
 ## Import resolution and actionability
 
 Import edges persist a JSON metadata object in `edges.metadata`. Consumers and

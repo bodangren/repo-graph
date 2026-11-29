@@ -154,6 +154,52 @@ The command line is strict. An unknown option, an extra positional, a missing va
 
 Guard rules live in `<db-dir>/verify-guards.json` by default. `--guards <path>` overrides the location.
 
+### Contracts
+
+The scan stores HTTP and env contracts next to the symbol graph. HTTP ids have
+the form `http:<METHOD> <path>`. The segments `[id]`, `:id`, and `${id}` become
+`{}`. Env ids have the form `env:<NAME>`. Route handlers and env-file writes
+provide contracts. `fetch(...)` call sites and `process.env.NAME` reads consume
+them. `provides` and `consumes` edges carry `{ "file": "...", "line": N }`
+metadata. Neither edge type enters impact traversal.
+
+`repo-graph audit <db> --json` adds one key, `contractOrphans`. The existing
+audit keys keep their shape.
+
+```json
+{
+  "contractOrphans": {
+    "matched": 0,
+    "unresolved": 0,
+    "deadRoutes": [{"kind": "dead-route", "contractId": "http:GET /api/example", "file": "./app/api/example/route.ts", "line": 12}],
+    "unservedFetches": [],
+    "unreadEnvs": [],
+    "unsetEnvs": []
+  }
+}
+```
+
+Text audit output adds a `contract_orphans` table. A provider without a consumer
+is a dead route or an unread env. A consumer without a provider is an unserved
+fetch or an unset env. Dynamic fetch targets that cannot be normalized are
+counted as `unresolved` and never listed as orphans. Per-file counts sit under
+meta key `contract_unresolved`.
+
+Framework-called routes go in `build-graph.config.json` below the project root:
+
+```json
+{"contracts": {"allow": ["http:GET /api/health", "http:POST /webhooks/example"]}}
+```
+
+Only dead-route orphans use this allow list. Env writes come from `.env`,
+`.env.example`, `.env.local`, `turbo.json`, docker-compose `environment`
+sections, and `next.config`. Only names and lines are stored; values are not
+stored. Discovery is project-root only, and an env-file edit alone does not
+refresh contracts in a bounded update. Only direct `fetch(...)` call sites and
+`process.env.NAME` reads are matched. Literal path segments do not match route
+parameters. Contract checks are dependency review evidence, not a security
+check or a coverage proof.
+
 ```json
 {
   "rules": [

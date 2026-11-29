@@ -224,3 +224,9 @@ Unresolved targets are counted per file under meta key `contract_unresolved`. Th
 - The planned output path is a symlink to `/dev/shm` because of the tmpfs user quota. The symlink and the `/dev/shm` database are scratch artifacts, not committed files.
 
 ---
+
+## Text for the Measure skill (the Measure session wires it)
+
+**New-track planning.** When a phase plan a change to a route handler or an env variable, add a contract step to the pre-edit inspect. Query the contract node with `repo-graph query <db> "SELECT id FROM nodes WHERE type='contract' AND id='http:<METHOD> <path>'"` or `id='env:<NAME>'`. Then read the `provides` and `consumes` edges for file and line. The contract layer adds HTTP and env edges to the blast radius for that phase. Use the result as dependency review evidence only. A contract check is not a security check and not a coverage proof.
+
+**Review.** When a diff deletes or renames a route or an env write, run `repo-graph audit <db> --json` and read `contractOrphans`. A contract orphan introduced by the diff is a finding. Rate it High when a consumer has no provider, because code still calls a route or reads an env with no static provider. A provider with no consumer is a lower-severity finding. Check `contracts.allow` in `build-graph.config.json` before reporting a framework-called route. Record the audit key and the orphan entry in the review artifact. Treat the check as static dependency evidence. Verify wrappers, external clients, and out-of-repo env settings by reading source.

@@ -156,6 +156,47 @@ edge joins the two sets. Paths match relative to the project root when they
 sit inside it. A `boundary` rule reads edges of the scanned graph. It cannot see a
 new edge in a pending edit.
 
+## Contracts
+
+A scan also stores HTTP and env contracts. HTTP ids have the form
+`http:<METHOD> <path>`. The segments `[id]`, `:id`, and `${id}` become `{}`. Env
+ids have the form `env:<NAME>`. Route handlers and env-file writes provide
+contracts. Direct `fetch(...)` call sites and `process.env.NAME` reads consume
+them. The `provides` and `consumes` edges carry `file` and `line` in metadata and
+stay outside impact traversal.
+
+Query a contract and its edges by id:
+
+```bash
+repo-graph query ./graph.db "SELECT id FROM nodes WHERE type='contract' AND id LIKE 'http:%'"
+repo-graph query ./graph.db "SELECT source, metadata FROM edges WHERE target='env:DATABASE_URL'"
+```
+
+`repo-graph audit ./graph.db --json` adds the `contractOrphans` key. It holds
+`matched`, `unresolved`, `deadRoutes`, `unservedFetches`, `unreadEnvs`, and
+`unsetEnvs`. Each orphan entry holds `kind`, `contractId`, `file`, and `line`.
+Text output adds a `contract_orphans` table. A provider without a consumer is a
+dead route or an unread env. A consumer without a provider is an unserved fetch
+or an unset env. Dynamic fetch targets that cannot be normalized are counted as
+`unresolved`, not as orphans. Per-file counts sit under meta key
+`contract_unresolved`.
+
+Framework-called routes go in `build-graph.config.json` below the project root:
+
+```json
+{"contracts": {"allow": ["http:GET /api/health", "http:POST /webhooks/example"]}}
+```
+
+Only dead-route orphans use the allow list. Env writes come from `.env`,
+`.env.example`, `.env.local`, `turbo.json`, docker-compose `environment`
+sections, and `next.config`. Only variable names and source lines are stored;
+values are never stored. Discovery is project-root only. An env-file edit alone
+does not refresh contracts in a bounded update; use a full scan. Wrapper fetch
+calls, `process.env["NAME"]`, and destructured reads are not matched. A literal
+path segment does not match a route parameter. Contract checks are static
+dependency review evidence. They are not a security check and not a coverage
+proof.
+
 ## Schema
 
 ```sql
@@ -171,10 +212,10 @@ meta(key, value)
 ```
 
 Node types include `file`, `function`, `class`, `interface`, `type_alias`,
-`variable`, `schema`, `field`, `route`, and `param`. Edge types include
-`contains`, `imports`, `extends`, `implements`, `calls`, `has_field`,
-`references`, `renders`, `uses_hook`, `queries`, `mutates`, `param_flow`, and
-`tested_by`.
+`variable`, `schema`, `field`, `route`, `param`, and `contract`. Edge types
+include `contains`, `imports`, `extends`, `implements`, `calls`, `has_field`,
+`references`, `renders`, `uses_hook`, `queries`, `mutates`, `param_flow`,
+`tested_by`, `provides`, and `consumes`.
 
 `documentation` is versioned JSON with normalized description, parameter
 descriptions, return description, supported tags, and declaration form. The

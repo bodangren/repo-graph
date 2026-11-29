@@ -1,0 +1,71 @@
+MEASURE_AGENT_RESULT (provisional — appended with the canonical block at the end)
+role: measure-green
+status: in_progress
+track: gortex_ideas_20261129
+phase: Phase 3 — Contract layer with orphan detection
+role_base_sha: 6dad0c9d27908734af1f1e5811eba2d56ffcc318
+phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
+commits: none yet
+tests_run: pending
+files_changed: graphing-tools/contract-remediation-r2.test.ts (new, implementation-owned regression tests)
+plan_updates: pending
+known_failures: pending
+handoff: pending
+dispositions: pending
+
+# Provisional Green remediation log — Review A (6dad0c9) F3 and F4
+
+## Scope
+
+One narrow correctness remediation round. No new capability, no network call, no
+security or vulnerability testing. The committed Red test file
+`graphing-tools/contract-layer.test.ts` stays unchanged. The Phase 3 acceptance
+task stays open.
+
+Routed findings:
+
+- F3 (FIX): the static method classification must inspect the complete options
+  property list. A spread or an accessor can replace the method property, so an
+  ambiguous method counts as unresolved instead of claiming a GET dependency.
+- F4 (FIX): an ordinary next.config env name key may use single quotes, and
+  every turbo.json list entry keeps its own source line.
+- F6 (debt): wrapper resolution stays open. No wrapper engine is added here.
+
+## Red contract confirmed
+
+The committed Red change (77cfe19, `graphing-tools/contract-layer.test.ts`) sits
+inside `0aa7d9b..HEAD`. The role base SHA equals HEAD at the start of this round.
+
+## Regression tests written before the fix
+
+New file `graphing-tools/contract-remediation-r2.test.ts`. Every fixture is
+invented and local. No live request runs. Env fixture lines carry a name and an
+empty value only.
+
+Command:
+
+```bash
+TMPDIR=/tmp/opencode/repo-graph bun test graphing-tools/contract-remediation-r2.test.ts
+```
+
+Result before the production change: 5 pass, 6 fail, 11 tests.
+
+Failing tests before the fix:
+
+- F3: a spread after the method property claims no GET dependency
+- F3: a method accessor claims no GET dependency
+- F3: every ambiguous method counts as unresolved in its own file
+- F4: a config value never provides a contract
+- F4: a next config provider carries its own source line
+- F4: a name declared in two turbo lists keeps one location per list
+
+Observed wrong results before the fix:
+
+- `http:GET /api/r2m4` and `http:GET /api/r2m5` contract nodes existed, so the
+  spread and the accessor each claimed a GET dependency.
+- The unresolved count for the fixture file was 1 instead of 3.
+- `env:https` existed, so a config value became an env provider.
+- `env:SINGLE_QUOTED` was missing, so the single-quoted key was not read.
+- `env:REPEATED_NAME` had one provider location instead of two.
+
+END_PROVISIONAL

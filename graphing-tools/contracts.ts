@@ -205,13 +205,31 @@ function fetchPathFromTemplate(template: TemplateExpression): string | undefined
 }
 
 /**
+ * Read the static name of a property or accessor.
+ *
+ * Returns `undefined` for a computed name, because a computed key can name
+ * any property.
+ */
+function staticPropertyName(nameNode: TsMorphNode): string | undefined {
+  if (nameNode.getKind() === SyntaxKind.Identifier) return nameNode.getText();
+  if (nameNode.getKind() === SyntaxKind.StringLiteral) {
+    return nameNode.asKind(SyntaxKind.StringLiteral)!.getLiteralValue();
+  }
+  return undefined;
+}
+
+/**
  * Resolve the HTTP method of a fetch call from its options argument.
  *
+ * The complete property list of the options object decides the result.
  * Returns "GET" when no options argument or no method property is present.
  * Returns the uppercased value for string-literal and no-substitution
- * template methods, including quoted `"method"` keys. Returns `undefined`
- * when the method cannot be determined statically: non-literal options, a
- * spread, a shorthand or computed property, or a dynamic method value.
+ * template methods, including quoted `"method"` and `'method'` keys.
+ * Returns `undefined` when the method cannot be determined statically:
+ * non-literal options, a spread anywhere in the options object, a shorthand,
+ * computed, or accessor `method` property, a repeated `method` property, or
+ * a dynamic method value. A spread or an accessor can replace the method
+ * property, so such a call is ambiguous.
  * Callers count `undefined` as unresolved instead of claiming a GET
  * dependency.
  */
@@ -219,34 +237,53 @@ function fetchMethod(call: CallExpression): string | undefined {
   const options = call.getArguments()[1];
   if (!options) return "GET";
   if (options.getKind() !== SyntaxKind.ObjectLiteralExpression) return undefined;
-  for (const property of options.asKind(SyntaxKind.ObjectLiteralExpression)!.getProperties()) {
+  const properties = options.asKind(SyntaxKind.ObjectLiteralExpression)!.getProperties();
+
+  let method: string | undefined;
+  let ambiguous = false;
+
+  for (const property of properties) {
+    // A spread can set or replace the method property.
     if (property.getKind() === SyntaxKind.SpreadAssignment) return undefined;
+
     if (property.getKind() === SyntaxKind.ShorthandPropertyAssignment) {
-      if (property.getText() === "method") return undefined;
+      // A shorthand method reads a variable, so its value is dynamic.
+      const shorthand = property.asKind(SyntaxKind.ShorthandPropertyAssignment)!;
+      if (staticPropertyName(shorthand.getNameNode()) === "method") ambiguous = true;
       continue;
     }
+
+    if (property.getKind() === SyntaxKind.GetAccessor || property.getKind() === SyntaxKind.SetAccessor) {
+      // An accessor method computes its value when the object is read.
+      const accessor = property.asKind(SyntaxKind.GetAccessor) ?? property.asKind(SyntaxKind.SetAccessor);
+      const name = accessor ? staticPropertyName(accessor.getNameNode()) : undefined;
+      if (name === undefined || name === "method") ambiguous = true;
+      continue;
+    }
+
     if (property.getKind() !== SyntaxKind.PropertyAssignment) continue;
     const assignment = property.asKind(SyntaxKind.PropertyAssignment)!;
-    const nameNode = assignment.getNameNode();
-    let name: string | undefined;
-    if (nameNode.getKind() === SyntaxKind.Identifier) {
-      name = nameNode.getText();
-    } else if (nameNode.getKind() === SyntaxKind.StringLiteral) {
-      name = nameNode.asKind(SyntaxKind.StringLiteral)!.getLiteralValue();
-    } else {
-      return undefined;
-    }
+    const name = staticPropertyName(assignment.getNameNode());
+    // A computed key can name the method property.
+    if (name === undefined) return undefined;
     if (name !== "method") continue;
+    if (method !== undefined) {
+      // A repeated method property leaves no single static value.
+      ambiguous = true;
+      continue;
+    }
     const initializer = assignment.getInitializer();
     if (initializer?.getKind() === SyntaxKind.StringLiteral) {
-      return initializer.asKind(SyntaxKind.StringLiteral)!.getLiteralValue().toUpperCase();
+      method = initializer.asKind(SyntaxKind.StringLiteral)!.getLiteralValue().toUpperCase();
+    } else if (initializer?.getKind() === SyntaxKind.NoSubstitutionTemplateLiteral) {
+      method = initializer.asKind(SyntaxKind.NoSubstitutionTemplateLiteral)!.getLiteralValue().toUpperCase();
+    } else {
+      ambiguous = true;
     }
-    if (initializer?.getKind() === SyntaxKind.NoSubstitutionTemplateLiteral) {
-      return initializer.asKind(SyntaxKind.NoSubstitutionTemplateLiteral)!.getLiteralValue().toUpperCase();
-    }
-    return undefined;
   }
-  return "GET";
+
+  if (ambiguous) return undefined;
+  return method ?? "GET";
 }
 
 function isPageRouteFile(filePath: string): boolean {
@@ -378,10 +415,22 @@ function collectDotEnv(builder: ContractGraphBuilder, filePath: string): void {
   });
 }
 
-function findNameLine(lines: readonly string[], name: string): number {
-  const needle = `"${name}"`;
-  const index = lines.findIndex((line) => line.includes(needle));
-  return index >= 0 ? index + 1 : 1;
+/**
+ * Find the source line of every JSON array element that declares a name.
+ *
+ * Only array elements count, so a name that appears as an object value is
+ * ignored. Each declaration keeps its own line, so a name declared in two
+ * lists keeps two locations.
+ */
+function findArrayElementLines(text: string, name: string): number[] {
+  const pattern = new RegExp(`(?:\\[|,)\\s*"${name}"(?=\\s*[,\\]])`, "g");
+  const lines: number[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const offset = match.index + match[0].indexOf(`"${name}"`);
+    lines.push(text.slice(0, offset).split("\n").length);
+  }
+  return lines;
 }
 
 function collectTurboJson(builder: ContractGraphBuilder, filePath: string): void {
@@ -406,11 +455,16 @@ function collectTurboJson(builder: ContractGraphBuilder, filePath: string): void
       lists.push((task as { env?: unknown }).env);
     }
   }
+  const usedLines = new Map<string, number>();
   for (const list of lists) {
     if (!Array.isArray(list)) continue;
     for (const entry of list) {
       if (typeof entry !== "string" || !ENV_NAME_PATTERN.test(entry)) continue;
-      addContractEdge(builder, fileId, envContractId(entry), "provides", filePath, findNameLine(lines, entry));
+      const occurrences = findArrayElementLines(text, entry);
+      const index = usedLines.get(entry) ?? 0;
+      usedLines.set(entry, index + 1);
+      const line = occurrences[index] ?? 1;
+      addContractEdge(builder, fileId, envContractId(entry), "provides", filePath, line);
     }
   }
 }
@@ -454,11 +508,14 @@ function collectNextConfig(builder: ContractGraphBuilder, filePath: string): voi
   const bodyOffset = block.index + block[0].indexOf(body);
   const lines = text.split("\n");
   const fileId = addEnvFileNode(builder, filePath, lines.length);
-  const keyPattern = /"?([A-Za-z_][A-Za-z0-9_]*)"?\s*:/g;
+  // An env key starts a line or follows a brace or a comma. The key may use
+  // single quotes, double quotes, or no quotes. A value never names a key.
+  const keyPattern = /(?:^|[{,])\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1\s*:/gm;
   let match: RegExpExecArray | null;
   while ((match = keyPattern.exec(body)) !== null) {
-    const line = text.slice(0, bodyOffset + match.index).split("\n").length;
-    addContractEdge(builder, fileId, envContractId(match[1]), "provides", filePath, line);
+    const keyOffset = match.index + match[0].indexOf(match[2]);
+    const line = text.slice(0, bodyOffset + keyOffset).split("\n").length;
+    addContractEdge(builder, fileId, envContractId(match[2]), "provides", filePath, line);
   }
 }
 

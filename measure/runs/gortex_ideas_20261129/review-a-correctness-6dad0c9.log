@@ -1,0 +1,13 @@
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: blocked
+track: gortex_ideas_20261129
+phase: Phase 3 — Contract layer with orphan detection
+commits: none
+tests_run: focused bun tests (155 pass, 0 fail); typecheck, compatibility typecheck, lint, doctor (pass); invented static fixtures (F3, F4 fail); aggregate receipt verification (pass)
+files_changed: measure/runs/gortex_ideas_20261129/review-a-correctness-6dad0c9.json and .log only
+plan_updates: none
+known_failures: F3 incorrect GET dependencies for unknown method forms; F4 missing single-quoted config provider and repeated task-list locations. F6 wrapper limitation remains documented.
+handoff: Route remaining F3 and F4 defects in remediation lines to Green, subject to the orchestrator remediation cap. The sampled threshold fix round is already complete. Do not add wrapper resolution. Result JSON binds the exact phase diff and immutable HEAD.
+END_MEASURE_AGENT_RESULT
+RESULT: FAIL

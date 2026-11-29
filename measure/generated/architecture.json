@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T21:53:47.822Z",
+  "generated_at": "2026-11-29T22:46:04.465Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -8,7 +8,7 @@
         "type": "file",
         "path": "contracts.ts",
         "extension": "ts",
-        "size": 27149
+        "size": 29603
       },
       {
         "type": "file",
@@ -555,6 +555,12 @@
         "path": "commands.ts",
         "extension": "ts",
         "size": 28280
+      },
+      {
+        "type": "file",
+        "path": "contract-remediation-r2.test.ts",
+        "extension": "ts",
+        "size": 8807
       }
     ],
     "measure": [
@@ -1212,13 +1218,13 @@
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/contract-notes.md",
                 "extension": "md",
-                "size": 17664
+                "size": 25805
               },
               {
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/plan.md",
                 "extension": "md",
-                "size": 12879
+                "size": 13008
               },
               {
                 "type": "file",
@@ -1420,6 +1426,18 @@
               },
               {
                 "type": "file",
+                "path": "runs/gortex_ideas_20261129/review-a-correctness-6dad0c9.json",
+                "extension": "json",
+                "size": 10143
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/review-a-correctness-6dad0c9.log",
+                "extension": "log",
+                "size": 961
+              },
+              {
+                "type": "file",
                 "path": "runs/gortex_ideas_20261129/phase-acceptance-9b0cd36.log",
                 "extension": "log",
                 "size": 4434
@@ -1474,6 +1492,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/gortex_ideas_20261129/jr-green-6dad0c9.log",
+                "extension": "log",
+                "size": 2771
+              },
+              {
+                "type": "file",
                 "path": "runs/gortex_ideas_20261129/review-a-correctness-63a3b72.json",
                 "extension": "json",
                 "size": 12801
@@ -1520,7 +1544,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 43251
+            "size": 43457
           }
         ]
       },

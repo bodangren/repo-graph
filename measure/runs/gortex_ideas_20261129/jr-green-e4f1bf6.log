@@ -1,0 +1,161 @@
+# Jr-Green log — gortex_ideas Phase 3 contract layer
+
+Role: measure-jr-green (kimi-code-plan-cn/kimi-for-coding).
+Track: gortex_ideas_20261129. Phase: Phase 3 — Contract layer with orphan detection.
+Task: Green (plan.md line set from `[ ]` to `[~]` before any non-Measure edit;
+Red closed `[x]` with its existing evidence in the same plan edit).
+
+## SHA validation
+
+- phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85 — supplied by the
+  orchestrator; `git merge-base --is-ancestor` confirms it is an ancestor of
+  HEAD. The committed Red change 77cfe19d5607308f0e845c2fa333bc17276f142d is
+  inside phase_base_sha..HEAD (verified with `git log`).
+- role_base_sha: e4f1bf65a8fc96a148d3af4255abc1d3b303c584 — supplied by the
+  orchestrator; it equalled HEAD at Green start (`measure(plan): restore
+  Phase 3 Red task to in-progress for gate`).
+
+## Working-tree classification at start
+
+`git status --short` was empty. No unrelated user work was present or
+disturbed. `measure/generated/architecture.json` was stale at HEAD (Red
+commits changed file sizes); regenerating it is part of this Green commit.
+
+## Source documents
+
+This track is a light card (plan.md line 3: "No spec or review gate for this
+card"), so no track-local `spec.md` or `test-strategy.md` exists. Read:
+plan.md Phase 3, contract-notes.md (baseline), the Red log
+measure/runs/gortex_ideas_20261129/mid-red-61e4284.log, the committed Red
+tests graphing-tools/contract-layer.test.ts, measure/anti-patterns.md, and
+the existing scanner/persistence/update/audit/config sources.
+
+## Red confirmation at role base
+
+Command: `bun test graphing-tools/contract-layer.test.ts`
+Result at HEAD (before implementation): exit 1; 0 pass, 18 fail — matching
+the Red log (no contract nodes/edges, missing contractOrphans key).
+
+## Implementation
+
+New module `graphing-tools/contracts.ts`:
+
+- `normalizeContractPath`, `httpContractId`, `envContractId` — canonical ids
+  `http:<METHOD> <path>` and `env:<NAME>`; `[id]`, `:id`, `${id}` -> `{}`.
+- `extractCodeContracts(sourceFiles, resolveOwner)` — route providers (from
+  the shared cached derived extraction; page.tsx routes and non-HTTP trpc
+  procedures excluded), fetch consumers (string literals, no-substitution
+  templates, and statically anchored template expressions; query strings,
+  fragments, and URL authority/userinfo stripped; method from the `method`
+  option, default GET), and `process.env.NAME` read consumers. Owners resolve
+  through the scanner's live symbol indexes so edge sources are real nodes
+  (file node at top level). Bare-variable and dynamic-base fetch targets
+  increment a per-file unresolved count and create no node, edge, or orphan.
+- `extractEnvFileContracts(projectRoot)` — plain-text env writes from `.env`,
+  `.env.example`, `.env.local`, `turbo.json` `globalEnv`/`env`,
+  docker-compose `environment` sections, and `next.config` `env` keys. Only
+  names and line numbers are stored; values are never read into the graph.
+- `computeContractOrphans(db, allow)` — matched count, unresolved count (from
+  the persisted per-file map), and the four orphan kinds with file and line;
+  the allow list suppresses dead-route orphans only.
+- `CONTRACT_UNRESOLVED_META_KEY` — meta key for the per-file unresolved map.
+
+Wiring:
+
+- contract.ts: `NodeType` gains `contract`; `EdgeType` gains
+  `provides`/`consumes`; `BuildGraphConfig` gains `contracts.allow`.
+  `IMPACT_TRAVERSAL_EDGE_TYPES` is unchanged, so reach and impact output do
+  not change (F1/F2 pass).
+- scanner-core.ts: `extractProjectGraph` accepts an optional project root and
+  appends code+env contract nodes/edges before the symbol indexes are
+  cleared; fragments carry `contractUnresolved`; `scanProject` accepts an
+  optional explicit root and otherwise derives it from the tsconfig location
+  or the common source-file ancestor.
+- batched-scan.ts: passes the plan root into every batch and merges the
+  per-file unresolved maps; env-write nodes/edges dedup across batches.
+- persistence.ts: `GraphSnapshot.contractUnresolved`; full persist replaces
+  the meta map; bounded persist merges it per reconciled file and deletes
+  contract nodes left with no edges (with FTS sync) so bounded updates match
+  a clean scan.
+- update.ts: `updateFiles` excludes `contract` nodes from the external-node
+  restore (a full snapshot rebuilds them; restoring would resurrect stale
+  contracts) and passes the project root to `scanProject`; `runUpdate`
+  bounded and full-scan paths pass their resolved project root.
+- config.ts: `loadConfig` validates and passes through `contracts.allow`.
+- audit.ts: `runAudit` output gains `contractOrphans` (always present), the
+  text output gains a `contract_orphans` section when orphans exist, orphan
+  counts join `hasIssues` (exit `ExitCode.NotFound`), and the allow list is
+  read from `build-graph.config.json` below the graph's project root
+  (defensive: config problems yield an empty list).
+- repo-graph.ts: the monolithic scan passes the absolute project dir.
+
+No new dependencies. JSDoc on all new exports. No live network access and no
+target probing anywhere; extraction is static only.
+
+## Exact commands and results
+
+- `bun test graphing-tools/contract-layer.test.ts` — exit 0; 18 pass, 0 fail,
+  62 expect() calls (the GREEN_TEST_COMMAND).
+- `bun test graphing-tools/audit.test.ts graphing-tools/update.test.ts
+  graphing-tools/reach.test.ts graphing-tools/reach-exactness.test.ts
+  graphing-tools/reach-regression.test.ts graphing-tools/config.test.ts` —
+  exit 0; 117 pass, 0 fail.
+- `bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c
+  'cd /home/daniebo/Desktop/repo-graph && bun test'` — exit 0; 657 pass,
+  0 fail, 7372 expect() calls across 36 files.
+- `bun run typecheck` (tsc 7) — exit 0.
+- `bun run typecheck:compat` (tsc6) — exit 0.
+- `bun run lint` — exit 0.
+- `bun run generate` — regenerated measure/generated/architecture.json
+  (routes.md unchanged).
+- `bash measure/doctor.sh` — passes after the implementation commit (the
+  generated-freshness check compares against HEAD).
+
+## Files
+
+Production: graphing-tools/contracts.ts (new), contract.ts, scanner-core.ts,
+batched-scan.ts, persistence.ts, update.ts, config.ts, audit.ts,
+repo-graph.ts. Generated: measure/generated/architecture.json.
+Measure: measure/tracks/gortex_ideas_20261129/plan.md, this log.
+No test file was edited; the committed Red tests are untouched.
+
+## Residual limitations
+
+- Env-write files are discovered at the project root only; package-level
+  `.env` files in a monorepo are out of scope for this phase.
+- Bounded incremental updates reconcile contract state for reconciled TS
+  files; an env-write file edit alone does not refresh env contracts until
+  the next full scan (env files are not scanned sources).
+- `process.env["NAME"]` element-access reads and destructured
+  `const { X } = process.env` are not extracted.
+- A dynamic `method` option falls back to GET.
+- The monorepo real-graph scan is the later Real-graph check task and was not
+  run here.
+
+## Commits
+
+- Implementation: 0af7166e40426523e85017e87ccadd67dd3434eb —
+  `feat(contracts): contract layer with orphan detection`. Staged paths:
+  graphing-tools/contracts.ts, contract.ts, scanner-core.ts,
+  batched-scan.ts, persistence.ts, update.ts, config.ts, audit.ts,
+  repo-graph.ts, measure/generated/architecture.json.
+- Plan and log: `measure(plan): record Phase 3 Green evidence` — staged
+  paths measure/tracks/gortex_ideas_20261129/plan.md and this log.
+
+No push. No other path was staged.
+
+MEASURE_AGENT_RESULT
+role: measure-jr-green
+status: complete
+track: gortex_ideas_20261129
+phase: Phase 3 — Contract layer with orphan detection
+baseline_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
+role_base_sha: e4f1bf65a8fc96a148d3af4255abc1d3b303c584
+phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
+commits: 0af7166e40426523e85017e87ccadd67dd3434eb (implementation); measure(plan): record Phase 3 Green evidence (plan and this log)
+tests_run: bun test graphing-tools/contract-layer.test.ts (exit 0; 18 pass, 0 fail); bun test audit/update/reach/config focused files (exit 0; 117 pass, 0 fail); heavy-run bun test full suite (exit 0; 657 pass, 0 fail); bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run lint (exit 0); bun run generate (regenerated architecture.json); bash measure/doctor.sh (exit 0 after the implementation commit)
+files_changed: graphing-tools/contracts.ts (new); graphing-tools/contract.ts; graphing-tools/scanner-core.ts; graphing-tools/batched-scan.ts; graphing-tools/persistence.ts; graphing-tools/update.ts; graphing-tools/config.ts; graphing-tools/audit.ts; graphing-tools/repo-graph.ts; measure/generated/architecture.json; measure/tracks/gortex_ideas_20261129/plan.md; measure/runs/gortex_ideas_20261129/jr-green-e4f1bf6.log
+plan_updates: Red task closed [x] with its existing evidence (77cfe19d5607308f0e845c2fa333bc17276f142d, mid-red log); Green task set [~] before work and closed [x] with Evidence 0af7166e40426523e85017e87ccadd67dd3434eb and this log; later Phase 3 tasks left pending
+known_failures: none; residual limitations — env-write discovery is project-root only, env-file edits alone do not refresh env contracts in bounded updates, process.env["NAME"] and destructured env reads are not extracted, dynamic fetch method falls back to GET, the monorepo real-graph scan remains the later Real-graph check task
+handoff: Green flipped no task to [b]; the Red command now exits 0 (18 pass); new file graphing-tools/contracts.ts holds extraction, matching, and the orphan computation; audit JSON gains contractOrphans and text gains contract_orphans with ExitCode.NotFound on orphans; contracts.allow lives in build-graph.config.json below the graph project root; unresolved dynamic fetches persist per file under meta key contract_unresolved; provides/consumes stay out of IMPACT_TRAVERSAL_EDGE_TYPES so reach and impact are unchanged; reviewers should scope the audit to the ten committed paths plus this log and plan.md; phase_base_sha 0aa7d9bff322d9d0bfe8a056de19375a56f42f85, final Green HEAD reported in the orchestrator reply
+END_MEASURE_AGENT_RESULT

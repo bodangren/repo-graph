@@ -104,7 +104,6 @@ task: Red
 baseline_sha: e819ab39202ba2b0484ccc486d6beb06b6b6db99
 role_base_sha: e819ab39202ba2b0484ccc486d6beb06b6b6db99
 phase_base_sha: e819ab39202ba2b0484ccc486d6beb06b6b6db99
-red_kind: failing-first
 tests: graphing-tools/reach.test.ts — 15 tests; 13 fail, 2 pass at HEAD
 commands: bun install --frozen-lockfile; bun test graphing-tools/reach.test.ts (exit 1); bun run typecheck (one expected TS2307)
 files: graphing-tools/reach.test.ts; measure/runs/gortex_ideas_20261129/mid-red-e819ab3.log

@@ -205,6 +205,9 @@ function pathParams(path: string): string[] {
   return params;
 }
 
+/** HTTP methods recognized as route handlers in Next.js route files. */
+const ROUTE_HANDLER_METHODS: readonly string[] = ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"];
+
 function routeMode(sourceFile: SourceFile): string | undefined {
   for (const statement of sourceFile.getVariableStatements()) {
     if (!statement.isExported()) continue;
@@ -276,8 +279,21 @@ function extractRoutes(
       const name = functionDeclaration.getName();
       if (!name) continue;
       const method = name.toUpperCase();
-      if (["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"].includes(method)) {
+      if (ROUTE_HANDLER_METHODS.includes(method)) {
         addRoute(sourceFile, identities, routes, method, normalizedPath, functionDeclaration.getStartLineNumber(), functionDeclaration.getEndLineNumber(), tags);
+      }
+    }
+    // Exported arrow or function-expression handlers, e.g.
+    // `export const GET = () => new Response()`. Non-handler exports (a
+    // non-method name or a non-function initializer) are ignored.
+    for (const statement of sourceFile.getVariableStatements()) {
+      if (!statement.isExported()) continue;
+      for (const declaration of statement.getDeclarations()) {
+        const method = declaration.getName().toUpperCase();
+        if (!ROUTE_HANDLER_METHODS.includes(method)) continue;
+        const initializer = declaration.getInitializer();
+        if (initializer?.getKind() !== SyntaxKind.ArrowFunction && initializer?.getKind() !== SyntaxKind.FunctionExpression) continue;
+        addRoute(sourceFile, identities, routes, method, normalizedPath, declaration.getStartLineNumber(), declaration.getEndLineNumber(), tags);
       }
     }
   }

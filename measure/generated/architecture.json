@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T21:12:34.736Z",
+  "generated_at": "2026-11-29T21:51:07.278Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -8,7 +8,7 @@
         "type": "file",
         "path": "contracts.ts",
         "extension": "ts",
-        "size": 19872
+        "size": 27149
       },
       {
         "type": "file",
@@ -392,7 +392,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 11335
+        "size": 11783
       },
       {
         "type": "file",
@@ -464,7 +464,7 @@
         "type": "file",
         "path": "derived-extraction.ts",
         "extension": "ts",
-        "size": 15622
+        "size": 16618
       },
       {
         "type": "file",
@@ -488,7 +488,7 @@
         "type": "file",
         "path": "audit.ts",
         "extension": "ts",
-        "size": 23384
+        "size": 23823
       },
       {
         "type": "file",
@@ -506,7 +506,7 @@
         "type": "file",
         "path": "persistence.ts",
         "extension": "ts",
-        "size": 28528
+        "size": 28814
       },
       {
         "type": "file",
@@ -543,6 +543,12 @@
         "path": "integration.test.ts",
         "extension": "ts",
         "size": 2649
+      },
+      {
+        "type": "file",
+        "path": "contract-remediation.test.ts",
+        "extension": "ts",
+        "size": 23049
       },
       {
         "type": "file",
@@ -1206,13 +1212,13 @@
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/contract-notes.md",
                 "extension": "md",
-                "size": 16790
+                "size": 17664
               },
               {
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/plan.md",
                 "extension": "md",
-                "size": 12542
+                "size": 12727
               },
               {
                 "type": "file",
@@ -1306,7 +1312,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 7621
+        "size": 8503
       },
       {
         "type": "file",
@@ -1384,6 +1390,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/gortex_ideas_20261129/review-a-correctness-192fb07.json",
+                "extension": "json",
+                "size": 10899
+              },
+              {
+                "type": "file",
                 "path": "runs/gortex_ideas_20261129/review-a-correctness-63a3b72.log",
                 "extension": "log",
                 "size": 865
@@ -1417,6 +1429,12 @@
                 "path": "runs/gortex_ideas_20261129/jr-green-2e411dc.log",
                 "extension": "log",
                 "size": 11335
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/review-a-correctness-192fb07.log",
+                "extension": "log",
+                "size": 3357
               },
               {
                 "type": "file",
@@ -1496,7 +1514,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 42468
+            "size": 43251
           }
         ]
       },

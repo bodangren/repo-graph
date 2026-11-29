@@ -1,0 +1,33 @@
+Verdict: FAIL. Five blocking findings and two nonblocking findings.
+
+HEAD and role base: 192fb075539a35014135e45d7ccb28bceb035fc3.
+Phase base: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85.
+The exact phase diff has 19 changed files. git diff --check passed.
+
+Focused tests: TMPDIR=/tmp/opencode/repo-graph bun test graphing-tools/contract-layer.test.ts graphing-tools/audit.test.ts graphing-tools/update.test.ts graphing-tools/reach.test.ts graphing-tools/reach-exactness.test.ts graphing-tools/reach-regression.test.ts graphing-tools/config.test.ts
+Result: 135 pass, 0 fail, 5966 expect calls, exit 0.
+bun run typecheck; bun run typecheck:compat; bun run lint; bun run doctor: all passed.
+
+Read-only aggregate real-graph check: baseline 167307 nodes, 223701 edges, 747 routes. Contract graph 168008 nodes, 225607 edges, 747 routes. HTTP contracts 488, env contracts 211. Provides 520, consumes 1386. Matched HTTP 237 and env 2. HTTP provider/consumer orphans 241/33; env provider/consumer orphans 16/859. Unresolved 127 in 81 files. All counts match the receipt. The recorded sample is 3/12 false positives, with HTTP kinds at 1/3 and 2/3.
+
+Independent invented fixtures, no calls executed:
+- F1/F2: exported function GET and POST in app/api/items/[id]/route.ts; exported const GET arrow in app/api/list/route.ts. Fetch template GET /api/items/${id}, literal POST /api/items/fixed, GET /api/list, and fetch(url). Result matched 1, unresolved 1, dead-route POST /api/items/{}, unserved-fetch POST /api/items/fixed and GET /api/list. Expected matched dependencies for all three ordinary fetches.
+- F3: shorthand method, options variable, quoted method key, static template method and literal PUT. Actual edges GET, GET, GET, GET, PUT; unresolved empty. The first two have unknown methods; the next two are POST.
+- F4: names-only turbo globalEnv and tasks.build.env, Next TypeScript env configuration with an empty assignment, and .env.example name. Actual names EXAMPLE_NAME and GLOBAL_NAME only; missing TASK_NAME and NEXT_NAME.
+- Initialized bounded update: mode incremental, affected 1, unresolved 2 to 1, edges and orphan report equal clean scan.
+- F5: persist an invented scan graph without contract nodes and edges, then add a client fetch to an existing GET route. Mode incremental, matched 0 and one unserved-fetch; clean scan matched 1 and no orphans.
+
+The full finding text, evidence and commands are in the JSON. No source, tests or plan files changed. No new real scan or live request ran.
+
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: complete
+track: gortex_ideas_20261129
+phase: Phase 3 — Contract layer with orphan detection
+commits: none
+tests_run: targeted bun test (135 pass, 0 fail); typecheck, typecheck:compat, lint and doctor (pass); independent local fixtures (five blocking findings); aggregate read-only receipt (pass)
+files_changed: measure/runs/gortex_ideas_20261129/review-a-correctness-192fb07.json and .log only
+plan_updates: none
+known_failures: F1 literal parameter match; F2 exported arrow handler; F3 method classification; F4 env configuration names; F5 legacy bounded update parity
+handoff: Route F1-F5 to Green in one bounded fix round. F6 records documented wrapper limitation; F7 records test gaps. Tests pass but delivered dependency output is incorrect. Retry implementation.
+END_MEASURE_AGENT_RESULT

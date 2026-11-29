@@ -223,6 +223,11 @@ Unresolved targets are counted per file under meta key `contract_unresolved`. Th
 - The contract layer proves static dependency shape only. It is not a security check and not a coverage proof. A route can have another caller through a wrapper, a form, or an external client. An env read can be set outside the repository.
 - The planned output path is a symlink to `/dev/shm` because of the tmpfs user quota. The symlink and the `/dev/shm` database are scratch artifacts, not committed files.
 
+### Remediation (2026-11-30, Review A 192fb07)
+
+- Fixed in the Green remediation round: literal fetch segments now match parameter route segments with the same method and segment count at audit time (F1); exported arrow route handlers are extracted as providers with file and line (F2); quoted-key and literal-template method forms resolve, and unknown method forms count as unresolved instead of claiming GET (F3); turbo task-level `env` lists and `next.config.ts` provide env contracts (F4); a graph without the contract-layer initialization marker reports `initialized: false` with a diagnostic instead of partial orphan results (F5).
+- Still open: general wrapper resolution (F6, tech-debt row), the env-only update limitation, and the dynamic extraction limits listed above. The real-graph counts in this note predate the remediation and were not re-run in this role.
+
 ---
 
 ## Text for the Measure skill (the Measure session wires it)

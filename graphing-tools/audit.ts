@@ -466,6 +466,12 @@ export function runAudit(
   }
 
   if (!hasIssues && result.unauditedSymbols.length === 0) {
+    if (!result.contractOrphans.initialized) {
+      return {
+        output: `Audit complete. No issues found.\n\ncontract_orphans: ${result.contractOrphans.diagnostic ?? "contract layer not initialized"}`,
+        exitCode: ExitCode.Success,
+      };
+    }
     return {
       output: "Audit complete. No issues found.",
       exitCode: ExitCode.Success,
@@ -546,6 +552,11 @@ export function runAudit(
       ["kind", "contract_id", "file", "line"],
       orphans.map((orphan) => [orphan.kind, orphan.contractId, orphan.file, String(orphan.line)]),
     ));
+    lines.push("");
+  }
+
+  if (!result.contractOrphans.initialized) {
+    lines.push(`contract_orphans: ${result.contractOrphans.diagnostic ?? "contract layer not initialized"}`);
     lines.push("");
   }
 

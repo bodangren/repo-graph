@@ -203,7 +203,11 @@ Text output adds a `contract_orphans` table. A provider without a consumer is a
 dead route or an unread env. A consumer without a provider is an unserved fetch
 or an unset env. Dynamic fetch targets that cannot be normalized are counted as
 `unresolved` and never listed as orphans. Their per-file counts sit under meta
-key `contract_unresolved`.
+key `contract_unresolved`. HTTP matching pairs exact canonical ids first, then
+matches a literal fetch segment against a parameter route segment with the same
+method and segment count. A graph without the contract-layer initialization
+marker (written before contract tracking) reports `initialized: false` with a
+diagnostic instead of partial orphan results; run a full scan to initialize.
 
 Framework-called routes can be allowed in `build-graph.config.json` below the
 project root:
@@ -216,17 +220,17 @@ Only dead-route orphans use the allow list. A missing or malformed config gives
 an empty list.
 
 Env writes come from `.env`, `.env.example`, `.env.local`, `turbo.json` `env`
-and `globalEnv` lists, docker-compose `environment` sections, and `next.config`
-`env` keys. Only variable names and source lines are stored. Env values are
-never read into the graph. Discovery is project-root only. Nested env files are
-not providers. An env-file edit alone does not refresh env contracts in a
-bounded update; run a full scan for that change. `process.env["NAME"]` and
-destructured reads are not extracted. A dynamic request `method` falls back to
-GET. Only direct `fetch(...)` call sites are matched. Wrapper calls, form posts,
-and external clients are outside the match set. A literal path segment does not
-match a parameter segment, and some exported arrow-function route handlers are
-not extracted as providers. Contract checks are static dependency evidence.
-They are not a security check and not a coverage proof.
+and `globalEnv` lists and task-level `env` lists, docker-compose `environment`
+sections, and `next.config` (`js`, `mjs`, `ts`) `env` keys. Only variable names
+and source lines are stored. Env values are never read into the graph.
+Discovery is project-root only. Nested env files are not providers. An env-file
+edit alone does not refresh env contracts in a bounded update; run a full scan
+for that change. `process.env["NAME"]` and destructured reads are not
+extracted. A fetch whose request `method` cannot be resolved statically is
+counted as unresolved. Only direct `fetch(...)` call sites are matched.
+Wrapper calls, form posts, and external clients are outside the match set.
+Contract checks are static dependency evidence. They are not a security check
+and not a coverage proof.
 
 ## Import resolution and actionability
 

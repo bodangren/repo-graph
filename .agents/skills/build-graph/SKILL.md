@@ -179,7 +179,11 @@ Text output adds a `contract_orphans` table. A provider without a consumer is a
 dead route or an unread env. A consumer without a provider is an unserved fetch
 or an unset env. Dynamic fetch targets that cannot be normalized are counted as
 `unresolved`, not as orphans. Per-file counts sit under meta key
-`contract_unresolved`.
+`contract_unresolved`. HTTP matching pairs exact canonical ids first, then
+matches a literal fetch segment against a parameter route segment with the same
+method and segment count. A graph without the contract-layer initialization
+marker reports `initialized: false` with a `diagnostic` instead of partial
+orphan results; run a full scan to initialize.
 
 Framework-called routes go in `build-graph.config.json` below the project root:
 
@@ -188,14 +192,15 @@ Framework-called routes go in `build-graph.config.json` below the project root:
 ```
 
 Only dead-route orphans use the allow list. Env writes come from `.env`,
-`.env.example`, `.env.local`, `turbo.json`, docker-compose `environment`
-sections, and `next.config`. Only variable names and source lines are stored;
+`.env.example`, `.env.local`, `turbo.json` (`env`, `globalEnv`, and task-level
+`env` lists), docker-compose `environment` sections, and `next.config`
+(`js`, `mjs`, `ts`). Only variable names and source lines are stored;
 values are never stored. Discovery is project-root only. An env-file edit alone
 does not refresh contracts in a bounded update; use a full scan. Wrapper fetch
-calls, `process.env["NAME"]`, and destructured reads are not matched. A literal
-path segment does not match a route parameter. Contract checks are static
-dependency review evidence. They are not a security check and not a coverage
-proof.
+calls, `process.env["NAME"]`, and destructured reads are not matched. A fetch
+whose method cannot be resolved statically is counted as unresolved. Contract
+checks are static dependency review evidence. They are not a security check and
+not a coverage proof.
 
 ## Schema
 

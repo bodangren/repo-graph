@@ -9,7 +9,7 @@ import { createSchema } from "./schema";
 import { getMeta, setMeta, setMetadata } from "./meta";
 import { syncNodeFts, syncNodeFtsDelete, type FtsNodeRow } from "./search";
 import { scanProject } from "./scanner";
-import { CONTRACT_UNRESOLVED_META_KEY } from "./contracts";
+import { CONTRACT_LAYER_META_KEY, CONTRACT_UNRESOLVED_META_KEY } from "./contracts";
 import { IMPACT_TRAVERSAL_EDGE_TYPES } from "./contract";
 import {
   buildReachTable,
@@ -194,6 +194,10 @@ export function persistGraphFromFiles(db: Database, snapshot: GraphSnapshot, fil
       lastIndexedAt: Date.now(),
     });
     writeContractUnresolved(db, snapshot.contractUnresolved ?? {});
+    // A full snapshot carries complete contract data, so mark the contract
+    // layer initialized. Bounded updates never set this marker; the audit
+    // reports an incomplete diagnostic for graphs without it.
+    setMeta(db, CONTRACT_LAYER_META_KEY, "1");
     if (options.projectRoot) setMeta(db, "project_root", resolve(options.projectRoot));
   })();
 }

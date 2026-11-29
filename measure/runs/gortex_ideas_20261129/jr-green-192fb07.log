@@ -1,0 +1,138 @@
+# Jr-Green log — gortex_ideas Phase 3 contract layer remediation
+
+Role: measure-jr-green (kimi-code-plan-cn/kimi-for-coding). Red route for this
+phase was opencode-go/hy4-flash-free#high (different family; independence kept).
+Track: gortex_ideas_20261129. Phase: Phase 3 — Contract layer with orphan detection.
+Task: bounded remediation of Review A (192fb07) findings F1-F5, plus the F7
+test-gap items where feasible. One round only.
+
+## SHA validation
+
+- phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85 — supplied by the
+  orchestrator; ancestor of HEAD (verified with `git log --oneline`).
+- role_base_sha: 192fb075539a35014135e45d7ccb28bceb035fc3 — supplied by the
+  orchestrator; equalled HEAD at start (`git rev-parse HEAD`).
+- The committed Red change 77cfe19d5607308f0e845c2fa333bc17276f142d is inside
+  phase_base_sha..HEAD (verified with `git log`). The committed Red tests
+  graphing-tools/contract-layer.test.ts were not edited (empty `git diff`).
+
+## Working-tree classification at start
+
+`git status --short` showed only the two untracked Review A artifacts
+(review-a-correctness-192fb07.json/.log). No unrelated user work was present
+or disturbed. Both artifacts are committed in the implementation commit.
+
+## Source documents
+
+Light card: no track spec.md or test-strategy.md. Read: plan.md Phase 3,
+contract-notes.md (baseline, real-graph check, findings), the review artifact
+measure/runs/gortex_ideas_20261129/review-a-correctness-192fb07.json and .log,
+the committed Red tests, measure/anti-patterns.md, and the scanner, derived
+extraction, persistence, update, audit, and contracts sources.
+
+## Plan marker
+
+plan.md "Light gates and one review pass" was set to `[~]` in commit
+0c7f79e024792b3a089cec8ef35f6edd1832e8fa before any non-Measure edit. It stays
+`[~]`: the review pass re-run belongs to the review roles.
+
+## Regressions first
+
+New implementation-owned test file graphing-tools/contract-remediation.test.ts
+(20 tests, invented local fixtures only; env lines carry names and empty
+values; no live probing, no secrets, no query strings).
+
+Run before the fix (with a temporary local stand-in for the new marker key):
+14 fail, 6 pass. Failures mapped to findings: F1 x2, F2 x4, F3 x3, F4 x2,
+F5 x3. The 6 passes were negative guards (method/segment-count/unrelated-path
+mismatches, env metadata shape) and the F7 bounded runUpdate parity + nonempty
+reach test, which already held, matching the review's initialized-fixture
+evidence.
+
+Run after the fix: 20 pass, 0 fail.
+
+## Implementation (commit 5467b4848566d47fa0c11c5c5bbb97ced32ced33)
+
+- F1 (contracts.ts): computeContractOrphans now matches in two passes. Exact
+  canonical ids first. Then a consumer with no exact provider is credited to
+  the most specific provider route pattern (most literal segments, then
+  lexicographic) with the same method and segment count, where a literal
+  consumer segment matches a `{}` provider segment. Both sides count as
+  matched. Method and segment count are part of the match; unrelated paths
+  stay orphans.
+- F2 (derived-extraction.ts): exported arrow and function-expression handlers
+  in route.ts files are extracted as routes with the declaration file and
+  line. Non-handler exports (non-method name or non-function initializer) are
+  ignored. Scanner, audit, and the contract layer share this extraction, so
+  identities stay consistent.
+- F3 (contracts.ts): fetchMethod resolves quoted `"method"` keys and
+  no-substitution template literals. Shorthand, computed, spread,
+  variable-options, and dynamic method forms return undefined and count as
+  unresolved per file instead of claiming a GET dependency.
+- F4 (contracts.ts): turbo.json task-level env lists under `tasks` and the
+  legacy `pipeline` key provide env contracts. next.config.ts is read, and
+  quoted env keys in next.config are recognized. Names and locations only.
+- F5 (contracts.ts, persistence.ts, audit.ts): full-snapshot persistence sets
+  meta key contract_layer_initialized. Bounded updates never set it. A graph
+  without the marker reports initialized:false with a diagnostic and empty
+  counts instead of partial orphan results; a full scan initializes the layer.
+- F7 (contract-remediation.test.ts): bounded runUpdate contract parity against
+  a clean scan, and a nonempty before/after reach assertion with an ordinary
+  helper relationship. Both pass.
+- F6: no wrapper engine added. The wrapper limitation stays documented in
+  measure/tech-debt.md (row updated), README.md, graphing-tools/README.md,
+  and the tracked skill.
+- Docs: README.md, graphing-tools/README.md, and .agents/skills/build-graph/
+  SKILL.md now describe pattern matching, the initialized/diagnostic fields,
+  the new env sources, and the unresolved-method behavior. Removed the fixed
+  limitations (GET fallback, literal-vs-parameter, arrow handlers).
+- graph.db (untracked local artifact) was updated for the five changed source
+  files with `repo-graph update`.
+
+## Commands and receipts
+
+- `bun test graphing-tools/contract-remediation.test.ts` before fix: 6 pass,
+  14 fail (expected failures). After fix: 20 pass, 0 fail.
+- `bun test graphing-tools/contract-layer.test.ts graphing-tools/audit.test.ts
+  graphing-tools/update.test.ts graphing-tools/reach.test.ts
+  graphing-tools/reach-exactness.test.ts graphing-tools/reach-regression.test.ts
+  graphing-tools/config.test.ts`: 135 pass, 0 fail, 5966 expect calls.
+- `bun test graphing-tools/contract-layer.test.ts
+  graphing-tools/contract-remediation.test.ts`: 38 pass, 0 fail.
+- Full suite: `bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh
+  -c 'bun test'`: 677 pass, 0 fail, 7444 expect calls, 37 files, 55.77 s.
+- `bun run typecheck`, `bun run typecheck:compat`, `bun run lint`: all clean.
+- `bun run generate`: measure/generated/architecture.json regenerated and
+  committed. `bash measure/doctor.sh` on the committed state: passed.
+- No monorepo scan was run in this role. The real-graph counts in
+  contract-notes.md predate the remediation and were not re-run.
+
+## Commits
+
+- 0c7f79e024792b3a089cec8ef35f6edd1832e8fa measure(plan): mark Phase 3 light
+  gates in progress for remediation.
+- 5467b4848566d47fa0c11c5c5bbb97ced32ced33 fix(contracts): remediate Review A
+  findings F1-F5 (implementation, regression tests, docs, tech-debt, Review A
+  artifacts, generated architecture).
+- Plan-evidence commit (this log and the plan.md Green evidence line) follows
+  as a separate commit.
+
+## Residual limitations (documented, not fixed here)
+
+- F6: wrapper calls (a `jsonRequest(...)` helper) are not fetch call sites;
+  general wrapper resolution stays out of scope (tech-debt row).
+- Env-write files are read at scan time only; an env-file edit alone does not
+  refresh env contracts in a bounded update (tech-debt row).
+- Dynamic fetch targets and dynamic method options count as unresolved;
+  `process.env["NAME"]` and destructured reads are not extracted (tech-debt
+  row). Contract checks are static dependency evidence, not a security check
+  and not a coverage proof.
+- The real-graph false-positive rates in contract-notes.md were measured
+  before this remediation; the sample causes for F1/F2 are fixed, but the
+  rates were not re-measured in this role.
+
+## Handoff
+
+Light gates are green on the committed state. The review pass re-run and the
+Phase 3 acceptance stay with the review and acceptance roles; both remain
+open. Green HEAD at handoff: the plan-evidence commit on top of 5467b48.

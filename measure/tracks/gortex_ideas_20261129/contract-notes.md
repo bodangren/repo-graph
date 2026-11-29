@@ -93,3 +93,134 @@ All 17 unmatched edges use a dynamic base variable. They yield three distinct pa
 - No scan was run and no database file was changed. Counts reflect the 2026-11-29 snapshot only.
 
 ---
+
+## Real-graph check
+
+Date: 2026-11-30. Source tree: `/home/daniebo/Desktop/reading-advantage-monorepo`. All scans used the heavy-run wrapper. All queries opened the database read-only. No network call and no vulnerability probe ran. Paths below are relative to the project root. Env values and query strings are not recorded.
+
+### Scan receipt and deviation
+
+The planned command used `/tmp/opencode/repo-graph/monorepo-contracts.db` as the output:
+
+```bash
+bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && /usr/bin/time -v bun graphing-tools/repo-graph.ts scan /home/daniebo/Desktop/reading-advantage-monorepo /tmp/opencode/repo-graph/monorepo-contracts.db"
+```
+
+Five runs of that command exited 4 with `disk I/O error` inside atomic persistence. `strace` showed `pwrite64(...) = -1 EDQUOT (Disk quota exceeded)` on the temporary database file at offset 180895744. The `/tmp` tmpfs reports 3.3 GB free, but the user quota is exhausted by earlier scratch databases in `/tmp/opencode/repo-graph`. Setting `SQLITE_TMPDIR=/dev/shm` did not help: the temporary database itself lives beside the output path. No scratch file was deleted or moved.
+
+The successful run wrote to `/dev/shm/monorepo-contracts.db` (16 GB free) and then used a symlink at the planned path. This is the one deviation from the task command. Symlink: `/tmp/opencode/repo-graph/monorepo-contracts.db -> /dev/shm/monorepo-contracts.db`.
+
+```bash
+bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && /usr/bin/time -v bun graphing-tools/repo-graph.ts scan /home/daniebo/Desktop/reading-advantage-monorepo /dev/shm/monorepo-contracts.db"
+```
+
+| Field | Baseline (`monorepo-final2.db`) | This scan | Delta |
+|---|---:|---:|---:|
+| Exit status | 0 | 0 | — |
+| Wall time (`/usr/bin/time -v`) | 84.76 s | 93.64 s (1:33.64) | +8.88 s (+10.5 %) |
+| Scanner elapsed time | 80.106 s (115.034 s on a loaded host) | 93.099 s | — |
+| Max RSS | 3,077,496 KB (3.08 GB) | 3,029,560 KB (3.03 GB) | -47,936 KB (-1.6 %) |
+| Nodes | 167,307 | 168,008 | +701 (+0.42 %) |
+| Edges | 223,701 | 225,607 | +1,906 (+0.85 %) |
+
+The host ran other heavy jobs during both scans. Wall time is not a controlled benchmark. The added 1,906 edges equal the 520 `provides` plus 1,386 `consumes` contract edges.
+
+### Contract counts
+
+Source: `audit --json` and read-only SQL on the scanned graph.
+
+| Item | Count |
+|---|---:|
+| Contract nodes, HTTP (`http:`) | 488 |
+| Contract nodes, env (`env:`) | 211 |
+| Contract nodes, total | 699 |
+| `provides` edges | 520 |
+| `consumes` edges | 1,386 |
+| Matched contracts, HTTP | 237 |
+| Matched contracts, env | 2 |
+| Matched contracts, total | 239 |
+| Unresolved dynamic fetch targets | 127 (81 files) |
+
+The audit reports orphan **entries**, not distinct contracts. One contract can own several provider or consumer sites.
+
+| Orphan kind | Audit entries | Distinct contracts |
+|---|---:|---:|
+| `dead-route` | 241 | 225 |
+| `unserved-fetch` | 33 | 26 |
+| `unread-env` | 16 | 16 |
+| `unset-env` | 859 | 193 |
+
+The monorepo config has no `contracts.allow` list, so no dead route was suppressed. `audit --json` exited 1 because other issues and contract orphans exist. The new arrays sit under `contractOrphans` with `matched`, `unresolved`, `deadRoutes`, `unservedFetches`, `unreadEnvs`, and `unsetEnvs`. Each orphan entry has `kind`, `contractId`, `file`, and `line`. The rest of the JSON shape is unchanged.
+
+Unresolved targets are counted per file under meta key `contract_unresolved`. The five largest counts are 8 in `services/worker/src/__tests__/health-server.test.ts`, 7 in `apps/reading-advantage/lib/classroom-utils.ts`, 5 in `apps/reading-advantage/components/questions/mc-question-card.tsx`, 5 in `apps/reading-advantage/components/questions/sa-question-card.tsx`, and 4 in `apps/reading-advantage/components/lesson/lesson-progress-bar.tsx`. These are dynamic fetch targets that the extractor cannot normalize.
+
+### Five sample orphans per kind
+
+`dead-route`:
+
+1. `http:DELETE /api/admin/employees/{}/sessions` — `apps/accounts/app/api/admin/employees/[accountId]/sessions/route.ts`, line 17
+2. `http:DELETE /api/licenses` — `apps/primary-advantage/app/api/licenses/route.ts`, line 228
+3. `http:DELETE /api/upload/csv/cleanup` — `apps/primary-advantage/app/api/upload/csv/cleanup/route.ts`, line 8
+4. `http:DELETE /api/v1/ai/insights/cache` — `apps/reading-advantage/app/api/v1/ai/insights/cache/route.ts`, line 20
+5. `http:DELETE /api/v1/lesson/sentences/update/{}` — `apps/reading-advantage/app/api/v1/lesson/sentences/update/[sentenceId]/route.ts`, line 28
+
+`unserved-fetch`:
+
+1. `http:GET /__ping` — `apps/primary-advantage/tests/pwa/takeover.spec.ts`, line 53
+2. `http:GET /__ping` — `apps/primary-advantage/tests/pwa/takeover.spec.ts`, line 54
+3. `http:GET /api/students/me/lessons/{}/progress` — `apps/science-advantage/app/(student)/student/classes/[classId]/lessons/[lessonSlug]/page.tsx`, line 51
+4. `http:GET /api/v1/articles/generate/custom-generate/user-generated` — `apps/reading-advantage/components/admin/article-creation.tsx`, line 424
+5. `http:GET /api/v1/licenses` — `apps/reading-advantage/components/system/active-users.tsx`, line 147
+
+`unread-env` (names only; values are not recorded):
+
+1. `env:PGBOUNCER_AUTH_QUERY` — `docker-compose.yml`, line 60
+2. `env:PGBOUNCER_AUTH_TYPE` — `docker-compose.yml`, line 58
+3. `env:PGBOUNCER_AUTH_USER` — `docker-compose.yml`, line 59
+4. `env:PGBOUNCER_BIND_ADDRESS` — `docker-compose.yml`, line 62
+5. `env:PGBOUNCER_DATABASE` — `docker-compose.yml`, line 51
+
+`unset-env`:
+
+1. `env:A34_REQUIRE_SOURCES` — `apps/www-reading-advantage/src/lib/__tests__/primary-page-images.test.ts`, line 27
+2. `env:A34_SOURCE_ROOT` — `apps/www-reading-advantage/src/lib/__tests__/primary-page-images.test.ts`, line 23
+3. `env:A45_STORYTIME_SOURCE_ROOT` — `apps/www-reading-advantage/src/lib/__tests__/storytime-page-images.test.ts`, line 12
+4. `env:ACCESS_KEY` — `apps/primary-advantage/app/api/schools/ranking/__tests__/route.test.ts`, line 60
+5. `env:ACCESS_KEY` — `apps/primary-advantage/app/api/schools/ranking/__tests__/route.test.ts`, line 66
+
+### Source read of three orphans per kind
+
+"Real" means the static source confirms no matching provider or consumer in the scanned graph. A false positive means a real dependency exists but the matcher missed it.
+
+| Kind | Sample | Source evidence | Verdict |
+|---|---|---|---|
+| dead-route | `http:DELETE /api/admin/employees/{}/sessions` | `apps/accounts/app/accounts-console.tsx:236` calls `jsonRequest(..., "DELETE", ...)` with that path. | False positive. The wrapper is not a `fetch()` call site. |
+| dead-route | `http:DELETE /api/licenses` | Fetch sites at `license-table.tsx:68,246` use GET; the delete at line 309 uses `/api/licenses/${id}`. DELETE on the bare path appears only in a route test. | Real by static evidence. |
+| dead-route | `http:DELETE /api/upload/csv/cleanup` | The only direct call is a `new Request(...)` in `app/api/upload/csv/cleanup/__tests__/route.test.ts:25`. | Real by static evidence. |
+| unserved-fetch | `http:GET /__ping` | `takeover.spec.ts:53-54` fetches the path. No route node holds `__ping`. | Real by static evidence. |
+| unserved-fetch | `http:GET /api/students/me/lessons/{}/progress` | Route `GET /api/students/:studentId/lessons/:lessonId/progress` exists in the same app. The fetch uses the literal `me` where the route uses a parameter. | False positive. Literal segments do not match parameter segments. |
+| unserved-fetch | `http:GET /api/v1/articles/generate/custom-generate/user-generated` | `.../user-generated/route.ts:26` exports `GET`. The graph has the contract node and the consuming fetch, but no provider edge from that route file. | False positive. Route extraction missed an exported arrow-function handler. |
+| unread-env | `env:PGBOUNCER_AUTH_QUERY` | `docker-compose.yml:60` writes the name. No `process.env` read carries it. | Real by static evidence. |
+| unread-env | `env:PGBOUNCER_AUTH_TYPE` | `docker-compose.yml:58` writes the name. No `process.env` read carries it. | Real by static evidence. |
+| unread-env | `env:PGBOUNCER_AUTH_USER` | `docker-compose.yml:59` writes the name. No `process.env` read carries it. | Real by static evidence. |
+| unset-env | `env:A34_REQUIRE_SOURCES` | `primary-page-images.test.ts:27` reads `process.env.A34_REQUIRE_SOURCES`. No provider exists in the project env files. | Real by static evidence. |
+| unset-env | `env:A45_STORYTIME_SOURCE_ROOT` | `storytime-page-images.test.ts:12` reads the name. No provider exists. | Real by static evidence. |
+| unset-env | `env:ACCESS_KEY` | `schools/ranking/__tests__/route.test.ts:60` reads the name. No provider exists. | Real by static evidence. |
+
+### Sampled accuracy
+
+- Orphan samples: 12 distinct contracts, 3 per kind. False positives: 3 (one `dead-route`, two `unserved-fetch`). Sampled false-positive rate: **25.0 %** (3/12).
+- `unserved-fetch` sample rate: **66.7 %** (2/3). `dead-route` sample rate: **33.3 %** (1/3). Both exceed the 30 % threshold from the task. `unread-env` and `unset-env` samples have 0 false positives (0/3 each).
+- Ordinary local dependency cases: 3 matched route-to-fetch pairs checked. `DELETE /api/classes/{classId}` against `class-detail-header.tsx:66`, `DELETE /api/licenses/[id]` against `license-table.tsx:309`, and `DELETE /api/v1/articles/[article_id]` against `article-actions.tsx:35`. All 3 match in path and method. Wrong match rate in that sample: 0 % (0/3).
+
+### Findings and limitations
+
+- Wrong dependency matches exist. The two `unserved-fetch` misses come from a literal `me` that should match a parameter segment, and from a route file whose exported arrow-function `GET` is not extracted as a route provider. The `dead-route` miss comes from a `jsonRequest` wrapper that the matcher does not follow.
+- The sampled rates above describe 12 sampled contracts, not the whole graph. No full-graph accuracy measurement was run.
+- The task response to a rate above 30 % is one Green fix, or allow-list entries plus a tech-debt row. Implementation is out of scope here. A tech-debt row in `measure/tech-debt.md` records the finding. Allow-list entries would live in the scanned project's `build-graph.config.json`, which is outside this repository.
+- Env-write discovery is project-root only. Nested `.env` files are not providers. Env-file edits alone do not refresh env contracts in a bounded update.
+- `process.env["NAME"]` and destructured env reads are not extracted. A dynamic `method` option falls back to GET.
+- The contract layer proves static dependency shape only. It is not a security check and not a coverage proof. A route can have another caller through a wrapper, a form, or an external client. An env read can be set outside the repository.
+- The planned output path is a symlink to `/dev/shm` because of the tmpfs user quota. The symlink and the `/dev/shm` database are scratch artifacts, not committed files.
+
+---

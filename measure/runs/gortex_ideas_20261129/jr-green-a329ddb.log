@@ -1,0 +1,116 @@
+# Jr Green log — gortex_ideas_20261129, Phase 1
+
+Role: Measure Jr Green subagent.
+Track: gortex_ideas_20261129.
+Phase: Phase 1 — Precomputed depth-3 reach table.
+Task: Green.
+
+## Bases
+
+- phase_base_sha: e819ab39202ba2b0484ccc486d6beb06b6b6db99
+- role_base_sha: a329ddbf6f6d70e9be44e4bfba7d0d0fb0e6a8dc
+- The committed Red test is inside phase_base_sha..HEAD.
+- The committed Red test has no Green edits.
+
+## Implementation
+
+- Added the additive reach schema and indexes.
+- Added minimum-depth reach construction over IMPACT_TRAVERSAL_EDGE_TYPES.
+- Full persistence rebuilds reach in the graph transaction.
+- Bounded persistence refreshes only affected source nodes.
+- Affected reads reach and retains the edge BFS fallback.
+- Impact uses reach to find its bounded frontier and retains the edge BFS fallback.
+- Impact also retains structural edge traversal and exact fixture output.
+- Audit continues to inspect only the edges table.
+
+The track has no spec.md or track-local test-strategy.md.
+The supplied Green contract and GREEN_TEST_COMMAND governed this work.
+The impact implementation resides in graphing-tools/impact.ts.
+ graphing-tools/query.ts remained unchanged; its E2 output guard passes.
+
+## Verification
+
+- `bun test graphing-tools/reach.test.ts` before implementation: exit 1; 2 pass, 13 fail.
+- `bun test graphing-tools/reach.test.ts` after implementation: exit 0; 15 pass, 0 fail.
+- Focused affected/impact/query/update/persistence tests: exit 0; 72 pass, 0 fail.
+- `bun run typecheck`: exit 0.
+- `bun run typecheck:compat`: exit 0.
+- `bun run lint`: exit 0.
+- `bun run generate`: exit 0.
+- `bun run doctor`: exit 0.
+- Full suite through heavy-run.sh: exit 0; 508 pass, 0 fail; 1286 expect() calls.
+- Scratch reach/BFS comparisons for affected and three impact roots: equal output; exit 0.
+
+The full-suite command was:
+
+```bash
+bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun test"
+```
+
+## Files
+
+New production file:
+
+- graphing-tools/reach.ts
+
+Modified production files:
+
+- graphing-tools/schema.ts
+- graphing-tools/persistence.ts
+- graphing-tools/affected.ts
+- graphing-tools/impact.ts
+
+Generated file:
+
+- measure/generated/architecture.json
+
+The architecture file was already dirty before this track.
+The generator added reach.ts and changed sizes for the Green files.
+The regenerated file was staged and committed without discarding the existing dirty content.
+
+The initial local graph scan failed on the stale graph with `UNIQUE constraint failed: nodes.id`.
+The canonical graph update then completed a full-rescan fallback successfully.
+No monorepo scan or timing command was run.
+
+## Commits
+
+- Implementation: c0617af10f84ddb1a8715932b5349d5aa1d97b1d
+- Plan evidence: 65cae63a96cddf05a04094682324f176c2ced159
+- Final Green HEAD: 65cae63a96cddf05a04094682324f176c2ced159
+- Commit message: `feat(reach): precomputed depth-3 reach table read by impact and affected`
+
+Plan changes:
+
+- Red flipped to `[x]` with existing Evidence 3a7a46029e1f1aa74e5cac2efcfa4c55976f569a.
+- Green flipped to `[x]` with Evidence c0617af10f84ddb1a8715932b5349d5aa1d97b1d.
+- No task was blocked or deferred.
+
+## Build-graph checkpoint
+
+Outcome: no-report-warranted.
+Open and closed issue searches returned no matches.
+The stale-graph scan failure did not persist after the canonical full-rescan update.
+No reproducible utility defect remained at the end of Green.
+
+MEASURE_AGENT_RESULT
+role: measure-jr-green
+track: gortex_ideas_20261129
+phase: Phase 1 — Precomputed depth-3 reach table
+task: Green
+status: pass
+phase_base_sha: e819ab39202ba2b0484ccc486d6beb06b6b6db99
+role_base_sha: a329ddbf6f6d70e9be44e4bfba7d0d0fb0e6a8dc
+implementation_sha: c0617af10f84ddb1a8715932b5349d5aa1d97b1d
+plan_evidence_sha: 65cae63a96cddf05a04094682324f176c2ced159
+head_sha: 65cae63a96cddf05a04094682324f176c2ced159
+tasks_completed: Red [x] Evidence 3a7a46029e1f1aa74e5cac2efcfa4c55976f569a; Green [x] Evidence c0617af10f84ddb1a8715932b5349d5aa1d97b1d
+tasks_blocked: none
+tests: targeted reach 15 pass/0 fail; focused contracts 72 pass/0 fail; full suite 508 pass/0 fail; 1286 expect() calls
+commands: bun test graphing-tools/reach.test.ts exit 0; bun run typecheck exit 0; bun run typecheck:compat exit 0; bun run lint exit 0; bun run generate exit 0; bun run doctor exit 0; heavy-run.sh bun test exit 0
+new_files: graphing-tools/reach.ts; measure/runs/gortex_ideas_20261129/jr-green-a329ddb.log
+modified_files: graphing-tools/schema.ts; graphing-tools/persistence.ts; graphing-tools/affected.ts; graphing-tools/impact.ts; measure/generated/architecture.json; measure/tracks/gortex_ideas_20261129/plan.md
+red_tests: immutable; no Green diff in graphing-tools/reach.test.ts
+fallbacks: affected and impact use BFS when reach is absent or depth exceeds 3; impact also uses BFS for edge-type and package filters
+build_graph_checkpoint: no-report-warranted
+END_MEASURE_AGENT_RESULT
+RESULT: PASS

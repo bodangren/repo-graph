@@ -1,0 +1,115 @@
+# Mid-Red log — gortex_ideas_20261129, Phase 1
+
+Role: Measure Mid Red subagent.
+Track: gortex_ideas_20261129.
+Phase: Phase 1 — Precomputed depth-3 reach table.
+Task: Red (plan.md line set to `[~]` before work started).
+
+## Bases
+
+- role_base_sha: e819ab39202ba2b0484ccc486d6beb06b6b6db99 — resolves; equals HEAD at authoring start.
+- phase_base_sha: e819ab39202ba2b0484ccc486d6beb06b6b6db99 — same value; see note.
+- Note: the orchestrator supplied one Baseline SHA and named it `role_base_sha`.
+  No separate `phase_base_sha` value was supplied. Git shows no Phase 1 commit
+  before HEAD, so the phase base and the role base coincide. Both values
+  resolve to the same commit. The log records this interpretation for the
+  orchestrator to confirm or correct.
+
+## API names chosen for Green
+
+New module `graphing-tools/reach.ts`:
+
+- `export const REACH_MAX_DEPTH = 3`.
+- `export function buildReachTable(db: Database): number` — rebuilds the whole
+  table from current edges and returns the row count.
+
+Extended `graphing-tools/schema.ts`:
+
+- `REACH_TABLE_SQL` and `REACH_INDEX_SQL` exported.
+- `createSchema` creates `reach(source, target, depth)` plus its indexes.
+  Creation is idempotent and preserves existing rows.
+
+Direction rule used by the tests: `reach(source, target, depth)` means `source`
+depends on `target` at `depth` hops over `IMPACT_TRAVERSAL_EDGE_TYPES`. One row
+per ordered pair at the minimum depth. `runAffected` answers by target;
+`runImpact` answers backward by target and forward by source.
+
+## Contract coverage
+
+- A1 — a full scan creates `reach` with columns source, target, depth.
+- A2 — rows equal the reverse BFS over `IMPACT_TRAVERSAL_EDGE_TYPES` at depth 1..3.
+- A3 — one row per pair at minimum depth; `REACH_MAX_DEPTH` is 3; deeper pairs absent.
+- A4 — `contains` and `has_field` edges do not produce reach rows.
+- B1 — `updateFiles` keeps reach equal to a clean full scan after an edge is added.
+- B2 — `updateFiles` keeps reach equal to a clean full scan after an edge is removed.
+- B3 — `runUpdate` does not rewrite reach rows for nodes outside the affected closure.
+  The test installs UPDATE and DELETE triggers on `reach` to detect rewrites.
+- C1 — `runAffected` answer is unchanged after all `edges` rows are deleted.
+- C2 — `runImpact` blast-radius target names are unchanged after all `edges` rows are deleted.
+- C3 — an old graph.db without `reach` falls back to BFS; `buildReachTable` upgrades it.
+- C4 — depth 3 excludes a depth-4 node; depth 5 reaches it through BFS.
+- D1 — `createSchema` is idempotent with a sentinel reach row present.
+- D2 — `runAudit` does not report reach rows as orphan edges.
+- E1 — `runAffected` exit code and JSON shape match the affected.test.ts fixture.
+- E2 — query helpers match the query.test.ts fixture.
+
+## Commands and evidence
+
+Command: `bun test graphing-tools/reach.test.ts`.
+Run 1 failed at import time: `ts-morph` was absent because `node_modules` was missing.
+Setup: `bun install --frozen-lockfile` installed 128 packages. `node_modules` is ignored.
+Run 2 (after install): 1 pass, 14 fail. E1 failed from a wrong path expectation
+(`./src/...` is the actual `toRelativePath` output). The expectation was corrected.
+Scratch checks under `/tmp/opencode/repo-graph/` confirmed C2, C3, and C4 values.
+Final run: 2 pass, 13 fail, 11 expect() calls, exit code 1.
+
+Expected failure reasons:
+
+- A1 — `PRAGMA table_info(reach)` returns `[]`: no table.
+- A2, B1, B2 — `SQLiteError: no such table: reach`.
+- A3, A4, C3 — `Cannot find module './reach'`: new module not implemented.
+- B3 — `SQLiteError: no such table: main.reach` at trigger creation.
+- C1 — `runAffected` returned `affected: []` after edge deletion; expected the pre-delete answer.
+- C2, C4, D1, D2 — `SQLiteError: no such table: reach`.
+- E1, E2 pass at HEAD. They are equivalence guards for the old BFS output, not
+  false Red tests. Their behavior is already satisfied at HEAD by definition.
+
+`bun run typecheck` reports one expected error in the new file:
+`graphing-tools/reach.test.ts(108,24): error TS2307: Cannot find module './reach'`.
+Green resolves this by adding `graphing-tools/reach.ts`.
+
+## Files and dirty paths
+
+- Owned and written: `graphing-tools/reach.test.ts`.
+- Log: `measure/runs/gortex_ideas_20261129/mid-red-e819ab3.log`.
+- Plan: `measure/tracks/gortex_ideas_20261129/plan.md` — Red marker `[~]` and,
+  after commit, the commit sha appended as Evidence. The handoff says to commit
+  only the test file and the log, so plan.md stays uncommitted for the orchestrator.
+- Pre-existing dirty path: `measure/generated/architecture.json` — generated;
+  preserved; not staged.
+- `node_modules/` — installed for the test run; ignored by git; not staged.
+
+## Commits
+
+Commit message: `test(reach): red tests for precomputed depth-3 reach table`.
+Staged paths: `graphing-tools/reach.test.ts` and this log file only.
+Exact resulting HEAD and commit sha: see the final MEASURE_AGENT_RESULT block in the
+reply to the orchestrator.
+
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+track: gortex_ideas_20261129
+phase: Phase 1 — Precomputed depth-3 reach table
+task: Red
+baseline_sha: e819ab39202ba2b0484ccc486d6beb06b6b6db99
+role_base_sha: e819ab39202ba2b0484ccc486d6beb06b6b6db99
+phase_base_sha: e819ab39202ba2b0484ccc486d6beb06b6b6db99
+red_kind: failing-first
+tests: graphing-tools/reach.test.ts — 15 tests; 13 fail, 2 pass at HEAD
+commands: bun install --frozen-lockfile; bun test graphing-tools/reach.test.ts (exit 1); bun run typecheck (one expected TS2307)
+files: graphing-tools/reach.test.ts; measure/runs/gortex_ideas_20261129/mid-red-e819ab3.log
+plan: Red set to [~]; Evidence sha appended after commit; plan left uncommitted per handoff
+remaining_failures: A1 no reach table; A2 no reach table; A3 missing ./reach module; A4 missing ./reach module; B1 no reach table; B2 no reach table; B3 no reach table; C1 runAffected empty after edge deletion; C2 no reach table; C3 missing ./reach module; C4 no reach table; D1 no reach table; D2 no reach table
+passing_at_head: E1 affected fixture equivalence; E2 query fixture equivalence
+status: pass
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: complete
+track: gortex_ideas_20261129
+phase: Phase 1 — Precomputed depth-3 reach table
+commits: none
+tests_run: 43 focused tests pass; typecheck, typecheck:compat and doctor pass; stored r4 suite passes; independent fixtures confirm G1 and pre-existing G2; fresh full suite has no exit result yet
+files_changed: review-a-correctness-63a3b72.json, review-a-correctness-63a3b72.log
+plan_updates: none
+known_failures: G1 wrong affected output after direct SQL graph mutation or equal-count reach row swap; G2 pre-existing edge loss; G3 and G4 debt
+handoff: Route G1 to Green. Preserve the separate High debt track for G2 and existing debt for G3; add G4 as Low debt. HEAD stays unchanged; Review A is audit-only and leaves all four result files for the orchestrator to commit.
+END_MEASURE_AGENT_RESULT

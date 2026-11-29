@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T12:15:50.296Z",
+  "generated_at": "2026-11-29T12:26:48.991Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1152,7 +1152,7 @@
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/plan.md",
                 "extension": "md",
-                "size": 3899
+                "size": 4116
               },
               {
                 "type": "file",
@@ -1240,7 +1240,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 3472
+        "size": 4089
       },
       {
         "type": "file",
@@ -1340,7 +1340,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 37344
+            "size": 37781
           }
         ]
       },

@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "role": "measure-review-a-correctness",
+  "track": "gortex_ideas_20261129",
+  "phase": "Phase 1 — Precomputed depth-3 reach table",
+  "baseline_sha": "9d97582b69eea5867d945bc53360ba60ac9d0640",
+  "phase_base_sha": "9a354e42d9f40adf6e582292612afc27d11a9756",
+  "role_base_sha": "9d97582b69eea5867d945bc53360ba60ac9d0640",
+  "audited_head_sha": "9d97582b69eea5867d945bc53360ba60ac9d0640",
+  "status": "fail",
+  "summary": "The reach table can return incorrect affected files and provenance. The impact fallback can return relationships that do not exist in the graph. Route these findings to Green.",
+  "blocking_findings": [
+    "F1 [High] review-a graphing-tools/persistence.ts:199-201,313-355; graphing-tools/reach.ts:136-153: The refresh includes only removed or inserted nodes, not all sources with changed routes. A seven-file import chain updated at n0 used incremental mode and reconciled n0 through n3. Six stale reach rows remained (n4 through n6); a rebuild reduced the row count from 15 to 9. A separate deletion fixture returned c.ts and d.ts as affected by a.ts even after their connecting edges disappeared. Fix: capture sources for every removed or added traversal edge and their reverse ancestors up to two hops before and after mutation. Refresh that union in the transaction; test deletion, rename, new target edges and the closure boundary.",
+    "F2 [High] review-a graphing-tools/affected.ts:372-379,388-392; graphing-tools/reach.ts:85-102: The read path emits longer routes than the requested depth. It also omits direct self-loop provenance. In a triangle c→a, c→b, b→a, affected a at depth 1 includes [a,b,c], but BFS includes only [a,c] for c. With a→a and b→a, BFS includes a.ts and three self-loop paths, but reach omits a.ts. Fix: filter every derivation by its actual length and preserve self-loop walks or use BFS for graphs with such walks. Test depths 1, 2 and 3 against the same edge set.",
+    "F3 [High] review-a graphing-tools/reach.ts:40-59,233-254; graphing-tools/schema.ts:183-185; graphing-tools/persistence.ts:165,354-357: A nonempty reach table from c0617af is accepted without extra_paths. createSchema does not add the column. An unrelated bounded update adds the column but does not populate untouched routes. A diamond fixture returned one path for d.ts both before and after that update; BFS returned two. Fix: reject legacy tables for reads and rebuild the complete table once during migration, with validity recorded only after the rebuild commits. Change reach-regression.test.ts:198-209 to require BFS parity before migration as well.",
+    "F4 [High] review-a graphing-tools/reach.ts:40-43; graphing-tools/affected.ts:226-228,375-379: Any nonempty reach table is trusted. Deleting only the d rows from a populated diamond leaves canUseReachTable true and silently omits d.ts from affected a.ts; a missing route can also become an invented direct path. Fix: track reach format and completion against the edge generation, invalidate on ordinary graph mutations and fall back to BFS on detectable incomplete or stale state. Add a partial-table fixture and an inconsistent-route fixture.",
+    "F5 [High] review-a graphing-tools/impact.ts:492-501,639-662: The empty-edge fallback fabricates depends_on relationships and transitive endpoints. For imports c→b→a, the original impact output includes imports c→b; after edges are deleted, it reports depends_on c→a as a relationship and an incorrect backward/forward path. The output violates the persisted-edge contract and the plan’s reach/BFS equivalence. Fix: store sufficient edge identity and traversal information to preserve impact output from reach, or retain the real-edge BFS and remove synthetic relationships. Add full relationship equivalence tests rather than target-name-only checks."
+  ],
+  "nonblocking_findings": [
+    "F6 [Medium] review-a graphing-tools/impact.ts:471-491,743-773; graphing-tools/reach.test.ts:383-412; graphing-tools/reach-regression.test.ts:143-176: The normal impact path and its affected-tests walk do not read reach. The fanout parity test compares two executions of the same edge walk. C2 checks names only, so it accepts fabricated edge types and endpoints. Fix: add a normal-path access proof and compare complete normalized output. Credit the timing gain to the edge query change unless the reach read becomes active.",
+    "F7 [Medium] review-a graphing-tools/reach.test.ts:308-365,523-560: The update fixtures check only minimum-depth row maps on short chains. E1 leaves reach empty and E2 is a generic query test. Fix: compare full derived rows and output with a real reach build on the existing fixtures, and assert incremental mode for edge additions and removals."
+  ],
+  "evidence": [
+    "HEAD is 9d97582b69eea5867d945bc53360ba60ac9d0640; the supplied range base resolves to 9a354e42d9f40adf6e582292612afc27d11a9756. The role start HEAD equals the audited HEAD. Red 3a7a460 predates the supplied range; its test was inspected at HEAD and at the range base.",
+    "The light plan explicitly has no spec or test-strategy.md. The plan, baseline, metadata, anti-pattern catalog, Red and Green receipts supply the phase contract.",
+    "The monorepo-final.db has 167307 nodes, 223701 edges and 712060 reach rows; final-nobfs.db has the same node and edge counts and no reach table. The five comparison receipts show identical normalized output. The harness compares current reach and BFS, not five original baseline contents.",
+    "The self2.db and self2-clean.db each have 29130 reach rows. SHA256 of JSON-serialized ordered rows matches: 3c3a447293921ecc524dcc9be149167e8571fc9354cee7636e5dbda7a5b078b4. This receipt does not cover a graph-changing update.",
+    "Audit uses edges only (graphing-tools/audit.ts:47). An in-memory fixture with one orphan reach row returned orphanEdges [] and exit 0.",
+    "Graph callers on the fresh-by-mtime graph.db returned no results for persistPartialGraph, persistGraphFromFiles, createSchema, runAffected, runImpact, refreshReachTable and buildReachTable. Source search confirms update.ts:433 calls persistPartialGraph, repo-graph.ts:624 and :667 call the query handlers, and persistence.ts calls reach builders. No signature change requires a caller migration.",
+    "A3/A4: no digit-only count assertions or marker/deliverable checks changed. The scan tests assert concrete schema columns, rows and edge-deletion behavior. A5: baseline records doctor exit 1 and does not claim all gates passed. Current doctor exit 0. No orchestration scripts, contract tests or registry changed.",
+    "The stored full-suite receipt shows 512 pass, 0 fail. The current focused run passed: 19 pass, 0 fail, 59 expect() calls across 2 files in 4.52 seconds.",
+    "Build-graph checkpoint: no-report-warranted for this role. Graph queries returned no results on the existing graph; source search resolved the callers. Product findings belong to this track, not a separate public issue."
+  ],
+  "commands": [
+    "git rev-parse HEAD 9a354e4; git diff --stat 9a354e4..HEAD; git diff --check 9a354e4..HEAD (exit 0)",
+    "repo-graph callers graph.db <changed symbol> --depth 1 (no results); source search for callers",
+    "bun -e in-memory fixtures: triangle depth 1, self-loop, deleted reconcile node, legacy extra_paths, partial table, impact edge deletion, and orphan reach audit (all executed, mismatches detailed in F1-F5)",
+    "bun -e seven-file ts-morph chain under /tmp/opencode/repo-graph/review-chain-NB4ZDx; runUpdate then buildReachTable (15 vs 9 rows)",
+    "bun run doctor (exit 0)",
+    "bun run typecheck && bun run typecheck:compat (exit 0)",
+    "bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/reach.test.ts graphing-tools/reach-regression.test.ts\" (19 pass, 0 fail; exit 0)",
+    "Read /tmp/opencode/repo-graph/gate-full-suite.log (512 pass, 0 fail), gate-doctor-final.log (passed), equivalence-final.json and receipt databases read-only"
+  ],
+  "changed_files": [
+    "graphing-tools/affected.ts",
+    "graphing-tools/impact.ts",
+    "graphing-tools/persistence.ts",
+    "graphing-tools/reach-regression.test.ts",
+    "graphing-tools/reach.ts",
+    "graphing-tools/schema.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/gortex_ideas_20261129/jr-green-a329ddb.log",
+    "measure/runs/gortex_ideas_20261129/mid-red-e819ab3.log",
+    "measure/tracks/gortex_ideas_20261129/baseline.md",
+    "measure/tracks/gortex_ideas_20261129/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 1,
+      "evidence": "A real incremental seven-file chain leaves six stale reach rows after update."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 2,
+      "evidence": "reach.test.ts:383-412 checks only target names and misses fabricated impact relationships."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 4,
+      "evidence": "The range changes the planned query and persistence modules, but the normal impact walk still reads edges."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "baseline.md records timing and equivalence receipts, and the saved self-graph reach rows match by checksum."
+    }
+  ]
+}

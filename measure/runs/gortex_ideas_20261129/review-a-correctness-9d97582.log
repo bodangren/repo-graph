@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: complete
+track: gortex_ideas_20261129
+phase: Phase 1 — Precomputed depth-3 reach table
+commits: none
+tests_run: typecheck, typecheck:compat, doctor passed; focused reach tests passed (19 pass, 0 fail); stored full-suite receipt passed; independent fixtures reproduced F1-F5
+files_changed: review-a-correctness-9d97582.json, review-a-correctness-9d97582.log
+plan_updates: none
+known_failures: F1-F5 wrong-result findings; F6-F7 test and scope gaps
+handoff: Green remediation for F1-F5. Send F6-F7 to tech debt. HEAD remains unchanged.
+END_MEASURE_AGENT_RESULT

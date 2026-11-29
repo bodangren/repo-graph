@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { Database } from "bun:sqlite";
 import { Project } from "ts-morph";
-import { readdirSync, statSync } from "fs";
+import { existsSync, readdirSync, statSync } from "fs";
 import { join, resolve } from "path";
 import { parseArgs } from "./cli";
 import { createSchema } from "./schema";
@@ -144,8 +144,8 @@ function printHelp(subcommand?: string): void {
     console.log("  --guards <path>      Guard rules file. Default: verify-guards.json beside the database.");
     console.log("  --depth N            Caller depth, 1 to 3 uses the reach table. Default: 3.");
     console.log("  Change classes: additive, breaking, none.");
-    console.log("  Exit codes: 0 pass, 1 fail, 2 usage error, unknown symbol, or stale graph.");
-    console.log("  Fail means a breaking change with uncovered callers, or a failed guard rule.");
+    console.log("  Exit codes: 0 pass, 1 fail or missing database, 2 usage error, unknown symbol, unknown old signature, or stale graph.");
+    console.log("  Fail means a breaking change with uncovered direct callers, or a failed guard rule.");
   } else if (subcommand === "version") {
     console.log("Usage: repo-graph version");
     console.log("  Print the canonical executable version.");
@@ -679,6 +679,12 @@ async function handleVerify(
     depth?: number;
   }
 ): Promise<number> {
+  if (!existsSync(dbPath)) {
+    const message = `Database not found: ${dbPath}`;
+    if (options.json) console.log(JSON.stringify({ error: message }));
+    else console.error(message);
+    return ExitCode.NotFound;
+  }
   const db = new Database(dbPath, { readonly: true });
   try {
     const result = runVerify(
@@ -724,9 +730,10 @@ export async function main(argv: string[]): Promise<number> {
   try {
     parsed = parseArgs(argv);
   } catch (err) {
-    // The verify verb reports usage errors with its own exit code.
+    // The verify verb reports usage errors with its own exit code, as JSON in --json mode.
     if (argv[2] === "verify" && err instanceof Error && err.message.startsWith("Usage")) {
-      console.error(err.message);
+      if (argv.includes("--json") || argv.includes("-j")) console.log(JSON.stringify({ error: err.message }));
+      else console.error(err.message);
       return VerifyExit.usage;
     }
     throw err;

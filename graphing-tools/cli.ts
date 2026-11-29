@@ -1,4 +1,4 @@
-import type { ParsedArgs, Subcommand } from "./contract";
+import type { ParsedArgs, Subcommand, VerifyCommandArgs } from "./contract";
 
 function parseFlags(args: string[]): {
   flags: string[];
@@ -65,6 +65,77 @@ function parseFlags(args: string[]): {
   }
 
   return { flags, json, limit, depth, fromPackage, toPackage, type, configPath, includePatterns: includePatterns.length > 0 ? includePatterns : undefined, docs, includeInternal };
+}
+
+/** Usage line of the verify verb. */
+export const VERIFY_USAGE =
+  "Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]";
+
+/**
+ * Parse the arguments of the verify verb strictly. An unknown option, an extra
+ * positional, a missing option value, a flag given as a value, a repeated value
+ * option, or the `--flag=value` form is a usage error.
+ *
+ * @param rest Arguments after the `verify` subcommand name.
+ * @returns The parsed verify arguments.
+ * @throws Error whose message starts with `Usage`.
+ */
+export function parseVerifyArgs(rest: string[]): VerifyCommandArgs {
+  const usageError = (problem: string): Error => new Error(`Usage error: ${problem}. ${VERIFY_USAGE}`);
+  const positional: string[] = [];
+  const changed: string[] = [];
+  const seen = new Set<string>();
+  const values: Record<string, string> = {};
+  let json = false;
+  let changedSeen = false;
+  const valueFlags: Record<string, string> = {
+    "--new-sig": "newSig",
+    "--diff": "diff",
+    "--file": "file",
+    "--guards": "guards",
+    "--depth": "depth",
+    "-d": "depth",
+  };
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === "--json" || a === "-j") {
+      json = true;
+    } else if (a in valueFlags) {
+      const key = valueFlags[a];
+      if (seen.has(key)) throw usageError(`${a} was given more than once`);
+      seen.add(key);
+      const value = rest[i + 1];
+      if (value === undefined || value.startsWith("-")) throw usageError(`${a} needs a value`);
+      values[key] = value;
+      i++;
+    } else if (a === "--changed") {
+      if (changedSeen) throw usageError("--changed was given more than once");
+      changedSeen = true;
+      while (i + 1 < rest.length && !rest[i + 1].startsWith("-")) changed.push(rest[++i]);
+      if (changed.length === 0) throw usageError("--changed needs at least one file");
+    } else if (a.startsWith("-") && a.length > 1) {
+      throw usageError(a.startsWith("--") && a.includes("=") ? `${a.split("=")[0]} does not take --flag=value; write --flag value` : `unknown option ${a}`);
+    } else {
+      positional.push(a);
+    }
+  }
+  if (positional.length < 2) throw usageError("a database and a symbol are required");
+  if (positional.length > 2) throw usageError(`unexpected argument ${positional[2]}`);
+  if (values.depth !== undefined && !/^[1-9]\d*$/.test(values.depth)) throw usageError("--depth needs a whole number of 1 or more");
+  if (values.diff !== undefined && (values.newSig !== undefined || changed.length > 0)) {
+    throw usageError("--diff replaces --new-sig and --changed");
+  }
+  return {
+    dbPath: positional[0],
+    symbol: positional[1],
+    newSig: values.newSig,
+    file: values.file,
+    changed: changed.length > 0 ? changed : undefined,
+    diff: values.diff,
+    guardsPath: values.guards,
+    json,
+    depth: values.depth === undefined ? undefined : Number(values.depth),
+  };
 }
 
 /**
@@ -191,53 +262,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
       if (flags.length < 2) throw new Error("Usage: repo-graph impact <db> <node-or-file> [--json] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]");
       return { subcommand: "impact", args: { dbPath: flags[0], nodeOrFile: flags[1], json, depth, edgeType, includeSource, fromPackage, toPackage } };
     }
-    case "verify": {
-      const usage = "Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]";
-      const positional: string[] = [];
-      const changed: string[] = [];
-      let newSig: string | undefined;
-      let diff: string | undefined;
-      let file: string | undefined;
-      let guardsPath: string | undefined;
-      let depth: number | undefined;
-      let json = false;
-      const rest = args.slice(1);
-      const valueOf = (flag: string, i: number): string => {
-        const next = rest[i + 1];
-        if (next === undefined) throw new Error(`Usage: ${flag} requires a value`);
-        return next;
-      };
-      for (let i = 0; i < rest.length; i++) {
-        const a = rest[i];
-        if (a === "--json" || a === "-j") json = true;
-        else if (a === "--new-sig") newSig = valueOf(a, i++);
-        else if (a === "--diff") diff = valueOf(a, i++);
-        else if (a === "--file") file = valueOf(a, i++);
-        else if (a === "--guards") guardsPath = valueOf(a, i++);
-        else if (a === "--depth" || a === "-d") depth = Number(valueOf(a, i++));
-        else if (a === "--changed") {
-          while (i + 1 < rest.length && !rest[i + 1].startsWith("--")) changed.push(rest[++i]);
-        } else positional.push(a);
-      }
-      if (positional.length < 2) throw new Error(usage);
-      if (diff !== undefined && (newSig !== undefined || changed.length > 0)) {
-        throw new Error(`${usage}\n--diff replaces --new-sig and --changed.`);
-      }
-      return {
-        subcommand: "verify",
-        args: {
-          dbPath: positional[0],
-          symbol: positional[1],
-          newSig,
-          file,
-          changed: changed.length > 0 ? changed : undefined,
-          diff,
-          guardsPath,
-          json,
-          depth,
-        },
-      };
-    }
+    case "verify":
+      return { subcommand: "verify", args: parseVerifyArgs(args.slice(1)) };
     case "help": {
       return { subcommand: "help", args: { subcommand: args[1] as Subcommand | undefined } };
     }

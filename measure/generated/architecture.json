@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T13:55:22.648Z",
+  "generated_at": "2026-11-29T16:42:14.256Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -14,7 +14,7 @@
         "type": "file",
         "path": "verify.test.ts",
         "extension": "ts",
-        "size": 30988
+        "size": 31546
       },
       {
         "type": "file",
@@ -50,7 +50,7 @@
         "type": "file",
         "path": "verify.ts",
         "extension": "ts",
-        "size": 31593
+        "size": 42381
       },
       {
         "type": "file",
@@ -110,7 +110,7 @@
         "type": "file",
         "path": "contract.ts",
         "extension": "ts",
-        "size": 28147
+        "size": 28402
       },
       {
         "type": "file",
@@ -288,6 +288,12 @@
       },
       {
         "type": "file",
+        "path": "verify-remediation.test.ts",
+        "extension": "ts",
+        "size": 25008
+      },
+      {
+        "type": "file",
         "path": "query.test.ts",
         "extension": "ts",
         "size": 4447
@@ -332,7 +338,7 @@
         "type": "file",
         "path": "cli.ts",
         "extension": "ts",
-        "size": 11923
+        "size": 13119
       },
       {
         "type": "file",
@@ -374,7 +380,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 6051
+        "size": 8250
       },
       {
         "type": "file",
@@ -494,7 +500,7 @@
         "type": "file",
         "path": "repo-graph.ts",
         "extension": "ts",
-        "size": 31705
+        "size": 32127
       },
       {
         "type": "file",
@@ -1182,7 +1188,7 @@
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/plan.md",
                 "extension": "md",
-                "size": 7429
+                "size": 7484
               },
               {
                 "type": "file",
@@ -1366,6 +1372,18 @@
               },
               {
                 "type": "file",
+                "path": "runs/gortex_ideas_20261129/jr-green-2e411dc.log",
+                "extension": "log",
+                "size": 896
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/review-a-correctness-2e411dc.json",
+                "extension": "json",
+                "size": 15951
+              },
+              {
+                "type": "file",
                 "path": "runs/gortex_ideas_20261129/mid-red-478ace3.log",
                 "extension": "log",
                 "size": 4907
@@ -1387,6 +1405,12 @@
                 "path": "runs/gortex_ideas_20261129/review-a-correctness-9d97582.log",
                 "extension": "log",
                 "size": 625
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/review-a-correctness-2e411dc.log",
+                "extension": "log",
+                "size": 660
               }
             ]
           }

@@ -737,7 +737,10 @@ export interface VerifyOutput {
   file: string;
   change: VerifyChange;
   callers: VerifyCaller[];
+  /** Direct callers and implementors (depth 1) outside the changed set. The verdict uses this list. */
   uncovered: VerifyCaller[];
+  /** Callers at depth 2 and deeper outside the changed set. Possible impact. The verdict ignores this list. */
+  uncoveredTransitive: VerifyCaller[];
   guards: VerifyGuardResult[];
   verdict: "pass" | "fail";
   freshness: FreshnessBlock;

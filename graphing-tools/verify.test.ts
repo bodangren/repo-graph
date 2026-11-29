@@ -29,9 +29,14 @@ import { ExitCode } from "./contract";
  * Exit-code reuse from contract.ts: pass = ExitCode.Success (0),
  * fail = ExitCode.NotFound (1), usage/not-found/stale = ExitCode.Ambiguous (2).
  *
- * Old signatures are read from `nodes.signature`. Green must add that column
- * in schema.ts and populate it in the scanner. These fixtures add the column
- * directly so no production file is changed in the Red phase.
+ * Old signatures: the production schema has no `nodes.signature` column and
+ * the scanner does not fill one. `verify` reads that column only when it
+ * exists. Without it, the old declaration comes from git HEAD, or from the
+ * working tree when the scan still matches it. The synthetic fixtures below
+ * add the column directly. `verify-remediation.test.ts` covers scan-built graphs.
+ *
+ * Amended in the Phase 2 Green remediation (Review A): row "widened return type"
+ * is breaking, and E1 lists the added `uncoveredTransitive` key.
  */
 
 const V = {
@@ -278,7 +283,9 @@ const SIG_CASES: SigCase[] = [
   { name: "new optional parameter at end", oldSig: "(a: number) => number", newSig: "(a: number, b?: string) => number", expected: "additive" },
   { name: "two new optional parameters", oldSig: "(a: number) => number", newSig: "(a: number, b?: string, c?: boolean) => number", expected: "additive" },
   { name: "widened parameter type", oldSig: "(a: number) => number", newSig: "(a: number | string) => number", expected: "additive" },
-  { name: "widened return type", oldSig: "(a: number) => number", newSig: "(a: number) => number | string", expected: "additive" },
+  // Amended in the Phase 2 Green remediation (Review A, H2): a caller can assign the result to the old
+  // return type `number`, and a `number | string` result breaks that assignment. A widened return is breaking.
+  { name: "widened return type", oldSig: "(a: number) => number", newSig: "(a: number) => number | string", expected: "breaking" },
   { name: "narrowed return stays", oldSig: "(a: number) => number | string", newSig: "(a: number) => number", expected: "additive" },
   { name: "removed parameter", oldSig: "(a: number, b: string) => number", newSig: "(a: number) => number", expected: "breaking" },
   { name: "reordered parameters", oldSig: "(a: number, b: string) => number", newSig: "(b: string, a: number) => number", expected: "breaking" },
@@ -513,7 +520,7 @@ describe("verify E — exit codes and JSON shape", () => {
       const result = runVerify(fixture.db, { symbol: "core" }, { json: true, projectRoot: fixture.root });
       const parsed = jsonRun(result);
       expect(Object.keys(parsed).sort()).toEqual([
-        "callers", "change", "file", "freshness", "guards", "symbol", "uncovered", "verdict",
+        "callers", "change", "file", "freshness", "guards", "symbol", "uncovered", "uncoveredTransitive", "verdict",
       ]);
       expect(parsed.change === "additive" || parsed.change === "breaking" || parsed.change === "none").toBe(true);
       expect(parsed.verdict === "pass" || parsed.verdict === "fail").toBe(true);

@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { resolve, isAbsolute, relative } from "path";
 import { getProjectRoot } from "./meta";
 import { toRelativePath } from "./paths";
+import { canUseReachTable, reachPath } from "./reach";
 import {
   type AffectedOutput,
   type AffectedGroup,
@@ -194,6 +195,7 @@ function computeAffected(
   // the changed file's nodes are the target. Collect every distinct
   // file that depends on it (directly or transitively).
   const placeholders = IMPACT_TRAVERSAL_EDGE_TYPES.map(() => "?").join(",");
+  const useReach = canUseReachTable(db, opts.depth);
   const seen = new Map<string, AffectedFileEntry>();
 
   for (const changed of changedFiles) {
@@ -220,10 +222,49 @@ function computeAffected(
       continue;
     }
 
+    const seedList = Array.from(seedNodeIds);
+    if (useReach) {
+      const reachRows = db
+        .prepare(`
+          SELECT r.source, r.target, r.depth, n.file_path
+          FROM reach r
+          JOIN nodes n ON n.id = r.source
+          WHERE r.target IN (${seedList.map(() => "?").join(",")})
+            AND r.depth <= ?
+            AND n.type = 'file'
+          ORDER BY r.depth, r.source, r.target
+        `)
+        .all(...seedList, opts.depth) as Array<{
+          source: string;
+          target: string;
+          depth: number;
+          file_path: string;
+        }>;
+      for (const row of reachRows) {
+        const dependencyPath = reachPath(db, row.source, row.target, row.depth)
+          ?? [row.source, row.target];
+        const entry = makeAffectedEntry(
+          db,
+          row.file_path,
+          opts,
+          dependencyPath.slice().reverse().join(" ← "),
+        );
+        if (!entry) continue;
+        if (opts.testsOnly && entry.group !== "tests") continue;
+        if (opts.filter && !matchesGlob(row.file_path, opts.filter)) continue;
+        const existing = seen.get(entry.path);
+        if (!existing) {
+          seen.set(entry.path, entry);
+        } else if (entry.paths.length > 0) {
+          for (const path of entry.paths) existing.paths.push(path);
+        }
+      }
+      continue;
+    }
+
     // Recursive walk: from each seed, follow incoming edges over
     // IMPACT_TRAVERSAL_EDGE_TYPES up to `depth` hops, collecting
     // every distinct file_path.
-    const seedList = Array.from(seedNodeIds);
     const sql = `
       WITH RECURSIVE upstream(id, depth, path) AS (
         SELECT id, 0, id FROM nodes WHERE id IN (${seedList.map(() => "?").join(",")})

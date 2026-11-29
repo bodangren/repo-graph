@@ -1,14 +1,44 @@
 {
-  "generated_at": "2026-07-22T10:51:21.831Z",
+  "generated_at": "2026-11-29T03:56:45.599Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
     "graphing-tools": [
       {
         "type": "file",
-        "path": "index.ts",
+        "path": "incremental.ts",
         "extension": "ts",
-        "size": 202
+        "size": 14980
+      },
+      {
+        "type": "file",
+        "path": "affected.test.ts",
+        "extension": "ts",
+        "size": 10479
+      },
+      {
+        "type": "file",
+        "path": "config.test.ts",
+        "extension": "ts",
+        "size": 6328
+      },
+      {
+        "type": "file",
+        "path": "audit.test.ts",
+        "extension": "ts",
+        "size": 28691
+      },
+      {
+        "type": "file",
+        "path": "resolve.test.ts",
+        "extension": "ts",
+        "size": 3066
+      },
+      {
+        "type": "file",
+        "path": "layout.test.ts",
+        "extension": "ts",
+        "size": 1249
       },
       {
         "type": "file",
@@ -18,51 +48,15 @@
       },
       {
         "type": "file",
-        "path": "paths.ts",
+        "path": "update.test.ts",
         "extension": "ts",
-        "size": 504
+        "size": 32069
       },
       {
         "type": "file",
-        "path": "explore.test.ts",
+        "path": "files.ts",
         "extension": "ts",
-        "size": 16475
-      },
-      {
-        "type": "file",
-        "path": "schema.ts",
-        "extension": "ts",
-        "size": 6058
-      },
-      {
-        "type": "file",
-        "path": "monorepo.test.ts",
-        "extension": "ts",
-        "size": 1595
-      },
-      {
-        "type": "file",
-        "path": "persistence.test.ts",
-        "extension": "ts",
-        "size": 5738
-      },
-      {
-        "type": "file",
-        "path": "scanner-core.ts",
-        "extension": "ts",
-        "size": 28797
-      },
-      {
-        "type": "file",
-        "path": "repo-graph.test.ts",
-        "extension": "ts",
-        "size": 2726
-      },
-      {
-        "type": "file",
-        "path": "affected.ts",
-        "extension": "ts",
-        "size": 11213
+        "size": 4089
       },
       {
         "type": "file",
@@ -72,9 +66,51 @@
       },
       {
         "type": "file",
-        "path": "indexes.test.ts",
+        "path": "cli.test.ts",
         "extension": "ts",
-        "size": 1425
+        "size": 19333
+      },
+      {
+        "type": "file",
+        "path": "include.ts",
+        "extension": "ts",
+        "size": 2887
+      },
+      {
+        "type": "file",
+        "path": "contract.test.ts",
+        "extension": "ts",
+        "size": 12559
+      },
+      {
+        "type": "file",
+        "path": "reach.ts",
+        "extension": "ts",
+        "size": 5922
+      },
+      {
+        "type": "file",
+        "path": "query.ts",
+        "extension": "ts",
+        "size": 2007
+      },
+      {
+        "type": "file",
+        "path": "contract.ts",
+        "extension": "ts",
+        "size": 27119
+      },
+      {
+        "type": "file",
+        "path": "index.ts",
+        "extension": "ts",
+        "size": 202
+      },
+      {
+        "type": "file",
+        "path": "impact.ts",
+        "extension": "ts",
+        "size": 29291
       },
       {
         "type": "directory",
@@ -82,14 +118,62 @@
         "children": [
           {
             "type": "directory",
-            "path": "fixtures/sample-project",
+            "path": "fixtures/monorepo",
             "children": [
               {
-                "type": "file",
-                "path": "fixtures/sample-project/tsconfig.json",
-                "extension": "json",
-                "size": 215
+                "type": "directory",
+                "path": "fixtures/monorepo/convex",
+                "children": [
+                  {
+                    "type": "directory",
+                    "path": "fixtures/monorepo/convex/src",
+                    "children": [
+                      {
+                        "type": "file",
+                        "path": "fixtures/monorepo/convex/src/api.ts",
+                        "extension": "ts",
+                        "size": 81
+                      }
+                    ]
+                  },
+                  {
+                    "type": "file",
+                    "path": "fixtures/monorepo/convex/tsconfig.json",
+                    "extension": "json",
+                    "size": 186
+                  }
+                ]
               },
+              {
+                "type": "directory",
+                "path": "fixtures/monorepo/frontend",
+                "children": [
+                  {
+                    "type": "directory",
+                    "path": "fixtures/monorepo/frontend/src",
+                    "children": [
+                      {
+                        "type": "file",
+                        "path": "fixtures/monorepo/frontend/src/app.ts",
+                        "extension": "ts",
+                        "size": 191
+                      }
+                    ]
+                  },
+                  {
+                    "type": "file",
+                    "path": "fixtures/monorepo/frontend/tsconfig.json",
+                    "extension": "json",
+                    "size": 186
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "fixtures/sample-project",
+            "children": [
               {
                 "type": "directory",
                 "path": "fixtures/sample-project/src",
@@ -102,71 +186,23 @@
                   },
                   {
                     "type": "file",
-                    "path": "fixtures/sample-project/src/utils.ts",
-                    "extension": "ts",
-                    "size": 440
-                  },
-                  {
-                    "type": "file",
                     "path": "fixtures/sample-project/src/auth.ts",
                     "extension": "ts",
                     "size": 962
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "fixtures/monorepo",
-            "children": [
-              {
-                "type": "directory",
-                "path": "fixtures/monorepo/frontend",
-                "children": [
-                  {
-                    "type": "file",
-                    "path": "fixtures/monorepo/frontend/tsconfig.json",
-                    "extension": "json",
-                    "size": 186
                   },
                   {
-                    "type": "directory",
-                    "path": "fixtures/monorepo/frontend/src",
-                    "children": [
-                      {
-                        "type": "file",
-                        "path": "fixtures/monorepo/frontend/src/app.ts",
-                        "extension": "ts",
-                        "size": 191
-                      }
-                    ]
+                    "type": "file",
+                    "path": "fixtures/sample-project/src/utils.ts",
+                    "extension": "ts",
+                    "size": 440
                   }
                 ]
               },
               {
-                "type": "directory",
-                "path": "fixtures/monorepo/convex",
-                "children": [
-                  {
-                    "type": "file",
-                    "path": "fixtures/monorepo/convex/tsconfig.json",
-                    "extension": "json",
-                    "size": 186
-                  },
-                  {
-                    "type": "directory",
-                    "path": "fixtures/monorepo/convex/src",
-                    "children": [
-                      {
-                        "type": "file",
-                        "path": "fixtures/monorepo/convex/src/api.ts",
-                        "extension": "ts",
-                        "size": 81
-                      }
-                    ]
-                  }
-                ]
+                "type": "file",
+                "path": "fixtures/sample-project/tsconfig.json",
+                "extension": "json",
+                "size": 215
               }
             ]
           },
@@ -174,12 +210,6 @@
             "type": "directory",
             "path": "fixtures/empty-include",
             "children": [
-              {
-                "type": "file",
-                "path": "fixtures/empty-include/tsconfig.json",
-                "extension": "json",
-                "size": 205
-              },
               {
                 "type": "directory",
                 "path": "fixtures/empty-include/src",
@@ -191,6 +221,12 @@
                     "size": 192
                   }
                 ]
+              },
+              {
+                "type": "file",
+                "path": "fixtures/empty-include/tsconfig.json",
+                "extension": "json",
+                "size": 205
               }
             ]
           }
@@ -204,51 +240,15 @@
       },
       {
         "type": "file",
-        "path": "query.ts",
+        "path": "meta.ts",
         "extension": "ts",
-        "size": 2007
+        "size": 5715
       },
       {
         "type": "file",
-        "path": "scanner.ts",
+        "path": "monorepo.test.ts",
         "extension": "ts",
-        "size": 26492
-      },
-      {
-        "type": "file",
-        "path": "contract.ts",
-        "extension": "ts",
-        "size": 15751
-      },
-      {
-        "type": "file",
-        "path": "explore.ts",
-        "extension": "ts",
-        "size": 9764
-      },
-      {
-        "type": "file",
-        "path": "config.ts",
-        "extension": "ts",
-        "size": 5199
-      },
-      {
-        "type": "file",
-        "path": "scanner-index-regression.test.ts",
-        "extension": "ts",
-        "size": 7507
-      },
-      {
-        "type": "file",
-        "path": "schema.test.ts",
-        "extension": "ts",
-        "size": 14912
-      },
-      {
-        "type": "file",
-        "path": "build-graph.test.ts",
-        "extension": "ts",
-        "size": 876
+        "size": 1595
       },
       {
         "type": "file",
@@ -258,63 +258,33 @@
       },
       {
         "type": "file",
-        "path": "files.test.ts",
+        "path": "update.ts",
         "extension": "ts",
-        "size": 3961
+        "size": 32925
       },
       {
         "type": "file",
-        "path": "meta.ts",
+        "path": "scanner-core.ts",
         "extension": "ts",
-        "size": 5715
+        "size": 32296
       },
       {
         "type": "file",
-        "path": "audit.ts",
+        "path": "query.test.ts",
         "extension": "ts",
-        "size": 19922
+        "size": 2079
       },
       {
         "type": "file",
-        "path": "indexes.ts",
+        "path": "scanner.test.ts",
         "extension": "ts",
-        "size": 731
+        "size": 29330
       },
       {
         "type": "file",
-        "path": "config.test.ts",
+        "path": "meta.test.ts",
         "extension": "ts",
-        "size": 6328
-      },
-      {
-        "type": "file",
-        "path": "paths.test.ts",
-        "extension": "ts",
-        "size": 681
-      },
-      {
-        "type": "file",
-        "path": "repo-graph.ts",
-        "extension": "ts",
-        "size": 28298
-      },
-      {
-        "type": "file",
-        "path": "hooks.test.ts",
-        "extension": "ts",
-        "size": 5840
-      },
-      {
-        "type": "file",
-        "path": "update.test.ts",
-        "extension": "ts",
-        "size": 10932
-      },
-      {
-        "type": "file",
-        "path": "layout.test.ts",
-        "extension": "ts",
-        "size": 1249
+        "size": 12163
       },
       {
         "type": "file",
@@ -324,27 +294,45 @@
       },
       {
         "type": "file",
-        "path": "files.ts",
+        "path": "config.ts",
         "extension": "ts",
-        "size": 4089
+        "size": 5199
       },
       {
         "type": "file",
-        "path": "persistence.ts",
+        "path": "hooks.test.ts",
         "extension": "ts",
-        "size": 8735
+        "size": 5840
       },
       {
         "type": "file",
-        "path": "resolve.test.ts",
+        "path": "paths.ts",
         "extension": "ts",
-        "size": 3066
+        "size": 504
       },
       {
         "type": "file",
-        "path": "affected.test.ts",
+        "path": "cli.ts",
         "extension": "ts",
-        "size": 10479
+        "size": 10019
+      },
+      {
+        "type": "file",
+        "path": "build-graph.test.ts",
+        "extension": "ts",
+        "size": 876
+      },
+      {
+        "type": "file",
+        "path": "schema.ts",
+        "extension": "ts",
+        "size": 6809
+      },
+      {
+        "type": "file",
+        "path": "scanner-index-regression.test.ts",
+        "extension": "ts",
+        "size": 7507
       },
       {
         "type": "file",
@@ -354,21 +342,21 @@
       },
       {
         "type": "file",
-        "path": "update.ts",
+        "path": "files.test.ts",
         "extension": "ts",
-        "size": 13629
+        "size": 3961
       },
       {
         "type": "file",
-        "path": "include.test.ts",
+        "path": "repo-graph.test.ts",
         "extension": "ts",
-        "size": 3300
+        "size": 7885
       },
       {
         "type": "file",
-        "path": "include.ts",
-        "extension": "ts",
-        "size": 2887
+        "path": "README.md",
+        "extension": "md",
+        "size": 3405
       },
       {
         "type": "file",
@@ -377,15 +365,33 @@
         "size": 13668
       },
       {
+        "type": "file",
+        "path": "persistence.test.ts",
+        "extension": "ts",
+        "size": 10587
+      },
+      {
+        "type": "file",
+        "path": "indexes.test.ts",
+        "extension": "ts",
+        "size": 1425
+      },
+      {
+        "type": "file",
+        "path": "affected.ts",
+        "extension": "ts",
+        "size": 12624
+      },
+      {
+        "type": "file",
+        "path": "indexes.ts",
+        "extension": "ts",
+        "size": 731
+      },
+      {
         "type": "directory",
         "path": "legacy",
         "children": [
-          {
-            "type": "file",
-            "path": "legacy/extract-structure.mjs",
-            "extension": "mjs",
-            "size": 10827
-          },
           {
             "type": "file",
             "path": "legacy/merge-batch-graphs.py",
@@ -397,14 +403,80 @@
             "path": "legacy/build-fingerprints.mjs",
             "extension": "mjs",
             "size": 3250
+          },
+          {
+            "type": "file",
+            "path": "legacy/extract-structure.mjs",
+            "extension": "mjs",
+            "size": 10827
           }
         ]
       },
       {
         "type": "file",
-        "path": "integration.test.ts",
+        "path": "explore.test.ts",
         "extension": "ts",
-        "size": 2649
+        "size": 16475
+      },
+      {
+        "type": "file",
+        "path": "derived-extraction.ts",
+        "extension": "ts",
+        "size": 15622
+      },
+      {
+        "type": "file",
+        "path": "explore.ts",
+        "extension": "ts",
+        "size": 9764
+      },
+      {
+        "type": "file",
+        "path": "schema.test.ts",
+        "extension": "ts",
+        "size": 14912
+      },
+      {
+        "type": "file",
+        "path": "paths.test.ts",
+        "extension": "ts",
+        "size": 681
+      },
+      {
+        "type": "file",
+        "path": "audit.ts",
+        "extension": "ts",
+        "size": 21740
+      },
+      {
+        "type": "file",
+        "path": "include.test.ts",
+        "extension": "ts",
+        "size": 3300
+      },
+      {
+        "type": "file",
+        "path": "persistence.ts",
+        "extension": "ts",
+        "size": 23047
+      },
+      {
+        "type": "file",
+        "path": "scanner.ts",
+        "extension": "ts",
+        "size": 16759
+      },
+      {
+        "type": "file",
+        "path": "repo-graph.ts",
+        "extension": "ts",
+        "size": 29003
+      },
+      {
+        "type": "file",
+        "path": "reach.test.ts",
+        "extension": "ts",
+        "size": 22958
       },
       {
         "type": "file",
@@ -414,391 +486,67 @@
       },
       {
         "type": "file",
-        "path": "cli.test.ts",
-        "extension": "ts",
-        "size": 19333
-      },
-      {
-        "type": "file",
-        "path": "commands.ts",
-        "extension": "ts",
-        "size": 28280
-      },
-      {
-        "type": "file",
-        "path": "query.test.ts",
-        "extension": "ts",
-        "size": 2079
-      },
-      {
-        "type": "file",
-        "path": "meta.test.ts",
-        "extension": "ts",
-        "size": 12163
-      },
-      {
-        "type": "file",
-        "path": "cli.ts",
-        "extension": "ts",
-        "size": 10019
-      },
-      {
-        "type": "file",
-        "path": "impact.ts",
-        "extension": "ts",
-        "size": 23645
-      },
-      {
-        "type": "file",
-        "path": "scanner.test.ts",
-        "extension": "ts",
-        "size": 25558
-      },
-      {
-        "type": "file",
-        "path": "README.md",
-        "extension": "md",
-        "size": 3405
-      },
-      {
-        "type": "file",
         "path": "hooks.ts",
         "extension": "ts",
         "size": 6345
       },
       {
         "type": "file",
-        "path": "contract.test.ts",
+        "path": "integration.test.ts",
         "extension": "ts",
-        "size": 12559
+        "size": 2649
       },
       {
         "type": "file",
-        "path": "audit.test.ts",
+        "path": "commands.ts",
         "extension": "ts",
-        "size": 22103
+        "size": 28280
       }
     ],
     "measure": [
+      {
+        "type": "file",
+        "path": "workflow.md",
+        "extension": "md",
+        "size": 15495
+      },
+      {
+        "type": "file",
+        "path": "product.md",
+        "extension": "md",
+        "size": 2753
+      },
       {
         "type": "directory",
         "path": "archive",
         "children": [
           {
             "type": "directory",
-            "path": "archive/scanner_memory_scalability_20260722",
+            "path": "archive/binary_scanner_unification_20260627",
             "children": [
               {
                 "type": "file",
-                "path": "archive/scanner_memory_scalability_20260722/plan.md",
+                "path": "archive/binary_scanner_unification_20260627/spec.md",
                 "extension": "md",
-                "size": 4980
+                "size": 5601
               },
               {
                 "type": "file",
-                "path": "archive/scanner_memory_scalability_20260722/metadata.json",
+                "path": "archive/binary_scanner_unification_20260627/plan.md",
+                "extension": "md",
+                "size": 4175
+              },
+              {
+                "type": "file",
+                "path": "archive/binary_scanner_unification_20260627/review-2026-06-28.md",
+                "extension": "md",
+                "size": 5630
+              },
+              {
+                "type": "file",
+                "path": "archive/binary_scanner_unification_20260627/metadata.json",
                 "extension": "json",
-                "size": 1282
-              },
-              {
-                "type": "file",
-                "path": "archive/scanner_memory_scalability_20260722/verification.md",
-                "extension": "md",
-                "size": 9119
-              },
-              {
-                "type": "file",
-                "path": "archive/scanner_memory_scalability_20260722/independent-review-closure-20260722.md",
-                "extension": "md",
-                "size": 2137
-              },
-              {
-                "type": "file",
-                "path": "archive/scanner_memory_scalability_20260722/spec.md",
-                "extension": "md",
-                "size": 4843
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "archive/buildgraph_20260524",
-            "children": [
-              {
-                "type": "file",
-                "path": "archive/buildgraph_20260524/plan.md",
-                "extension": "md",
-                "size": 5548
-              },
-              {
-                "type": "file",
-                "path": "archive/buildgraph_20260524/metadata.json",
-                "extension": "json",
-                "size": 375
-              },
-              {
-                "type": "file",
-                "path": "archive/buildgraph_20260524/spec.md",
-                "extension": "md",
-                "size": 4418
-              },
-              {
-                "type": "file",
-                "path": "archive/buildgraph_20260524/index.md",
-                "extension": "md",
-                "size": 131
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "archive/extensibility_20260603",
-            "children": [
-              {
-                "type": "file",
-                "path": "archive/extensibility_20260603/plan.md",
-                "extension": "md",
-                "size": 5570
-              },
-              {
-                "type": "file",
-                "path": "archive/extensibility_20260603/metadata.json",
-                "extension": "json",
-                "size": 393
-              },
-              {
-                "type": "file",
-                "path": "archive/extensibility_20260603/spec.md",
-                "extension": "md",
-                "size": 6653
-              },
-              {
-                "type": "file",
-                "path": "archive/extensibility_20260603/index.md",
-                "extension": "md",
-                "size": 134
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "archive/llmux_20260525",
-            "children": [
-              {
-                "type": "file",
-                "path": "archive/llmux_20260525/plan.md",
-                "extension": "md",
-                "size": 9138
-              },
-              {
-                "type": "file",
-                "path": "archive/llmux_20260525/metadata.json",
-                "extension": "json",
-                "size": 525
-              },
-              {
-                "type": "file",
-                "path": "archive/llmux_20260525/spec.md",
-                "extension": "md",
-                "size": 8083
-              },
-              {
-                "type": "file",
-                "path": "archive/llmux_20260525/index.md",
-                "extension": "md",
-                "size": 126
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "archive/bugfix_20260525",
-            "children": [
-              {
-                "type": "file",
-                "path": "archive/bugfix_20260525/plan.md",
-                "extension": "md",
-                "size": 8093
-              },
-              {
-                "type": "file",
-                "path": "archive/bugfix_20260525/metadata.json",
-                "extension": "json",
-                "size": 638
-              },
-              {
-                "type": "file",
-                "path": "archive/bugfix_20260525/spec.md",
-                "extension": "md",
-                "size": 7329
-              },
-              {
-                "type": "file",
-                "path": "archive/bugfix_20260525/index.md",
-                "extension": "md",
-                "size": 127
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "archive/scannerfix_20260525",
-            "children": [
-              {
-                "type": "file",
-                "path": "archive/scannerfix_20260525/plan.md",
-                "extension": "md",
-                "size": 2506
-              },
-              {
-                "type": "file",
-                "path": "archive/scannerfix_20260525/metadata.json",
-                "extension": "json",
-                "size": 574
-              },
-              {
-                "type": "file",
-                "path": "archive/scannerfix_20260525/spec.md",
-                "extension": "md",
-                "size": 3600
-              },
-              {
-                "type": "file",
-                "path": "archive/scannerfix_20260525/index.md",
-                "extension": "md",
-                "size": 131
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "archive/graphdb_20260524",
-            "children": [
-              {
-                "type": "file",
-                "path": "archive/graphdb_20260524/plan.md",
-                "extension": "md",
-                "size": 2789
-              },
-              {
-                "type": "file",
-                "path": "archive/graphdb_20260524/metadata.json",
-                "extension": "json",
-                "size": 305
-              },
-              {
-                "type": "file",
-                "path": "archive/graphdb_20260524/spec.md",
-                "extension": "md",
-                "size": 2086
-              },
-              {
-                "type": "file",
-                "path": "archive/graphdb_20260524/index.md",
-                "extension": "md",
-                "size": 128
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "archive/git_hook_incremental_updates_20260528",
-            "children": [
-              {
-                "type": "file",
-                "path": "archive/git_hook_incremental_updates_20260528/plan.md",
-                "extension": "md",
-                "size": 17532
-              },
-              {
-                "type": "file",
-                "path": "archive/git_hook_incremental_updates_20260528/metadata.json",
-                "extension": "json",
-                "size": 1219
-              },
-              {
-                "type": "file",
-                "path": "archive/git_hook_incremental_updates_20260528/test-strategy.md",
-                "extension": "md",
-                "size": 23897
-              },
-              {
-                "type": "file",
-                "path": "archive/git_hook_incremental_updates_20260528/spec.md",
-                "extension": "md",
-                "size": 4138
-              },
-              {
-                "type": "file",
-                "path": "archive/git_hook_incremental_updates_20260528/automation-supervisor-closeout-manifest.json",
-                "extension": "json",
-                "size": 3102
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "archive/scanner_20260525",
-            "children": [
-              {
-                "type": "file",
-                "path": "archive/scanner_20260525/plan.md",
-                "extension": "md",
-                "size": 5644
-              },
-              {
-                "type": "file",
-                "path": "archive/scanner_20260525/metadata.json",
-                "extension": "json",
-                "size": 371
-              },
-              {
-                "type": "file",
-                "path": "archive/scanner_20260525/review-2026-06-19.md",
-                "extension": "md",
-                "size": 2928
-              },
-              {
-                "type": "file",
-                "path": "archive/scanner_20260525/spec.md",
-                "extension": "md",
-                "size": 5566
-              },
-              {
-                "type": "file",
-                "path": "archive/scanner_20260525/index.md",
-                "extension": "md",
-                "size": 1284
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "archive/migration_audit_20260525",
-            "children": [
-              {
-                "type": "file",
-                "path": "archive/migration_audit_20260525/plan.md",
-                "extension": "md",
-                "size": 4435
-              },
-              {
-                "type": "file",
-                "path": "archive/migration_audit_20260525/metadata.json",
-                "extension": "json",
-                "size": 511
-              },
-              {
-                "type": "file",
-                "path": "archive/migration_audit_20260525/spec.md",
-                "extension": "md",
-                "size": 4698
-              },
-              {
-                "type": "file",
-                "path": "archive/migration_audit_20260525/index.md",
-                "extension": "md",
-                "size": 136
+                "size": 1018
               }
             ]
           },
@@ -808,69 +556,27 @@
             "children": [
               {
                 "type": "file",
-                "path": "archive/convenience_20260524/plan.md",
-                "extension": "md",
-                "size": 4487
-              },
-              {
-                "type": "file",
-                "path": "archive/convenience_20260524/metadata.json",
-                "extension": "json",
-                "size": 365
-              },
-              {
-                "type": "file",
                 "path": "archive/convenience_20260524/spec.md",
                 "extension": "md",
                 "size": 3668
               },
               {
                 "type": "file",
+                "path": "archive/convenience_20260524/plan.md",
+                "extension": "md",
+                "size": 4487
+              },
+              {
+                "type": "file",
                 "path": "archive/convenience_20260524/index.md",
                 "extension": "md",
                 "size": 132
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "archive/agent_explore_freshness_impact_20260622",
-            "children": [
-              {
-                "type": "file",
-                "path": "archive/agent_explore_freshness_impact_20260622/plan.md",
-                "extension": "md",
-                "size": 19912
               },
               {
                 "type": "file",
-                "path": "archive/agent_explore_freshness_impact_20260622/metadata.json",
+                "path": "archive/convenience_20260524/metadata.json",
                 "extension": "json",
-                "size": 1105
-              },
-              {
-                "type": "file",
-                "path": "archive/agent_explore_freshness_impact_20260622/test-strategy.md",
-                "extension": "md",
-                "size": 14982
-              },
-              {
-                "type": "file",
-                "path": "archive/agent_explore_freshness_impact_20260622/spec.md",
-                "extension": "md",
-                "size": 7766
-              },
-              {
-                "type": "file",
-                "path": "archive/agent_explore_freshness_impact_20260622/automation-supervisor-closeout-manifest.json",
-                "extension": "json",
-                "size": 2192
-              },
-              {
-                "type": "file",
-                "path": "archive/agent_explore_freshness_impact_20260622/index.md",
-                "extension": "md",
-                "size": 151
+                "size": 365
               }
             ]
           },
@@ -880,49 +586,439 @@
             "children": [
               {
                 "type": "file",
-                "path": "archive/audit_20260529/plan.md",
-                "extension": "md",
-                "size": 7883
-              },
-              {
-                "type": "file",
-                "path": "archive/audit_20260529/metadata.json",
-                "extension": "json",
-                "size": 1554
-              },
-              {
-                "type": "file",
                 "path": "archive/audit_20260529/spec.md",
                 "extension": "md",
                 "size": 4647
               },
               {
                 "type": "file",
+                "path": "archive/audit_20260529/plan.md",
+                "extension": "md",
+                "size": 7883
+              },
+              {
+                "type": "file",
                 "path": "archive/audit_20260529/index.md",
                 "extension": "md",
                 "size": 126
+              },
+              {
+                "type": "file",
+                "path": "archive/audit_20260529/metadata.json",
+                "extension": "json",
+                "size": 1554
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "archive/scannerfix_20260525",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/scannerfix_20260525/spec.md",
+                "extension": "md",
+                "size": 3600
+              },
+              {
+                "type": "file",
+                "path": "archive/scannerfix_20260525/plan.md",
+                "extension": "md",
+                "size": 2506
+              },
+              {
+                "type": "file",
+                "path": "archive/scannerfix_20260525/index.md",
+                "extension": "md",
+                "size": 131
+              },
+              {
+                "type": "file",
+                "path": "archive/scannerfix_20260525/metadata.json",
+                "extension": "json",
+                "size": 574
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "archive/agent_explore_freshness_impact_20260622",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/agent_explore_freshness_impact_20260622/spec.md",
+                "extension": "md",
+                "size": 7766
+              },
+              {
+                "type": "file",
+                "path": "archive/agent_explore_freshness_impact_20260622/test-strategy.md",
+                "extension": "md",
+                "size": 14982
+              },
+              {
+                "type": "file",
+                "path": "archive/agent_explore_freshness_impact_20260622/plan.md",
+                "extension": "md",
+                "size": 19912
+              },
+              {
+                "type": "file",
+                "path": "archive/agent_explore_freshness_impact_20260622/index.md",
+                "extension": "md",
+                "size": 151
+              },
+              {
+                "type": "file",
+                "path": "archive/agent_explore_freshness_impact_20260622/automation-supervisor-closeout-manifest.json",
+                "extension": "json",
+                "size": 2192
+              },
+              {
+                "type": "file",
+                "path": "archive/agent_explore_freshness_impact_20260622/metadata.json",
+                "extension": "json",
+                "size": 1105
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "archive/scanner_20260525",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/scanner_20260525/spec.md",
+                "extension": "md",
+                "size": 5566
+              },
+              {
+                "type": "file",
+                "path": "archive/scanner_20260525/plan.md",
+                "extension": "md",
+                "size": 5644
+              },
+              {
+                "type": "file",
+                "path": "archive/scanner_20260525/index.md",
+                "extension": "md",
+                "size": 1284
+              },
+              {
+                "type": "file",
+                "path": "archive/scanner_20260525/review-2026-06-19.md",
+                "extension": "md",
+                "size": 2928
+              },
+              {
+                "type": "file",
+                "path": "archive/scanner_20260525/metadata.json",
+                "extension": "json",
+                "size": 371
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "archive/scanner_memory_scalability_20260722",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/scanner_memory_scalability_20260722/spec.md",
+                "extension": "md",
+                "size": 4843
+              },
+              {
+                "type": "file",
+                "path": "archive/scanner_memory_scalability_20260722/independent-review-closure-20260722.md",
+                "extension": "md",
+                "size": 2137
+              },
+              {
+                "type": "file",
+                "path": "archive/scanner_memory_scalability_20260722/plan.md",
+                "extension": "md",
+                "size": 4980
+              },
+              {
+                "type": "file",
+                "path": "archive/scanner_memory_scalability_20260722/verification.md",
+                "extension": "md",
+                "size": 9119
+              },
+              {
+                "type": "file",
+                "path": "archive/scanner_memory_scalability_20260722/metadata.json",
+                "extension": "json",
+                "size": 1282
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "archive/graph_correctness_jsdoc_ts7_20260715",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/graph_correctness_jsdoc_ts7_20260715/spec.md",
+                "extension": "md",
+                "size": 16736
+              },
+              {
+                "type": "file",
+                "path": "archive/graph_correctness_jsdoc_ts7_20260715/review-2026-07-16.md",
+                "extension": "md",
+                "size": 0
+              },
+              {
+                "type": "file",
+                "path": "archive/graph_correctness_jsdoc_ts7_20260715/plan.md",
+                "extension": "md",
+                "size": 19919
+              },
+              {
+                "type": "file",
+                "path": "archive/graph_correctness_jsdoc_ts7_20260715/index.md",
+                "extension": "md",
+                "size": 148
+              },
+              {
+                "type": "file",
+                "path": "archive/graph_correctness_jsdoc_ts7_20260715/verification.md",
+                "extension": "md",
+                "size": 2740
+              },
+              {
+                "type": "file",
+                "path": "archive/graph_correctness_jsdoc_ts7_20260715/baseline.md",
+                "extension": "md",
+                "size": 2006
+              },
+              {
+                "type": "file",
+                "path": "archive/graph_correctness_jsdoc_ts7_20260715/metadata.json",
+                "extension": "json",
+                "size": 1172
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "archive/llmux_20260525",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/llmux_20260525/spec.md",
+                "extension": "md",
+                "size": 8083
+              },
+              {
+                "type": "file",
+                "path": "archive/llmux_20260525/plan.md",
+                "extension": "md",
+                "size": 9138
+              },
+              {
+                "type": "file",
+                "path": "archive/llmux_20260525/index.md",
+                "extension": "md",
+                "size": 126
+              },
+              {
+                "type": "file",
+                "path": "archive/llmux_20260525/metadata.json",
+                "extension": "json",
+                "size": 525
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "archive/migration_audit_20260525",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/migration_audit_20260525/spec.md",
+                "extension": "md",
+                "size": 4698
+              },
+              {
+                "type": "file",
+                "path": "archive/migration_audit_20260525/plan.md",
+                "extension": "md",
+                "size": 4435
+              },
+              {
+                "type": "file",
+                "path": "archive/migration_audit_20260525/index.md",
+                "extension": "md",
+                "size": 136
+              },
+              {
+                "type": "file",
+                "path": "archive/migration_audit_20260525/metadata.json",
+                "extension": "json",
+                "size": 511
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "archive/git_hook_incremental_updates_20260528",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/git_hook_incremental_updates_20260528/spec.md",
+                "extension": "md",
+                "size": 4138
+              },
+              {
+                "type": "file",
+                "path": "archive/git_hook_incremental_updates_20260528/test-strategy.md",
+                "extension": "md",
+                "size": 23897
+              },
+              {
+                "type": "file",
+                "path": "archive/git_hook_incremental_updates_20260528/plan.md",
+                "extension": "md",
+                "size": 17532
+              },
+              {
+                "type": "file",
+                "path": "archive/git_hook_incremental_updates_20260528/automation-supervisor-closeout-manifest.json",
+                "extension": "json",
+                "size": 3102
+              },
+              {
+                "type": "file",
+                "path": "archive/git_hook_incremental_updates_20260528/metadata.json",
+                "extension": "json",
+                "size": 1219
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "archive/buildgraph_20260524",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/buildgraph_20260524/spec.md",
+                "extension": "md",
+                "size": 4418
+              },
+              {
+                "type": "file",
+                "path": "archive/buildgraph_20260524/plan.md",
+                "extension": "md",
+                "size": 5548
+              },
+              {
+                "type": "file",
+                "path": "archive/buildgraph_20260524/index.md",
+                "extension": "md",
+                "size": 131
+              },
+              {
+                "type": "file",
+                "path": "archive/buildgraph_20260524/metadata.json",
+                "extension": "json",
+                "size": 375
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "archive/extensibility_20260603",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/extensibility_20260603/spec.md",
+                "extension": "md",
+                "size": 6653
+              },
+              {
+                "type": "file",
+                "path": "archive/extensibility_20260603/plan.md",
+                "extension": "md",
+                "size": 5570
+              },
+              {
+                "type": "file",
+                "path": "archive/extensibility_20260603/index.md",
+                "extension": "md",
+                "size": 134
+              },
+              {
+                "type": "file",
+                "path": "archive/extensibility_20260603/metadata.json",
+                "extension": "json",
+                "size": 393
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "archive/graphdb_20260524",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/graphdb_20260524/spec.md",
+                "extension": "md",
+                "size": 2086
+              },
+              {
+                "type": "file",
+                "path": "archive/graphdb_20260524/plan.md",
+                "extension": "md",
+                "size": 2789
+              },
+              {
+                "type": "file",
+                "path": "archive/graphdb_20260524/index.md",
+                "extension": "md",
+                "size": 128
+              },
+              {
+                "type": "file",
+                "path": "archive/graphdb_20260524/metadata.json",
+                "extension": "json",
+                "size": 305
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "archive/bugfix_20260525",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/bugfix_20260525/spec.md",
+                "extension": "md",
+                "size": 7329
+              },
+              {
+                "type": "file",
+                "path": "archive/bugfix_20260525/plan.md",
+                "extension": "md",
+                "size": 8093
+              },
+              {
+                "type": "file",
+                "path": "archive/bugfix_20260525/index.md",
+                "extension": "md",
+                "size": 127
+              },
+              {
+                "type": "file",
+                "path": "archive/bugfix_20260525/metadata.json",
+                "extension": "json",
+                "size": 638
               }
             ]
           }
         ]
-      },
-      {
-        "type": "file",
-        "path": "anti-patterns.md",
-        "extension": "md",
-        "size": 4996
-      },
-      {
-        "type": "file",
-        "path": "tech-stack.md",
-        "extension": "md",
-        "size": 9785
-      },
-      {
-        "type": "file",
-        "path": "lessons-learned.md",
-        "extension": "md",
-        "size": 3720
       },
       {
         "type": "directory",
@@ -936,23 +1032,209 @@
           },
           {
             "type": "file",
-            "path": "code_styleguides/general.md",
-            "extension": "md",
-            "size": 735
-          },
-          {
-            "type": "file",
             "path": "code_styleguides/typescript.md",
             "extension": "md",
             "size": 3050
+          },
+          {
+            "type": "file",
+            "path": "code_styleguides/general.md",
+            "extension": "md",
+            "size": 735
           }
         ]
       },
       {
         "type": "file",
-        "path": "product-guidelines.md",
+        "path": "index.md",
         "extension": "md",
-        "size": 1732
+        "size": 606
+      },
+      {
+        "type": "file",
+        "path": "tracks.md",
+        "extension": "md",
+        "size": 7546
+      },
+      {
+        "type": "directory",
+        "path": "tracks",
+        "children": [
+          {
+            "type": "directory",
+            "path": "tracks/query_performance_benchmarks_20260528",
+            "children": [
+              {
+                "type": "file",
+                "path": "tracks/query_performance_benchmarks_20260528/spec.md",
+                "extension": "md",
+                "size": 3867
+              },
+              {
+                "type": "file",
+                "path": "tracks/query_performance_benchmarks_20260528/plan.md",
+                "extension": "md",
+                "size": 4580
+              },
+              {
+                "type": "file",
+                "path": "tracks/query_performance_benchmarks_20260528/metadata.json",
+                "extension": "json",
+                "size": 396
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "tracks/ci_cd_integration_20260528",
+            "children": [
+              {
+                "type": "file",
+                "path": "tracks/ci_cd_integration_20260528/spec.md",
+                "extension": "md",
+                "size": 4124
+              },
+              {
+                "type": "file",
+                "path": "tracks/ci_cd_integration_20260528/plan.md",
+                "extension": "md",
+                "size": 4952
+              },
+              {
+                "type": "file",
+                "path": "tracks/ci_cd_integration_20260528/metadata.json",
+                "extension": "json",
+                "size": 374
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "tracks/graph_visualization_export_20260528",
+            "children": [
+              {
+                "type": "file",
+                "path": "tracks/graph_visualization_export_20260528/spec.md",
+                "extension": "md",
+                "size": 4000
+              },
+              {
+                "type": "file",
+                "path": "tracks/graph_visualization_export_20260528/plan.md",
+                "extension": "md",
+                "size": 4476
+              },
+              {
+                "type": "file",
+                "path": "tracks/graph_visualization_export_20260528/metadata.json",
+                "extension": "json",
+                "size": 405
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "tracks/gortex_ideas_20261129",
+            "children": [
+              {
+                "type": "file",
+                "path": "tracks/gortex_ideas_20261129/plan.md",
+                "extension": "md",
+                "size": 3588
+              },
+              {
+                "type": "file",
+                "path": "tracks/gortex_ideas_20261129/baseline.md",
+                "extension": "md",
+                "size": 4134
+              },
+              {
+                "type": "file",
+                "path": "tracks/gortex_ideas_20261129/metadata.json",
+                "extension": "json",
+                "size": 437
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "tracks/open_issue_remediation_20260808",
+            "children": [
+              {
+                "type": "file",
+                "path": "tracks/open_issue_remediation_20260808/spec.md",
+                "extension": "md",
+                "size": 6825
+              },
+              {
+                "type": "file",
+                "path": "tracks/open_issue_remediation_20260808/plan.md",
+                "extension": "md",
+                "size": 14213
+              },
+              {
+                "type": "file",
+                "path": "tracks/open_issue_remediation_20260808/index.md",
+                "extension": "md",
+                "size": 143
+              },
+              {
+                "type": "file",
+                "path": "tracks/open_issue_remediation_20260808/baseline.md",
+                "extension": "md",
+                "size": 9204
+              },
+              {
+                "type": "file",
+                "path": "tracks/open_issue_remediation_20260808/metadata.json",
+                "extension": "json",
+                "size": 757
+              },
+              {
+                "type": "file",
+                "path": "tracks/open_issue_remediation_20260808/closure-matrix.md",
+                "extension": "md",
+                "size": 8965
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "tracks/git_diff_mode_20260716",
+            "children": [
+              {
+                "type": "file",
+                "path": "tracks/git_diff_mode_20260716/spec.md",
+                "extension": "md",
+                "size": 4275
+              },
+              {
+                "type": "file",
+                "path": "tracks/git_diff_mode_20260716/plan.md",
+                "extension": "md",
+                "size": 3296
+              },
+              {
+                "type": "file",
+                "path": "tracks/git_diff_mode_20260716/metadata.json",
+                "extension": "json",
+                "size": 411
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "file",
+        "path": "tech-debt.md",
+        "extension": "md",
+        "size": 1964
+      },
+      {
+        "type": "file",
+        "path": "tech-stack.md",
+        "extension": "md",
+        "size": 9785
       },
       {
         "type": "file",
@@ -967,16 +1249,34 @@
         "size": 806
       },
       {
+        "type": "directory",
+        "path": "runs",
+        "children": [
+          {
+            "type": "directory",
+            "path": "runs/gortex_ideas_20261129",
+            "children": [
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/mid-red-e819ab3.log",
+                "extension": "log",
+                "size": 6161
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "file",
+        "path": "product-guidelines.md",
+        "extension": "md",
+        "size": 1732
+      },
+      {
         "type": "file",
         "path": "doctor.sh",
         "extension": "sh",
         "size": 555
-      },
-      {
-        "type": "file",
-        "path": "workflow.md",
-        "extension": "md",
-        "size": 15495
       },
       {
         "type": "directory",
@@ -984,227 +1284,29 @@
         "children": [
           {
             "type": "file",
-            "path": "generated/architecture.json",
-            "extension": "json",
-            "size": 33260
-          },
-          {
-            "type": "file",
             "path": "generated/routes.md",
             "extension": "md",
             "size": 1474
+          },
+          {
+            "type": "file",
+            "path": "generated/architecture.json",
+            "extension": "json",
+            "size": 34935
           }
         ]
       },
       {
         "type": "file",
-        "path": "index.md",
+        "path": "lessons-learned.md",
         "extension": "md",
-        "size": 606
+        "size": 4749
       },
       {
         "type": "file",
-        "path": "tech-debt.md",
+        "path": "anti-patterns.md",
         "extension": "md",
-        "size": 1923
-      },
-      {
-        "type": "file",
-        "path": "tracks.md",
-        "extension": "md",
-        "size": 6485
-      },
-      {
-        "type": "file",
-        "path": "product.md",
-        "extension": "md",
-        "size": 2753
-      },
-      {
-        "type": "file",
-        "path": "automation-supervisor.py",
-        "extension": "py",
-        "size": 91334
-      },
-      {
-        "type": "directory",
-        "path": "tracks",
-        "children": [
-          {
-            "type": "directory",
-            "path": "tracks/binary_scanner_unification_20260627",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/binary_scanner_unification_20260627/plan.md",
-                "extension": "md",
-                "size": 4175
-              },
-              {
-                "type": "file",
-                "path": "tracks/binary_scanner_unification_20260627/metadata.json",
-                "extension": "json",
-                "size": 1021
-              },
-              {
-                "type": "file",
-                "path": "tracks/binary_scanner_unification_20260627/spec.md",
-                "extension": "md",
-                "size": 5601
-              },
-              {
-                "type": "file",
-                "path": "tracks/binary_scanner_unification_20260627/review-2026-06-28.md",
-                "extension": "md",
-                "size": 5630
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "tracks/query_performance_benchmarks_20260528",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/query_performance_benchmarks_20260528/plan.md",
-                "extension": "md",
-                "size": 4580
-              },
-              {
-                "type": "file",
-                "path": "tracks/query_performance_benchmarks_20260528/metadata.json",
-                "extension": "json",
-                "size": 396
-              },
-              {
-                "type": "file",
-                "path": "tracks/query_performance_benchmarks_20260528/spec.md",
-                "extension": "md",
-                "size": 3867
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "tracks/graph_correctness_jsdoc_ts7_20260715",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/graph_correctness_jsdoc_ts7_20260715/plan.md",
-                "extension": "md",
-                "size": 19919
-              },
-              {
-                "type": "file",
-                "path": "tracks/graph_correctness_jsdoc_ts7_20260715/metadata.json",
-                "extension": "json",
-                "size": 1173
-              },
-              {
-                "type": "file",
-                "path": "tracks/graph_correctness_jsdoc_ts7_20260715/verification.md",
-                "extension": "md",
-                "size": 2740
-              },
-              {
-                "type": "file",
-                "path": "tracks/graph_correctness_jsdoc_ts7_20260715/spec.md",
-                "extension": "md",
-                "size": 16736
-              },
-              {
-                "type": "file",
-                "path": "tracks/graph_correctness_jsdoc_ts7_20260715/baseline.md",
-                "extension": "md",
-                "size": 2006
-              },
-              {
-                "type": "file",
-                "path": "tracks/graph_correctness_jsdoc_ts7_20260715/index.md",
-                "extension": "md",
-                "size": 148
-              },
-              {
-                "type": "file",
-                "path": "tracks/graph_correctness_jsdoc_ts7_20260715/review-2026-07-16.md",
-                "extension": "md",
-                "size": 0
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "tracks/graph_visualization_export_20260528",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/graph_visualization_export_20260528/plan.md",
-                "extension": "md",
-                "size": 4476
-              },
-              {
-                "type": "file",
-                "path": "tracks/graph_visualization_export_20260528/metadata.json",
-                "extension": "json",
-                "size": 405
-              },
-              {
-                "type": "file",
-                "path": "tracks/graph_visualization_export_20260528/spec.md",
-                "extension": "md",
-                "size": 4000
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "tracks/ci_cd_integration_20260528",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/ci_cd_integration_20260528/plan.md",
-                "extension": "md",
-                "size": 4952
-              },
-              {
-                "type": "file",
-                "path": "tracks/ci_cd_integration_20260528/metadata.json",
-                "extension": "json",
-                "size": 374
-              },
-              {
-                "type": "file",
-                "path": "tracks/ci_cd_integration_20260528/spec.md",
-                "extension": "md",
-                "size": 4124
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "tracks/git_diff_mode_20260716",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/git_diff_mode_20260716/plan.md",
-                "extension": "md",
-                "size": 3296
-              },
-              {
-                "type": "file",
-                "path": "tracks/git_diff_mode_20260716/metadata.json",
-                "extension": "json",
-                "size": 411
-              },
-              {
-                "type": "file",
-                "path": "tracks/git_diff_mode_20260716/spec.md",
-                "extension": "md",
-                "size": 4275
-              }
-            ]
-          }
-        ]
+        "size": 4996
       }
     ]
   }

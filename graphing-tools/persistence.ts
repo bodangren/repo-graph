@@ -9,6 +9,12 @@ import { createSchema } from "./schema";
 import { setMeta, setMetadata } from "./meta";
 import { syncNodeFts, syncNodeFtsDelete, type FtsNodeRow } from "./search";
 import { scanProject } from "./scanner";
+import {
+  buildReachTable,
+  canUseReachTable,
+  REACH_MAX_DEPTH,
+  refreshReachTable,
+} from "./reach";
 
 /** Complete graph data ready for deterministic persistence. */
 export interface GraphSnapshot {
@@ -121,6 +127,7 @@ export function persistGraphFromFiles(db: Database, snapshot: GraphSnapshot, fil
     for (const edge of snapshot.edges) {
       insertEdge.run(edge.source, edge.target, edge.type, edge.direction, edge.weight ?? 0.5, edge.metadata ?? null);
     }
+    buildReachTable(db);
 
     for (const filePath of Array.from(new Set(filePaths)).sort()) {
       recordFileMetadataStrict(db, options.projectRoot, filePath);
@@ -155,6 +162,7 @@ export function persistPartialGraph(
   snapshot: GraphSnapshot,
   options: PartialPersistGraphOptions,
 ): PartialPersistResult {
+  const refreshExistingReach = canUseReachTable(db, REACH_MAX_DEPTH);
   createSchema(db);
   createIndexes(db);
 
@@ -341,6 +349,12 @@ export function persistPartialGraph(
       `).run(...oldPlaceholderIds);
       result.nodesDeleted += orphanPlaceholders.changes;
       result.placeholdersReconciled += orphanPlaceholders.changes;
+    }
+
+    if (refreshExistingReach) {
+      refreshReachTable(db, [...oldNodeIds, ...insertedNodeIds]);
+    } else {
+      buildReachTable(db);
     }
 
     for (const path of [...changedPaths].sort()) {

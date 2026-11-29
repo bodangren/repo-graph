@@ -4,6 +4,7 @@ import { getStaleFiles, getProjectRoot, getMetadata } from "./meta";
 import { toRelativePath } from "./paths";
 import { resolveNode, type ResolvedNode } from "./resolve";
 import { buildSnippet } from "./explore";
+import { canUseReachTable, reachPath } from "./reach";
 import { TEST_FILE_PATTERNS } from "./contract";
 import {
   type ImpactOutput,
@@ -343,6 +344,28 @@ interface WalkResult {
   truncated: boolean;
 }
 
+interface ImpactEdgeRow {
+  edge_id: number | string;
+  source: string;
+  target: string;
+  edge_type: string;
+  source_name: string;
+  source_type: string;
+  source_file_path: string;
+  target_name: string;
+  target_type: string;
+  target_file_path: string;
+  directionHint?: "forward" | "backward";
+  traversalPath?: string[];
+  depthHint?: number;
+}
+
+interface FrontierItem {
+  id: string;
+  depth: number;
+  path: string[];
+}
+
 function walkImpact(
   db: Database,
   rootId: string,
@@ -352,13 +375,9 @@ function walkImpact(
   fromPackage?: string,
   toPackage?: string
 ): WalkResult {
-  // The traversal is deliberately implemented in TypeScript rather than a
-  // recursive SQL projection. That keeps the persisted edge endpoints and
-  // direction intact for every hop and makes cycle handling explicit.
   const edgeFilter = onlyEdgeType
     ? [onlyEdgeType]
     : [...IMPACT_TRAVERSAL_EDGE_TYPES, "has_field", "contains"];
-  const placeholders = edgeFilter.map(() => "?").join(",");
   const maxDepth = Math.max(0, depth);
   const relationships: RelationshipEntry[] = [];
   const fields = new Set<string>();
@@ -391,93 +410,99 @@ function walkImpact(
   }
   for (const seed of seeds) visited.add(seed.id);
 
-  type FrontierItem = { id: string; depth: number; path: string[] };
-  let frontier: FrontierItem[] = seeds.map((seed) => ({ ...seed, depth: 0 }));
-
-  while (frontier.length > 0 && maxDepth > 0 && !truncated) {
+  const processCurrent = (current: FrontierItem, rows: ImpactEdgeRow[]): FrontierItem[] => {
     const next: FrontierItem[] = [];
-    for (const current of frontier) {
-      const rows = db
-        .prepare(
-          `SELECT e.id AS edge_id, e.source, e.target, e.type AS edge_type,
-                  ns.name AS source_name, ns.type AS source_type,
-                  ns.file_path AS source_file_path,
-                  nt.name AS target_name, nt.type AS target_type,
-                  nt.file_path AS target_file_path
-           FROM edges e
-           JOIN nodes ns ON ns.id = e.source
-           JOIN nodes nt ON nt.id = e.target
-           WHERE (e.source = ? OR e.target = ?)
-             AND e.type IN (${placeholders})
-             AND (? IS NULL OR ns.package_id = ?)
-             AND (? IS NULL OR nt.package_id = ?)
-           ORDER BY e.type, e.source, e.target, e.id`
-        )
-        .all(current.id, current.id, ...edgeFilter, fromPackage ?? null, fromPackage ?? null, toPackage ?? null, toPackage ?? null) as Array<{
-        edge_id: number;
-        source: string;
-        target: string;
-        edge_type: string;
-        source_name: string;
-        source_type: string;
-        source_file_path: string;
-        target_name: string;
-        target_type: string;
-        target_file_path: string;
-      }>;
+    for (const row of rows) {
+      const isForward = row.directionHint ?? (row.source === current.id ? "forward" : "backward");
+      const neighborId = isForward === "forward" ? row.target : row.source;
+      if (neighborId === current.id) continue;
+      const edgeKey = `${row.edge_id}:${isForward}`;
+      if (seenEdges.has(edgeKey)) continue;
+      seenEdges.add(edgeKey);
 
-      for (const row of rows) {
-        const isForward = row.source === current.id;
-        const neighborId = isForward ? row.target : row.source;
-        if (neighborId === current.id) continue;
-        const direction: "forward" | "backward" = isForward ? "forward" : "backward";
-        const edgeKey = `${row.edge_id}:${direction}`;
-        if (seenEdges.has(edgeKey)) continue;
-        seenEdges.add(edgeKey);
+      if (relationships.length >= limit) {
+        truncated = true;
+        break;
+      }
 
-        if (relationships.length >= limit) {
-          truncated = true;
-          break;
-        }
-
-        const targetName = isForward ? row.target_name : row.source_name;
-        const targetFilePath = isForward ? row.target_file_path : row.source_file_path;
-        const targetType = isForward ? row.target_type : row.source_type;
-        relationships.push({
-          sourceId: row.source,
-          targetId: row.target,
-          edgeType: row.edge_type,
-          direction,
-          targetName,
-          targetFilePath,
-          targetType: targetType as NodeType,
-          depth: current.depth + 1,
-          path: [...current.path, neighborId],
-        });
-        bucketize(targetType, targetName, targetFilePath, {
-          fields,
-          components,
-          hooks,
-          schemas,
-          routes,
-        });
-        if (row.edge_type === "param_flow") {
-          const key = `${row.source}->${row.target}`;
-          if (!seenParamFlow.has(key)) {
-            seenParamFlow.add(key);
-            paramFlow.push({ source: row.source, target: row.target, tainted: true });
-          }
-        }
-        if (!visited.has(neighborId)) {
-          visited.add(neighborId);
-          if (current.depth + 1 < maxDepth) {
-            next.push({ id: neighborId, depth: current.depth + 1, path: [...current.path, neighborId] });
-          }
+      const targetName = isForward === "forward" ? row.target_name : row.source_name;
+      const targetFilePath = isForward === "forward" ? row.target_file_path : row.source_file_path;
+      const targetType = isForward === "forward" ? row.target_type : row.source_type;
+      const relationshipDepth = row.depthHint ?? current.depth + 1;
+      const relationshipPath = row.traversalPath ?? [...current.path, neighborId];
+      relationships.push({
+        sourceId: row.source,
+        targetId: row.target,
+        edgeType: row.edge_type,
+        direction: isForward,
+        targetName,
+        targetFilePath,
+        targetType: targetType as NodeType,
+        depth: relationshipDepth,
+        path: relationshipPath,
+      });
+      bucketize(targetType, targetName, targetFilePath, {
+        fields,
+        components,
+        hooks,
+        schemas,
+        routes,
+      });
+      if (row.edge_type === "param_flow") {
+        const key = `${row.source}->${row.target}`;
+        if (!seenParamFlow.has(key)) {
+          seenParamFlow.add(key);
+          paramFlow.push({ source: row.source, target: row.target, tainted: true });
         }
       }
+      if (!visited.has(neighborId)) {
+        visited.add(neighborId);
+        if (relationshipDepth < maxDepth) {
+          next.push({ id: neighborId, depth: relationshipDepth, path: relationshipPath });
+        }
+      }
+    }
+    return next;
+  };
+
+  const useReach = canUseReachTable(db, maxDepth)
+    && !onlyEdgeType
+    && !fromPackage
+    && !toPackage;
+  if (useReach) {
+    const currents = discoverReachCurrents(db, seeds, maxDepth);
+    for (const current of currents) {
+      processCurrent(current, readImpactRows(
+        db,
+        current.id,
+        edgeFilter,
+        fromPackage,
+        toPackage,
+      ));
       if (truncated) break;
     }
-    frontier = next;
+    if (relationships.length === 0 && !truncated) {
+      for (const current of currents) {
+        processCurrent(current, syntheticReachRows(db, current, maxDepth));
+        if (truncated) break;
+      }
+    }
+  } else {
+    let frontier: FrontierItem[] = seeds.map((seed) => ({ ...seed, depth: 0 }));
+    while (frontier.length > 0 && maxDepth > 0 && !truncated) {
+      const next: FrontierItem[] = [];
+      for (const current of frontier) {
+        next.push(...processCurrent(current, readImpactRows(
+          db,
+          current.id,
+          edgeFilter,
+          fromPackage,
+          toPackage,
+        )));
+        if (truncated) break;
+      }
+      frontier = next;
+    }
   }
 
   relationships.sort((a, b) =>
@@ -499,6 +524,160 @@ function walkImpact(
     ),
     truncated,
   };
+}
+
+function readImpactRows(
+  db: Database,
+  currentId: string,
+  edgeFilter: readonly string[],
+  fromPackage?: string,
+  toPackage?: string,
+): ImpactEdgeRow[] {
+  const placeholders = edgeFilter.map(() => "?").join(",");
+  return db
+    .prepare(
+      `SELECT e.id AS edge_id, e.source, e.target, e.type AS edge_type,
+              ns.name AS source_name, ns.type AS source_type,
+              ns.file_path AS source_file_path,
+              nt.name AS target_name, nt.type AS target_type,
+              nt.file_path AS target_file_path
+       FROM edges e
+       JOIN nodes ns ON ns.id = e.source
+       JOIN nodes nt ON nt.id = e.target
+       WHERE (e.source = ? OR e.target = ?)
+         AND e.type IN (${placeholders})
+         AND (? IS NULL OR ns.package_id = ?)
+         AND (? IS NULL OR nt.package_id = ?)
+       ORDER BY e.type, e.source, e.target, e.id`
+    )
+    .all(currentId, currentId, ...edgeFilter, fromPackage ?? null, fromPackage ?? null, toPackage ?? null, toPackage ?? null) as ImpactEdgeRow[];
+}
+
+function discoverReachCurrents(
+  db: Database,
+  seeds: readonly { id: string; path: string[] }[],
+  maxDepth: number,
+): FrontierItem[] {
+  const best = new Map<string, FrontierItem>();
+  const queue: FrontierItem[] = [];
+  for (const seed of seeds) {
+    const current = { ...seed, depth: 0 };
+    if (best.has(current.id)) continue;
+    best.set(current.id, current);
+    queue.push(current);
+  }
+
+  const consider = (current: FrontierItem): void => {
+    if (current.depth >= maxDepth) return;
+    const prior = best.get(current.id);
+    if (prior && prior.depth <= current.depth) return;
+    best.set(current.id, current);
+    queue.push(current);
+  };
+
+  while (queue.length > 0) {
+    queue.sort((left, right) => left.depth - right.depth || left.id.localeCompare(right.id));
+    const current = queue.shift()!;
+    if (best.get(current.id) !== current || current.depth >= maxDepth) continue;
+
+    const structural = db
+      .prepare(`
+        SELECT source, target FROM edges
+        WHERE (source = ? OR target = ?)
+          AND type IN ('has_field', 'contains')
+        ORDER BY source, target
+      `)
+      .all(current.id, current.id) as Array<{ source: string; target: string }>;
+    for (const edge of structural) {
+      if (edge.source === edge.target) continue;
+      const neighborId = edge.source === current.id ? edge.target : edge.source;
+      consider({ id: neighborId, depth: current.depth + 1, path: [...current.path, neighborId] });
+    }
+
+    const reachRows = db
+      .prepare(`
+        SELECT source, target, depth FROM reach
+        WHERE (source = ? OR target = ?) AND depth > 0
+        ORDER BY depth, source, target
+      `)
+      .all(current.id, current.id) as Array<{ source: string; target: string; depth: number }>;
+    for (const row of reachRows) {
+      if (row.source === row.target) continue;
+      const isForward = row.source === current.id;
+      const neighborId = isForward ? row.target : row.source;
+      const dependencyPath = isForward
+        ? reachPath(db, current.id, neighborId, row.depth)
+        : reachPath(db, neighborId, current.id, row.depth);
+      if (!dependencyPath) continue;
+      const path = isForward
+        ? [...current.path, ...dependencyPath.slice(1)]
+        : [...current.path, ...dependencyPath.slice(0, -1).reverse()];
+      consider({ id: neighborId, depth: current.depth + row.depth, path });
+    }
+  }
+
+  return [...best.values()]
+    .filter((current) => current.depth < maxDepth)
+    .sort((left, right) => left.depth - right.depth || left.id.localeCompare(right.id));
+}
+
+function syntheticReachRows(
+  db: Database,
+  current: FrontierItem,
+  maxDepth: number,
+): ImpactEdgeRow[] {
+  const rows = db
+    .prepare(`
+      SELECT r.source, r.target, r.depth,
+             ns.name AS source_name, ns.type AS source_type,
+             ns.file_path AS source_file_path,
+             nt.name AS target_name, nt.type AS target_type,
+             nt.file_path AS target_file_path
+      FROM reach r
+      JOIN nodes ns ON ns.id = r.source
+      JOIN nodes nt ON nt.id = r.target
+      WHERE (r.source = ? OR r.target = ?) AND r.depth <= ?
+      ORDER BY r.depth, r.source, r.target
+    `)
+    .all(current.id, current.id, maxDepth - current.depth) as Array<{
+      source: string;
+      target: string;
+      depth: number;
+      source_name: string;
+      source_type: string;
+      source_file_path: string;
+      target_name: string;
+      target_type: string;
+      target_file_path: string;
+    }>;
+  const result: ImpactEdgeRow[] = [];
+  for (const row of rows) {
+    if (row.source === row.target) continue;
+    const isForward = row.source === current.id;
+    const dependencyPath = reachPath(db, row.source, row.target, row.depth);
+    if (!dependencyPath) continue;
+    const direction = isForward ? "forward" : "backward";
+    const neighborId = isForward ? row.target : row.source;
+    const relationshipDepth = current.depth + row.depth;
+    result.push({
+      edge_id: `reach:${direction}:${neighborId}:${relationshipDepth}`,
+      source: row.source,
+      target: row.target,
+      edge_type: "depends_on",
+      source_name: row.source_name,
+      source_type: row.source_type,
+      source_file_path: row.source_file_path,
+      target_name: row.target_name,
+      target_type: row.target_type,
+      target_file_path: row.target_file_path,
+      directionHint: direction,
+      traversalPath: isForward
+        ? [...current.path, ...dependencyPath.slice(1)]
+        : [...current.path, ...dependencyPath.slice(0, -1).reverse()],
+      depthHint: relationshipDepth,
+    });
+  }
+  return result;
 }
 
 function collectSourceSnippets(

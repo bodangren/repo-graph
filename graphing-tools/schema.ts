@@ -90,6 +90,27 @@ export const EDGE_TRAVERSAL_INDEX_SQL = `
 `;
 
 /**
+ * Additive DDL for minimum-depth dependency reach rows.
+ *
+ * Existing graph databases gain this derived table without a schema-version
+ * conflict. Application code rebuilds the rows after graph mutations.
+ */
+export const REACH_TABLE_SQL = `
+  CREATE TABLE IF NOT EXISTS reach (
+    source TEXT NOT NULL,
+    target TEXT NOT NULL,
+    depth INTEGER NOT NULL CHECK (depth BETWEEN 1 AND 3),
+    PRIMARY KEY (source, target)
+  );
+`;
+
+/** Index DDL for forward and reverse reach lookups. */
+export const REACH_INDEX_SQL = `
+  CREATE INDEX IF NOT EXISTS idx_reach_source_depth ON reach(source, depth);
+  CREATE INDEX IF NOT EXISTS idx_reach_target_depth ON reach(target, depth);
+`;
+
+/**
  * Create or migrate the graph database schema.
  *
  * @param db Graph database to initialize.
@@ -150,8 +171,10 @@ export function createSchema(db: Database): void {
     // Column already exists.
   }
 
-  // Edge traversal indexes (additive)
+  // Edge and reach traversal indexes (additive)
   db.exec(EDGE_TRAVERSAL_INDEX_SQL);
+  db.exec(REACH_TABLE_SQL);
+  db.exec(REACH_INDEX_SQL);
 
   // FTS5 virtual table — defensive: catch and continue if FTS5 is unavailable.
   // Triggers that auto-mirror nodes -> nodes_fts are intentionally omitted:

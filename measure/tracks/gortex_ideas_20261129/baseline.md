@@ -172,3 +172,52 @@ The checksum used `SELECT source, target, depth, extra_paths FROM reach ORDER BY
 ### Claim
 
 Median query time on the monorepo graph changed from 1403.12 ms to 979.77 ms and from 754.11 ms to 538.70 ms for impact, and from 261.10 ms to 267.40 ms, 239.33 ms to 298.51 ms, and 275.00 ms to 308.46 ms for affected. The database grew from 340,537,344 bytes to 1,039,654,912 bytes. The scan wall time rose from 84.76 s to 89.79 s.
+Correction (r4): the impact median gain comes from the rewritten edge query, not from the reach table; impact never reads reach, and affected reads reach only where the validity marker proves the table equal to the BFS.
+
+## After remediation r4
+
+Source revision: the r4 fix commit on top of `9d97582`. Database: `/tmp/opencode/repo-graph/monorepo-final2.db`.
+
+### Scan receipt
+
+```bash
+bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && /usr/bin/time -v bun graphing-tools/repo-graph.ts scan /home/daniebo/Desktop/reading-advantage-monorepo /tmp/opencode/repo-graph/monorepo-final2.db > /tmp/opencode/repo-graph/final2-scan.log 2>&1"
+```
+
+| Field | Before | After r4 |
+| --- | ---: | ---: |
+| Exit status | 0 | 0 |
+| Wall time | 84.76 s | 115.72 s (host load average 7 to 11) |
+| Scanner elapsed time | 80.106 s | 115.034 s |
+| Nodes | 167,307 | 167,307 |
+| Edges | 223,701 | 223,701 |
+| Reach rows | none | 712,060 |
+| Database size | 340,537,344 bytes | 1,039,654,912 bytes |
+
+The marker in `meta` reads `{"format":"2","reachRows":712060,"depthSum":1417128,"nodes":167307,"unsafe":false}`. The graph has 149 `calls` self-loops, all on function nodes, so reach reads stay on. The scan log is `/tmp/opencode/repo-graph/final2-scan.log`.
+
+### Equivalence receipt
+
+`/tmp/opencode/repo-graph/final2-nobfs.db` is a copy of the database with the `reach` table and the marker dropped, so the code uses the BFS. The harness is `/tmp/opencode/repo-graph/equivalence-final2.js`. It removes only `freshness.checkedAt`.
+
+| Query | Reach vs BFS answer | Bytes | Baseline bytes |
+| --- | --- | ---: | ---: |
+| impact `db-contract.ts` | Identical | 182,119 | 182,119 |
+| impact `button.tsx` | Identical | 196,104 | 196,104 |
+| affected `db-contract.ts` | Identical | 105,650 | 105,650 |
+| affected `button.tsx` | Identical | 227,631 | 227,631 |
+| affected both files | Identical | 333,213 | 333,213 |
+
+### Query timing receipt
+
+The harness method is the same as the baseline. The harness files are `query-timing-final2.js` and `query-timing-nobfs2b.js` in `/tmp/opencode/repo-graph/`. The host load average was 6.7 to 7.4 during the runs. A first run on the no-reach copy had a 1,884 ms outlier on the last query, so the table lists the second run.
+
+| Query | Baseline median (ms) | r4 with reach (ms) | r4 without reach (ms) |
+| --- | ---: | ---: | ---: |
+| impact `db-contract.ts` | 1403.12 | 895.7 | 894.6 |
+| impact `button.tsx` | 754.11 | 536.1 | 510.3 |
+| affected `db-contract.ts` | 261.10 | 319.9 | 280.0 |
+| affected `button.tsx` | 239.33 | 337.4 | 249.9 |
+| affected both files | 275.00 | 340.2 | 271.0 |
+
+Impact is equal with and without the table, which confirms the gain is the edge query rewrite. Affected is slower with the table on this graph. The raw records are `query-timings-final2.json`, `query-timings-nobfs2.json`, and `query-timings-nobfs2b.json`.

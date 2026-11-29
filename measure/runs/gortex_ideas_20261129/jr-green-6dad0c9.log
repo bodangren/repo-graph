@@ -69,3 +69,66 @@ Observed wrong results before the fix:
 - `env:REPEATED_NAME` had one provider location instead of two.
 
 END_PROVISIONAL
+
+## Production change
+
+`graphing-tools/contracts.ts`:
+
+- `fetchMethod` now reads the complete options property list. A spread
+  anywhere in the options object returns an ambiguous method. An accessor
+  `method` property, a shorthand `method`, a computed key, a repeated
+  `method` property, and a dynamic method value are all ambiguous. An
+  ambiguous method counts as unresolved, so no GET dependency is claimed.
+- `collectNextConfig` reads an env key that starts a line or follows a
+  brace or a comma. The key may use single quotes, double quotes, or no
+  quotes. The line of the key is the provider line. A config value never
+  names a key.
+- `collectTurboJson` gives every list entry its own source line. A name
+  declared in two lists keeps two provider locations.
+- `findNameLine` is gone. `findArrayElementLines` replaces it.
+
+New file `graphing-tools/contract-remediation-r2.test.ts` holds the
+implementation-owned regression tests. Its fixtures are invented and local.
+Env fixture lines carry a name and an empty value only.
+
+## Gate results of this round
+
+| Command | Result |
+|---|---|
+| `bun test graphing-tools/contract-remediation-r2.test.ts` before the change | 5 pass, 6 fail, 11 tests |
+| `bun test graphing-tools/contract-remediation-r2.test.ts` after the change | 11 pass, 0 fail, 11 tests |
+| `bun test` on the nine focused files | 166 pass, 0 fail, 9 files |
+| `bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'bun test'` | 688 pass, 0 fail, 38 files |
+| `bun run typecheck` | exit 0 |
+| `bun run typecheck:compat` | exit 0 |
+| `bun run lint` | exit 0 |
+| `bun run generate` | exit 0 |
+| `bun run doctor` | exit 0 |
+| `repo-graph verify ./graph.db extractCodeContracts --diff 6dad0c9 --json` | verdict pass, exit 0 |
+| `repo-graph verify ./graph.db extractEnvFileContracts --diff 6dad0c9 --json` | verdict pass, exit 0 |
+
+The focused files are `contract-layer.test.ts`, `contract-remediation.test.ts`,
+`contract-remediation-r2.test.ts`, `audit.test.ts`, `update.test.ts`,
+`reach.test.ts`, `reach-exactness.test.ts`, `reach-regression.test.ts`, and
+`config.test.ts`.
+
+The local graph `graph.db` was updated for the changed files. That file is
+git-ignored and is not part of the commit.
+
+MEASURE_AGENT_RESULT
+role: measure-green
+status: pass
+track: gortex_ideas_20261129
+phase: Phase 3 — Contract layer with orphan detection
+role_base_sha: 6dad0c9d27908734af1f1e5811eba2d56ffcc318
+phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
+implementation_sha: ba17e0f87300a29b579bb62d7150307bfe9cd31a
+commits: ba17e0f87300a29b579bb62d7150307bfe9cd31a (fix, tests, review artifacts, provisional log); the plan-evidence commit follows this block
+tests_run: regression file before the change 5 pass and 6 fail; after the change 11 pass and 0 fail; nine focused files 166 pass and 0 fail; full suite through heavy-run 688 pass and 0 fail across 38 files; typecheck, compatibility typecheck, lint, generate, doctor exit 0; repo-graph verify on extractCodeContracts and extractEnvFileContracts reports verdict pass with exit 0
+files_changed: graphing-tools/contracts.ts, graphing-tools/contract-remediation-r2.test.ts, measure/generated/architecture.json, measure/runs/gortex_ideas_20261129/review-a-correctness-6dad0c9.json, measure/runs/gortex_ideas_20261129/review-a-correctness-6dad0c9.log, measure/runs/gortex_ideas_20261129/jr-green-6dad0c9.log, measure/tracks/gortex_ideas_20261129/contract-notes.md, measure/tracks/gortex_ideas_20261129/plan.md
+plan_updates: the Phase 3 Green task line holds the remediation SHA ba17e0f87300a29b579bb62d7150307bfe9cd31a; the light-gates task line holds the review artifact and stays in progress; the Phase 3 acceptance task stays open
+known_failures: none in the Green gates of this round. F6 wrapper resolution stays open as documented debt. The real-graph counts in contract-notes.md predate this fix because no monorepo scan ran in this round.
+handoff: Re-review on the implementation commit ba17e0f87300a29b579bb62d7150307bfe9cd31a and its plan-evidence commit. Check the three F3 forms in graphing-tools/contract-remediation-r2.test.ts and the two F4 fixtures. The committed Red file graphing-tools/contract-layer.test.ts is unchanged. No acceptance claim is made. The Phase 3 acceptance task stays open.
+dispositions: F3=FIX; F4=FIX; F6=DECLINE(the debt row in measure/tech-debt.md stays; no wrapper resolution in this phase)
+END_MEASURE_AGENT_RESULT
+RESULT: PASS

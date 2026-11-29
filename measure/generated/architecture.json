@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T22:46:04.465Z",
+  "generated_at": "2026-11-29T22:48:01.916Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1218,13 +1218,13 @@
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/contract-notes.md",
                 "extension": "md",
-                "size": 25805
+                "size": 26874
               },
               {
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/plan.md",
                 "extension": "md",
-                "size": 13008
+                "size": 13471
               },
               {
                 "type": "file",
@@ -1494,7 +1494,7 @@
                 "type": "file",
                 "path": "runs/gortex_ideas_20261129/jr-green-6dad0c9.log",
                 "extension": "log",
-                "size": 2771
+                "size": 7218
               },
               {
                 "type": "file",
@@ -1544,7 +1544,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 43457
+            "size": 44238
           }
         ]
       },

@@ -334,6 +334,16 @@ Sampled false positives fell from 3/12 (25.0 %) to 1/12 (8.3 %). `unserved-fetch
 - The symlink and the `/dev/shm` database are scratch artifacts. They are not committed files.
 - No acceptance claim is made here. This section records evidence only.
 
+### Remediation round 2 (2026-11-30, Review A 6dad0c9)
+
+- The static method classification now reads the complete options property list of a fetch call. A spread or an accessor `method` property can replace the method, so the method is ambiguous. An ambiguous method counts as unresolved and never claims a GET dependency.
+- An ordinary next.config env key may use single quotes, double quotes, or no quotes. The key line is the provider line. A config value never names a key.
+- Every turbo.json list entry keeps its own source line. A name declared in two lists keeps two provider locations.
+- The earlier limitation above, that a dynamic `method` option falls back to GET, no longer holds after the first remediation round.
+- The commit is `ba17e0f87300a29b579bb62d7150307bfe9cd31a`. The regression tests are in `graphing-tools/contract-remediation-r2.test.ts`. Six assertions fail before that commit and pass after it.
+- No monorepo scan ran in this round. The counts above predate this fix.
+- No acceptance claim is made here. This section records evidence only.
+
 ---
 
 ## Text for the Measure skill (the Measure session wires it)

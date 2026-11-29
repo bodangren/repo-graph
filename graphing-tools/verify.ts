@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { execFileSync } from "child_process";
-import { existsSync, readFileSync } from "fs";
-import { dirname, isAbsolute, join, relative, resolve } from "path";
+import { existsSync, readFileSync, realpathSync } from "fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "path";
 import { ts } from "ts-morph";
 import { canUseReachTable, readReachDerivations } from "./reach";
 import { getMetadata, getProjectRoot, getStaleFiles } from "./meta";
@@ -492,6 +492,7 @@ interface SymbolNode {
   filePath: string;
   lineStart: number | null;
   lineEnd: number | null;
+  tags?: string | null;
 }
 
 const SYMBOL_TYPES = ["function", "class", "interface", "type_alias", "variable"];
@@ -501,20 +502,16 @@ function hasColumn(db: Database, table: string, column: string): boolean {
   return columns.some((entry) => entry.name === column);
 }
 
-function findSymbols(db: Database, symbol: string, file: string | undefined, projectRoot: string | undefined): SymbolNode[] {
+function findSymbols(db: Database, symbol: string): SymbolNode[] {
   const placeholders = SYMBOL_TYPES.map(() => "?").join(",");
-  const rows = db
+  return db
     .prepare(
-      `SELECT id, type, name, file_path AS filePath, line_start AS lineStart, line_end AS lineEnd
+      `SELECT id, type, name, file_path AS filePath, line_start AS lineStart, line_end AS lineEnd, tags
        FROM nodes
        WHERE (name = ? OR id = ?) AND type IN (${placeholders}) AND file_path <> ''
        ORDER BY file_path, id`
     )
     .all(symbol, symbol, ...SYMBOL_TYPES) as SymbolNode[];
-  if (!file) return rows;
-  const absolute = isAbsolute(file) ? file : resolve(projectRoot ?? ".", file);
-  const suffix = `/${file.replace(/^\.\//, "")}`;
-  return rows.filter((row) => row.filePath === absolute || row.filePath.endsWith(suffix));
 }
 
 /** Edge types that make a class or interface depend on the declaration it implements or extends. */
@@ -743,28 +740,93 @@ function runGit(args: string[], cwd: string): string | undefined {
 }
 
 /**
+ * Resolve a user-supplied git ref to one commit sha. The ref must be one
+ * revision: ranges, a leading dash, and anything that is not a commit give an
+ * error. The caller uses the sha for every later git read, so all reads see
+ * the same revision.
+ */
+function resolveGitRef(ref: string, cwd: string): { sha: string } | { error: string } {
+  if (ref === "" || ref.startsWith("-") || ref.includes("..") || /\s/.test(ref)) {
+    return { error: `The git ref is not valid: ${ref}. Use one revision, not a range.` };
+  }
+  const out = runGit(["rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`], cwd);
+  const sha = out?.trim() ?? "";
+  if (!/^[0-9a-f]{40,64}$/.test(sha)) return { error: `The git ref does not name a commit: ${ref}.` };
+  return { sha };
+}
+
+type GitText = { state: "text"; text: string } | { state: "absent" } | { state: "error" };
+
+/** Read one file at a revision. An absent file is not an error. */
+function readGitText(rev: string, file: string, cwd: string): GitText {
+  const rel = relative(cwd, file);
+  if (!rel || rel.startsWith("..") || isAbsolute(rel)) return { state: "error" };
+  try {
+    const text = execFileSync("git", ["show", `${rev}:./${rel.split(sep).join("/")}`], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    return { state: "text", text };
+  } catch (err) {
+    const stderr = String((err as { stderr?: unknown }).stderr ?? "");
+    return /does not exist in|exists on disk, but not in/.test(stderr) ? { state: "absent" } : { state: "error" };
+  }
+}
+
+/**
+ * Build one path policy for graph paths and supplied paths: supported
+ * separators become `/`, relative paths resolve against the project root, dots
+ * collapse, and symlinks resolve to the real path. A path that does not exist
+ * resolves through its nearest existing parent.
+ */
+function makeCanonicalizer(projectRoot: string | undefined): (input: string) => string {
+  const cache = new Map<string, string>();
+  const real = (absolute: string): string => {
+    try {
+      return realpathSync(absolute);
+    } catch {
+      const parent = dirname(absolute);
+      if (parent === absolute) return absolute;
+      return join(real(parent), basename(absolute));
+    }
+  };
+  return (input) => {
+    const cached = cache.get(input);
+    if (cached !== undefined) return cached;
+    const normalized = input.replace(/\\/g, "/");
+    const absolute = isAbsolute(normalized) ? resolve(normalized) : resolve(projectRoot ?? ".", normalized);
+    const canonical = real(absolute);
+    cache.set(input, canonical);
+    return canonical;
+  };
+}
+
+/**
  * Read the old declaration for a proposed signature. The graph signature column
  * wins when a scanner stores one. Otherwise the old text comes from git HEAD, so
  * an edited working tree never serves as the baseline. Without git, the working
  * tree counts only when the graph scan still matches it. `undefined` means the
  * old signature is unknown.
  */
-function readBaseline(db: Database, root: SymbolNode, projectRoot: string | undefined, staleFiles: Set<string>): Snapshot | undefined {
+function readBaseline(
+  db: Database,
+  root: SymbolNode,
+  file: string,
+  projectRoot: string | undefined,
+  staleFiles: Set<string>
+): Snapshot | undefined {
   if (hasColumn(db, "nodes", "signature")) {
     const stored = (db.prepare("SELECT signature FROM nodes WHERE id = ?").get(root.id) as { signature: string | null } | undefined)?.signature;
     if (stored) return snapshotFromText(stored, root.name);
   }
   if (projectRoot) {
-    const rel = relative(projectRoot, root.filePath);
-    if (rel && !rel.startsWith("..") && !isAbsolute(rel)) {
-      const text = runGit(["show", `HEAD:./${rel.split("\\").join("/")}`], projectRoot);
-      const snapshot = text === undefined ? undefined : extractExport(text, root.name);
-      if (snapshot) return snapshot;
-    }
+    const head = readGitText("HEAD", file, projectRoot);
+    const snapshot = head.state === "text" ? extractExport(head.text, root.name) : undefined;
+    if (snapshot) return snapshot;
   }
-  if (!staleFiles.has(root.filePath) && existsSync(root.filePath)) {
-    return extractExport(readFileSync(root.filePath, "utf8"), root.name);
-  }
+  if (!staleFiles.has(file) && existsSync(file)) return extractExport(readFileSync(file, "utf8"), root.name);
   return undefined;
 }
 
@@ -838,22 +900,62 @@ export function runVerify(db: Database, args: VerifyInput, options: VerifyOption
     return fail(options, `The graph schema version is ${metadata.schemaVersion}. Run repo-graph scan again.`);
   }
 
-  const toAbsolute = (path: string): string => (isAbsolute(path) ? path : resolve(projectRoot ?? ".", path));
-  let changedFiles = (args.changed ?? []).map(toAbsolute);
+  const canon = makeCanonicalizer(projectRoot);
+  const canonRoot = projectRoot ? canon(projectRoot) : undefined;
   const diffMode = args.diff !== undefined;
+  let changedFiles = (args.changed ?? []).map(canon);
+  let baseRev = "HEAD";
   if (diffMode) {
-    if (args.diff!.startsWith("-")) return fail(options, "The git ref is not valid.");
     if (!projectRoot) return fail(options, "The project root is unknown. Cannot run git diff.");
-    const names = runGit(["diff", "--name-only", "--relative", args.diff!, "--"], projectRoot);
+    const resolved = resolveGitRef(args.diff!, projectRoot);
+    if ("error" in resolved) return fail(options, resolved.error);
+    baseRev = resolved.sha;
+    const names = runGit(["diff", "-z", "--name-only", "--relative", baseRev, "--"], projectRoot);
     if (names === undefined) return fail(options, `Git diff failed for ref ${args.diff}.`);
-    changedFiles = names.split("\n").map((line) => line.trim()).filter(Boolean).map(toAbsolute);
+    changedFiles = names.split("\0").filter(Boolean).map(canon);
   }
 
-  // Resolve the symbol.
-  const matches = findSymbols(db, args.symbol, args.file, projectRoot);
-  let root: SymbolNode | undefined = matches.length === 1 ? matches[0] : undefined;
-  if (matches.length > 1) {
-    const candidates = matches.map((node) => ({
+  // Resolve the symbol. Only exported declarations can be verified. A declaration
+  // counts when it is exported in the working tree or at the base revision.
+  const readWorking = (file: string): string | undefined => (existsSync(file) ? readFileSync(file, "utf8") : undefined);
+  const isExported = (node: SymbolNode): boolean => {
+    let tags: unknown;
+    try {
+      tags = node.tags ? JSON.parse(node.tags) : null;
+    } catch {
+      tags = null;
+    }
+    if (Array.isArray(tags) && tags.includes("exported")) return true;
+    const file = canon(node.filePath);
+    const texts: string[] = [];
+    const working = readWorking(file);
+    if (working !== undefined) texts.push(working);
+    if (projectRoot) {
+      const base = readGitText(baseRev, file, projectRoot);
+      if (base.state === "text") texts.push(base.text);
+    }
+    if (texts.length > 0) return texts.some((text) => extractExport(text, node.name) !== undefined);
+    return tags === null;
+  };
+  let candidates: SymbolNode[] = findSymbols(db, args.symbol).filter(isExported);
+  // A new export has no graph node yet. In diff mode, find it in the changed files.
+  if (diffMode) {
+    const known = new Set(candidates.map((node) => canon(node.filePath)));
+    for (const file of changedFiles) {
+      if (known.has(file) || !/\.[cm]?[jt]sx?$/.test(file)) continue;
+      const working = readWorking(file);
+      if (working !== undefined && extractExport(working, args.symbol)) {
+        candidates.push({ id: `new:${file}`, type: "new", name: args.symbol, filePath: file, lineStart: null, lineEnd: null });
+        known.add(file);
+      }
+    }
+  }
+  if (args.file) {
+    const wanted = canon(args.file);
+    candidates = candidates.filter((node) => canon(node.filePath) === wanted);
+  }
+  if (candidates.length > 1) {
+    const described = candidates.map((node) => ({
       id: node.id,
       symbol: node.name,
       type: node.type,
@@ -861,38 +963,32 @@ export function runVerify(db: Database, args: VerifyInput, options: VerifyOption
     }));
     const text = [
       "The symbol name is ambiguous. Use --file to choose one:",
-      ...candidates.map((candidate) => `  ${candidate.type}  ${candidate.id}`),
+      ...described.map((candidate) => `  ${candidate.type}  ${candidate.file}  ${candidate.id}`),
     ].join("\n");
     return options.json
-      ? { output: JSON.stringify({ error: "The symbol name is ambiguous.", candidates }), exitCode: VerifyExit.usage }
+      ? { output: JSON.stringify({ error: "The symbol name is ambiguous.", candidates: described }), exitCode: VerifyExit.usage }
       : { output: text, exitCode: VerifyExit.usage };
   }
-
-  // A new export has no graph node yet. In diff mode, find it in the changed files.
-  let newExportFile: string | undefined;
-  if (!root && diffMode) {
-    for (const file of changedFiles) {
-      if (!/\.[cm]?[jt]sx?$/.test(file) || !existsSync(file)) continue;
-      if (extractExport(readFileSync(file, "utf8"), args.symbol)) {
-        newExportFile = file;
-        break;
-      }
-    }
+  if (candidates.length === 0) {
+    return fail(options, `Symbol not found: ${args.symbol}. Only exported declarations can be verified.`);
   }
-  if (!root && !newExportFile) return fail(options, `Symbol not found: ${args.symbol}.`);
-  const symbolFile = root?.filePath ?? newExportFile!;
-  const symbolName = root?.name ?? args.symbol;
+  const chosen = candidates[0];
+  const root: SymbolNode | undefined = chosen.type === "new" ? undefined : chosen;
+  const symbolFile = root?.filePath ?? chosen.filePath;
+  const symbolName = chosen.name;
+  const symbolFileCanon = canon(symbolFile);
+
+  // The defining file is part of a proposed change, even when the caller omits it.
+  if (!diffMode && !changedFiles.includes(symbolFileCanon)) changedFiles.push(symbolFileCanon);
+  const changedSet = new Set(changedFiles);
 
   // Graph data for a file that changed after the scan is unreliable. The defining
   // file and the listed changed files are expected to differ. Any other stale
   // file means the caller coverage is unknown.
-  // The defining file is part of a proposed change, even when the caller omits it.
-  if (!diffMode && !changedFiles.includes(symbolFile)) changedFiles.push(symbolFile);
-  const staleFiles = new Set(getStaleFiles(db).map((entry) => entry.path));
-  const changedSet = new Set(changedFiles);
-  const unexpectedStale = [...staleFiles].filter((file) => file !== symbolFile && !changedSet.has(file)).sort();
+  const staleFiles = new Set(getStaleFiles(db).map((entry) => canon(entry.path)));
+  const unexpectedStale = [...staleFiles].filter((file) => file !== symbolFileCanon && !changedSet.has(file)).sort();
   if (unexpectedStale.length > 0) {
-    const shown = unexpectedStale.map((file) => (projectRoot ? toRelativePath(file, projectRoot) : file));
+    const shown = unexpectedStale.map((file) => (canonRoot ? toRelativePath(file, canonRoot) : file));
     return fail(
       options,
       `The graph is stale for ${shown.length} file(s) outside the changed set: ${shown.slice(0, 5).join(", ")}. Run repo-graph update <db> <file...>, then verify again.`,
@@ -904,10 +1000,10 @@ export function runVerify(db: Database, args: VerifyInput, options: VerifyOption
   let change: VerifyChange = "none";
   let reason = "";
   if (diffMode) {
-    const rel = relative(projectRoot!, symbolFile);
-    const oldText = runGit(["show", `${args.diff}:./${rel.split("\\").join("/")}`], projectRoot!);
-    const newText = existsSync(symbolFile) ? readFileSync(symbolFile, "utf8") : undefined;
-    const before = oldText === undefined ? undefined : extractExport(oldText, symbolName);
+    const base = readGitText(baseRev, symbolFileCanon, projectRoot!);
+    if (base.state === "error") return fail(options, `Git could not read ${toRelativePath(symbolFileCanon, canonRoot!)} at ${args.diff}.`);
+    const newText = readWorking(symbolFileCanon);
+    const before = base.state === "text" ? extractExport(base.text, symbolName) : undefined;
     const after = newText === undefined ? undefined : extractExport(newText, symbolName);
     if (!before && !after) return fail(options, `The symbol ${symbolName} is not exported in either revision.`);
     if (!before) {
@@ -920,7 +1016,7 @@ export function runVerify(db: Database, args: VerifyInput, options: VerifyOption
       ({ change, reason } = classifySnapshots(before, after));
     }
   } else if (args.newSig !== undefined) {
-    const baseline = readBaseline(db, root!, projectRoot, staleFiles);
+    const baseline = readBaseline(db, root!, symbolFileCanon, projectRoot, staleFiles);
     if (!baseline) {
       return fail(options, "old signature unknown: use --diff <ref>. The defining file changed after the scan and git HEAD has no copy of the declaration.");
     }
@@ -934,7 +1030,7 @@ export function runVerify(db: Database, args: VerifyInput, options: VerifyOption
   // Callers. The verdict uses direct callers and implementors (depth 1). Deeper
   // callers stay in the output as possible impact.
   const callers = root ? describeCallers(db, readCallers(db, root, depth), projectRoot) : [];
-  const notChanged = callers.filter((caller) => !changedSet.has(caller.absoluteFile));
+  const notChanged = callers.filter((caller) => !changedSet.has(canon(caller.absoluteFile)));
   const uncovered = notChanged.filter((caller) => caller.depth === 1);
   const uncoveredTransitive = notChanged.filter((caller) => caller.depth > 1);
 
@@ -944,7 +1040,7 @@ export function runVerify(db: Database, args: VerifyInput, options: VerifyOption
   if (guardsPath) {
     const rules = loadGuardRules(guardsPath, options.guardsPath !== undefined);
     if (typeof rules === "string") return fail(options, rules);
-    guards = evaluateGuards(db, rules, changedFiles, projectRoot);
+    guards = evaluateGuards(db, rules, changedFiles, canonRoot);
   }
 
   const verdict = (change === "breaking" && uncovered.length > 0) || guards.some((guard) => !guard.pass) ? "fail" : "pass";

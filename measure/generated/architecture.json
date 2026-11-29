@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T16:42:14.256Z",
+  "generated_at": "2026-11-29T16:46:23.523Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -50,7 +50,7 @@
         "type": "file",
         "path": "verify.ts",
         "extension": "ts",
-        "size": 42381
+        "size": 46147
       },
       {
         "type": "file",
@@ -290,7 +290,7 @@
         "type": "file",
         "path": "verify-remediation.test.ts",
         "extension": "ts",
-        "size": 25008
+        "size": 32463
       },
       {
         "type": "file",
@@ -380,7 +380,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 8250
+        "size": 8584
       },
       {
         "type": "file",
@@ -1442,7 +1442,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 40255
+            "size": 41031
           }
         ]
       },

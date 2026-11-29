@@ -537,3 +537,157 @@ describe("verify remediation 6 — strict parser (H10)", () => {
     }
   });
 });
+
+// ── 7. Git ref handling (H9) ─────────────────────────────────────────────────
+
+const REF_OLD = "export function f(a: number): number { return a; }\n";
+const REF_NEW = "export function f(a: number, b: string): number { return a; }\n";
+const REF_USER = "import { f } from './f';\nexport function u(): number { return f(1); }\n";
+
+describe("verify remediation 7 — one resolved git ref (H9)", () => {
+  it("rejects ranges, leading dashes, option-like refs and unknown refs with exit 2", () => {
+    const project = makeProject({ "f.ts": REF_OLD, "u.ts": REF_USER });
+    try {
+      project.write("f.ts", REF_NEW);
+      const sideEffect = path.join(project.dir, "side-effect.txt");
+      for (const ref of ["HEAD..HEAD", "HEAD...HEAD", "-bad", `--output=${sideEffect}`, "no-such-ref", "HEAD^{tree}", ""]) {
+        const result = verifyIn(project, { symbol: "f", diff: ref }, { projectRoot: project.root });
+        expect({ ref, exit: result.exitCode }).toEqual({ ref, exit: V.usage });
+      }
+      expect(fs.existsSync(sideEffect)).toBe(false);
+      const ok = verifyIn(project, { symbol: "f", diff: "HEAD" }, { projectRoot: project.root });
+      expect(JSON.parse(ok.output).change).toBe("breaking");
+      expect(ok.exitCode).toBe(V.fail);
+    } finally {
+      destroy(project);
+    }
+  });
+
+  it("a new staged file is a new export, and an unreadable repository is exit 2", () => {
+    const project = makeProject({ "f.ts": REF_OLD, "u.ts": REF_USER });
+    try {
+      project.write("n.ts", "export function nn(a: number): number { return a; }\n");
+      git(["add", "src/n.ts"], project.root);
+      const result = verifyIn(project, { symbol: "nn", diff: "HEAD" }, { projectRoot: project.root });
+      const parsed = JSON.parse(result.output);
+      expect(parsed.change).toBe("additive");
+      expect(parsed.callers).toEqual([]);
+      expect(result.exitCode).toBe(V.pass);
+
+      const outside = fs.mkdtempSync(path.join(os.tmpdir(), "repo-graph-verify-nogit-"));
+      try {
+        const noGit = verifyIn(project, { symbol: "f", diff: "HEAD" }, { projectRoot: outside });
+        expect(noGit.exitCode).toBe(V.usage);
+      } finally {
+        fs.rmSync(outside, { recursive: true, force: true });
+      }
+    } finally {
+      destroy(project);
+    }
+  });
+});
+
+// ── 8. Canonical paths (H6) ──────────────────────────────────────────────────
+
+describe("verify remediation 8 — canonical paths (H6)", () => {
+  const sameVerdict = (files: string[]): number => {
+    const db = tableFixture();
+    try {
+      db.prepare("UPDATE nodes SET signature = ? WHERE id = ?").run("(a: number) => number", CORE_ID);
+      return runVerify(db, { symbol: "core", newSig: "(a: number, b: string) => number", changed: files }, { json: true, projectRoot: "/project" }).exitCode;
+    } finally {
+      db.close();
+    }
+  };
+
+  it("equivalent spellings of a changed file give the same verdict", () => {
+    const covered = "/project/src/user.ts";
+    expect(sameVerdict([covered])).toBe(V.pass);
+    for (const spelling of ["src/user.ts", "./src/user.ts", "/project/./src/user.ts", "/project/src/../src/user.ts", "src\\user.ts", ".\\src\\user.ts"]) {
+      expect({ spelling, exit: sameVerdict([spelling]) }).toEqual({ spelling, exit: V.pass });
+    }
+    expect(sameVerdict(["src/other.ts"])).toBe(V.fail);
+  });
+
+  it("a symlink to a changed file counts as that file", () => {
+    const project = makeProject(CHAIN);
+    try {
+      project.write("f.ts", "export function f(a: number, b: string): number { return a; }\n");
+      project.write("c.ts", "import { f } from './f';\nexport function c(): number { return f(1, 'x'); }\n");
+      fs.mkdirSync(path.join(project.root, "links"));
+      fs.symlinkSync(project.file("c.ts"), path.join(project.root, "links", "c-link.ts"));
+      const result = verifyIn(
+        project,
+        { symbol: "f", newSig: "(a: number, b: string) => number", changed: [project.file("f.ts"), "links/c-link.ts"] },
+        { projectRoot: project.root }
+      );
+      expect(JSON.parse(result.output).uncovered).toEqual([]);
+      expect(result.exitCode).toBe(V.pass);
+    } finally {
+      destroy(project);
+    }
+  });
+
+  it("--diff reads NUL-separated names, so a non-ASCII file name is not lost", () => {
+    const project = makeProject({
+      "f.ts": REF_OLD,
+      "café.ts": "import { f } from './f';\nexport function cafe(): number { return f(1); }\n",
+    });
+    try {
+      project.write("f.ts", REF_NEW);
+      project.write("café.ts", "import { f } from './f';\nexport function cafe(): number { return f(1, 'x'); }\n");
+      const result = verifyIn(project, { symbol: "f", diff: "HEAD" }, { projectRoot: project.root });
+      const parsed = JSON.parse(result.output);
+      expect(parsed.change).toBe("breaking");
+      expect(parsed.uncovered).toEqual([]);
+      expect(result.exitCode).toBe(V.pass);
+    } finally {
+      destroy(project);
+    }
+  });
+});
+
+// ── 9. Exported declarations and exact --file (H8) ───────────────────────────
+
+describe("verify remediation 9 — exported declarations and exact files (H8)", () => {
+  it("an internal function is not a verifiable symbol, and a private name does not make an export ambiguous", () => {
+    const project = makeProject({
+      "a.ts": "function internal(): void {}\nfunction dup(): void {}\nexport function pub(): void { internal(); dup(); }\n",
+      "b.ts": "export function dup(): void {}\n",
+    });
+    try {
+      const internal = verifyIn(project, { symbol: "internal" }, { projectRoot: project.root });
+      expect(internal.exitCode).toBe(V.usage);
+      expect(JSON.parse(internal.output).error).toContain("not found");
+      const dup = verifyIn(project, { symbol: "dup" }, { projectRoot: project.root });
+      expect(dup.exitCode).toBe(V.pass);
+      expect(JSON.parse(dup.output).file.endsWith("src/b.ts")).toBe(true);
+    } finally {
+      destroy(project);
+    }
+  });
+
+  it("new same-name exports are ambiguous in diff mode, and --file selects one exactly", () => {
+    const project = makeProject({ "f.ts": REF_OLD });
+    try {
+      project.write("a.ts", "export function twin(): void {}\n");
+      project.write("b.ts", "export function twin(): void {}\n");
+      git(["add", "src/a.ts", "src/b.ts"], project.root);
+      const ambiguous = verifyIn(project, { symbol: "twin", diff: "HEAD" }, { projectRoot: project.root });
+      expect(ambiguous.exitCode).toBe(V.usage);
+      const candidates = JSON.parse(ambiguous.output).candidates.map((c: { file: string }) => c.file);
+      expect(candidates.some((f: string) => f.endsWith("src/a.ts"))).toBe(true);
+      expect(candidates.some((f: string) => f.endsWith("src/b.ts"))).toBe(true);
+
+      const chosen = verifyIn(project, { symbol: "twin", diff: "HEAD", file: "src/b.ts" }, { projectRoot: project.root });
+      expect(chosen.exitCode).toBe(V.pass);
+      expect(JSON.parse(chosen.output).file.endsWith("src/b.ts")).toBe(true);
+
+      // --file is an exact path, not a suffix.
+      const suffix = verifyIn(project, { symbol: "twin", diff: "HEAD", file: "b.ts" }, { projectRoot: project.root });
+      expect(suffix.exitCode).toBe(V.usage);
+    } finally {
+      destroy(project);
+    }
+  });
+});

@@ -410,7 +410,7 @@ async function handleScan(
 }
 
 async function handleQuery(dbPath: string, sql: string, json: boolean): Promise<void> {
-  const db = new Database(dbPath);
+  const db = new Database(dbPath, { readonly: true });
   try {
     const { columns, rows } = runQuery(db, sql);
     if (json) {

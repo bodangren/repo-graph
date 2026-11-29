@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T11:59:26.585Z",
+  "generated_at": "2026-11-29T12:15:50.296Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -278,7 +278,7 @@
         "type": "file",
         "path": "query.test.ts",
         "extension": "ts",
-        "size": 2079
+        "size": 4447
       },
       {
         "type": "file",
@@ -482,7 +482,7 @@
         "type": "file",
         "path": "repo-graph.ts",
         "extension": "ts",
-        "size": 29003
+        "size": 29023
       },
       {
         "type": "file",
@@ -1152,7 +1152,7 @@
                 "type": "file",
                 "path": "tracks/gortex_ideas_20261129/plan.md",
                 "extension": "md",
-                "size": 3837
+                "size": 3899
               },
               {
                 "type": "file",
@@ -1288,9 +1288,21 @@
               },
               {
                 "type": "file",
+                "path": "runs/gortex_ideas_20261129/review-a-correctness-63a3b72.log",
+                "extension": "log",
+                "size": 865
+              },
+              {
+                "type": "file",
                 "path": "runs/gortex_ideas_20261129/jr-green-9d97582.log",
                 "extension": "log",
-                "size": 680
+                "size": 9468
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/review-a-correctness-63a3b72.json",
+                "extension": "json",
+                "size": 12801
               },
               {
                 "type": "file",
@@ -1328,7 +1340,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 37343
+            "size": 37344
           }
         ]
       },

@@ -1,7 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { Database } from "bun:sqlite";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import { runQuery, formatTable, formatJson } from "./query";
 import { createSchema } from "./schema";
+import { setMeta } from "./meta";
+import { buildReachTable } from "./reach";
 
 describe("runQuery", () => {
   let db: Database;
@@ -69,5 +74,57 @@ describe("formatJson", () => {
     );
     const parsed = JSON.parse(output);
     expect(parsed).toEqual([{ id: "n1", name: "a.ts" }]);
+  });
+});
+
+describe("query CLI", () => {
+  it("rejects SQL writes and leaves the edges and reach_state unchanged", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "repo-graph-query-cli-"));
+    const dbPath = path.join(dir, "graph.db");
+    let edgesBefore = 0;
+    let markerBefore: string | undefined;
+
+    try {
+      const db = new Database(dbPath);
+      try {
+        createSchema(db);
+        setMeta(db, "project_root", dir);
+        db.exec(`INSERT INTO nodes (id, type, name, file_path) VALUES
+          ('file:a.ts', 'file', 'a.ts', '/src/a.ts'),
+          ('file:b.ts', 'file', 'b.ts', '/src/b.ts'),
+          ('file:c.ts', 'file', 'c.ts', '/src/c.ts')`);
+        db.exec(`INSERT INTO edges (source, target, type, direction, weight) VALUES
+          ('file:b.ts', 'file:a.ts', 'imports', 'forward', 1),
+          ('file:c.ts', 'file:b.ts', 'imports', 'forward', 1)`);
+        buildReachTable(db);
+        edgesBefore = (db.query("SELECT COUNT(*) AS n FROM edges").get() as { n: number }).n;
+        markerBefore = (db.query("SELECT value FROM meta WHERE key = 'reach_state'").get() as { value: string } | undefined)?.value;
+      } finally {
+        db.close();
+      }
+      expect(edgesBefore).toBe(2);
+      expect(markerBefore).toBeDefined();
+
+      const proc = Bun.spawn(
+        ["bun", "graphing-tools/repo-graph.ts", "query", dbPath, "DELETE FROM edges"],
+        { cwd: process.cwd(), stdout: "pipe", stderr: "pipe" }
+      );
+      const stderr = await new Response(proc.stderr).text();
+      const exitCode = await proc.exited;
+      expect(exitCode).not.toBe(0);
+      expect(stderr.toLowerCase()).toContain("readonly");
+
+      const verify = new Database(dbPath, { readonly: true });
+      try {
+        const edgesAfter = (verify.query("SELECT COUNT(*) AS n FROM edges").get() as { n: number }).n;
+        const markerAfter = (verify.query("SELECT value FROM meta WHERE key = 'reach_state'").get() as { value: string } | undefined)?.value;
+        expect(edgesAfter).toBe(edgesBefore);
+        expect(markerAfter).toBe(markerBefore);
+      } finally {
+        verify.close();
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

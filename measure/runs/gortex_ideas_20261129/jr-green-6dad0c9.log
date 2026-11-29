@@ -1,19 +1,4 @@
-MEASURE_AGENT_RESULT (provisional — appended with the canonical block at the end)
-role: measure-green
-status: in_progress
-track: gortex_ideas_20261129
-phase: Phase 3 — Contract layer with orphan detection
-role_base_sha: 6dad0c9d27908734af1f1e5811eba2d56ffcc318
-phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
-commits: none yet
-tests_run: pending
-files_changed: graphing-tools/contract-remediation-r2.test.ts (new, implementation-owned regression tests)
-plan_updates: pending
-known_failures: pending
-handoff: pending
-dispositions: pending
-
-# Provisional Green remediation log — Review A (6dad0c9) F3 and F4
+# Green remediation log — Review A (6dad0c9) F3 and F4
 
 ## Scope
 
@@ -29,7 +14,9 @@ Routed findings:
   ambiguous method counts as unresolved instead of claiming a GET dependency.
 - F4 (FIX): an ordinary next.config env name key may use single quotes, and
   every turbo.json list entry keeps its own source line.
-- F6 (debt): wrapper resolution stays open. No wrapper engine is added here.
+
+The F6 wrapper limitation stays open as documented debt. It is not a routed
+finding in this round, and no wrapper engine is added here.
 
 ## Red contract confirmed
 
@@ -45,7 +32,7 @@ empty value only.
 Command:
 
 ```bash
-TMPDIR=/tmp/opencode/repo-graph bun test graphing-tools/contract-remediation-r2.test.ts
+TMPDIR="$HOME/.cache/repo-graph-scratch" bun test graphing-tools/contract-remediation-r2.test.ts
 ```
 
 Result before the production change: 5 pass, 6 fail, 11 tests.
@@ -67,8 +54,6 @@ Observed wrong results before the fix:
 - `env:https` existed, so a config value became an env provider.
 - `env:SINGLE_QUOTED` was missing, so the single-quoted key was not read.
 - `env:REPEATED_NAME` had one provider location instead of two.
-
-END_PROVISIONAL
 
 ## Production change
 
@@ -116,19 +101,19 @@ The local graph `graph.db` was updated for the changed files. That file is
 git-ignored and is not part of the commit.
 
 MEASURE_AGENT_RESULT
-role: measure-green
-status: pass
+role: measure-jr-green
+status: complete
 track: gortex_ideas_20261129
 phase: Phase 3 — Contract layer with orphan detection
 role_base_sha: 6dad0c9d27908734af1f1e5811eba2d56ffcc318
 phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
 implementation_sha: ba17e0f87300a29b579bb62d7150307bfe9cd31a
-commits: ba17e0f87300a29b579bb62d7150307bfe9cd31a (fix, tests, review artifacts, provisional log); the plan-evidence commit follows this block
+commits: ba17e0f87300a29b579bb62d7150307bfe9cd31a (fix, implementation-owned tests, review artifacts, log); 164410c9eba124f027ca54d1752cf2bc72df4c74 (plan evidence, phase notes, canonical log block); the log correction commit follows this block
 tests_run: regression file before the change 5 pass and 6 fail; after the change 11 pass and 0 fail; nine focused files 166 pass and 0 fail; full suite through heavy-run 688 pass and 0 fail across 38 files; typecheck, compatibility typecheck, lint, generate, doctor exit 0; repo-graph verify on extractCodeContracts and extractEnvFileContracts reports verdict pass with exit 0
 files_changed: graphing-tools/contracts.ts, graphing-tools/contract-remediation-r2.test.ts, measure/generated/architecture.json, measure/runs/gortex_ideas_20261129/review-a-correctness-6dad0c9.json, measure/runs/gortex_ideas_20261129/review-a-correctness-6dad0c9.log, measure/runs/gortex_ideas_20261129/jr-green-6dad0c9.log, measure/tracks/gortex_ideas_20261129/contract-notes.md, measure/tracks/gortex_ideas_20261129/plan.md
 plan_updates: the Phase 3 Green task line holds the remediation SHA ba17e0f87300a29b579bb62d7150307bfe9cd31a; the light-gates task line holds the review artifact and stays in progress; the Phase 3 acceptance task stays open
-known_failures: none in the Green gates of this round. F6 wrapper resolution stays open as documented debt. The real-graph counts in contract-notes.md predate this fix because no monorepo scan ran in this round.
+known_failures: none in the Green gates of this round. The F6 wrapper limitation stays open as documented debt; the row in measure/tech-debt.md is unchanged. The real-graph counts in contract-notes.md predate this fix because no monorepo scan ran in this round.
 handoff: Re-review on the implementation commit ba17e0f87300a29b579bb62d7150307bfe9cd31a and its plan-evidence commit. Check the three F3 forms in graphing-tools/contract-remediation-r2.test.ts and the two F4 fixtures. The committed Red file graphing-tools/contract-layer.test.ts is unchanged. No acceptance claim is made. The Phase 3 acceptance task stays open.
-dispositions: F3=FIX; F4=FIX; F6=DECLINE(the debt row in measure/tech-debt.md stays; no wrapper resolution in this phase)
+dispositions: F3=FIX; F4=FIX
 END_MEASURE_AGENT_RESULT
 RESULT: PASS

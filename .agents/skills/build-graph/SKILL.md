@@ -58,10 +58,12 @@ repo-graph explore <db> <query> [--json] [--limit N] [--depth N] [--include-sour
 repo-graph affected <db> [file ...] [--stdin] [--json] [--depth N] [--tests-only]
 repo-graph impact <db> <node-or-file> [--json] [--depth N] [--edge-type T]
 repo-graph audit <db> [--json] [--docs] [--include-internal]
+repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
 ```
 
 `--json` is the machine-readable form. Exit codes are 0 success, 1 not
-found/issues, 2 ambiguous, 3 misuse, and 4 runtime failure.
+found/issues, 2 ambiguous, 3 misuse, and 4 runtime failure. `verify` reuses
+codes 0, 1, and 2 for pass, fail, and usage error.
 
 `impact` uses a direction-preserving, cycle-safe BFS over persisted edges. A
 file root remains a file root and expands to every explicitly contained
@@ -70,6 +72,66 @@ actual endpoints, traversal direction, depth, and persisted node path.
 `affected` traverses only the declared impact edge types and returns only
 graph-connected files classified by path-anchored test/route/component/data
 access rules.
+
+## Verify
+
+Run `verify` before a commit that changes an exported symbol. The verb reads
+the graph and never writes to it. It resolves one function, class, interface,
+or type alias. It lists callers to depth 3 from the reach table, or from BFS
+when the table is missing. It classifies the change as `additive`, `breaking`,
+or `none`. It reports callers in files that are not in `--changed` or `--diff`.
+It then evaluates the guard rules and prints each rule as pass or fail.
+
+```bash
+repo-graph verify ./graph.db normalizeRole --new-sig "(role: unknown, fallback?: string) => string" --changed src/auth.ts --json
+repo-graph verify ./graph.db normalizeRole --diff HEAD~1 --json
+```
+
+`--new-sig` takes a signature such as `(a: number, b?: string) => number`.
+`--diff <ref>` compares the working tree with a git ref and supplies the changed
+files. It replaces `--new-sig` and `--changed`. `--file` resolves an ambiguous
+name. `--depth N` defaults to 3. Exit code 0 means pass: additive, or breaking
+with every caller changed, and all guards pass. Exit code 1 means fail:
+breaking with uncovered callers, or a failed guard. Exit code 2 means usage
+error: missing or ambiguous symbol, stale graph, bad guard file, or failed git
+diff.
+
+With `--json`, stdout is one JSON object with these stable keys:
+
+```json
+{
+  "symbol": "normalizeRole",
+  "file": "./src/auth.ts",
+  "change": "breaking",
+  "callers": [{"file": "./src/a.ts", "symbol": "caller", "depth": 1}],
+  "uncovered": [{"file": "./src/b.ts", "symbol": "other", "depth": 2}],
+  "guards": [{"id": "auth-pair", "kind": "co-change", "pass": true}],
+  "verdict": "fail",
+  "freshness": {"stale": [], "missing": [], "checkedAt": 1795953425717}
+}
+```
+
+A usage error emits `{"error": "..."}`. An ambiguous name adds a `candidates`
+array.
+
+Guard rules live in `<db-dir>/verify-guards.json` by default. `--guards <path>`
+overrides the location.
+
+```json
+{
+  "rules": [
+    {"id": "pair-auth", "kind": "co-change", "when": "src/auth.ts", "require": ["src/session.ts", "src/**/auth.ts"]},
+    {"id": "no-ui-to-db", "kind": "boundary", "when": "src/ui/**", "deny": "src/db/**"}
+  ]
+}
+```
+
+Each rule needs a text `id` and a `kind` of `co-change` or `boundary`. `when`,
+`require`, and `deny` take one glob or an array of globs. `co-change` passes
+when no changed file matches `when`, or when a changed file matches `require`.
+`boundary` fails when a changed file matches `when` and `deny`, and an impact
+edge joins the two sets. Paths match relative to the project root when they
+sit inside it.
 
 ## Schema
 

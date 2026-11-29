@@ -50,6 +50,55 @@ repo-graph stats graph.db
 | `audit` | `repo-graph audit <db> [--json] [--docs] [--include-internal]` | Cross-reference persisted nodes and edges against live source |
 | `inspect` | `repo-graph inspect <db> <node> [--json]` | Show full profile of a node (metadata + all edges) |
 
+### Verify (exported-symbol change check)
+
+Check one exported symbol before a commit. The verb resolves a function, class, interface, or type alias. It lists callers to depth 3 from the reach table, or from BFS when the table is missing. It classifies the change as `additive`, `breaking`, or `none`. It reports callers in files that are not in `--changed` or `--diff`. It then evaluates the guard rules. The verb never writes to the database.
+
+```bash
+repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] \
+  [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
+```
+
+`--new-sig` takes a function signature such as `(a: number, b?: string) => number`. `--diff <ref>` compares the working tree with a git ref and supplies the changed files. `--file` chooses one symbol when a name is ambiguous. `--depth N` defaults to 3.
+
+Verify reuses the numeric exit codes below with verb-specific meanings:
+
+| Code | Meaning for `verify` |
+|------|----------------------|
+| `0` | Pass — additive, or breaking with every caller changed, and all guards pass |
+| `1` | Fail — breaking with uncovered callers, or a failed guard |
+| `2` | Usage error — missing or ambiguous symbol, stale graph, bad guard file, or failed git diff |
+
+With `--json`, stdout is one JSON object with these stable keys:
+
+```json
+{
+  "symbol": "normalizeRole",
+  "file": "./apps/primary-advantage/lib/authorization.ts",
+  "change": "breaking",
+  "callers": [{"file": "./src/a.ts", "symbol": "caller", "depth": 1}],
+  "uncovered": [{"file": "./src/b.ts", "symbol": "other", "depth": 2}],
+  "guards": [{"id": "auth-pair", "kind": "co-change", "pass": true}],
+  "verdict": "fail",
+  "freshness": {"stale": [], "missing": [], "checkedAt": 1795953425717}
+}
+```
+
+A usage error emits `{"error": "..."}`. An ambiguous name adds a `candidates` array.
+
+Guard rules live in `<db-dir>/verify-guards.json` by default. `--guards <path>` overrides the location. The file has one `rules` array:
+
+```json
+{
+  "rules": [
+    {"id": "pair-auth", "kind": "co-change", "when": "src/auth.ts", "require": ["src/session.ts", "src/**/auth.ts"]},
+    {"id": "no-ui-to-db", "kind": "boundary", "when": "src/ui/**", "deny": "src/db/**"}
+  ]
+}
+```
+
+Each rule needs a text `id` and a `kind` of `co-change` or `boundary`. `when`, `require`, and `deny` take one glob or an array of globs. `co-change` passes when no changed file matches `when`, or when a changed file matches `require`. `boundary` fails when a changed file matches `when` and `deny`, and an impact edge joins the two sets. Paths match relative to the project root when they sit inside it. Verify prints each rule as pass or fail.
+
 ### Exit Codes
 
 | Code | Meaning |

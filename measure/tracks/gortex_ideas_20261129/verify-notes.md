@@ -166,3 +166,9 @@ The first case (c) attempt wrapped each changed path in double quotes inside `$O
 | normalizeRole | 1 | fail | 267 | 267 | 105 |
 
 This was a harness quoting error, not a verify defect. I reran the same three commands with bare paths and `set -f`. All three then returned the expected exit code 0.
+
+## Text for the Measure skill (the Measure session wires it)
+
+**A. Implement step.** After the pre-edit inspect for an exported symbol, record its current signature. Before the commit, run `build-graph verify <symbol> --new-sig "<signature>" --changed <files>`. Record the exit code and the verdict in the commit body. Exit 1 means fix the uncovered callers or the guard before the commit. Exit 2 means refresh the graph with `update` and run verify again. Exit 0 lets the commit proceed.
+
+**B. Review step.** For each changed exported symbol, run `verify` with `--diff <base-ref>`. The reviewer confirms the machine verdict. Exit 1 is a High finding. Add `Verify: Pass`, `Verify: Fail`, or `Verify: Skipped` to the report block. Exit 2 means refresh the graph and repeat the review.

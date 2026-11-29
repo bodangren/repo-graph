@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T13:48:18.284Z",
+  "generated_at": "2026-11-29T13:48:38.162Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1369,6 +1369,12 @@
                 "path": "runs/gortex_ideas_20261129/mid-red-478ace3.log",
                 "extension": "log",
                 "size": 4907
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/jr-green-4488f7c.log",
+                "extension": "log",
+                "size": 5729
               },
               {
                 "type": "file",

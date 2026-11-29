@@ -1,0 +1,97 @@
+# Jr Green log — gortex_ideas Phase 2 verify verb (round 2)
+
+Role: measure Jr Green (claude-agent/sonnet#high). Red model: opencode-go/hy4-flash-free#high.
+Track: gortex_ideas_20261129. Phase 2, task Green.
+role_base_sha: 4488f7c6a075888992108085a0a5068dcf76c8a8 (Red R1 fix of four contradictory tests).
+HEAD at start equaled role_base_sha. The first Green round is in jr-green-478ace3.log.
+
+## What I did
+
+- Applied `jr-green-478ace3.wip.patch` to the main tree with `git apply`. It applied cleanly.
+- Did not edit `graphing-tools/verify.test.ts`. No code change after the patch.
+- Ran every gate. All pass. Committed the implementation, then the plan evidence.
+
+## Commands
+
+| Command | Exit | Result |
+|---|---|---|
+| `bun test graphing-tools/verify.test.ts` | 0 | 39 pass, 0 fail, 107 expect() calls |
+| heavy-run `bun test` (full suite) | 0 | 576 pass, 0 fail, 33 files, 7038 expect() calls |
+| `bun run typecheck` | 0 | clean |
+| `bun run typecheck:compat` | 0 | clean |
+| `bun run lint` | 0 | clean |
+| `bun run generate` | 0 | architecture.json regenerated |
+| `bun run doctor` (after the implementation commit) | 0 | Doctor passed |
+
+The first `doctor` run before the commit exited 1. It compares `measure/generated/` with git, so
+the uncommitted regenerated `architecture.json` made it stale. After the commit it passed.
+The monorepo scan and timing did not run (Real-graph check task).
+
+## Commits
+
+- Implementation: `51a918023f1116577ad5eff71370e816db8c9248`
+  `feat(verify): add the verify verb with signature classification, uncovered callers, and guard rules`
+  Paths: `graphing-tools/verify.ts` (new), `graphing-tools/cli.ts`, `graphing-tools/contract.ts`,
+  `graphing-tools/impact.ts`, `graphing-tools/repo-graph.ts`, `measure/generated/architecture.json`.
+- Plan evidence: `d47a06451f0f647b1b983985b115dbbe396096b6`
+  Green task `[x]` with the implementation SHA; `architecture.json` regenerated.
+- This log is the next commit. `architecture.json` lists run files and sizes, so the log commit
+  also regenerates it, to keep `bun run doctor` green. The final HEAD is reported in the reply.
+
+## Tasks flipped
+
+- `[x]` Phase 2 Green — Evidence: 51a918023f1116577ad5eff71370e816db8c9248.
+- No `[b]` tasks.
+
+## Implementation summary (for the review roles)
+
+- New `graphing-tools/verify.ts`: `runVerify(db, args, options)`, `parseSignature`, `extractExport`,
+  `VerifyExit` (0 pass, 1 fail, 2 usage, unknown symbol, ambiguous symbol, or stale graph).
+- `cli.ts`: `verify` parsing (`--new-sig`, `--diff`, `--changed <file>...`, `--file`, `--guards`, `--depth`, `--json`).
+  `--diff` with `--new-sig` or `--changed` is a usage error.
+- `repo-graph.ts`: `handleVerify` opens the database with `{ readonly: true }`; help text; a `verify`
+  usage error returns exit 2.
+- `contract.ts`: `verify` subcommand, `VerifyCommandArgs`, `VerifyOutput`, `VerifyCaller`, `VerifyGuardResult`, `VerifyChange`.
+- `impact.ts`: `buildFreshnessBlock` is now exported, with JSDoc. No behavior change.
+- No new dependency. No schema change. No scanner change. No `nodes.signature` column.
+  The verb reads that column only when it exists. Otherwise it reads the declaration from source with the
+  TypeScript parser from ts-morph. `--diff` reads the old text with `git show <ref>:./<path>`.
+  Scan-cost impact: none.
+
+## Deviations
+
+- None from the brief. The log and patch of round 1 stay in the repo as evidence.
+- `architecture.json` is regenerated in three commits (implementation, plan, log) because it lists run files.
+
+## Residual risks
+
+- `uncovered` covers every caller within `--depth` (default 3), not only direct callers. A breaking change
+  can report transitive callers as uncovered. This follows the plan text; the review may narrow it.
+- Class and interface changes compare member headers. A changed member is breaking. A type-alias change
+  is breaking unless it widens a union. These rules are conservative and may over-report.
+- A stale graph means a schema-version mismatch only. Stale source files appear in `freshness`; they do not
+  change the exit code. A graph without a `graph` meta row is not stale.
+- Guard globs match project-relative paths inside the root. Paths outside the root match at any directory
+  boundary (needed by the test fixtures).
+- The real-graph behavior (scan-built graphs, reach table, real signatures) is not checked yet. The
+  Real-graph check task covers it.
+
+MEASURE_AGENT_RESULT
+role: measure-jr-green
+track: gortex_ideas_20261129
+phase: Phase 2 — One-verb `verify` + Measure wiring
+task: Green
+role_base_sha: 4488f7c6a075888992108085a0a5068dcf76c8a8
+phase_base_sha: not supplied in this brief (Red commit 715fb53 is inside role_base_sha..HEAD)
+implementation_sha: 51a918023f1116577ad5eff71370e816db8c9248
+plan_evidence_sha: d47a06451f0f647b1b983985b115dbbe396096b6
+head_sha: reported in the orchestrator reply (the log commit that follows d47a064)
+commands: bun test graphing-tools/verify.test.ts (0); heavy-run bun test (0); bun run typecheck (0); bun run typecheck:compat (0); bun run lint (0); bun run generate (0); bun run doctor (0 after commit)
+tests: targeted 39 pass / 0 fail; full suite 576 pass / 0 fail across 33 files
+tasks: Phase 2 Green flipped to [x] with Evidence 51a9180; no [b] tasks
+files: new graphing-tools/verify.ts; modified graphing-tools/cli.ts, contract.ts, impact.ts, repo-graph.ts, measure/generated/architecture.json, measure/tracks/gortex_ideas_20261129/plan.md; new measure/runs/gortex_ideas_20261129/jr-green-4488f7c.log
+deviations: none
+residual_risks: uncovered covers transitive callers; conservative class/interface/alias rules; stale graph is schema-only; real-graph behavior unchecked
+dispositions: none
+status: pass
+END_MEASURE_AGENT_RESULT

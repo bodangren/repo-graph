@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "role": "measure-phase-acceptance",
+  "track": "gortex_ideas_20261129",
+  "phase": "Phase 1 — Precomputed depth-3 reach table",
+  "baseline_sha": "9b0cd36d00d15dece5cd110b56476f88f3a41297",
+  "phase_base_sha": "e819ab39202ba2b0484ccc486d6beb06b6b6db99",
+  "role_base_sha": "9b0cd36d00d15dece5cd110b56476f88f3a41297",
+  "audited_head_sha": "9b0cd36d00d15dece5cd110b56476f88f3a41297",
+  "allowed_test_only_commits": [],
+  "status": "pass",
+  "summary": "All six acceptance checks hold at 9b0cd36. The reach table equals the BFS in every comparison. Claims match the receipts. No High fault remains in the phase output. Five Low text items and one unmeasured update cost are nonblocking.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Medium] graphing-tools/persistence.ts:68,414-423: A bounded update refreshes at most 4096 sources. A larger closure runs a full buildReachTable. The monorepo update cost is unmeasured: baseline.md measures update only on the self graph (1,667 ms). No tech-debt row covers it. Fix: add a Medium debt row, or time one update of a hub file on a copy of monorepo-final2.db under heavy-run.",
+    "N2 [Low] measure/tracks/gortex_ideas_20261129/baseline.md:175: The correction says the validity marker proves the table equal to the BFS. canUseReachTable (graphing-tools/reach.ts:175-183) checks the node count, the row count and the depth sum. A same-total swap stays invisible, and tech-debt.md records it. Fix: write checks in place of proves. The sentence at baseline.md:139 (16 lines in tech-debt.md, no row added) is also stale since r4.",
+    "N3 [Low] measure/tracks/gortex_ideas_20261129/plan.md:10: The Red line still says impact answers from the reach table. Green amended test C2 in c7582f7 (jr-green-9d97582.log decision 4). Fix: append a note that the impact clause was amended and impact keeps real-edge traversal.",
+    "N4 [Low] measure/tracks/gortex_ideas_20261129/plan.md:12: The Measure line cites 671f662, which holds the superseded after-section. The r4 receipts are in 58de30a. Fix: add Fix evidence r4: 58de30a to the Measure line.",
+    "N5 [Low] measure/tracks.md:77-78: The registry text says impact and affected become lookups. Impact never reads reach, and affected reads it only when the marker checks pass. The text is a roadmap sentence for a [~] track, not a resolved claim, so A6 does not apply. Fix: reword at closeout.",
+    "N6 [Low] Review coverage: Review A round 2 targets 63a3b72. Commit 64547dc landed after it and changed graphing-tools/repo-graph.ts:413 (one line, production code), graphing-tools/query.test.ts and the generated file. No review covers it. The light lane allows one review pass, so this is a recorded deviation. I checked 64547dc directly: five SQL statements through the query command exit 4 and the database stays unchanged.",
+    "N7 [Medium, product goal, in tech-debt.md] Affected is 40 to 90 ms slower with the table. The database is 3.05 times larger. Scan time rose from 84.8 s to 89.8 s, and to 115.7 s on a loaded host. The speed gain on impact comes from the edge query rewrite. The orchestrator decides whether to keep the table.",
+    "N8 [High, pre-existing, own track] The persistPartialGraph edge loss (G2) reproduces at HEAD: 17 edges after a bounded update, 19 after a clean scan. The tech-debt.md row exists. tracks.md has no card for it. Fix: open a track card.",
+    "N9 [Info] The Red and Green round 1 logs record no route. The ra-quota review-a note labels Red muse. The dispatch and jr-green-9d97582.log label Red hy4-flash. Every reading puts Red in a different family than Green (hungerg, claude), Review A (openai) and this acceptance (claude).",
+    "N10 [Info] Working tree: bun run generate left measure/generated/architecture.json modified. The diff holds the generated_at line and the entries of the two files of this role. This role cannot run git checkout or git restore. Run git checkout -- measure/generated/architecture.json before the next commit. Note that generate always rewrites generated_at, so git diff --exit-code after generate always exits 1."
+  ],
+  "evidence": [
+    "HEAD equals 9b0cd36d00d15dece5cd110b56476f88f3a41297 at role start, during the gates and at the end. Phase diff is e819ab3..9b0cd36 (22 files).",
+    "Check 1: plan.md Phase 1 holds 5 tasks, all [x], 0 [~]. Each Evidence sha resolves with git cat-file -e: 9a354e4 (Baseline), 3a7a460 (Red), c0617af, d977754 and c7582f7 (Green), 671f662 (Measure), 64547dc (Light gates). baseline.md exists. A4: the phase has 5 [x] tasks, so it is not a vacuous pass.",
+    "Check 2: jr-green-9d97582.log records Red as opencode-go/hy4-flash-free#high and Green as claude-agent/sonnet#high. The dispatch records Green round 1 as hungerg. Different families in every reading (see N9).",
+    "Check 3: measure_interphase_checks.py role-gate --role jr-green with GREEN_TEST_COMMAND and --baseline 9d97582 prints PASS: jr-green gate passed (exit 0). bun run typecheck, typecheck:compat and lint exit 0.",
+    "Check 3: bun run generate exits 0. The diff of measure/generated/architecture.json after it holds three hunks only: generated_at and the entries of phase-acceptance-9b0cd36.json and .log. The committed file is fresh at HEAD. bun run doctor exits 0 in a clean local clone of HEAD (/tmp/opencode/repo-graph/acc-clone2). In the main tree doctor exits 1 only because of the generate side effect (N10).",
+    "Check 3: heavy-run.sh bun test at HEAD ends with 537 pass, 0 fail, 6931 expect() calls, 32 files, 17.13 s. The earlier receipt of 537 pass matches. No stale red test exists in the aggregate suite.",
+    "Check 4: baseline.md after-r4 section states impact is equal with and without the table and the gain is the edge query rewrite (lines 175, 223). It states affected is slower (line 223). It states database size 340,537,344 to 1,039,654,912 bytes and scan 84.76 s to 115.72 s (lines 190, 195). No claim beyond the numbers except the word proves (N2).",
+    "Check 4: tech-debt.md holds rows for G2 (High), affected not faster (Medium), disk and scan cost (Medium), impact does not read reach (Medium), G1 residual tamper (Medium), G4 random-test gaps (Low), and the eight guard tests (Low). The costs, G1 residual, G2 and G4 are covered.",
+    "Check 4: A5: plan.md makes no all-pass or PASS=N claim. A6: tracks.md is unchanged by the phase and has no resolved claim (N5). A3 and A7: the phase diff changed no contract test or filter. A4 is covered under check 1.",
+    "Check 5: bun test graphing-tools/reach-exactness.test.ts gives 24 pass, 0 fail, 5618 expect() calls. Each test compares full normalized output with a clone whose reach table is dropped. G1 (triangle, depths 1 to 3) and G4 (diamond and seven-node chain) read in full.",
+    "Check 5: my own inline fixtures, outside the test file, compare runAffected with and without reach. A diamond with a three-hop tail gives 21 of 21 equal, 18 non-empty answers, 13 reach rows, canUseReachTable true at depths 1 to 3. A three-cycle with a chord and mixed edge types gives 15 of 15 equal, 9 reach rows.",
+    "Check 6: final2-scan.log shows 167307 nodes, 223701 edges, 115034 ms, wall 1:55.72 and exit 0. monorepo-final2.db holds 712060 reach rows and the marker format 2, depthSum 1417128, unsafe false. The nobfs copy holds the same nodes and edges and no reach table. equivalence-final2.json reports 5 of 5 identical.",
+    "Check 6: recomputed medians match baseline.md exactly: query-timings.json 1403.12, 754.11, 261.10, 239.33, 275.00. query-timings-final2.json 895.69, 536.07, 319.89, 337.45, 340.16. query-timings-nobfs2b.json 894.62, 510.28, 280.03, 249.86, 271.02. Output bytes are constant across runs and equal the baseline bytes.",
+    "G1 fix check: against a scratch database, DELETE, UPDATE reach, DROP TABLE reach and INSERT through repo-graph.ts query each print attempt to write a readonly database and exit 4. Edges stay at 2, reach rows at 3, marker unchanged. Review A round 2 showed the same DELETE succeeded at 63a3b72.",
+    "No exported symbol changed signature: the diff adds exports only (REACH_TABLE_SQL, REACH_INDEX_SQL and new reach.ts functions). persistPartialGraph is the only production caller of the refresh functions and update.ts:433 calls it. No caller update is missing.",
+    "update.ts is unchanged by the phase. The plan Green line says write the table in update.ts, but the update refresh runs in persistence.ts:414-423 through persistPartialGraph. This reads as an accurate path, not a fault.",
+    "Prerequisites: Review A rounds 1 and 2 (9d97582, 63a3b72) are read in full. Round 1 findings F1 to F5 were High and are fixed: the Green log reports 16 of the 24 new exactness tests fail on 9d97582 (not rerun by me), and all 24 pass at HEAD (my run). Round 2 G1 is fixed by 64547dc. Review B, Review C, adversarial testing and UX review are not applicable per the recorded light-lane deviations.",
+    "Commits after the Review A round 2 HEAD (63a3b72): 64547dc (production one-liner, test, generated file) and 9b0cd36 (runs, tech-debt rows, plan evidence, generated file). 64547dc is not test-only, so I verified it directly (N6)."
+  ],
+  "commands": [
+    "git rev-parse HEAD (9b0cd36d00d15dece5cd110b56476f88f3a41297 at start, mid and end); git log e819ab3..HEAD; git diff --stat e819ab3..HEAD",
+    "git cat-file -e <sha>^{commit} for 9a354e4, 3a7a460, c0617af, d977754, c7582f7, 671f662, 64547dc (all resolve)",
+    "GREEN_TEST_COMMAND=\"bun test graphing-tools/reach-exactness.test.ts graphing-tools/reach.test.ts graphing-tools/reach-regression.test.ts\" python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role jr-green --track gortex_ideas_20261129 --baseline 9d97582b69eea5867d945bc53360ba60ac9d0640 --log-file measure/runs/gortex_ideas_20261129/jr-green-9d97582.log --phase \"Phase 1 — Precomputed depth-3 reach table\" (exit 0)",
+    "bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run lint (exit 0)",
+    "bun run generate (exit 0); git diff --exit-code measure/generated/ (exit 1: generated_at and this role's two files only)",
+    "bun run doctor (exit 1 in the main tree after generate; exit 0 in the clean clone /tmp/opencode/repo-graph/acc-clone2 at HEAD)",
+    "bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (537 pass, 0 fail, 6931 expect(), 32 files)",
+    "bun test graphing-tools/reach-exactness.test.ts (24 pass, 0 fail, 5618 expect())",
+    "bun -e inline fixtures: runAffected with and without reach, depths 1 to 3, diamondTail and cycleChord (36 of 36 equal)",
+    "bun graphing-tools/repo-graph.ts query /tmp/opencode/repo-graph/acc-scratch/g1.db <DELETE|UPDATE|DROP TABLE|INSERT|PRAGMA> (write statements exit 4, database unchanged)",
+    "ORIENT=up EDIT=drop bun /tmp/opencode/repo-graph/scratch/chain.ts (edges inc 17, clean 19)",
+    "python3 -I read-only checks of /tmp/opencode/repo-graph/{query-timings.json,query-timings-final2.json,query-timings-nobfs2b.json,equivalence-final2.json,final2-scan.log,monorepo-final2.db,final2-nobfs.db}"
+  ],
+  "changed_files": [
+    "measure/runs/gortex_ideas_20261129/phase-acceptance-9b0cd36.json",
+    "measure/runs/gortex_ideas_20261129/phase-acceptance-9b0cd36.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "ratings": [
+    {"axis": "correctness", "score": 4, "evidence": "reach-exactness.test.ts passes 24 of 24 and my own diamond and cycle fixtures match the BFS 36 of 36; edges residual and update cost stay open."},
+    {"axis": "test_meaning", "score": 4, "evidence": "reach-exactness.test.ts:105-122 compares full normalized output with a reach-dropped clone for every seed and depth; reach.test.ts C1 still reads a stale answer after edge deletion."},
+    {"axis": "scope_discipline", "score": 4, "evidence": "The phase diff touches only the reach, persistence, files, affected, impact and schema modules plus one read-only query line; plan.md:10 and :12 carry stale text."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "All 15 baseline medians recomputed from query-timings*.json match baseline.md, and scan and marker numbers match final2-scan.log and monorepo-final2.db."}
+  ],
+  "reviewer_ratings": [
+    {"reviewer_role": "review-a", "reviewer_route": "openai/gpt-6.2-sol#high", "agreed": true, "score": 5, "evidence": "Round 1 (9d97582) F1 to F5 led to 24 exactness tests that all pass at HEAD (my run); the Green log reports 16 of them fail on 9d97582 (not rerun by me)."},
+    {"reviewer_role": "review-a", "reviewer_route": "openai/gpt-6.2-sol#high", "agreed": true, "score": 5, "evidence": "Round 2 (63a3b72) G1 is fixed by 64547dc and the G2 edge loss reproduces at HEAD (17 vs 19 edges), as the review reported."}
+  ]
+}

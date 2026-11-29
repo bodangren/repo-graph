@@ -1,0 +1,69 @@
+# Phase acceptance log — gortex_ideas_20261129 Phase 1
+
+Role: Measure Phase Acceptance subagent.
+Route: claude-agent/sonnet#xhigh (ra-quota run_id 6416).
+Audited HEAD: 9b0cd36d00d15dece5cd110b56476f88f3a41297 (unchanged at start, during the gates and at the end).
+Phase base: e819ab39202ba2b0484ccc486d6beb06b6b6db99.
+Result file: measure/runs/gortex_ideas_20261129/phase-acceptance-9b0cd36.json.
+
+## Verdict
+
+PASS. All six checks hold. No blocking finding. Retry recommendation: none.
+
+## Checks
+
+| Check | Result | Proof |
+| --- | --- | --- |
+| 1 Plan tasks and Evidence shas | Pass | 5 of 5 tasks [x]; 7 shas resolve with git cat-file -e; baseline.md exists |
+| 2 Red and Green independence | Pass | Red hy4-flash (jr-green-9d97582.log), Green hungerg and claude; routes differ in every reading |
+| 3 Mechanical gates at HEAD | Pass | role-gate PASS; typecheck, compat, lint exit 0; full suite 537 pass, 0 fail; doctor exit 0 in a clean clone |
+| 4 Claims against evidence | Pass | impact gain credited to the edge query; affected not faster; size and scan cost stated; debt rows exist |
+| 5 Reach equals BFS | Pass | reach-exactness 24 pass, 0 fail; own fixtures 36 of 36 equal |
+| 6 Monorepo receipt | Pass | 15 medians, scan numbers, marker and equivalence match the receipt files |
+
+## Notes for the orchestrator
+
+- Generate side effect: `bun run generate` left measure/generated/architecture.json modified.
+  The diff holds the generated_at line and the entries of this role's two files only.
+  This role cannot run git checkout or git restore. Run `git checkout -- measure/generated/architecture.json` before the next commit.
+  After this commit, regenerate once at closeout so the file lists the two result files.
+- N1 (Medium): the update cost on the monorepo graph is unmeasured. A closure above 4096 sources runs a full rebuild.
+  Add a debt row or time one hub-file update on a copy of monorepo-final2.db.
+- N2 to N5 (Low): reword baseline.md:175 (proves to checks); append an amendment note to plan.md:10;
+  add Fix evidence r4: 58de30a to plan.md:12; reword measure/tracks.md:78 at closeout.
+- N6 (Low): commit 64547dc follows Review A round 2 and no review covers it. I checked it directly.
+  Five SQL write statements through the query command exit 4 and leave the database unchanged.
+- N8: the persistPartialGraph edge loss reproduces at HEAD (17 vs 19 edges). The debt row exists. Open a track card.
+- Facts changed: none new. Affected is 40 to 90 ms slower with the table. The database is 3.05 times larger.
+
+## Commands and exit codes
+
+| Command | Exit | Result |
+| --- | ---: | --- |
+| role-gate --role jr-green (GREEN_TEST_COMMAND, --baseline 9d97582) | 0 | PASS: jr-green gate passed |
+| bun run typecheck | 0 | |
+| bun run typecheck:compat | 0 | |
+| bun run lint | 0 | |
+| bun run generate | 0 | |
+| git diff --exit-code measure/generated/ | 1 | generated_at and this role's two files only |
+| bun run doctor (main tree) | 1 | generate side effect only |
+| bun run doctor (clean clone at HEAD) | 0 | Doctor passed |
+| heavy-run.sh bun test | 0 | 537 pass, 0 fail, 6931 expect(), 32 files |
+| bun test graphing-tools/reach-exactness.test.ts | 0 | 24 pass, 0 fail, 5618 expect() |
+| inline fixtures, with and without reach | 0 | 36 of 36 equal |
+| query command write statements, scratch database | 4 | attempt to write a readonly database; database unchanged |
+| chain.ts ORIENT=up EDIT=drop | 0 | edges inc 17, clean 19 (pre-existing G2) |
+
+MEASURE_AGENT_RESULT
+role: measure-phase-acceptance
+status: complete
+track: gortex_ideas_20261129
+phase: Phase 1 — Precomputed depth-3 reach table
+commits: none (the two result files are committed by exact path in measure(runs): phase acceptance gortex_ideas Phase 1)
+tests_run: full suite 537 pass, 0 fail; reach-exactness 24 pass; role-gate jr-green PASS; typecheck, typecheck:compat, lint exit 0; doctor exit 0 in a clean clone; own reach-vs-BFS fixtures 36 of 36 equal
+files_changed: phase-acceptance-9b0cd36.json, phase-acceptance-9b0cd36.log
+plan_updates: none
+known_failures: none blocking; nonblocking N1 to N10 in the result JSON (unmeasured monorepo update cost, five Low text items, pre-existing G2 edge loss)
+handoff: Acceptance passes at 9b0cd36. Restore measure/generated/architecture.json (generate side effect). Apply the Low text fixes N2 to N5 and add the N1 debt row at closeout. Open a track card for G2.
+END_MEASURE_AGENT_RESULT
+RESULT: PASS

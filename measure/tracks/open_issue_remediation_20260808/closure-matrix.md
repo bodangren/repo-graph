@@ -103,9 +103,13 @@ documentation task:
 
 ## Phase 4 documentation receipt
 
-This task updates README/CLI guidance, the tracked skill, project memory,
-metadata, and this matrix. The plan remains in-progress and the remaining
-release gates are intentionally not claimed: complete quality-gate reruns,
+The documentation task updated README/CLI guidance, the tracked skill, project
+memory, and metadata. The complete automated quality gates now pass. Evidence is
+in `verify-notes.md`: full suite, coverage above 80% for every changed module,
+both TypeScript checks, lint, scratch build, generate, doctor, clean generated
+diff, and a fresh scratch graph scan plus structural audit. The stricter `--docs`
+audit has one pre-existing out-of-scope finding on `reachTableExists`.
+The plan remains in-progress. The remaining release gates are not claimed:
 compiled-binary smoke tests, five-file consumer acceptance, installed-skill
 checksum equality, GitHub duplicate/outcome and closure records, push, and
 final track completion.

@@ -224,16 +224,20 @@ installed CLI path._
     - [x] Curate lessons learned while preserving the 50-line bound.
     - [x] Update track metadata and verification records.
 
-- [~] Task: Run complete automated quality gates — Orchestrator
-    - [ ] Run `bun test`.
-    - [ ] Run `bun test --coverage` and require greater than 80% coverage for
-      changed logic.
-    - [ ] Run `bun run typecheck` and `bun run typecheck:compat`.
-    - [ ] Run `bun run lint` while noting the existing lint-selection debt.
-    - [ ] Run `bun run build`.
-    - [ ] Run `bun run generate` and `bun run doctor`.
-    - [ ] Verify generated facts have no uncommitted drift.
-    - [ ] Refresh and audit `graph.db`.
+- [x] Task: Run complete automated quality gates — Orchestrator (303b34b)
+    - [x] Run `bun test` — 688 pass, 0 fail, 7466 assertions, exit 0 via heavy-run.
+    - [x] Run `bun test --coverage` and require greater than 80% coverage for
+      changed logic — exit 0; all eight changed modules exceed 80% on functions
+      and lines; lowest values 81.82% functions and 80.09% lines.
+    - [x] Run `bun run typecheck` and `bun run typecheck:compat` — both exit 0.
+    - [x] Run `bun run lint` while noting the existing lint-selection debt —
+      exit 0; debt recorded in `verify-notes.md`.
+    - [x] Run `bun run build` — exit 0 into scratch; tracked `bin/` unchanged.
+    - [x] Run `bun run generate` and `bun run doctor` — both exit 0.
+    - [x] Verify generated facts have no uncommitted drift — `generated_at`
+      committed as `3d6b4f7`; `git diff --exit-code measure/generated/` exit 0.
+    - [x] Refresh and audit `graph.db` — scratch scan exit 0 with 4719 nodes and
+      6084 edges; structural audit exit 0; `--docs` residual recorded.
 
 - [ ] Task: Run architecture and consumer acceptance — Orchestrator
     - [ ] Run the synthetic large-graph architecture benchmark.

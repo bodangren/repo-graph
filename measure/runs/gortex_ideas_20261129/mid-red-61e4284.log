@@ -1,0 +1,150 @@
+# Mid-Red log — gortex_ideas Phase 3 contract layer
+
+Role: measure-mid-red (opencode-go/hy4-flash-free#high).
+Track: gortex_ideas_20261129. Phase: Phase 3 — Contract layer with orphan detection.
+Task: Red (plan.md line set from `[ ]` to `[~]` before any non-Measure edit).
+
+## SHA validation
+
+- phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85 — supplied by the
+  orchestrator as `0aa7d9b`; `git rev-parse` resolves it to a commit. Phase scope
+  is that commit..HEAD. It created the Phase 3 task block.
+- role_base_sha: 61e4284392cb10427b03bcc4fac625e5938dc716 — supplied by the
+  orchestrator; `git rev-parse` resolves it to a commit. It equalled HEAD at
+  authoring start and marks the Baseline close commit.
+- Both values are present and resolve. Work proceeded. No SHA was invented.
+
+## Working-tree classification at start
+
+`git status --short` was empty. No dirty paths existed. No generated or ignored
+file was staged. `measure/generated/architecture.json` was never touched. No
+unrelated user work was present or disturbed.
+
+## Source documents
+
+`measure/index.md` and `measure/tracks.md` were read. This track is a light
+card (plan.md line 3: "No spec or review gate for this card"), so no track-local
+`spec.md` or `test-strategy.md` exists. The nearest references read were
+`measure/anti-patterns.md` (Bun is the project test runner; A3/A4 vacuous
+guards apply), the Phase 3 Red task text, `contract-notes.md`, and the existing
+`config`, `audit`, `reach`, and `update` tests.
+
+## Tests written
+
+One new file: `graphing-tools/contract-layer.test.ts`. 18 tests, invented local
+temp fixtures only, no live requests, no new dependency.
+
+- A1-A2: scan creates `contract` nodes; `http:<METHOD> <path>` ids; `[id]`,
+  `:id` and `${id}` collapse to one `http:GET /api/users/{}` node; method is
+  part of the id; `env:<NAME>` ids come from `.env`, `.env.example`, `.env.local`,
+  `turbo.json` globalEnv/env, docker-compose environment, and next.config env.
+- A3-A6: `provides` edges from route handlers and plain-text env writes;
+  `consumes` edges from fetch call sites and `process.env.NAME` reads; POST
+  fetch does not satisfy a GET route.
+- B1: matched contracts carry both providers and consumers.
+- C1-C4: dead-route, unserved-fetch, unread-env and unset-env orphans carry
+  kind, contract id, file and line.
+- C5: `contracts.allow` suppresses the allowed route while a second, unlisted
+  route stays an orphan.
+- C6: a bare-variable fetch is counted in `unresolved` and yields no orphan.
+- D1-D2: audit JSON keeps the four existing keys and adds `contractOrphans`;
+  text audit gains a `contract_orphans` section; nonzero exit on orphans.
+- E1: `updateFiles` contract nodes and edges equal a clean scan.
+- F1-F2: contract nodes exist but stay out of `IMPACT_TRAVERSAL_EDGE_TYPES`,
+  `runImpact` and the reach table.
+
+No test reads, stores, logs or returns an env value. Env fixture lines carry
+a name and an empty value. Env assertions use contract id, file path and line.
+No bare-word exclusion filter, digit-only count, or archived-track path is used.
+
+## Exact commands and results at HEAD
+
+Command: `bun test graphing-tools/contract-layer.test.ts`
+Result: exit 1; 0 pass, 18 fail, 15 expect() calls, 4.77 s (first run) and
+5.40 s (final run after the C5 fixture correction).
+
+Failure reasons, grouped:
+- A1, A2: `SELECT id FROM nodes WHERE type='contract'` returns `[]`; expected
+  `http:GET /api/users/{}` and one canonical node.
+- A3, A4: `provides` edge query returns 0 rows.
+- A5, A6: `consumes` edge query returns no fetch or env-read call site.
+- B1, C1-C6: `audit JSON is missing the contractOrphans key` from
+  `contractReport()`; D1 shows `toHaveProperty("contractOrphans")` unable to
+  find the property; D2 shows text output `Audit complete. No issues found.`
+  instead of a `contract_orphans` section.
+- E1, F1, F2: the clean-scan guard `cleanRows.nodes.length > 0` (or
+  `contractIds(...).length > 0`) receives 0, so parity and isolation are not
+  vacuously asserted.
+
+Control command: `bun test graphing-tools/audit.test.ts`
+Result: exit 0; 30 pass, 0 fail, 87 expect() calls. Existing audit tests remain
+green at HEAD, which is the backward-compatibility baseline for (g).
+
+## Files
+
+- `graphing-tools/contract-layer.test.ts` — new test file only.
+- `measure/runs/gortex_ideas_20261129/mid-red-61e4284.log` — this log.
+- `measure/tracks/gortex_ideas_20261129/plan.md` — Red `[~]` before work;
+  Evidence appended after the Red commit; task closed `[x]` in the plan commit.
+
+No production source was changed.
+
+## Commits
+
+- Test commit: `77cfe19d5607308f0e845c2fa333bc17276f142d` —
+  `test(contracts): red tests for contract layer with orphan detection`.
+  Staged path: `graphing-tools/contract-layer.test.ts` only.
+- Plan and log commit: `measure(plan): record Phase 3 Red evidence` —
+  staged paths `measure/tracks/gortex_ideas_20261129/plan.md` and this log.
+  Resulting HEAD is reported in the final orchestrator reply.
+
+No push. No other path was staged.
+
+## Handoff — API and shapes Green must implement
+
+New module `graphing-tools/contracts.ts` (plural). Do not confuse with the
+existing output-types module `graphing-tools/contract.ts`.
+
+- Add `"contract"` to `NodeType` and `"provides" | "consumes"` to `EdgeType`.
+- Contract node id: `http:<METHOD> <normalized path>` where each dynamic
+  segment `[id]`, `:id`, `${id}` becomes `{}`; or `env:<NAME>`. `name` equals
+  the id. Route method comes from the exported handler name or hono call
+  method. Fetch method comes from the `method` option, default `GET`.
+- Contract edge: source is the providing or consuming node (route node,
+  enclosing function node, or `file:<path>` for plain-text env writes);
+  target is the contract id; `type` is `provides` or `consumes`, direction
+  `forward`; metadata is JSON `{ "file": "<absolute path>", "line": <n> }`.
+- Env write sources, read as plain text with no new dependency: `.env`,
+  `.env.example`, `.env.local`, `turbo.json` `globalEnv` and `env` arrays,
+  docker-compose `environment` entries, and `next.config` `env` keys. An empty
+  value still counts as a write. Never store a value in the graph.
+- `runAudit(db, { json: true })` output gains `contractOrphans`:
+  `{ matched: number, unresolved: number, deadRoutes: ContractOrphan[],
+     unservedFetches: ContractOrphan[], unreadEnvs: ContractOrphan[],
+     unsetEnvs: ContractOrphan[] }`, each orphan
+  `{ kind, contractId, file, line }`. Text output gains a `contract_orphans`
+  section. Orphans keep exit code `ExitCode.NotFound` (1).
+- `build-graph.config.json` may carry
+  `{ "contracts": { "allow": ["http:<METHOD> <path>", ...] } }`. An allowed
+  contract is not a dead-route orphan.
+- A fetch whose target is a bare variable is skipped, increments `unresolved`,
+  and creates no contract node, edge or orphan.
+- Scan and `updateFiles`/`runUpdate` persist the same contract nodes and edges.
+- `provides` and `consumes` are not added to `IMPACT_TRAVERSAL_EDGE_TYPES`;
+  reach and impact output stay unchanged.
+
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+status: complete
+track: gortex_ideas_20261129
+phase: Phase 3 — Contract layer with orphan detection
+baseline_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
+role_base_sha: 61e4284392cb10427b03bcc4fac625e5938dc716
+phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
+commits: 77cfe19d5607308f0e845c2fa333bc17276f142d (test); measure(plan): record Phase 3 Red evidence (plan and this log)
+tests_run: bun test graphing-tools/contract-layer.test.ts (exit 1; 0 pass, 18 fail); bun test graphing-tools/audit.test.ts (exit 0; 30 pass, 0 fail)
+files_changed: graphing-tools/contract-layer.test.ts; measure/runs/gortex_ideas_20261129/mid-red-61e4284.log; measure/tracks/gortex_ideas_20261129/plan.md
+plan_updates: Red task set [~] before work; Evidence points to the Red test commit and this log; task closed [x] in the plan commit
+known_failures: 18 intended Red failures — no contract nodes/edges, missing contractOrphans key and contract_orphans section, and zero-node guards for incremental and isolation parity
+handoff: Contract layer API, shapes, allow list, unresolved rule, audit key and traversal isolation are specified in the Handoff section above; no production source was edited
+END_MEASURE_AGENT_RESULT

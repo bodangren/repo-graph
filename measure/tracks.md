@@ -77,6 +77,9 @@ _Status (verified 2026-07-22): the critical correctness and scanner-memory relea
 - [~] **Track: Gortex ideas into repo-graph (gortex_ideas_20261129)**
   *Link: [./tracks/gortex_ideas_20261129/](./tracks/gortex_ideas_20261129/)* — build in order: (1) precomputed depth-3 reach table written at scan/update so impact/affected are lookups (measure query time before/after on the monorepo graph); (2) one verify verb (signature change + callers + guards -> deterministic pass/fail before commit), then wire it into Measure implement as a step and into review as the machine verdict; (3) contract layer (route<->fetch, env read<->write) with orphan detection in audit. Backlog: compact output, test taxonomy, token-savings counter, rulepack. Not adopted: Gortex itself (no MCP server, no daemon, no installer).
 
+- [ ] **Track: Fix incremental update edge loss (persistPartialGraph)** — light card: in a bounded update, edges that point into reconciled nodes are deleted and not reinserted (seven-file chain: 17 edges after update, 19 after a clean scan). Evidence: tech-debt.md row G2 and measure/runs/gortex_ideas_20261129/review-a-correctness-63a3b72.json. Found by the gortex_ideas Phase 1 review.
+  *Link: [./tracks/incremental_edge_loss_20261129/](./tracks/incremental_edge_loss_20261129/)*
+
 - [x] **Track: Foundational Graph Correctness, JSDoc Audit, TypeScript 7, and Release Hardening** — *completed 2026-07-15*
   *Link: [./archive/graph_correctness_jsdoc_ts7_20260715/](./archive/graph_correctness_jsdoc_ts7_20260715/)*
   *Status: complete → 12 FRs, 37/37 top-level tasks | Priority: CRITICAL | Implementation: `9a1a602` | Supersedes: `binary_scanner_unification_20260627`*

@@ -64,6 +64,17 @@ export function loadConfig(projectDir: string, configPath?: string): BuildGraphC
     }
   }
 
+  const rawContracts = (config as { contracts?: unknown }).contracts;
+  if (rawContracts && typeof rawContracts === "object") {
+    const allow = (rawContracts as { allow?: unknown }).allow;
+    if (Array.isArray(allow)) {
+      const validAllow = allow.filter((entry): entry is string => typeof entry === "string");
+      if (validAllow.length > 0) {
+        validated.contracts = { allow: validAllow };
+      }
+    }
+  }
+
   return validated;
 }
 

@@ -1,9 +1,15 @@
 {
-  "generated_at": "2026-11-29T17:18:20.321Z",
+  "generated_at": "2026-11-29T20:48:33.739Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
     "graphing-tools": [
+      {
+        "type": "file",
+        "path": "contracts.ts",
+        "extension": "ts",
+        "size": 19872
+      },
       {
         "type": "file",
         "path": "incremental.ts",
@@ -110,7 +116,7 @@
         "type": "file",
         "path": "contract.ts",
         "extension": "ts",
-        "size": 28610
+        "size": 28870
       },
       {
         "type": "file",
@@ -278,7 +284,7 @@
         "type": "file",
         "path": "update.ts",
         "extension": "ts",
-        "size": 32925
+        "size": 33174
       },
       {
         "type": "file",
@@ -290,7 +296,7 @@
         "type": "file",
         "path": "scanner-core.ts",
         "extension": "ts",
-        "size": 32296
+        "size": 34538
       },
       {
         "type": "file",
@@ -326,7 +332,7 @@
         "type": "file",
         "path": "config.ts",
         "extension": "ts",
-        "size": 5199
+        "size": 5623
       },
       {
         "type": "file",
@@ -392,7 +398,7 @@
         "type": "file",
         "path": "batched-scan.ts",
         "extension": "ts",
-        "size": 13668
+        "size": 13901
       },
       {
         "type": "file",
@@ -482,7 +488,7 @@
         "type": "file",
         "path": "audit.ts",
         "extension": "ts",
-        "size": 21740
+        "size": 23384
       },
       {
         "type": "file",
@@ -492,9 +498,15 @@
       },
       {
         "type": "file",
+        "path": "contract-layer.test.ts",
+        "extension": "ts",
+        "size": 16982
+      },
+      {
+        "type": "file",
         "path": "persistence.ts",
         "extension": "ts",
-        "size": 25689
+        "size": 28528
       },
       {
         "type": "file",
@@ -506,7 +518,7 @@
         "type": "file",
         "path": "repo-graph.ts",
         "extension": "ts",
-        "size": 32322
+        "size": 32343
       },
       {
         "type": "file",
@@ -1192,9 +1204,15 @@
             "children": [
               {
                 "type": "file",
+                "path": "tracks/gortex_ideas_20261129/contract-notes.md",
+                "extension": "md",
+                "size": 4462
+              },
+              {
+                "type": "file",
                 "path": "tracks/gortex_ideas_20261129/plan.md",
                 "extension": "md",
-                "size": 8508
+                "size": 12297
               },
               {
                 "type": "file",
@@ -1414,6 +1432,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/gortex_ideas_20261129/mid-red-61e4284.log",
+                "extension": "log",
+                "size": 8289
+              },
+              {
+                "type": "file",
                 "path": "runs/gortex_ideas_20261129/jr-green-4488f7c.log",
                 "extension": "log",
                 "size": 5729
@@ -1466,7 +1490,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 41805
+            "size": 42346
           }
         ]
       },

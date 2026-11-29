@@ -296,6 +296,9 @@ function mergeFragment(
   target.symbolLookups.push(...fragment.symbolLookups);
   target.importBindings.push(...fragment.importBindings);
   target.deferredCalls.push(...fragment.deferredCalls);
+  for (const [filePath, count] of Object.entries(fragment.contractUnresolved)) {
+    target.contractUnresolved[filePath] = (target.contractUnresolved[filePath] ?? 0) + count;
+  }
 }
 
 /**
@@ -336,6 +339,7 @@ export async function scanProjectBatches(
     symbolLookups: [] as SymbolLookupEntry[],
     importBindings: [] as ImportBinding[],
     deferredCalls: [] as DeferredCallSite[],
+    contractUnresolved: {},
   };
   let activeProjects = 0;
   let maxActiveProjects = 0;
@@ -377,6 +381,7 @@ export async function scanProjectBatches(
           batchIndex: batchIndex + 1,
           batchCount: plan.batches.length,
         }),
+        plan.projectRoot,
       );
       mergeFragment(combined, fragment, nodeMap, edgeMap);
       const diagnostic: BatchScanDiagnostic = {

@@ -131,8 +131,10 @@ export function updateFiles(db: Database, project: Project, filePaths: string[],
   filesDeleted: number;
 } {
   addRequestedSourceFiles(project, filePaths);
+  // Contract nodes are rebuilt by every full snapshot; restoring them would
+  // resurrect contracts whose providers or consumers were removed.
   const externalNodes = db
-    .prepare("SELECT id, type, name, file_path, line_start, line_end, summary, documentation, tags, complexity, language_notes, layer_id, package_id FROM nodes WHERE file_path = ''")
+    .prepare("SELECT id, type, name, file_path, line_start, line_end, summary, documentation, tags, complexity, language_notes, layer_id, package_id FROM nodes WHERE file_path = '' AND type != 'contract'")
     .all() as Array<Record<string, unknown>>;
   const requested = filePaths.map((filePath) => resolve(filePath));
   const oldNodeCount = (path: string) => (db.prepare("SELECT COUNT(*) AS c FROM nodes WHERE file_path = ?").get(path) as { c: number } | undefined)?.c ?? 0;
@@ -143,7 +145,7 @@ export function updateFiles(db: Database, project: Project, filePaths: string[],
   `).get(path, path) as { c: number } | undefined)?.c ?? 0;
   const previousNodes = new Map(requested.map((path) => [path, oldNodeCount(path)]));
   const previousEdges = new Map(requested.map((path) => [path, oldEdgeCount(path)]));
-  const snapshot = scanProject(project, options.packageMap);
+  const snapshot = scanProject(project, options.packageMap, undefined, options.projectRoot ?? getMetadataRoot(db));
   appendCustomEdges(snapshot, options.customEdgeDefs);
   persistGraph(db, snapshot, project, { projectRoot: options.projectRoot ?? getMetadataRoot(db), packageMap: options.packageMap, commitSha: options.commitSha });
   restoreExternalNodes(db, externalNodes, new Set(snapshot.nodes.map((node) => node.id)));
@@ -399,7 +401,7 @@ function runBoundedUpdate(
     channel: "stderr",
     filesScanned: scanPaths.length,
   });
-  const snapshot = scanProject(project, packageMap, () => undefined) as GraphSnapshot;
+  const snapshot = scanProject(project, packageMap, () => undefined, projectRoot) as GraphSnapshot;
   appendCustomEdges(snapshot, options.customEdgeDefs, dbOrPath, customEdgePaths);
   emitDiagnostic(options, {
     stage: "bounded_scan",
@@ -490,7 +492,7 @@ function runFullScanUpdate(
     channel: "stderr",
     message: `full-scan fallback: ${fallbackReason}`,
   });
-  const snapshot = scanProject(fullProject, packageMap, () => undefined) as GraphSnapshot;
+  const snapshot = scanProject(fullProject, packageMap, () => undefined, projectRoot) as GraphSnapshot;
   appendCustomEdges(snapshot, options.customEdgeDefs);
   const persistOptions = {
     projectRoot,

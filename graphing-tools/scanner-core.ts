@@ -2,7 +2,6 @@ import {
   Node,
   Project,
   SyntaxKind,
-  type CallExpression,
   type ClassDeclaration,
   type FunctionDeclaration,
   type MethodDeclaration,
@@ -27,6 +26,7 @@ import {
   scanSchemas,
   scanStringLiterals,
 } from "./scanner";
+import { extractCodeContracts, extractEnvFileContracts } from "./contracts";
 
 interface SymbolRecord {
   declaration: TsMorphNode;
@@ -44,6 +44,8 @@ interface SymbolIndexes {
 interface ScanResult {
   nodes: GraphNode[];
   edges: GraphEdge[];
+  /** Unresolved dynamic fetch-target count per absolute source-file path. */
+  contractUnresolved?: Record<string, number>;
 }
 
 /** Named scanner lifecycle boundary emitted for performance diagnostics. */
@@ -117,6 +119,8 @@ export interface ProjectGraphFragment {
   symbolLookups: SymbolLookupEntry[];
   importBindings: ImportBinding[];
   deferredCalls: DeferredCallSite[];
+  /** Unresolved dynamic fetch-target count per absolute source-file path. */
+  contractUnresolved: Record<string, number>;
 }
 
 /** Resolve one module specifier to a source file path. */
@@ -428,8 +432,8 @@ function addSymbol(
   return node;
 }
 
-function findOwner(call: CallExpression, indexes: SymbolIndexes): SymbolRecord | undefined {
-  let current: TsMorphNode | undefined = call.getParent();
+function findOwner(node: TsMorphNode, indexes: SymbolIndexes): SymbolRecord | undefined {
+  let current: TsMorphNode | undefined = node.getParent();
   while (current) {
     const record = indexes.byDeclaration.get(declarationKey(current));
     if (record) return record;
@@ -709,6 +713,7 @@ function deduplicateAndSort(result: ScanResult): ScanResult {
  * @param packageMap Optional file-to-package ownership map.
  * @param resolveModule Optional module resolver for files outside this Project.
  * @param observeStage Optional timing and resident-memory observer.
+ * @param projectRoot Optional project root used for plain-text env-write discovery.
  * @returns A graph fragment containing no ts-morph objects.
  */
 export function extractProjectGraph(
@@ -716,6 +721,7 @@ export function extractProjectGraph(
   packageMap?: Map<string, string>,
   resolveModule?: ModuleResolver,
   observeStage?: ScanStageObserver,
+  projectRoot?: string,
 ): ProjectGraphFragment {
   const primaryStarted = performance.now();
   const nodes: GraphNode[] = [];
@@ -925,6 +931,17 @@ export function extractProjectGraph(
   const symbolLookups = extractSymbolLookups(indexes);
   const importBindings = extractImportBindings(sourceFiles, resolveModule);
   const deferredCalls = extractDeferredCalls(sourceFiles, indexes);
+  // Contract extraction resolves owners against the live symbol indexes, so
+  // it must run before they are cleared.
+  const codeContracts = extractCodeContracts(
+    sourceFiles,
+    (node) => findOwner(node, indexes)?.node.id ?? `file:${node.getSourceFile().getFilePath()}`,
+  );
+  nodes.push(...codeContracts.nodes);
+  edges.push(...codeContracts.edges);
+  const envContracts = extractEnvFileContracts(projectRoot);
+  nodes.push(...envContracts.nodes);
+  edges.push(...envContracts.edges);
   indexes.byDeclaration.clear();
   indexes.byFileAndName.clear();
   indexes.nameFamilyCounts.clear();
@@ -953,7 +970,7 @@ export function extractProjectGraph(
   runPass("param_flow_pass", () => scanParamFlow(project, packageMap));
   runPass("route_pass", () => scanRoutes(project, packageMap));
 
-  return { nodes, edges, symbolLookups, importBindings, deferredCalls };
+  return { nodes, edges, symbolLookups, importBindings, deferredCalls, contractUnresolved: codeContracts.unresolvedByFile };
 }
 
 /**
@@ -989,7 +1006,30 @@ export function finalizeProjectGraph(
   const deduplicationStarted = performance.now();
   const result = deduplicateAndSort({ nodes, edges });
   emitStage("deduplication", deduplicationStarted, observeStage);
-  return result;
+  return { ...result, contractUnresolved: fragment.contractUnresolved };
+}
+
+/**
+ * Derive the project root for plain-text env-write discovery.
+ *
+ * The tsconfig location wins when the project was created from one;
+ * otherwise the common ancestor of the loaded source files is used.
+ *
+ * @param project Project whose root is derived.
+ * @returns Absolute project root, or `undefined` when none can be derived.
+ */
+function deriveProjectRootFromProject(project: Project): string | undefined {
+  const configFilePath = (project.getCompilerOptions() as { configFilePath?: string }).configFilePath;
+  if (configFilePath) return dirname(resolve(configFilePath));
+  const filePaths = project.getSourceFiles().map((sourceFile) => sourceFile.getFilePath());
+  if (filePaths.length === 0) return undefined;
+  let ancestor = dirname(filePaths[0]);
+  while (!filePaths.every((filePath) => filePath === ancestor || filePath.startsWith(ancestor + "/"))) {
+    const parent = dirname(ancestor);
+    if (parent === ancestor) return undefined;
+    ancestor = parent;
+  }
+  return ancestor;
 }
 
 /**
@@ -998,15 +1038,18 @@ export function finalizeProjectGraph(
  * @param project Project whose source files are scanned.
  * @param packageMap Optional file-to-package ownership map.
  * @param observeStage Optional timing and resident-memory observer.
+ * @param projectRoot Optional explicit project root for env-write discovery;
+ *   derived from the project's tsconfig or source files when omitted.
  * @returns Nodes and edges sorted and deduplicated for persistence.
  */
 export function scanProject(
   project: Project,
   packageMap?: Map<string, string>,
   observeStage?: ScanStageObserver,
+  projectRoot?: string,
 ): ScanResult {
   return finalizeProjectGraph(
-    extractProjectGraph(project, packageMap, undefined, observeStage),
+    extractProjectGraph(project, packageMap, undefined, observeStage, projectRoot ?? deriveProjectRootFromProject(project)),
     observeStage,
   );
 }

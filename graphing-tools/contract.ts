@@ -452,7 +452,8 @@ export type NodeType =
   | "schema"
   | "field"
   | "route"
-  | "param";
+  | "param"
+  | "contract";
 
 /** Scanner-derived node kinds with a shared standalone-audit extractor. */
 export type DerivedNodeType = "field" | "route";
@@ -537,7 +538,9 @@ export type EdgeType =
   | "uses_hook"
   | "queries"
   | "mutates"
-  | "param_flow";
+  | "param_flow"
+  | "provides"
+  | "consumes";
 
 // ── Import resolution contract ─────────────────────────────────────────────
 
@@ -592,9 +595,16 @@ export interface CustomEdgeDef {
   scope?: "same-file" | "imported" | "all";
 }
 
+/** Contract-layer configuration consumed by the audit. */
+export interface ContractConfig {
+  /** Contract ids that are never reported as dead-route orphans. */
+  allow?: string[];
+}
+
 /** Project configuration consumed by the scanner. */
 export interface BuildGraphConfig {
   customEdges?: CustomEdgeDef[];
+  contracts?: ContractConfig;
 }
 
 // ── Query/Search output contract ───────────────────────────────────────────

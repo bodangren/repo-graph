@@ -6,9 +6,10 @@ import type { Project } from "ts-morph";
 import type { GraphEdge, GraphNode } from "./contract";
 import { createIndexes } from "./indexes";
 import { createSchema } from "./schema";
-import { setMeta, setMetadata } from "./meta";
+import { getMeta, setMeta, setMetadata } from "./meta";
 import { syncNodeFts, syncNodeFtsDelete, type FtsNodeRow } from "./search";
 import { scanProject } from "./scanner";
+import { CONTRACT_UNRESOLVED_META_KEY } from "./contracts";
 import { IMPACT_TRAVERSAL_EDGE_TYPES } from "./contract";
 import {
   buildReachTable,
@@ -24,6 +25,8 @@ import {
 export interface GraphSnapshot {
   nodes: GraphNode[];
   edges: GraphEdge[];
+  /** Unresolved dynamic fetch-target count per absolute source-file path. */
+  contractUnresolved?: Record<string, number>;
 }
 
 /** Options shared by full and incremental persistence. */
@@ -83,6 +86,30 @@ function traversalSourcesOfEdges(db: Database, nodeIds: readonly string[]): stri
 
 function documentationJson(node: GraphNode): string | null {
   return node.documentation ? JSON.stringify(node.documentation) : null;
+}
+
+function readContractUnresolved(db: Database): Record<string, number> {
+  try {
+    const raw = getMeta(db, CONTRACT_UNRESOLVED_META_KEY);
+    if (raw === undefined) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const result: Record<string, number> = {};
+    for (const [filePath, count] of Object.entries(parsed)) {
+      if (typeof count === "number" && Number.isFinite(count) && count > 0) result[filePath] = count;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function writeContractUnresolved(db: Database, unresolved: Record<string, number>): void {
+  db.prepare("DELETE FROM meta WHERE key = ?").run(CONTRACT_UNRESOLVED_META_KEY);
+  const entries = Object.entries(unresolved)
+    .filter(([, count]) => count > 0)
+    .sort(([left], [right]) => left.localeCompare(right));
+  if (entries.length === 0) return;
+  setMeta(db, CONTRACT_UNRESOLVED_META_KEY, JSON.stringify(Object.fromEntries(entries)));
 }
 
 function clearDerivedState(db: Database): void {
@@ -166,6 +193,7 @@ export function persistGraphFromFiles(db: Database, snapshot: GraphSnapshot, fil
       commitSha: options.commitSha ?? null,
       lastIndexedAt: Date.now(),
     });
+    writeContractUnresolved(db, snapshot.contractUnresolved ?? {});
     if (options.projectRoot) setMeta(db, "project_root", resolve(options.projectRoot));
   })();
 }
@@ -394,6 +422,43 @@ export function persistPartialGraph(
       result.nodesDeleted += orphanPlaceholders.changes;
       result.placeholdersReconciled += orphanPlaceholders.changes;
     }
+
+    // Contract nodes are global (file_path = ''): a reconciliation that removes
+    // a contract's last provider or consumer edge must also remove the node so
+    // the bounded result matches a clean scan.
+    const staleContractRows = db.prepare(`
+      SELECT rowid, id, type, name, file_path, line_start, line_end, summary,
+             documentation, tags, complexity, language_notes, layer_id, package_id
+      FROM nodes
+      WHERE type = 'contract'
+        AND NOT EXISTS (
+          SELECT 1 FROM edges WHERE edges.source = nodes.id OR edges.target = nodes.id
+        )
+    `).all() as StoredNodeRow[];
+    for (const staleContract of staleContractRows) {
+      syncNodeFtsDelete(db, toFtsRow(staleContract));
+    }
+    if (staleContractRows.length > 0) {
+      const staleContracts = db.prepare(`
+        DELETE FROM nodes
+        WHERE type = 'contract'
+          AND NOT EXISTS (
+            SELECT 1 FROM edges WHERE edges.source = nodes.id OR edges.target = nodes.id
+          )
+      `).run();
+      result.nodesDeleted += staleContracts.changes;
+      result.placeholdersReconciled += staleContracts.changes;
+    }
+
+    // Merge per-file unresolved fetch counts: reconciled files replace their
+    // entries; untouched files keep theirs.
+    const mergedUnresolved = readContractUnresolved(db);
+    for (const path of reconcilePaths) delete mergedUnresolved[path];
+    for (const [path, count] of Object.entries(snapshot.contractUnresolved ?? {})) {
+      if (count > 0) mergedUnresolved[path] = count;
+      else delete mergedUnresolved[path];
+    }
+    writeContractUnresolved(db, mergedUnresolved);
 
     // Add the rows that route through a new edge, found on the new edges. Rows from
     // before the mutation were captured above. A closure beyond the budget rebuilds

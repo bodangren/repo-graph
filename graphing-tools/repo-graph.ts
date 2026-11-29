@@ -368,6 +368,7 @@ async function handleScan(
       project,
       monolithicPackageMap,
       (diagnostic) => writeScanDiagnostic(diagnostic),
+      absProjectDir,
     ) as GraphSnapshot;
   }
 

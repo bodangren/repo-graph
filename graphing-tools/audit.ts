@@ -3,6 +3,9 @@ import { existsSync, readFileSync } from "fs";
 import { Project, SyntaxKind } from "ts-morph";
 import { formatTable } from "./query";
 import { extractDerivedGraphFromSourceFile } from "./derived-extraction";
+import { computeContractOrphans, type ContractOrphansReport } from "./contracts";
+import { loadConfig } from "./config";
+import { getProjectRoot } from "./meta";
 import {
   ExitCode,
   type DerivedNodeAuditSummary,
@@ -27,9 +30,29 @@ export interface AuditResult {
   }>;
   duplicateNodes: Array<{ name: string; type: string; file_path: string; ids: string[]; count: number }>;
   unauditedSymbols: Array<{ id: string; type: string; name: string; file_path: string; reason: string }>;
+  /** Contract matching summary and orphan lists. */
+  contractOrphans: ContractOrphansReport;
   /** Additive summary reserved for shared derived-node reconstruction. */
   derivedNodes?: DerivedNodeAuditSummary;
   documentationIssues?: DocumentationIssue[];
+}
+
+/**
+ * Load the contract allow list for the audited graph.
+ *
+ * The list lives in `build-graph.config.json` below the graph's project
+ * root. A missing or malformed config yields an empty allow list so the
+ * audit never fails on configuration problems.
+ */
+function contractAllowList(db: Database): ReadonlySet<string> {
+  try {
+    const projectRoot = getProjectRoot(db);
+    if (!projectRoot) return new Set();
+    const config = loadConfig(projectRoot);
+    return new Set(config?.contracts?.allow ?? []);
+  } catch {
+    return new Set();
+  }
 }
 
 function findMissingFiles(db: Database): AuditResult["missingFiles"] {
@@ -416,16 +439,24 @@ export function runAudit(
     orphanEdges: findOrphanEdges(db),
     duplicateNodes: findDuplicateNodes(db),
     unauditedSymbols,
+    contractOrphans: computeContractOrphans(db, contractAllowList(db)),
     derivedNodes,
     ...(opts?.docs ? { documentationIssues: documentationIssues(db, opts.includeInternal ?? false) } : {}),
   };
 
+  const contractOrphanCount =
+    result.contractOrphans.deadRoutes.length +
+    result.contractOrphans.unservedFetches.length +
+    result.contractOrphans.unreadEnvs.length +
+    result.contractOrphans.unsetEnvs.length;
   const hasIssues =
     result.missingFiles.length > 0 ||
     result.staleSymbols.length > 0 ||
     result.orphanEdges.length > 0 ||
     result.duplicateNodes.length > 0 ||
-    result.unauditedSymbols.length > 0 || (result.documentationIssues?.length ?? 0) > 0;
+    result.unauditedSymbols.length > 0 ||
+    contractOrphanCount > 0 ||
+    (result.documentationIssues?.length ?? 0) > 0;
 
   if (opts?.json) {
     return {
@@ -500,6 +531,21 @@ export function runAudit(
   if ((result.documentationIssues?.length ?? 0) > 0) {
     lines.push(`documentation_issues (${result.documentationIssues!.length}):`);
     lines.push(formatTable(["category", "type", "name", "file_path", "message"], result.documentationIssues!.map((issue) => [issue.category, issue.type, issue.name, issue.filePath, issue.message])));
+    lines.push("");
+  }
+
+  if (contractOrphanCount > 0) {
+    const orphans = [
+      ...result.contractOrphans.deadRoutes,
+      ...result.contractOrphans.unservedFetches,
+      ...result.contractOrphans.unreadEnvs,
+      ...result.contractOrphans.unsetEnvs,
+    ];
+    lines.push(`contract_orphans (${orphans.length}):`);
+    lines.push(formatTable(
+      ["kind", "contract_id", "file", "line"],
+      orphans.map((orphan) => [orphan.kind, orphan.contractId, orphan.file, String(orphan.line)]),
+    ));
     lines.push("");
   }
 

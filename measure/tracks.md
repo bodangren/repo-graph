@@ -61,6 +61,9 @@ This file tracks all major tracks for the project.
 - [x] **Track: Scanner Memory Scalability and Real-Monorepo Acceptance**
   *Link: [./archive/scanner_memory_scalability_20260722/](./archive/scanner_memory_scalability_20260722/)* — Completed 2026-07-22. Added bounded 32-file scanning, AST-free global resolution, stage diagnostics, atomic persistence, and bounded audits; the Reading Advantage release candidate exited 0 at 1,613,340 KiB peak RSS, 50.7% below the failure baseline.
 
+- [x] **Track: Gortex ideas into repo-graph (gortex_ideas_20261129)**
+  *Link: [./archive/gortex_ideas_20261129/](./archive/gortex_ideas_20261129/)* — closed 2026-11-30, shelved, not fully accepted: Phase 1 reach table and Phase 2 verify accepted (Phase 2 under the PM cap); Phase 3 contract layer closed without acceptance (env contract orphans advisory; F8, F10 to F12 in tech-debt.md); backlog items 4 to 7 not started
+
 ## Superseded Tracks
 
 - [x] **Track: Binary & Scanner Unification** — *superseded before implementation on 2026-07-15*
@@ -73,9 +76,6 @@ _Status (verified 2026-07-22): the critical correctness and scanner-memory relea
 
 - [~] **Track: Open Issue Remediation — audit correctness, true incremental updates, and workflow reporting**
   *Link: [./tracks/open_issue_remediation_20260808/](./tracks/open_issue_remediation_20260808/)* — Remediate GitHub issues #1, #2, and #3 as one correctness, incremental-performance, audit, and workflow release.
-
-- [~] **Track: Gortex ideas into repo-graph (gortex_ideas_20261129)**
-  *Link: [./tracks/gortex_ideas_20261129/](./tracks/gortex_ideas_20261129/)* — build in order: (1) precomputed depth-3 reach table written at scan/update so impact/affected are lookups (measure query time before/after on the monorepo graph); (2) one verify verb (signature change + callers + guards -> deterministic pass/fail before commit), then wire it into Measure implement as a step and into review as the machine verdict; (3) contract layer (route<->fetch, env read<->write) with orphan detection in audit. Backlog: compact output, test taxonomy, token-savings counter, rulepack. Not adopted: Gortex itself (no MCP server, no daemon, no installer).
 
 - [ ] **Track: Fix incremental update edge loss (persistPartialGraph)** — light card: in a bounded update, edges that point into reconciled nodes are deleted and not reinserted (seven-file chain: 17 edges after update, 19 after a clean scan). Evidence: tech-debt.md row G2 and measure/runs/gortex_ideas_20261129/review-a-correctness-63a3b72.json. Found by the gortex_ideas Phase 1 review.
   *Link: [./tracks/incremental_edge_loss_20261129/](./tracks/incremental_edge_loss_20261129/)*

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T03:50:12.621Z",
+  "generated_at": "2026-11-30T03:50:37.227Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -708,6 +708,42 @@
           },
           {
             "type": "directory",
+            "path": "archive/gortex_ideas_20261129",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/gortex_ideas_20261129/contract-notes.md",
+                "extension": "md",
+                "size": 27031
+              },
+              {
+                "type": "file",
+                "path": "archive/gortex_ideas_20261129/plan.md",
+                "extension": "md",
+                "size": 17479
+              },
+              {
+                "type": "file",
+                "path": "archive/gortex_ideas_20261129/baseline.md",
+                "extension": "md",
+                "size": 12404
+              },
+              {
+                "type": "file",
+                "path": "archive/gortex_ideas_20261129/metadata.json",
+                "extension": "json",
+                "size": 1175
+              },
+              {
+                "type": "file",
+                "path": "archive/gortex_ideas_20261129/verify-notes.md",
+                "extension": "md",
+                "size": 18918
+              }
+            ]
+          },
+          {
+            "type": "directory",
             "path": "archive/agent_explore_freshness_impact_20260622",
             "children": [
               {
@@ -1120,7 +1156,7 @@
         "type": "file",
         "path": "tracks.md",
         "extension": "md",
-        "size": 8033
+        "size": 7730
       },
       {
         "type": "directory",
@@ -1213,42 +1249,6 @@
                 "path": "tracks/graph_visualization_export_20260528/metadata.json",
                 "extension": "json",
                 "size": 405
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "tracks/gortex_ideas_20261129",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/gortex_ideas_20261129/contract-notes.md",
-                "extension": "md",
-                "size": 27031
-              },
-              {
-                "type": "file",
-                "path": "tracks/gortex_ideas_20261129/plan.md",
-                "extension": "md",
-                "size": 17479
-              },
-              {
-                "type": "file",
-                "path": "tracks/gortex_ideas_20261129/baseline.md",
-                "extension": "md",
-                "size": 12404
-              },
-              {
-                "type": "file",
-                "path": "tracks/gortex_ideas_20261129/metadata.json",
-                "extension": "json",
-                "size": 1175
-              },
-              {
-                "type": "file",
-                "path": "tracks/gortex_ideas_20261129/verify-notes.md",
-                "extension": "md",
-                "size": 18918
               }
             ]
           },

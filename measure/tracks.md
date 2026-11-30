@@ -64,6 +64,9 @@ This file tracks all major tracks for the project.
 - [x] **Track: Gortex ideas into repo-graph (gortex_ideas_20261129)**
   *Link: [./archive/gortex_ideas_20261129/](./archive/gortex_ideas_20261129/)* — closed 2026-11-30, shelved, not fully accepted: Phase 1 reach table and Phase 2 verify accepted (Phase 2 under the PM cap); Phase 3 contract layer closed without acceptance (env contract orphans advisory; F8, F10 to F12 in tech-debt.md); backlog items 4 to 7 not started
 
+- [x] **Track: Fix incremental update edge loss (persistPartialGraph) (incremental_edge_loss_20261129)**
+  *Link: [./archive/incremental_edge_loss_20261129/](./archive/incremental_edge_loss_20261129/)* — closed 2026-11-30, not independently accepted: core edge loss fixed (Review A r1 to r3); F7 and F8 (custom edge configuration cases) in tech-debt.md
+
 ## Superseded Tracks
 
 - [x] **Track: Binary & Scanner Unification** — *superseded before implementation on 2026-07-15*
@@ -76,9 +79,6 @@ _Status (verified 2026-07-22): the critical correctness and scanner-memory relea
 
 - [~] **Track: Open Issue Remediation — audit correctness, true incremental updates, and workflow reporting**
   *Link: [./tracks/open_issue_remediation_20260808/](./tracks/open_issue_remediation_20260808/)* — Remediate GitHub issues #1, #2, and #3 as one correctness, incremental-performance, audit, and workflow release.
-
-- [~] **Track: Fix incremental update edge loss (persistPartialGraph)** — light card: in a bounded update, edges that point into reconciled nodes are deleted and not reinserted (seven-file chain: 17 edges after update, 19 after a clean scan). Evidence: tech-debt.md row G2 and measure/runs/gortex_ideas_20261129/review-a-correctness-63a3b72.json. Found by the gortex_ideas Phase 1 review.
-  *Link: [./tracks/incremental_edge_loss_20261129/](./tracks/incremental_edge_loss_20261129/)*
 
 - [x] **Track: Foundational Graph Correctness, JSDoc Audit, TypeScript 7, and Release Hardening** — *completed 2026-07-15*
   *Link: [./archive/graph_correctness_jsdoc_ts7_20260715/](./archive/graph_correctness_jsdoc_ts7_20260715/)*

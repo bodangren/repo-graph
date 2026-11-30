@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: complete
+track: incremental_edge_loss_20261129
+phase: Phase 1
+commits: none
+tests_run: focused 17 pass; full suite via heavy-run 715 pass; typecheck, compat, lint, doctor pass; independent fixtures fail F1 and F2
+files_changed: measure/runs/incremental_edge_loss_20261129/review-a-correctness-a16908f.json and .log
+plan_updates: none
+known_failures: F1 duplicate custom edges on ordinary bounded updates; F2 stale resolved import metadata and false audit pass after deletion with maxDepth 0
+handoff: Route F1 and F2 to Green with retry_implementation. Reproduce from the scratch fixtures in the JSON. Red remains unchanged. No source edits or commits.
+END_MEASURE_AGENT_RESULT

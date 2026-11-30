@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "role": "measure-review-a-correctness",
+  "track": "incremental_edge_loss_20261129",
+  "phase": "Phase 1",
+  "baseline_sha": "a16908f9799576c5ed208dcca1db44893ac4e702",
+  "phase_base_sha": "0c1156c2db9b326e8461ac88402ef54493134e83",
+  "role_base_sha": "a16908f9799576c5ed208dcca1db44893ac4e702",
+  "audited_head_sha": "a16908f9799576c5ed208dcca1db44893ac4e702",
+  "status": "fail",
+  "summary": "The main edge-loss fix passes all existing gates. Ordinary configured updates produce duplicate edges. A valid zero-depth update preserves incorrect import metadata after file deletion.",
+  "blocking_findings": [
+    "F1 [Blocker] review-a: High \u2014 graphing-tools/persistence.ts:273-280 and 392-403 preserve and reinsert the same custom edge when its source is outside the scan. A seven-file chain with a supported scope:all custom edge to f3 produces 29, 32, and 35 edges across three incremental updates. The clean scan has 26. Sources f4, f5, and f6 gain one duplicate per update. appendCustomEdges at update.ts:746-760 reconstructs edges from persisted nodes outside the scanned files. Reconcile the regenerated rows without duplicating preserved rows. Add a real update regression that compares the full edge multiset after each update.",
+    "F2 [Blocker] review-a: High \u2014 graphing-tools/persistence.ts:270-280 and 410-421 preserve stale resolved-internal import metadata on deletion when the allowed maxDepth is zero. With b.ts importing a.ts, delete a.ts and runUpdate with maxDepth:0. The stored edge remains non-actionable and points to the deleted file. The clean scan marks the import unresolved and actionable. The updated CLI audit exits 0 with no orphan edges, but the clean audit exits 1 with the missing target. Preserve clean-scan resolution metadata or use the existing safe fallback when the source cannot be rescanned."
+  ],
+  "nonblocking_findings": [
+    "F3 [Nit] review-a: Zero-depth symbol rename also lacks the unresolved-call node and edge that a clean scan creates. The old delete-both-endpoints implementation already removed the resolved edge without regenerating it. The changed cleanup removes the stale symbol edge correctly but does not solve this existing closure limitation. Track this gap if F2 does not cover it.",
+    "F4 [Nit] review-a: incremental-edge-loss.test.ts:301-321 uses git status to check that protected tests remain untouched. A committed change to those tests passes this check. The actual phase diff confirms no protected test changed; a baseline diff would test the stated invariant."
+  ],
+  "evidence": [
+    "HEAD verified at start and end: a16908f9799576c5ed208dcca1db44893ac4e702. Audited exact range 0c1156c2db9b326e8461ac88402ef54493134e83..a16908f9799576c5ed208dcca1db44893ac4e702; Red test file unchanged since 00e4c49.",
+    "Light card has no spec.md or test-strategy.md. Plan lines 5-6 cite correct Red and Green commits. The Red log records eight intended failures and five passes. The Green log reports 715 passes; independent full run confirms 715 passes, zero failures. No false plan pass-count claim.",
+    "Registry diff only changes the active marker. No orchestration scripts or contract tests changed; no new marker or deliverable-presence assertions. Counts in both tests use SQL COUNT or row equality, not digit matching.",
+    "Fresh graph caller query finds persistPartialSnapshotAtomically and runBoundedUpdate; signature unchanged. In-memory runUpdate and current-source CLI path both exercised.",
+    "Independent fixtures under /home/daniebo/.cache/repo-graph-scratch/: review-append-bjY6ks (three updates), review-rename-Wou0AK, review-remove-UINxif, review-delete-vA0yTm (three), review-file-rename-SFrpwz (three), review-move-u2ce2j, review-barrel-6AAuKd (three), review-default-l2DkMF, review-type-2xoIqR, review-placeholder-YaKuhX. Full node rows, edge multisets including weight and metadata, reach rows including extra_paths, and contract/reach_state meta matched clean scans. Direct rename/removal scanned the importer; barrel fixture did not scan far.ts.",
+    "review-route-rename-4uywNr: delete app/api/old/route.ts and add app/api/new/route.ts, with unscanned far.ts fetching /api/old. Full parity, including fetch literal metadata, param_flow, contract provides/consumes and audit results. review-metadata-c9EIoX: unscanned b.ts calls a locally imported fetch with literal /api/old; change a.ts parameter name with depth 0. Full parity.",
+    "review-placeholder-YaKuhX: interface J changes heritage from Missing to Other. The old interface:*:Missing placeholder disappeared, new interface:*:Other exists; full parity. Type-only heritage fixture review-depth0-heritage-syu4YR also matched.",
+    "F1 exact CLI fixture: /home/daniebo/.cache/repo-graph-scratch/review-cli-custom-m_mxjsc0. n0 defines f0; each n1..n6 imports and calls its predecessor. build-graph.config.json customEdges defines type linked_by, sourceType function, targetType function, pattern targetName f3, scope all. Scan update.db, append export const marker=true to n0.ts, scan clean.db, update update.db n0.ts --json three times. All receipts report incremental, false fallback, n0..n3 scanned. Full edge counts 29/26, 32/26, 35/26. The extra rows are identical linked_by edges from f4/f5/f6 to f3, direction forward, weight 1, metadata null. Nodes 14/14, reach 30/30, reach_state/contract meta equal after each update. Both audits exit 0 with no orphan edges; audit does not detect duplicate edge rows.",
+    "F2 exact fixture: /home/daniebo/.cache/repo-graph-scratch/review-depth0-delete-2mOqRv. a.ts exports function f(x:string){return x}; b.ts imports f from ./a and exports g(x:string){return f(\"old\")}. Delete a.ts. runUpdate(db, freshProject, [aPath], {projectRoot:root, closureBudget:{maxDepth:0,maxFiles:512,maxRelationshipOwners:256}}). Receipt incremental, no scanned files. Updated import metadata resolution=resolved-internal/actionability=non-actionable; clean resolution=unresolved/actionability=actionable/reason=missing-internal-target. CLI audit updated exit 0 with orphanEdges []; clean exit 1 with missing-side target. Reach 2 vs 4 and reach_state differs; clean includes unresolved-call node and edge. maxDepth 0 accepted by incremental.ts:310.",
+    "review-depth0-rename-fHG5Ph: same a/b source, rename f to h with depth 0. No dangling symbol edge remains, but clean scan has an unresolved-call node and edge for b.ts:58 and two extra reach rows. This was already a limitation of old deletion semantics.",
+    "Audit parity for all other fixtures: no unexpected orphan edges. Default deletion/file rename produce the same expected actionable missing-target import as a clean scan. Route rename produces the same dead-route and unserved-fetch findings.",
+    "Safety closure/fallback implementation unchanged in phase diff. review-fallback-limit-5qCKTP with maxFiles:1 falls back to full-rescan with affected-closure-too-large and full parity. All 715 tests pass including fallback guards.",
+    "No external issue filed: audit-only work routes these in-scope product findings to Green in this track."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git diff 0c1156c2db9b326e8461ac88402ef54493134e83..a16908f9799576c5ed208dcca1db44893ac4e702; git diff --exit-code 00e4c49..HEAD -- graphing-tools/incremental-edge-loss.test.ts",
+    "repo-graph callers ./graph.db persistPartialGraph; repo-graph inspect ./graph.db persistPartialGraph",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/incremental-edge-loss.test.ts graphing-tools/partial-edge-replacement.test.ts \u2014 17 pass, 0 fail, exit 0",
+    "bun run typecheck; bun run typecheck:compat; bun run lint; bun run doctor \u2014 all exit 0",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\" \u2014 715 pass, 0 fail, exit 0",
+    "bun -e independent on-disk runUpdate / scanProject fixtures; compare SQL nodes, edges, reach and meta rows \u2014 failures above",
+    "bun graphing-tools/repo-graph.ts scan <fixture-root> <db>; bun graphing-tools/repo-graph.ts update <db> <fixture-root>/n0.ts --json (3 times); SQL Counter comparison \u2014 F1",
+    "bun graphing-tools/repo-graph.ts audit <fixture-db> --json \u2014 F2 differential audit; other results above"
+  ],
+  "changed_files": [
+    "graphing-tools/incremental-edge-loss.test.ts",
+    "graphing-tools/partial-edge-replacement.test.ts",
+    "graphing-tools/persistence.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/incremental_edge_loss_20261129/jr-green-13a8f2e.log",
+    "measure/runs/incremental_edge_loss_20261129/mid-red-0c1156c.log",
+    "measure/tracks.md",
+    "measure/tracks/incremental_edge_loss_20261129/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 2,
+      "evidence": "The configured CLI fixture produced 35 edges after three updates instead of the clean scan result of 26."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "The focused tests prove ordinary chain parity but omit regenerated edges with unscanned sources and metadata on deleted targets."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "The phase diff changes only persistence, its tests, and Measure records."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "The full suite passes, and both blockers have independent clean-scan and CLI audit evidence."
+    }
+  ]
+}

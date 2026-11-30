@@ -1,0 +1,153 @@
+# Green log — incremental_edge_loss_20261129, Phase 1, round 2
+
+Role: Measure Green subagent.
+Track: incremental_edge_loss_20261129 (light card).
+Phase: Phase 1.
+Task: Green r2 (the fix round for Review A findings F1 and F2).
+
+## Bases
+
+- role_base_sha: a16908f9799576c5ed208dcca1db44893ac4e702 — resolves to a commit.
+- phase_base_sha: 0c1156c2db9b326e8461ac88402ef54493134e83 — resolves to a commit.
+- The review at a16908f failed the first fix round. Its findings are in
+  `measure/runs/incremental_edge_loss_20261129/review-a-correctness-a16908f.json`.
+- The committed Red change stays inside `phase_base_sha..HEAD`. The Red test
+  file was not edited in this round.
+
+## F1 — duplicate custom edges
+
+`appendCustomEdges` rebuilt the configured custom edges from the persisted
+nodes, so the snapshot held the edge of a file outside the scan. The first fix
+round kept the stored row of that file and also inserted the rebuilt row. Every
+bounded update added one duplicate row per unscanned source.
+
+The fix keeps a target-owned edge only when the snapshot holds the edge of a
+scanned source file. The stored row of a file outside the scan now stays alone.
+The source-owned edges of a reconciled file and the edges of a scanned
+dependency file keep their previous behavior.
+
+## F2 — stale import metadata after a deletion
+
+A deleted file keeps the edges of the files that import it. When the closure
+did not rescan those files, the stored edge kept its old resolved-internal
+metadata and the audit reported no orphan edge.
+
+The fix uses the existing safe fallback to a full scan. When a deleted file
+keeps an edge whose source file lies outside the scanned closure, the closure
+cannot reproduce the import classification of a clean scan, so the update
+falls back with the reason `unsafe-resolution`. The reason is stable and the
+published result then equals a clean scan.
+
+The metadata rewrite was not used. The scanner owns the unresolved-import
+classification, and the persistence layer would have to copy the guessed import
+path and the metadata shape. The rewrite would still differ from a clean scan
+when the guessed path differs from the resolved path. The fallback publishes
+the clean result instead.
+
+## Tests first
+
+New file: `graphing-tools/partial-edge-replacement-r2.test.ts`.
+
+- F1 runs three real `runUpdate` calls on a seven-file chain with a
+  `scope: all` custom edge and compares the full edge multiset, including
+  weight and metadata, with a clean scan after every update.
+- F2 deletes an imported file, runs `runUpdate` with `maxDepth: 0`, and
+  compares the audit exit code and the orphan edges with a clean scan.
+
+At a16908f (exit 1): 0 pass, 2 fail. The F1 failure showed one extra
+`linked_by` row for each of the sources `f4`, `f5`, and `f6`. The F2 failure
+showed `mode` `incremental` where the fallback publishes `full-rescan`.
+
+After the fix (exit 0): 2 pass, 0 fail, 14 expect() calls.
+
+The review fixture was also reproduced through the CLI. A seven-file chain with
+the same `build-graph.config.json` was scanned, then updated three times with
+`repo-graph update`. Every round reported `mode: incremental` with no fallback
+and held 26 edges against 26 in a clean scan, with no missing and no extra
+row. The review measured 29, 32, and 35 edges against 26.
+
+## Commands and evidence
+
+Red command (exit 0):
+
+```
+TMPDIR=/home/daniebo/.cache/repo-graph-scratch \
+  bun test graphing-tools/incremental-edge-loss.test.ts
+```
+
+Result: 13 tests, 13 pass, 0 fail, 21 expect() calls.
+
+New regression file (exit 0): 2 pass, 0 fail, 14 expect() calls.
+
+Focused gate (exit 0): update, persistence, reach, reach-exactness,
+reach-regression, contract, contract-layer, contract-remediation,
+contract-remediation-r2, contract-remediation-r3, audit, config,
+incremental-edge-loss, partial-edge-replacement, and
+partial-edge-replacement-r2 test files. Result: 237 pass, 0 fail, 6244 expect()
+calls, 24.97 s.
+
+Light gates (all exit 0): `bun run typecheck`, `bun run typecheck:compat`,
+`bun run lint`, `bun run generate`, `bun run doctor`.
+
+Full suite inside the heavy runner (exit 0):
+
+```
+bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh \
+  -c "cd /home/daniebo/Desktop/repo-graph && bun test"
+```
+
+Result: 717 pass, 0 fail, 7540 expect() calls, 42 files, 59.05 s.
+
+The synthetic large-graph benchmark inside the heavy runner reports
+`allParity: true` and an empty edge diff. The run took 1823.356042 ms with a
+peak RSS of 626741248 bytes. The numbers are a receipt, not a threshold claim.
+
+## Known failures
+
+- F3 — a bounded update that cannot rescan the importer of a renamed symbol
+  drops the resolved call edge and never creates the unresolved-call node and
+  edge of a clean scan. This closure limit predates this track. The stale edge
+  is removed. Row added to `measure/tech-debt.md`.
+- F4 — the Red guard in `graphing-tools/incremental-edge-loss.test.ts:301-321`
+  reads `git status` instead of a baseline diff. The Red file is immutable in
+  this track, so the guard was not changed. Row added to
+  `measure/tech-debt.md`.
+
+## Anti-pattern review
+
+The plan task text carries the commit shas of both fix rounds, not a pass
+claim. The tracks registry was not changed. No search filter was weakened. No
+data was fabricated, and no task is deferred.
+
+## Commits
+
+Fix commit: `3e0cfb7` —
+`fix(update): no duplicate custom edges and clean-scan metadata for preserved edges`.
+Paths: `graphing-tools/persistence.ts`, `graphing-tools/update.ts`,
+`graphing-tools/partial-edge-replacement-r2.test.ts`,
+`measure/generated/architecture.json`.
+
+Plan evidence commit: `measure(plan): record incremental_edge_loss review A result, debt rows and Green r2 evidence`.
+Paths: the two review files, `measure/tech-debt.md`,
+`measure/tracks/incremental_edge_loss_20261129/plan.md`, and this log, plus the
+regenerated `measure/generated/architecture.json`. Its sha is reported in the
+orchestrator reply.
+
+MEASURE_AGENT_RESULT
+role: measure-green
+track: incremental_edge_loss_20261129
+phase: Phase 1
+task: Green r2
+baseline_sha: 0c1156c2db9b326e8461ac88402ef54493134e83
+role_base_sha: a16908f9799576c5ed208dcca1db44893ac4e702
+phase_base_sha: 0c1156c2db9b326e8461ac88402ef54493134e83
+status: pass
+tests: graphing-tools/partial-edge-replacement-r2.test.ts — 2 tests; 0 pass, 2 fail at a16908f and 2 pass, 0 fail after the fix; graphing-tools/incremental-edge-loss.test.ts — 13 pass, 0 fail; focused gate 237 pass, 0 fail; full suite 717 pass, 0 fail across 42 files
+commands: TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/partial-edge-replacement-r2.test.ts (exit 1 with 2 fail at a16908f; exit 0 with 2 pass after the fix); TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/incremental-edge-loss.test.ts (exit 0, 13 pass); focused gate on update, persistence, reach, reach-exactness, reach-regression, contract, contract-layer, contract-remediation, contract-remediation-r2, contract-remediation-r3, audit, config (exit 0, 237 pass); bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run lint (exit 0); bun run generate; bun run doctor (exit 0); heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun test" (exit 0, 717 pass)
+files: graphing-tools/persistence.ts; graphing-tools/update.ts; graphing-tools/partial-edge-replacement-r2.test.ts; measure/generated/architecture.json; measure/tech-debt.md; measure/runs/incremental_edge_loss_20261129/jr-green-a16908f.log; measure/runs/incremental_edge_loss_20261129/review-a-correctness-a16908f.json; measure/runs/incremental_edge_loss_20261129/review-a-correctness-a16908f.log; measure/tracks/incremental_edge_loss_20261129/plan.md
+commits: 3e0cfb7 (fix r2); plan evidence commit sha reported in the orchestrator reply
+plan: Green line keeps its first-round Evidence 48a791bbeaf224558bc314733875526cebf3cb7e and gains "Fix evidence r2: 3e0cfb7"; Red task line left [~]
+dispositions: F1=FIX; F2=FIX
+known_failures: F3 — a bounded update that cannot rescan the importer of a renamed symbol never creates the unresolved-call node and edge of a clean scan; closure limit that predates this track; row added to measure/tech-debt.md; F4 — the Red guard at graphing-tools/incremental-edge-loss.test.ts:301-321 reads git status instead of a baseline diff; the immutable Red file was not edited; row added to measure/tech-debt.md
+deferred: none
+END_MEASURE_AGENT_RESULT

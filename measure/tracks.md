@@ -77,7 +77,7 @@ _Status (verified 2026-07-22): the critical correctness and scanner-memory relea
 - [~] **Track: Open Issue Remediation — audit correctness, true incremental updates, and workflow reporting**
   *Link: [./tracks/open_issue_remediation_20260808/](./tracks/open_issue_remediation_20260808/)* — Remediate GitHub issues #1, #2, and #3 as one correctness, incremental-performance, audit, and workflow release.
 
-- [ ] **Track: Fix incremental update edge loss (persistPartialGraph)** — light card: in a bounded update, edges that point into reconciled nodes are deleted and not reinserted (seven-file chain: 17 edges after update, 19 after a clean scan). Evidence: tech-debt.md row G2 and measure/runs/gortex_ideas_20261129/review-a-correctness-63a3b72.json. Found by the gortex_ideas Phase 1 review.
+- [~] **Track: Fix incremental update edge loss (persistPartialGraph)** — light card: in a bounded update, edges that point into reconciled nodes are deleted and not reinserted (seven-file chain: 17 edges after update, 19 after a clean scan). Evidence: tech-debt.md row G2 and measure/runs/gortex_ideas_20261129/review-a-correctness-63a3b72.json. Found by the gortex_ideas Phase 1 review.
   *Link: [./tracks/incremental_edge_loss_20261129/](./tracks/incremental_edge_loss_20261129/)*
 
 - [x] **Track: Foundational Graph Correctness, JSDoc Audit, TypeScript 7, and Release Hardening** — *completed 2026-07-15*

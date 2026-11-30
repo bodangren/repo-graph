@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "role": "measure-review-a-correctness",
+  "track": "incremental_edge_loss_20261129",
+  "phase": "Phase 1",
+  "baseline_sha": "f11d960b949461093e84182f40920b108e4b06cc",
+  "phase_base_sha": "0c1156c2db9b326e8461ac88402ef54493134e83",
+  "role_base_sha": "f11d960b949461093e84182f40920b108e4b06cc",
+  "audited_head_sha": "f11d960b949461093e84182f40920b108e4b06cc",
+  "status": "fail",
+  "summary": "Both original findings are fixed for the reported inputs, and all configured gates pass. The remediation loses new custom edges from unscanned sources to new targets.",
+  "blocking_findings": [
+    "F5 [Blocker] review-a: High — graphing-tools/persistence.ts:398-407 (changed in 3e0cfb7) rejects regenerated target-owned edges from unscanned sources even when no stored row exists. In the two-file CLI fixture, scope:all matches a new function newTarget in a.ts. The required beta-to-newTarget edge from unchanged b.ts is absent after each of five default-budget updates. The edge count is 5 instead of 6. Each update scans only a.ts and reports incremental without fallback. Both audits exit 0 with no orphan edges. The seven-file fixture independently loses three such edges on the first update. Retain existing rows without duplicates, but insert new valid generated custom edges when no matching row exists. Cover new targets and changed definitions as well as the original repeated-update case."
+  ],
+  "nonblocking_findings": [
+    "F6 [Nit] review-a: measure/tech-debt.md:41 changes the unrelated F13 evidence path from gortex_ideas_20261129 to gortex_ideas_20260808. The new path does not exist. The original path exists. Restore the evidence link in a record correction. This change is outside the remediation code."
+  ],
+  "evidence": [
+    "HEAD verified at start and end: f11d960b949461093e84182f40920b108e4b06cc. Exact audit range 0c1156c2db9b326e8461ac88402ef54493134e83..f11d960b949461093e84182f40920b108e4b06cc. role_base_sha equals HEAD. The remediation diff is 3e0cfb7.",
+    "The light card has metadata.json and plan.md, but no spec.md or test-strategy.md. Plan lines 5-6 cite the existing Red 00e4c49, Green 48a791b and remediation 3e0cfb7 commits. Red remains in progress as routed. The original Red file is unchanged. The Red log records eight intended failures and five passes. The remediation log records two failing-first tests. Independent tests confirm the plan gate claims. The plan has no pinned pass count or false completion claim.",
+    "F1 withdrawn: independent on-disk runUpdate fixtures review-r2-all-tcGArG, review-r2-imported-LqjrS7 and review-r2-same-file-sbGWPV match independent clean scans on updates 1 through 5. Edge counts remain 26, 21 and 20 respectively. All have 14 nodes, 30 reach rows, matching meta and audit exit 0 with no orphans. The receipt scans n0 through n3, without fallback. All edge rows include source, target, type, direction, weight and metadata. The original duplicate regression is fixed.",
+    "F2 withdrawn: review-r2-delete-depth0-pRnw2Y with a.ts deleted and maxDepth=0 returns full-rescan with fallbackReason and fallback.reason unsafe-resolution. Full nodes (6), edge multiset (7), reach (8) and meta match the clean scan. Both audits exit 1 and report the same unresolved, actionable ./a import with missing-internal-target. review-r2-delete-small-hTc2FB with maxFiles=1 returns affected-closure-too-large with identical rows and audit. Default deletion review-r2-delete-default-GKoL1R is incremental and matches the clean scan. File rename review-r2-rename-default-Wrom16 is incremental; depth-zero rename review-r2-rename-depth0-34h1NG falls back with unsafe-resolution. Both rename fixtures have clean-scan parity (9 nodes, 9 edges, 9 reach rows, matching actionable orphan).",
+    "F5 minimum CLI reproduction: /home/daniebo/.cache/repo-graph-scratch/review-r2-cli-new-target-6gspy3e_. a.ts exports alpha; disconnected b.ts exports beta. Config customEdges has type linked_by, sourceType function, targetType function, scope all and pattern targetName newTarget. Scan update.db (4 nodes, 2 edges), append export function newTarget(){return 3;} to a.ts, and scan clean.db (5 nodes, 6 edges). Run the current-source CLI update with a.ts five times. Every receipt scans only a.ts, mode incremental, fallback false. Each update has 5 edges. Exact missing tuple: (function:<root>/b.ts:beta, function:<root>/a.ts:newTarget, linked_by, forward, 1.0, null). Nodes (5), reach (0) and meta agree; both audits exit 0 with empty orphanEdges. There are no extra edge rows.",
+    "F5 secondary reproduction: review-r2-new-target-rmCGiB uses a seven-file reverse-import chain, scope:all and targetName g*. Append export function g0(){return 5;} to n0.ts. The first update scans n0..n3, produces 25 instead of 28 edges, and loses f4/f5/f6-to-g0. The second update scans n0..n5 and still loses f6-to-g0 (27 vs 28). Full node rows (15), reach rows (30), meta and audits match. review-r2-new-source-rnENY5 uses targetName f6 instead: new g0 as source yields full parity (28 edges) twice. This isolates the changed target-owned insertion condition.",
+    "Config change between updates: review-r2-config-change-IRyBZM starts with scope:all targetName f3 then changes the config to f0 and updates n0. The first receipt scans n0..n3, with 26 edges in each DB but six different rows. Three obsolete f4/f5/f6-to-f3 rows remain and three f4/f5/f6-to-f0 rows are missing. The second update scans all seven and restores parity. The missing generated rows have the same cause as F5. The existing handling of obsolete definitions is not a separate blocker in this round.",
+    "Prior ordinary regressions rechecked: review-r2-plain-append-VTAurf, review-r2-symbol-rename-nopJBw, review-r2-symbol-remove-pQL1Jl (three updates each), review-r2-symbol-move-G4sU6n, review-r2-reexport-O87K83 (three updates), review-r2-placeholder-NweMbo, review-r2-default-export-7HwT2b and review-r2-type-heritage-7fkB16. Full nodes, edge multisets, reach rows including extra_paths, and meta match independent clean scans. All audits exit 0 with no orphans. The re-export fixture scans only a.ts. The original F3 remains reproducible at depth zero (6 vs 7 nodes, 5 vs 6 edges, 3 vs 5 reach rows); the existing tech-debt entry covers it. F4 remains recorded; the immutable Red file has no diff.",
+    "The graph database is fresh by the project 24-hour rule but predates the phase commits. repo-graph callers identifies persistPartialSnapshotAtomically and runBoundedUpdate for persistPartialGraph; runBoundedUpdate calls persistPartialSnapshotAtomically. runUpdate callers are handleUpdate and createLegacyFixture. No exported signature changes. Current-source CLI and path-based runUpdate exercise both persistence and update contracts.",
+    "Focused 19 pass, 0 fail; typecheck, typecheck:compat, lint and doctor exit 0. The full suite through the required heavy-run wrapper reports 717 pass, 0 fail across 42 files. git diff --check passes. No framework script or framework contract test changed. The registry change only starts the track; the original edge-loss baseline remains a historical claim. No new marker or deliverable-presence assertion. Counts use SQL or exact row equality rather than bare-digit parsing.",
+    "The two original fixes are routed FIX, not CONTEST. F5 is a new defect in the changed persistence condition, so the re-review scope permits it as a blocker. Route to Green with retry_implementation. No external issue filed because this audit routes the in-scope utility defect to its existing track."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git diff 0c1156c2db9b326e8461ac88402ef54493134e83..HEAD; git show 3e0cfb7; git diff --check 0c1156c2db9b326e8461ac88402ef54493134e83..HEAD; git diff --exit-code 00e4c49..HEAD -- graphing-tools/incremental-edge-loss.test.ts",
+    "repo-graph callers ./graph.db persistPartialGraph; repo-graph callers ./graph.db persistPartialSnapshotAtomically; repo-graph callers ./graph.db runUpdate; repo-graph inspect ./graph.db persistPartialGraph",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/incremental-edge-loss.test.ts graphing-tools/partial-edge-replacement.test.ts graphing-tools/partial-edge-replacement-r2.test.ts — 19 pass, 0 fail, exit 0",
+    "bun run typecheck; bun run typecheck:compat; bun run lint; bun run doctor — all exit 0",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\" — 717 pass, 0 fail, 42 files, exit 0",
+    "bun -e independent on-disk runUpdate and scanProject fixtures — SQL multiset equality, nodes, reach, meta and audit comparison; results above",
+    "bun graphing-tools/repo-graph.ts scan <fixture-root> <db>; bun graphing-tools/repo-graph.ts update <db> <fixture-root>/a.ts --json (five times); bun graphing-tools/repo-graph.ts audit <db> --json; Python sqlite3 Counter comparison — confirms F5"
+  ],
+  "changed_files": [
+    "graphing-tools/incremental-edge-loss.test.ts",
+    "graphing-tools/partial-edge-replacement-r2.test.ts",
+    "graphing-tools/partial-edge-replacement.test.ts",
+    "graphing-tools/persistence.ts",
+    "graphing-tools/update.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/incremental_edge_loss_20261129/jr-green-13a8f2e.log",
+    "measure/runs/incremental_edge_loss_20261129/jr-green-a16908f.log",
+    "measure/runs/incremental_edge_loss_20261129/mid-red-0c1156c.log",
+    "measure/runs/incremental_edge_loss_20261129/review-a-correctness-a16908f.json",
+    "measure/runs/incremental_edge_loss_20261129/review-a-correctness-a16908f.log",
+    "measure/tech-debt.md",
+    "measure/tracks.md",
+    "measure/tracks/incremental_edge_loss_20261129/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 2,
+      "evidence": "The current-source CLI fixture repeatedly loses beta-to-newTarget at persistence.ts:403-407."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "The two remediation tests prove the reported regressions but miss the creation of a custom edge from an unscanned source."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 4,
+      "evidence": "The remediation stays in persistence and update, but measure/tech-debt.md:41 changes unrelated evidence."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "All configured gates pass and independent on-disk differential fixtures reproduce the remaining defect."
+    }
+  ]
+}

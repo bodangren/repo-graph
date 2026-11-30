@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: complete
+track: incremental_edge_loss_20261129
+phase: Phase 1
+commits: none
+tests_run: focused 19 pass; typecheck, typecheck:compat, lint, doctor pass; heavy-run full suite 717 pass; independent differential fixtures fail F5
+files_changed: measure/runs/incremental_edge_loss_20261129/review-a-correctness-f11d960.json and .log
+plan_updates: none
+known_failures: F5 High: new target custom edge from unscanned source omitted; F6 nonblocking: unrelated evidence path typo
+handoff: F1 and F2 withdrawn for their reported cases. Route F5 to Green with retry_implementation. See the two-file CLI reproduction and the full row comparison in the JSON.
+END_MEASURE_AGENT_RESULT

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T08:57:24.168Z",
+  "generated_at": "2026-11-30T08:58:12.343Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1242,7 +1242,7 @@
                 "type": "file",
                 "path": "tracks/incremental_edge_loss_20261129/plan.md",
                 "extension": "md",
-                "size": 456
+                "size": 485
               },
               {
                 "type": "file",
@@ -1423,6 +1423,12 @@
                 "path": "runs/incremental_edge_loss_20261129/mid-red-0c1156c.log",
                 "extension": "log",
                 "size": 7205
+              },
+              {
+                "type": "file",
+                "path": "runs/incremental_edge_loss_20261129/jr-green-f11d960.log",
+                "extension": "log",
+                "size": 9254
               },
               {
                 "type": "file",
@@ -1670,7 +1676,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 47774
+            "size": 48372
           }
         ]
       },

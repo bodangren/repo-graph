@@ -239,14 +239,21 @@ installed CLI path._
     - [x] Refresh and audit `graph.db` — scratch scan exit 0 with 4719 nodes and
       6084 edges; structural audit exit 0; `--docs` residual recorded.
 
-- [ ] Task: Run architecture and consumer acceptance — Orchestrator
-    - [ ] Run the synthetic large-graph architecture benchmark.
-    - [ ] If available, reproduce the original five-file update against a
-      temporary copy of the reported monorepo and graph.
-    - [ ] Record repository/graph size, closure, elapsed time, RSS, mutation
-      counts, and fallback status.
-    - [ ] Compare incremental state with a clean full scan.
-    - [ ] Verify no fixed wall-clock claim is made.
+- [x] Task: Run architecture and consumer acceptance — Orchestrator (37c304a)
+    - [x] Run the synthetic large-graph architecture benchmark. Existing test:
+      1 pass, 11 assertions. Fresh 1,000-file run: 4 affected files, 4 scanned
+      files, no fallback.
+    - [x] Check the five-file fixture. It is absent at consumer HEAD `91e8b1931`.
+      An isolated consumer copy replaced it. See `verify-notes.md`.
+    - [x] Record sizes, closure, elapsed time, RSS, mutations, and fallback.
+      Consumer: 422 graph files, 55 scanned files. Synthetic: 1,000 graph files,
+      4 scanned files. Neither run used a fallback.
+    - [x] Compare incremental state with a clean full scan. Consumer parity
+      passes on nodes, edges, files, FTS, and metadata. Synthetic edge parity
+      fails: one import edge is lost beyond the reverse-depth budget. This is a
+      recorded release blocker, not fixed here.
+    - [x] Verify no fixed wall-clock claim. None was made. The README already
+      describes elapsed time and RSS as receipts, not thresholds.
 
 - [ ] Task: Verify release artifacts and close issues — Orchestrator
     - [ ] Smoke-test compiled `scan`, `update`, `audit`, and JSON modes.

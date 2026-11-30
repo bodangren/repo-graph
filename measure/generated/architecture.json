@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T00:43:59.398Z",
+  "generated_at": "2026-11-30T00:44:24.998Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1260,7 +1260,7 @@
                 "type": "file",
                 "path": "tracks/open_issue_remediation_20260808/plan.md",
                 "extension": "md",
-                "size": 14757
+                "size": 15318
               },
               {
                 "type": "file",
@@ -1550,7 +1550,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 44238
+            "size": 44451
           }
         ]
       },

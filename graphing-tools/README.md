@@ -40,6 +40,8 @@ Example:
 repo-graph update ./graph.db src/auth.ts src/utils.ts
 ```
 
+After you change build-graph.config.json or use a custom edge type with the name of a scanner edge type, run a full scan. A bounded update can keep or lose these edges.
+
 ### Query the database
 
 Run SQL directly:

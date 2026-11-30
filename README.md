@@ -263,6 +263,8 @@ owners, and the read-only dependency context needed to repair cross-boundary
 relationships. The default safety budget is 512 files, reverse-dependency depth
 3, and 256 cross-boundary relationship owners.
 
+After you change build-graph.config.json or use a custom edge type with the name of a scanner edge type, run a full scan. A bounded update can keep or lose these edges.
+
 ```bash
 repo-graph update ./graph.db src/auth.ts src/utils.ts --json \
   >update.json 2>update.stderr

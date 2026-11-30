@@ -1,0 +1,137 @@
+# Green remediation log — F8 bounded fix round (next.config env keys)
+
+## Scope
+
+One narrow correctness remediation round under the PM escalation of
+2026-11-30 09:40. No new capability, no network call, no security or
+vulnerability testing. The committed Red test file
+`graphing-tools/contract-remediation-r3.test.ts` stays unchanged. The Phase 3
+acceptance task stays open.
+
+Routed finding:
+
+- F8 (FIX): the next.config env key pattern read keys inside string values.
+  A JSON-like value such as `RV_CFG: '{"alpha":1,"beta":2}'` emitted phantom
+  providers `env:alpha` and `env:beta` beside the real key. A phantom
+  provider adds a false unread-env orphan or masks a real unset-env orphan.
+
+F9 (turbo list locations) stays tech-debt. No F9 code and no F9 tech-debt row
+change in this round.
+
+## Red contract confirmed
+
+The committed Red change (98e6913,
+`graphing-tools/contract-remediation-r3.test.ts`) sits inside
+`0aa7d9b..HEAD`. The role base SHA (2ef58a8) equals HEAD at the start of this
+round.
+
+Command:
+
+```bash
+TMPDIR="$HOME/.cache/repo-graph-scratch" bun test graphing-tools/contract-remediation-r3.test.ts
+```
+
+Result before the production change: 4 pass, 6 fail, 10 tests.
+
+Failing tests before the fix:
+
+- F1: extraction emits no provider from JSON, comma-colon, template, or URL value text
+- F2: extraction creates no contract node for a value-only name
+- F3: the scanned graph creates no contract node for a value-only name
+- F4: no provides edge targets a phantom env name
+- F5: a name read in code but declared only in value text is unset-env
+- F6: the declared and read key is matched; declared unread keys are unread-env
+
+Observed wrong results before the fix:
+
+- The contract nodes `env:alpha`, `env:beta`, `env:delta`, and `env:gamma`
+  existed. Each name came from value text, not from a declared key.
+- The provides edges `env:alpha`, `env:beta`, `env:delta`, and `env:gamma`
+  existed.
+- The unset-env orphan list was empty. The read of `process.env.alpha` looked
+  matched because a value-text provider stood in for the missing key.
+- The matched count was 2 instead of 1.
+
+## Production change
+
+`graphing-tools/contracts.ts`:
+
+- `collectNextConfig` reads the keys of the `env` object itself. The old
+  regular expression matched any identifier before a colon anywhere in the
+  block text, so value text supplied names.
+- `buildCodeMask` marks every character of the file as code or as string or
+  comment text. Single-quoted, double-quoted, and template literals are not
+  code, and neither are line and block comments. A template literal is
+  skipped as a whole, including its `${ ... }` interpolation body.
+- `findEnvObject` finds the `env` property whose value is an object, and
+  `findMatchingBrace` finds its closing brace over code characters only. The
+  old block pattern stopped at the first `}` in the text, which cut the
+  object short at a JSON value.
+- `readEnvObjectKeys` walks the `env` object body. An entry starts after the
+  opening brace or after a comma at the top level of the object. Brace,
+  bracket, and parenthesis depth keeps nested objects and arrays out. Only a
+  top-level entry can name a key.
+- `readEntryKey` reads one entry key. The key may be a bare identifier, a
+  single-quoted name, or a double-quoted name. The name must match the env
+  name shape, and a colon must follow the key. The source line of the key is
+  the provider line.
+
+New helpers carry JSDoc. No dependency was added. No other contract
+behavior changed.
+
+The committed Red file `graphing-tools/contract-remediation-r3.test.ts` is
+unchanged. No new test file was added in this round. The Green change is one
+file: `graphing-tools/contracts.ts`.
+
+## Gate results of this round
+
+| Command | Result |
+|---|---|
+| `bun test graphing-tools/contract-remediation-r3.test.ts` before the change | 4 pass, 6 fail, 10 tests |
+| `bun test graphing-tools/contract-remediation-r3.test.ts` after the change | 10 pass, 0 fail, 10 tests |
+| `bun test` on the ten focused files | 176 pass, 0 fail, 10 files |
+| `bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'bun test'` | 698 pass, 0 fail, 39 files |
+| `bun run typecheck` | exit 0 |
+| `bun run typecheck:compat` | exit 0 |
+| `bun run lint` | exit 0 |
+| `bun run generate` | exit 0 |
+| `bun run doctor` | exit 0 |
+| `repo-graph verify ./graph.db extractEnvFileContracts --diff 2ef58a8 --json` | verdict pass, exit 0 |
+
+The focused files are `contract-layer.test.ts`, `contract-remediation.test.ts`,
+`contract-remediation-r2.test.ts`, `contract-remediation-r3.test.ts`,
+`audit.test.ts`, `update.test.ts`, `reach.test.ts`, `reach-exactness.test.ts`,
+`reach-regression.test.ts`, and `config.test.ts`.
+
+The `bun run doctor` gate checks the freshness of `measure/generated`. It
+passes after the implementation commit, because that commit holds the
+regenerated `measure/generated/architecture.json`.
+
+The local graph `graph.db` was updated for the changed file with
+`bun graphing-tools/repo-graph.ts update ./graph.db graphing-tools/contracts.ts`.
+That file is git-ignored and is not part of the commit.
+
+## Task state
+
+The F8 Green task in `measure/tracks/gortex_ideas_20261129/plan.md` is marked
+`[x]` with the implementation commit SHA. The Review A task on the F8 delta
+stays open. The two `[b]` tasks stay blocked. The track stays in place and no
+closeout metadata changed.
+
+MEASURE_AGENT_RESULT
+role: measure-jr-green
+status: complete
+track: gortex_ideas_20261129
+phase: Phase 3 — Contract layer with orphan detection
+role_base_sha: 2ef58a8e1d996e7ff9d333b98fc020ef92ef6e7d
+phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
+implementation_sha: 2b22a4a40d1289cfeca5a1a027077a2993df344b
+commits: 2b22a4a40d1289cfeca5a1a027077a2993df344b (fix and regenerated architecture.json); the plan-evidence commit holds the plan.md line and this log
+tests_run: the Red file before the change 4 pass and 6 fail; after the change 10 pass and 0 fail; the ten focused files 176 pass and 0 fail; the full suite through heavy-run 698 pass and 0 fail across 39 files; typecheck, compatibility typecheck, lint, generate, doctor exit 0; repo-graph verify on extractEnvFileContracts reports verdict pass with exit 0
+files_changed: graphing-tools/contracts.ts, measure/generated/architecture.json, measure/tracks/gortex_ideas_20261129/plan.md, measure/runs/gortex_ideas_20261129/jr-green-2ef58a8.log
+plan_updates: the Phase 3 F8 Green task line is marked [x] and holds the implementation SHA 2b22a4a40d1289cfeca5a1a027077a2993df344b; the Review A task and the two [b] tasks are unchanged
+known_failures: none in the Green gates of this round. F9 stays tech-debt and its row in measure/tech-debt.md is unchanged. The real-graph counts in contract-notes.md predate this fix because no monorepo scan ran in this round.
+handoff: Review A on the F8 delta. Review the implementation commit 2b22a4a40d1289cfeca5a1a027077a2993df344b and its plan-evidence commit. Check the four value forms in graphing-tools/contract-remediation-r3.test.ts: JSON, comma-colon, template, and URL. The committed Red file graphing-tools/contract-remediation-r3.test.ts is unchanged. No acceptance claim is made. The Phase 3 acceptance task stays open.
+dispositions: F8=FIX
+END_MEASURE_AGENT_RESULT
+RESULT: PASS

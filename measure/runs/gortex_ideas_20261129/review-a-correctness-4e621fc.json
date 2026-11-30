@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "role": "measure-review-a-correctness",
+  "track": "gortex_ideas_20261129",
+  "phase": "Phase 3 \u2014 Contract layer with orphan detection",
+  "baseline_sha": "4e621fcde371b8fd658e82d98f73db6bf40e3f70",
+  "phase_base_sha": "0aa7d9bff322d9d0bfe8a056de19375a56f42f85",
+  "role_base_sha": "4e621fcde371b8fd658e82d98f73db6bf40e3f70",
+  "audited_head_sha": "4e621fcde371b8fd658e82d98f73db6bf40e3f70",
+  "status": "fail",
+  "summary": "The ba17e0f delta fixes the routed F3 and F4 forms, and independent fixtures confirm every routed case. Two defects remain in the lines that ba17e0f changed: the next.config key pattern reads keys inside string values, and the turbo line lookup reads non-env arrays. Both reproduce on invented fixtures and produce wrong graph or audit output.",
+  "blocking_findings": [
+    "F8 [Blocker] review-a: graphing-tools/contracts.ts:513. The next.config env key pattern also matches inside string values. An invented config line RV_CFG: '{\"alpha\":1,\"beta\":2}' provides env:alpha and env:beta beside env:RV_CFG. A value with a comma and an identifier colon does the same. A phantom provider adds a false unread-env orphan or masks a real unset-env orphan. The line comment says a value never names a key. Rationale: the remediation changed this line and claimed the value case is closed; the residual produces wrong audit output in the delivered graph.",
+    "F9 [Blocker] review-a: graphing-tools/contracts.ts:425-434,458-468. Turbo provider lines come from text order over every array-element occurrence of a name, including non-env arrays. An invented turbo.json with RV_D in dependsOn before the env lists gives locations [4,5]; the env declarations sit on lines 5 and 8. One provider points at the dependsOn line. Rationale: the remediation changed these lines and claimed every list entry keeps its own source line; the residual gives a wrong provider location in the delivered graph."
+  ],
+  "nonblocking_findings": [
+    "F6 [Major] review-a: measure/tech-debt.md:33. The wrapper limitation stays documented and unchanged in this delta. No wrapper engine was added. Keep the debt row."
+  ],
+  "evidence": [
+    "HEAD equals 4e621fcde371b8fd658e82d98f73db6bf40e3f70 at the start and the end. The phase diff starts at 0aa7d9bff322d9d0bfe8a056de19375a56f42f85. The review delta 6dad0c9..HEAD touches only graphing-tools/contracts.ts, graphing-tools/contract-remediation-r2.test.ts, and evidence files. Three open_issue_remediation_20260808 files after 6a03065 are other-track measure evidence with no source change. git status is clean except this artifact pair.",
+    "F3 withdrawn: an invented fixture of 15 fetch forms confirms every routed case. Static forms resolve: default GET, literal POST, double-quoted PUT, single-quoted template DELETE, PATCH beside other properties, and lowercase get. Nine ambiguous forms claim no dependency: spread after, spread before, method accessor, static method plus accessor, repeated method, dynamic value, computed key, shorthand, and spread with a trailing comma. The file unresolved count is 9 and an ambiguous-only fixture yields zero contract nodes. See contracts.ts:236-287.",
+    "F4 withdrawn: an invented names-only fixture confirms every routed case. Single-quoted, double-quoted, and bare next.config keys provide with the key line (line 5). A URL value names no key. A single-line mjs env block yields both keys. A name declared in globalEnv and two task env lists keeps locations [2,5,8]; a task-only name keeps [5]. See contracts.ts:502-520 and 425-470.",
+    "The failing-first receipt reproduces. A git archive of 6dad0c9 plus the r2 test file gives 5 pass and 6 fail. HEAD gives 11 pass inside the focused run. The Green log claim of six failing assertions before the fix is accurate.",
+    "Focused gates: 166 pass, 0 fail, 6060 expect calls across the nine contract, audit, update, reach, and config files. Typecheck, compatibility typecheck, lint, and doctor pass.",
+    "The verify receipts reproduce. extractCodeContracts and extractEnvFileContracts against --diff 6dad0c9 report change none, verdict pass, exit 0, with no stale or missing file. The changed functions are module-private; exported signatures are unchanged, so no caller update is owed.",
+    "F8 probe: a next.config env value of '{\"alpha\":1,\"beta\":2}' yields contract ids env:RV_CFG, env:alpha, and env:beta. The two extra providers come from string content.",
+    "F9 probe: a turbo.json with RV_D in dependsOn on line 4, in a task env list on line 5, and in globalEnv on line 8 yields provider lines [4,5]. The globalEnv provider points at the dependsOn line.",
+    "Unaffected prior findings hold. F1, F2, F5, and F7 fixes stay green in contract-remediation.test.ts inside the focused run. The committed Red file contract-layer.test.ts is unchanged since 77cfe19. contract.ts and IMPACT_TRAVERSAL_EDGE_TYPES are outside the delta. package.json is untouched, so no new dependency exists.",
+    "A3: counts are structured comparisons on parsed data, not bare-digit text matches. A4: absence checks pair with positive controls in the same fixture, so they are not vacuous. A5: every gate claim in jr-green-6dad0c9.log reproduced. The ba17e0f commit message overclaims two universal invariants; F8 and F9 record the falsifying cases.",
+    "Docs match the new behavior. SKILL.md:201 counts unresolved methods, and contract-notes.md:337-345 describes the fix and makes no acceptance claim. The plan keeps the light-gates task in progress and the Phase 3 acceptance task open.",
+    "No orchestration script, contract test, or registry file changed, so framework-wide anti-pattern checks are not triggered. No network call, live request, or env value read ran. Fixtures use invented names and empty values only. No new monorepo scan ran; the real-graph counts predate this fix."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git log --oneline; git diff --stat / --name-only 6dad0c9..HEAD and 0aa7d9b..HEAD; git show ba17e0f",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/contract-layer.test.ts graphing-tools/contract-remediation.test.ts graphing-tools/contract-remediation-r2.test.ts graphing-tools/audit.test.ts graphing-tools/update.test.ts graphing-tools/reach.test.ts graphing-tools/reach-exactness.test.ts graphing-tools/reach-regression.test.ts graphing-tools/config.test.ts (166 pass, 0 fail)",
+    "bun run typecheck && bun run typecheck:compat && bun run lint && bun run doctor (all pass)",
+    "bun -e invented in-memory F3 fixture with 15 fetch forms and F4 fixture with names-only next.config, next.config.mjs, and turbo.json (routed checks pass; F8 and F9 probes reproduce)",
+    "bun -e invented ambiguous-only F3 count fixture (9 ambiguous calls, unresolved 9, zero contract nodes)",
+    "git archive 6dad0c9 into /home/daniebo/.cache/repo-graph-scratch/before-r1 with node_modules symlink and the r2 test file; TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test ./graphing-tools/contract-remediation-r2.test.ts (5 pass, 6 fail)",
+    "bun -e invented JSON-string-value next.config fixture (env:alpha and env:beta phantom providers)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun graphing-tools/repo-graph.ts verify ./graph.db extractCodeContracts --diff 6dad0c9 --json (verdict pass, exit 0); same for extractEnvFileContracts (verdict pass, exit 0)"
+  ],
+  "changed_files": [
+    "graphing-tools/contract-remediation-r2.test.ts",
+    "graphing-tools/contracts.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/gortex_ideas_20261129/jr-green-6dad0c9.log",
+    "measure/runs/gortex_ideas_20261129/review-a-correctness-6dad0c9.json",
+    "measure/runs/gortex_ideas_20261129/review-a-correctness-6dad0c9.log",
+    "measure/tracks/gortex_ideas_20261129/contract-notes.md",
+    "measure/tracks/gortex_ideas_20261129/plan.md",
+    "measure/tracks/open_issue_remediation_20260808/closure-matrix.md",
+    "measure/tracks/open_issue_remediation_20260808/plan.md",
+    "measure/tracks/open_issue_remediation_20260808/verify-notes.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "escalate_human",
+  "confidence": "high",
+  "route": "kimi-code-plan-cn/kimi-for-coding",
+  "ratings": [
+    {"axis":"correctness","score":3,"evidence":"The routed F3/F4 forms are fixed and verified, but contracts.ts:513 still emits phantom env providers from string values and contracts.ts:425-434 misattributes one turbo provider line."},
+    {"axis":"test_meaning","score":4,"evidence":"Six routed assertions verified failing-first (5 pass and 6 fail on the 6dad0c9 archive, 11 pass on HEAD); the two falsified universal invariants have no test."},
+    {"axis":"scope_discipline","score":5,"evidence":"The delta adds only the routed fix, its regression tests, and evidence; the three other-track files are measure evidence with no source change."},
+    {"axis":"evidence_quality","score":4,"evidence":"Every gate and receipt claim in jr-green-6dad0c9.log reproduced; the ba17e0f commit message's two universal claims have no command behind them and probes falsify them."}
+  ]
+}

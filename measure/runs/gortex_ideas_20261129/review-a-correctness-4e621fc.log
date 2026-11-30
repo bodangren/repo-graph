@@ -1,0 +1,16 @@
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: blocked
+track: gortex_ideas_20261129
+phase: Phase 3 — Contract layer with orphan detection
+role_base_sha: 4e621fcde371b8fd658e82d98f73db6bf40e3f70
+phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
+audited_head_sha: 4e621fcde371b8fd658e82d98f73db6bf40e3f70
+commits: none
+tests_run: focused bun tests (166 pass, 0 fail, nine files); typecheck, compatibility typecheck, lint, doctor (pass); failing-first receipt reproduced on a 6dad0c9 archive (5 pass, 6 fail); invented F3 and F4 fixtures (all routed forms pass); F8 and F9 probes reproduce defects in the changed lines; repo-graph verify on extractCodeContracts and extractEnvFileContracts (verdict pass, exit 0)
+files_changed: measure/runs/gortex_ideas_20261129/review-a-correctness-4e621fc.json and .log only
+plan_updates: none
+known_failures: F8 phantom env providers from next.config string values (graphing-tools/contracts.ts:513); F9 turbo provider line taken from a non-env array (graphing-tools/contracts.ts:425-434,458-468). F3 and F4 are verified closed. The F6 wrapper limitation remains documented debt.
+handoff: The routed F3 and F4 items are fixed and verified with independent invented fixtures, and every gate claim in jr-green-6dad0c9.log reproduced. Two defects remain in the lines that ba17e0f changed. Two remediation rounds are complete, so the Round limit sends F8 and F9 to the user: grant an escalation-key Green round (F8 meets the wrong-result exception because phantom providers falsify audit output; F9 is location-only) or record both as tech-debt. Result JSON binds the exact phase diff and the immutable HEAD.
+END_MEASURE_AGENT_RESULT
+RESULT: FAIL

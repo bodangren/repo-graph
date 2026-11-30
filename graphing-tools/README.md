@@ -64,6 +64,8 @@ Fuzzy search across names and summaries:
 repo-graph search <db> <keyword>
 ```
 
+Other verbs: `repo-graph deps <db> <node> [--downstream]`, `repo-graph callers <db> <function>`, `repo-graph path <db> <from> <to>`, `repo-graph stats <db>`, `repo-graph files <db> [pattern]`, `repo-graph inspect <db> <name>`, and `repo-graph install-hooks [--path <git-dir>]`.
+
 ### Explore (agent graph query)
 
 Single high-signal graph query for Measure agents. Returns matches, relationships, source snippets, and freshness metadata in one call:

@@ -50,6 +50,8 @@ repo-graph stats graph.db
 | `audit` | `repo-graph audit <db> [--json] [--docs] [--include-internal]` | Cross-reference persisted nodes and edges against live source |
 | `inspect` | `repo-graph inspect <db> <node> [--json]` | Show full profile of a node (metadata + all edges) |
 
+Other verbs: `repo-graph explore <db> <query>` for agent graph search, `repo-graph affected <db> [file...]` for changed-file downstream impact, `repo-graph impact <db> <node-or-file>` for symbol blast radius, and `repo-graph install-hooks [--path <git-dir>]` for git hook setup.
+
 ### Verify (exported-symbol change check)
 
 Check one exported symbol before a commit. The verb resolves a function, class, interface, or type alias. It lists callers to depth 3 from the reach table, or from BFS when the table is missing. It classifies the change as `additive`, `breaking`, or `none`. It reports direct callers in files that are not in `--changed` or `--diff`. It then evaluates the guard rules. The verb never writes to the database.

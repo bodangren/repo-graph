@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T07:58:02.350Z",
+  "generated_at": "2026-11-30T08:26:08.087Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -290,7 +290,7 @@
         "type": "file",
         "path": "update.ts",
         "extension": "ts",
-        "size": 33174
+        "size": 35534
       },
       {
         "type": "file",
@@ -492,6 +492,12 @@
       },
       {
         "type": "file",
+        "path": "partial-edge-replacement-r2.test.ts",
+        "extension": "ts",
+        "size": 6359
+      },
+      {
+        "type": "file",
         "path": "audit.ts",
         "extension": "ts",
         "size": 23823
@@ -512,7 +518,7 @@
         "type": "file",
         "path": "persistence.ts",
         "extension": "ts",
-        "size": 32158
+        "size": 32577
       },
       {
         "type": "file",
@@ -1230,7 +1236,7 @@
                 "type": "file",
                 "path": "tracks/incremental_edge_loss_20261129/plan.md",
                 "extension": "md",
-                "size": 372
+                "size": 427
               },
               {
                 "type": "file",
@@ -1348,7 +1354,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 11155
+        "size": 12068
       },
       {
         "type": "file",
@@ -1376,6 +1382,24 @@
             "type": "directory",
             "path": "runs/incremental_edge_loss_20261129",
             "children": [
+              {
+                "type": "file",
+                "path": "runs/incremental_edge_loss_20261129/review-a-correctness-a16908f.log",
+                "extension": "log",
+                "size": 741
+              },
+              {
+                "type": "file",
+                "path": "runs/incremental_edge_loss_20261129/review-a-correctness-a16908f.json",
+                "extension": "json",
+                "size": 9788
+              },
+              {
+                "type": "file",
+                "path": "runs/incremental_edge_loss_20261129/jr-green-13a8f2e.log",
+                "extension": "log",
+                "size": 7108
+              },
               {
                 "type": "file",
                 "path": "runs/incremental_edge_loss_20261129/mid-red-0c1156c.log",
@@ -1622,7 +1646,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 46608
+            "size": 46749
           }
         ]
       },

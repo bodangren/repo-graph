@@ -261,6 +261,9 @@ export function persistPartialGraph(
     const oldNodeIdSet = new Set(oldNodeIds);
     const insertedNodeIds = new Set<string>();
     const oldPlaceholderIds = new Set<string>();
+    // The snapshot lists the nodes of the scanned files. An edge of a file
+    // outside the scan keeps its stored row.
+    const scannedNodeIds = new Set(snapshot.nodes.map((node) => node.id));
     if (oldNodeIds.length > 0) {
       const placeholders = placeholdersReferencedByOwnedEdges(db, oldNodeIds);
       for (const id of placeholders) oldPlaceholderIds.add(id);
@@ -277,7 +280,7 @@ export function persistPartialGraph(
       ).run(...oldNodeIds);
       result.edgesDeleted += edgeDelete.changes;
       // A scanned source file makes the snapshot authoritative for its edges.
-      result.edgesDeleted += deleteScannedIncomingEdges(db, incomingEdges, snapshot, oldNodeIdSet);
+      result.edgesDeleted += deleteScannedIncomingEdges(db, incomingEdges, scannedNodeIds, oldNodeIdSet);
       const nodeDelete = db.prepare("DELETE FROM nodes WHERE file_path IN (" + sqlPlaceholders(reconcilePaths) + ")")
         .run(...reconcilePaths);
       result.nodesDeleted += nodeDelete.changes;
@@ -392,10 +395,15 @@ export function persistPartialGraph(
     for (const edge of snapshot.edges) {
       const sourcePath = snapshotPathById.get(edge.source) ?? persistedNodePath(db, edge.source);
       const targetPath = snapshotPathById.get(edge.target) ?? persistedNodePath(db, edge.target);
+      // A target-owned edge may only be restored when the snapshot holds the
+      // edge of a scanned source file. A regenerated edge of a file outside the
+      // scan keeps the stored row, so the insert would duplicate it.
       const owned = (sourcePath !== undefined && sourcePath !== "" && reconcilePaths.has(sourcePath))
-        || (targetPath !== undefined && targetPath !== "" && reconcilePaths.has(targetPath))
         || insertedNodeIds.has(edge.source)
-        || insertedNodeIds.has(edge.target);
+        || (scannedNodeIds.has(edge.source) && (
+          (targetPath !== undefined && targetPath !== "" && reconcilePaths.has(targetPath))
+          || insertedNodeIds.has(edge.target)
+        ));
       if (!owned) continue;
       const key = `${edge.source}\u0000${edge.target}\u0000${edge.type}\u0000${edge.direction}\u0000${edge.weight ?? 0.5}\u0000${edge.metadata ?? ""}`;
       if (edgeKeys.has(key)) continue;
@@ -634,18 +642,17 @@ function readIncomingEdgeRows(db: Database, reconcilePaths: ReadonlySet<string>)
  *
  * @param db Open graph database inside the reconciliation transaction.
  * @param incomingEdges Stored edges that point into a reconciled node.
- * @param snapshot Bounded scanner output that lists the scanned nodes.
+ * @param scannedNodeIds Node ids the bounded scan listed.
  * @param reconciledNodeIds Reconciled node ids whose own edges are already gone.
  * @returns Number of deleted edge rows.
  */
 function deleteScannedIncomingEdges(
   db: Database,
   incomingEdges: readonly IncomingEdgeRow[],
-  snapshot: GraphSnapshot,
+  scannedNodeIds: ReadonlySet<string>,
   reconciledNodeIds: ReadonlySet<string>,
 ): number {
   if (incomingEdges.length === 0) return 0;
-  const scannedNodeIds = new Set(snapshot.nodes.map((node) => node.id));
   const staleIds = incomingEdges
     .filter((row) => scannedNodeIds.has(row.source) && !reconciledNodeIds.has(row.source))
     .map((row) => row.id);

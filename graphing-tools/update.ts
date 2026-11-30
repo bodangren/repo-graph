@@ -298,6 +298,7 @@ export function runUpdate(
       message: "discovering bounded update closure",
     });
     const db = isPath && dbPath ? new Database(dbPath) : dbOrPath as Database;
+    let unresolvableDeletedTarget = false;
     try {
       closure = discoverIncrementalClosure(
         db,
@@ -305,6 +306,9 @@ export function runUpdate(
         options.closureBudget ?? DEFAULT_RECONCILIATION_CLOSURE_BUDGET,
         projectRoot,
       );
+      if (closure.withinBudget) {
+        unresolvableDeletedTarget = closureCannotRescanDeletedTargets(db, changes, closure);
+      }
     } finally {
       if (isPath && dbPath) db.close();
     }
@@ -316,6 +320,15 @@ export function runUpdate(
         channel: "stderr",
         affectedFileCount: closure.affectedFiles.length,
         message: closure.unsafeReason ?? "affected closure exceeded safety budget",
+      });
+    } else if (unresolvableDeletedTarget) {
+      fallbackReason = "unsafe-resolution";
+      emitDiagnostic(options, {
+        stage: "fallback",
+        status: "fallback",
+        channel: "stderr",
+        affectedFileCount: closure.affectedFiles.length,
+        message: "a deleted file keeps edges from files outside the scanned closure",
       });
     } else {
       emitDiagnostic(options, {
@@ -568,6 +581,46 @@ function ensureFullProject(project: Project, projectRoot: string): Project {
   fallback.addSourceFilesAtPaths(resolve(projectRoot, "**/*.ts"));
   fallback.addSourceFilesAtPaths(resolve(projectRoot, "**/*.tsx"));
   return fallback;
+}
+
+/**
+ * Return whether a deleted file keeps edges from files the closure cannot rescan.
+ *
+ * A bounded update replaces the edges of the files it scans. The edges of a
+ * file that the closure did not admit keep their stored rows, so the import
+ * classification of a deleted target stays stale and the result differs from
+ * a clean scan. The full-scan fallback publishes the clean result instead.
+ *
+ * @param db Persisted graph that holds the rows before the update.
+ * @param changes Normalized explicit file changes.
+ * @param closure Bounded closure discovered for the update.
+ * @returns Whether the closure cannot reproduce the result of a clean scan.
+ */
+function closureCannotRescanDeletedTargets(
+  db: Database,
+  changes: readonly import("./contract").NormalizedChangedFile[],
+  closure: IncrementalClosure,
+): boolean {
+  const deletedPaths = changes
+    .filter((change) => change.kind === "deleted")
+    .map((change) => change.path);
+  if (deletedPaths.length === 0) return false;
+  const scannedPaths = new Set(closure.scannedFiles.map((filePath) => resolve(filePath)));
+  for (const path of deletedPaths) {
+    const nodeIds = (db.prepare("SELECT id FROM nodes WHERE file_path = ?").all(path) as Array<{ id: string }>)
+      .map((row) => row.id);
+    if (nodeIds.length === 0) continue;
+    const sources = db.prepare(
+      `SELECT DISTINCT source FROM edges WHERE target IN (${nodeIds.map(() => "?").join(",")})`,
+    ).all(...nodeIds) as Array<{ source: string }>;
+    for (const row of sources) {
+      const sourceRow = db.prepare("SELECT file_path FROM nodes WHERE id = ?").get(row.source) as
+        { file_path: string } | undefined;
+      const sourcePath = sourceRow?.file_path ?? "";
+      if (sourcePath === "" || !scannedPaths.has(resolve(sourcePath))) return true;
+    }
+  }
+  return false;
 }
 
 function readOwnership(dbOrPath: Database | string): Map<string, string | null> {

@@ -7,5 +7,13 @@
   "description": "Gortex ideas into repo-graph — precomputed depth-3 reach table, one-verb verify, and a contract layer with orphan detection, adopted from the Gortex trial without the tool",
   "estimated_tasks": 7,
   "actual_tasks": null,
+  "escalation": {
+    "source": "PM 2026-11-30 09:40",
+    "attribution": "PM 2026-11-30 09:40",
+    "granted_at": "2026-11-30",
+    "reason": "F8 is a wrong-result finding. The next.config env key pattern reads keys inside JSON-like string values and emits phantom environment providers that falsify contract orphan output. One bounded fix round over the remediation cap is granted, Red first then Green.",
+    "scope": "F8 only. F9 stays tech-debt because it is location-only. No archive or closeout.",
+    "evidence": "measure/runs/gortex_ideas_20261129/review-a-correctness-4e621fc.json"
+  },
   "deviation_notes": ""
 }

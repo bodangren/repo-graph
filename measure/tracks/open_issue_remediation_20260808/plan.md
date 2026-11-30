@@ -263,19 +263,63 @@ installed CLI path._
         - Evidence: clean rescan and incremental result each hold 12 nodes, 15 edges, 14 reach rows, 4 files, and 12 FTS rows. Full command table in `verify-notes.md`.
     - [x] Record the checksum comparison as a fact: tracked and installed skill checksums differ. Values are already on the checksum-match evidence line; no copy or edit was made.
 
-- [b] Task: Synchronize the tracked build-graph skill to the installed skill (atomic replacement) — deferred:deletion (Task: skill-sync; overwrites an installed file; needs Daniel's approval; checksums differ, see verify-notes.md)
-    - [ ] With approval, synchronize the tracked skill to the installed
-      build-graph skill using atomic replacement. Approval needed: PM/Daniel.
-    - [ ] Verify tracked and installed skill checksums match.
-        - Evidence: tracked `1058af44b217c8fa4892691a8c7c0fe65c00e75d019288286ca01bfa3941e376`; installed `7b48554275a8fda31a19bce75da65cd57b96c444c61aa32f1df8b71a56d59280`; values differ. No copy or edit was made. Approval needed: PM/Daniel.
+- [x] Task: Synchronize the tracked build-graph skill to the installed skill (atomic replacement)
+    - Authorization: PM 2026-11-30 13:35. An installed skill sync is an
+      ordinary install, not a deletion gate. No Daniel Task is required.
+    - [x] Back up the installed skill folder to
+      `~/.cache/skill-backups/build-graph-20261130/` with `checksums.sha256`.
+      Verify backup checksums match the installed originals.
+    - [x] Replace the installed folder atomically. Carry over files that the
+      tracked folder lacks, unchanged, and list them.
+    - [x] Verify tracked and installed SHA-256 values match for every file.
+      Run `build-graph --help` and one read-only query. Record exit codes.
+    - Evidence: backup at `~/.cache/skill-backups/build-graph-20261130/`;
+      `checksums.sha256` holds `.measure-install` `586ee75170cacca59a724f24637db57801a57733d4d0a7d35b67a398a04b9bfd` and `SKILL.md` `7b48554275a8fda31a19bce75da65cd57b96c444c61aa32f1df8b71a56d59280`; `sha256sum -c` returned OK for both.
+    - Evidence: atomic swap used PID `2852002`. The old folder stays at
+      `~/.agents/skills/.build-graph.old.2852002`. No file was deleted. The
+      installed-only marker `.measure-install` was carried over unchanged.
+    - Evidence: tracked and installed `SKILL.md` now both hash to
+      `1058af44b217c8fa4892691a8c7c0fe65c00e75d019288286ca01bfa3941e376`;
+      `cmp` exit 0. Before the sync the installed value was
+      `7b48554275a8fda31a19bce75da65cd57b96c444c61aa32f1df8b71a56d59280`.
+    - Evidence: installed `build-graph --help` exit 0; read-only
+      `build-graph stats` on the smoke fixture exit 0 with 12 nodes, 15 edges,
+      and 4 files. Both ran through `heavy-run.sh`.
 
-- [b] Task: Attach acceptance evidence to GitHub issues #1, #2, #3 and close each issue when its closure matrix is complete — deferred:public (Task: github-issues; outward-facing write; needs Daniel's approval; also the closure matrix is not complete: the synthetic large-graph edge-parity failure (one import edge lost beyond the reverse-depth budget, card incremental_edge_loss_20261129) is a recorded release blocker)
-    - [ ] Attach acceptance evidence to GitHub issues #1, #2, and #3. Approval needed: Daniel (outward-facing GitHub write).
-        - Evidence: draft text is in `issue-evidence-draft.md`; no GitHub write was attempted.
-    - [ ] Close each issue only when its individual closure matrix is complete. Approval needed: Daniel (outward-facing GitHub write).
-        - Evidence: closure-matrix rows record the open gates for #1, #2, #3a, and #3b.
-    - [ ] Record URLs and any GitHub submission errors.
-        - Evidence: no submission was attempted, so no URL or error exists. Approval needed: Daniel (outward-facing GitHub write).
+- [x] Task: Attach acceptance evidence to GitHub issues #1, #2, #3 and close each issue when its closure matrix row is complete
+    - Authorization: PM 2026-11-30 13:35. Commenting evidence on and closing
+      issues of our own tracker is developer housekeeping. No Daniel Task is
+      required.
+    - [x] Read each issue title and state with `gh issue view` and its row in
+      `closure-matrix.md`.
+    - [x] Post one short factual comment per issue. Correct
+      `issue-evidence-draft.md` to current facts. Use no product or company
+      claims and no local paths with a user name.
+    - [x] Close an issue only when its closure-matrix row is complete with no
+      open gate. Keep the issue that depends on the large-graph edge-parity
+      failure open. Its comment states the current state and links
+      `measure/tracks/incremental_edge_loss_20261129/`.
+    - [x] Record each issue URL, comment URL, close result, and any error.
+    - Evidence: `gh auth status` exit 0 as `bodangren`; remote
+      `https://github.com/bodangren/repo-graph.git` matches the target repo.
+    - Evidence: #1 "Make continuous-improvement reporting an explicit workflow
+      checkpoint", OPEN at read. Issue
+      https://github.com/bodangren/repo-graph/issues/1. Comment
+      https://github.com/bodangren/repo-graph/issues/1#issuecomment-7270795271
+      (exit 0). Close exit 0, reason completed; state CLOSED, closedAt
+      2026-11-30T06:35:07Z.
+    - Evidence: #2 "repo-graph update does not complete for a small changed-file
+      set", OPEN at read. Issue
+      https://github.com/bodangren/repo-graph/issues/2. Comment
+      https://github.com/bodangren/repo-graph/issues/2#issuecomment-7270795364
+      (exit 0). Not closed: the large-graph edge-parity gate is open. State
+      remains OPEN with one comment.
+    - Evidence: #3 "audit: fresh scans fail on unaudited route/field nodes and
+      excluded local imports", OPEN at read. Issue
+      https://github.com/bodangren/repo-graph/issues/3. Comment
+      https://github.com/bodangren/repo-graph/issues/3#issuecomment-7270795970
+      (exit 0). Close exit 0, reason completed; state CLOSED, closedAt
+      2026-11-30T06:35:07Z.
 
 - [ ] Task: Measure - User Manual Verification 'Generate Docs & Doctor'
       (Protocol in workflow.md)

@@ -206,6 +206,8 @@ contracts in a bounded update. Only direct `fetch(...)` call sites and
 statically is counted as unresolved. Contract checks are dependency review
 evidence, not a security check or a coverage proof.
 
+Orphan output is not reliable for env contracts (next.config providers). Treat unset-env and unread-env results as advisory.
+
 ```json
 {
   "rules": [

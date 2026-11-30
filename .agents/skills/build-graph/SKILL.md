@@ -202,6 +202,8 @@ whose method cannot be resolved statically is counted as unresolved. Contract
 checks are static dependency review evidence. They are not a security check and
 not a coverage proof.
 
+Orphan output is not reliable for env contracts (next.config providers). Treat unset-env and unread-env results as advisory.
+
 ## Schema
 
 ```sql

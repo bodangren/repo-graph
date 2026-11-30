@@ -346,6 +346,10 @@ Sampled false positives fell from 3/12 (25.0 %) to 1/12 (8.3 %). `unserved-fetch
 
 ---
 
+## Status after the F8 review
+
+Orphan output is not reliable for env contracts (next.config providers). Treat unset-env and unread-env results as advisory.
+
 ## Text for the Measure skill (the Measure session wires it)
 
 **New-track planning.** When a phase plan a change to a route handler or an env variable, add a contract step to the pre-edit inspect. Query the contract node with `repo-graph query <db> "SELECT id FROM nodes WHERE type='contract' AND id='http:<METHOD> <path>'"` or `id='env:<NAME>'`. Then read the `provides` and `consumes` edges for file and line. The contract layer adds HTTP and env edges to the blast radius for that phase. Use the result as dependency review evidence only. A contract check is not a security check and not a coverage proof.

@@ -232,6 +232,8 @@ Wrapper calls, form posts, and external clients are outside the match set.
 Contract checks are static dependency evidence. They are not a security check
 and not a coverage proof.
 
+Orphan output is not reliable for env contracts (next.config providers). Treat unset-env and unread-env results as advisory.
+
 ## Import resolution and actionability
 
 Import edges persist a JSON metadata object in `edges.metadata`. Consumers and

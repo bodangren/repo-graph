@@ -1,0 +1,145 @@
+# Green log — incremental_edge_loss_20261129, Phase 1
+
+Role: Measure Green subagent.
+Track: incremental_edge_loss_20261129 (light card).
+Phase: Phase 1.
+Task: Green (plan.md Green line set to `[x]` after the gates passed).
+
+## Bases
+
+- role_base_sha: 13a8f2ecb47ef0f067683dfeabbed9b8af13af2c — resolves to a commit.
+- phase_base_sha: 0c1156c2db9b326e8461ac88402ef54493134e83 — resolves to a commit.
+- The committed Red change lies inside `phase_base_sha..HEAD`: the Red test file
+  arrives with commit `00e4c49d135db71d288e6cc2b14b3ce51a77f833`.
+- The Red test file was not edited. Git status stayed clean before the first edit.
+
+## Cause
+
+`persistPartialGraph` deleted every edge whose source or target node belonged to
+a reconciled file. The bounded scan never sees a file beyond the reverse-depth
+budget, so the edge of such a file into a reconciled node was deleted and never
+restored. The chain `n0 <- n1 <- n2 <- n3 <- n4` lost the `n4 -> n3` import edge
+and the `f4 -> f3` call edge when the update touched `n0`.
+
+## Fix
+
+The fix keeps an edge whose source file was not scanned. The source file still
+owns that edge, and the reconciled node id does not change.
+
+- The delete now removes only the edges whose source node belongs to a
+  reconciled file.
+- A scanned source file makes the snapshot authoritative. The stored edge of a
+  scanned source is deleted before the snapshot replaces it.
+- A reconciled symbol that the snapshot no longer holds drops the edges that
+  pointed into it. A removed file node keeps its edges, because the scanner
+  records an unresolved import edge for a target file that no longer exists.
+
+The safety budget stays at 512 files, depth 3, and 256 owners. The closure
+discovery and the fallback reasons are untouched. Node ids stay stable.
+
+## Files
+
+- Changed: `graphing-tools/persistence.ts`.
+- Added: `graphing-tools/partial-edge-replacement.test.ts` (4 Green-owned tests).
+- Regenerated: `measure/generated/architecture.json`.
+- Log: `measure/runs/incremental_edge_loss_20261129/jr-green-13a8f2e.log`.
+
+## Commands and evidence
+
+Red command, before the fix (exit 1):
+
+```
+TMPDIR=/home/daniebo/.cache/repo-graph-scratch \
+  bun test graphing-tools/incremental-edge-loss.test.ts
+```
+
+Result: 13 tests, 5 pass, 8 fail, 21 expect() calls, 5.87 s.
+
+Red command, after the fix (exit 0):
+
+```
+TMPDIR=/home/daniebo/.cache/repo-graph-scratch \
+  bun test graphing-tools/incremental-edge-loss.test.ts
+```
+
+Result: 13 tests, 13 pass, 0 fail, 21 expect() calls, 5.54 s.
+
+Focused gate (exit 0): update, persistence, reach, reach-exactness,
+reach-regression, contract, contract-layer, contract-remediation,
+contract-remediation-r2, contract-remediation-r3, audit, config, and
+incremental-edge-loss test files. Result: 231 pass, 0 fail, 6226 expect()
+calls, 27.47 s.
+
+Green-owned test file (exit 0): 4 pass, 0 fail. Two of the four tests fail
+against the unfixed implementation and pass against the fix.
+
+Light gates (all exit 0): `bun run typecheck`, `bun run typecheck:compat`,
+`bun run lint`, `bun run generate`, `bun run doctor`. The doctor passes after
+the fix commit because it compares the generated tree with the committed tree.
+
+Full suite inside the heavy runner (exit 0):
+
+```
+bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh \
+  -c "cd /home/daniebo/Desktop/repo-graph && bun test"
+```
+
+Result: 715 pass, 0 fail, 7526 expect() calls, 41 files, 61.71 s.
+
+## Synthetic large-graph benchmark
+
+The retained generator at
+`/home/daniebo/.cache/repo-graph-scratch/synthetic-arch-benchmark.ts` builds a
+grouped import graph of 1000 source files, then updates one file at the head of
+a chain. Both runs sat inside the heavy runner.
+
+| Run | elapsedMs | peakRssBytes | Clean-scan parity |
+|-----|-----------|--------------|-------------------|
+| Before the fix | 2087.453232 | 617484288 | false; the `g000-f4 -> g000-f3` import edge was missing |
+| After the fix | 2213.242226 | 613494784 | true; no missing and no extra edge |
+
+The update inside the benchmark took 137 ms with a peak RSS of 479129600 bytes
+after the fix. The numbers are a receipt, not a threshold claim.
+
+Two scratch probes under `/home/daniebo/.cache/repo-graph-scratch/` compared a
+bounded update with a clean scan. A nine-file chain updated at `n0` differed
+before the fix and matched after the fix. A provider file with five importers
+matched in both runs, because every importer is a direct relationship owner.
+
+## Anti-pattern review
+
+The plan task text carries the commit sha of the fix, not a pass claim. The
+tracks registry was not changed, so no resolution claim was added there. No
+search filter was weakened. No data was fabricated, and no task is deferred.
+
+## Commits
+
+Fix commit: `48a791bbeaf224558bc314733875526cebf3cb7e` —
+`fix(update): keep edges into reconciled nodes so a bounded update equals a clean scan`.
+Paths: `graphing-tools/persistence.ts`,
+`graphing-tools/partial-edge-replacement.test.ts`,
+`measure/generated/architecture.json`.
+
+Plan evidence commit: `measure(plan): record incremental_edge_loss Green evidence`.
+Paths: `measure/tracks/incremental_edge_loss_20261129/plan.md` and this log.
+Its sha is reported in the orchestrator reply.
+
+The track card, the registry, and the closeout metadata stay untouched.
+
+MEASURE_AGENT_RESULT
+role: measure-green
+track: incremental_edge_loss_20261129
+phase: Phase 1
+task: Green
+baseline_sha: 0c1156c2db9b326e8461ac88402ef54493134e83
+role_base_sha: 13a8f2ecb47ef0f067683dfeabbed9b8af13af2c
+phase_base_sha: 0c1156c2db9b326e8461ac88402ef54493134e83
+status: pass
+tests: graphing-tools/incremental-edge-loss.test.ts — 13 tests; 13 pass, 0 fail after the fix (5 pass, 8 fail before the fix); graphing-tools/partial-edge-replacement.test.ts — 4 pass, 0 fail; focused gate 231 pass, 0 fail; full suite 715 pass, 0 fail across 41 files
+commands: TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/incremental-edge-loss.test.ts (exit 0, 13 pass); focused gate on update, persistence, reach, reach-exactness, reach-regression, contract, contract-layer, contract-remediation, contract-remediation-r2, contract-remediation-r3, audit, config (exit 0, 231 pass); bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run lint (exit 0); bun run generate; bun run doctor (exit 0); heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun test" (exit 0, 715 pass)
+files: graphing-tools/persistence.ts; graphing-tools/partial-edge-replacement.test.ts; measure/generated/architecture.json; measure/runs/incremental_edge_loss_20261129/jr-green-13a8f2e.log; measure/tracks/incremental_edge_loss_20261129/plan.md
+commits: 48a791bbeaf224558bc314733875526cebf3cb7e (fix); plan evidence commit sha reported in the orchestrator reply
+plan: Green task flipped to [x] with Evidence 48a791bbeaf224558bc314733875526cebf3cb7e; Red task line left [~]
+benchmark: synthetic 1000-file grouped graph inside heavy-run; before elapsedMs 2087.453232, peakRssBytes 617484288, clean-scan parity false; after elapsedMs 2213.242226, peakRssBytes 613494784, clean-scan parity true
+deferred: none
+END_MEASURE_AGENT_RESULT

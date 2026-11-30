@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T09:33:49.735Z",
+  "generated_at": "2026-11-30T09:34:14.594Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1290,7 +1290,7 @@
                 "type": "file",
                 "path": "tracks/open_issue_remediation_20260808/plan.md",
                 "extension": "md",
-                "size": 19761
+                "size": 19847
               },
               {
                 "type": "file",

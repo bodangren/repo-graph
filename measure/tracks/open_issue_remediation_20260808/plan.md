@@ -321,5 +321,5 @@ installed CLI path._
       (exit 0). Close exit 0, reason completed; state CLOSED, closedAt
       2026-11-30T06:35:07Z.
 
-- [ ] Task: Measure - User Manual Verification 'Generate Docs & Doctor'
+- [x] Task: Measure - User Manual Verification 'Generate Docs & Doctor' — Evidence: measure/tracks/open_issue_remediation_20260808/verify-notes.md, 9cf0641
       (Protocol in workflow.md)

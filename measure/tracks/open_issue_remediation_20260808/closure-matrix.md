@@ -113,3 +113,21 @@ The plan remains in-progress. The remaining release gates are not claimed:
 compiled-binary smoke tests, five-file consumer acceptance, installed-skill
 checksum equality, GitHub duplicate/outcome and closure records, push, and
 final track completion.
+
+## Phase 4 architecture and consumer receipt
+
+The architecture and consumer acceptance run recorded evidence in
+`verify-notes.md`. The existing synthetic benchmark passed. A fresh 1,000-file
+synthetic graph produced an incremental update with 4 affected files, 4 scanned
+files, no fallback, and measured elapsed time and RSS. Its normalized nodes,
+files, FTS, and metadata matched a clean scan. Its edges did not match: one
+import edge from an importer beyond the reverse-depth budget was lost. That
+finding blocks issue #2 closure until the reconciler is corrected.
+
+The historical five-file fixture is unavailable at consumer HEAD `91e8b1931`.
+The alternative used an isolated copy of consumer source. One ordinary edit to
+`catalog.ts` produced an incremental update with 32 affected files and 55
+scanned files against 422 graph files, no fallback, and measured elapsed time
+and RSS. Its normalized nodes, edges, files, FTS, and metadata all matched a
+clean full scan. No fixed wall-clock claim was added. The original consumer
+repository was not edited. This receipt does not close any issue.

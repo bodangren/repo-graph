@@ -115,3 +115,125 @@ All eight subtasks under "Run complete automated quality gates" pass. The
 release tasks are not claimed here: architecture and consumer acceptance,
 compiled-binary smoke tests, installed-skill checksum equality, GitHub evidence
 and closure, push, and manual verification.
+
+## Phase 4 architecture and consumer acceptance
+
+Date: 2026-11-30. Repository: `/home/daniebo/Desktop/repo-graph`. HEAD:
+`b64180d`. Every command ran from the repo root with
+`TMPDIR=/home/daniebo/.cache/repo-graph-scratch`. All scans, benchmark runs,
+and comparisons used the mandated heavy wrapper. Small logs went to
+`/tmp/opencode/repo-graph/`. Every database and large receipt stayed on the main
+disk in `/home/daniebo/.cache/repo-graph-scratch/`. No command used `/tmp` for a
+database.
+
+### Existing synthetic architecture benchmark
+
+Command:
+
+```
+bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \
+  'bun test graphing-tools/update.test.ts -t "deterministic bounded-work benchmark receipt"'
+```
+
+The run passed 1 test and 11 assertions. Exit was 0. Log:
+`/tmp/opencode/repo-graph/arch-benchmark-test.log`. This test is the existing
+local synthetic benchmark receipt. It uses the bounded-work fixture in
+`graphing-tools/update.test.ts`.
+
+### Fresh synthetic large-graph benchmark
+
+A temporary script built 1,000 TypeScript files in 200 import chains of five
+files. The script used the scanner and `runUpdate` directly. It ran under the
+heavy wrapper with `/usr/bin/time -v`:
+
+```
+bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \
+  '/usr/bin/time -v bun /home/daniebo/.cache/repo-graph-scratch/synthetic-arch-benchmark.ts'
+```
+
+The fixture had 1,000 source files. The clean scan wrote 2,000 nodes, 1,800
+edges, 1,000 file rows, and 2,000 FTS rows. One file changed. The update used
+`mode: incremental` and `fallbackToFullScan: false`. The closure held 4 affected
+files and 4 scanned files. The benchmark reported 1,000 repository files, 1,000
+graph files, 1 changed file, 167 ms elapsed, 616,525,824 bytes peak RSS, and
+`fallback: false`. Mutation counts were 8 nodes deleted and 8 inserted, 8 edges
+deleted and 7 inserted, 1 file updated, 8 FTS rows updated, 4 documentation rows
+updated, 0 placeholders reconciled, and 8 ownership rows updated. The whole
+script took 3.48 s and peaked at 743,348 KiB RSS.
+
+Normalized parity held for nodes, files, FTS, and metadata. Edge parity failed.
+The clean database held 1,800 edges; the incremental database held 1,799. The
+missing row was the import from `g000-f4.ts` to `g000-f3.ts`. That importer sits
+one reverse step beyond the depth-3 affected closure. The reconciler removed the
+edge when it rebuilt the target file, and it did not restore the edge from the
+unchanged importer. This is a real bounded-closure defect. It is recorded here
+and is not fixed by this verification task. Receipt:
+`/home/daniebo/.cache/repo-graph-scratch/synthetic-arch-benchmark.json`. Log:
+`/tmp/opencode/repo-graph/synthetic-arch-benchmark.log`. The temporary source
+fixture was removed after the run; the receipt and log remain.
+
+### Five-file consumer fixture
+
+The historical five-file fixture is unavailable. The reported paths do not
+exist at consumer HEAD `91e8b1931` or in the consumer working tree. The parent
+directories exist, but the five named source files do not. This note records
+unavailability. It does not invent a five-file receipt.
+
+### Isolated consumer tree and ordinary change
+
+The alternative used an isolated copy of consumer source. `git archive HEAD`
+exported `apps/advantage-games`, `packages/game-cartridges`, `packages/config`,
+`package.json`, and `pnpm-workspace.yaml` into
+`/home/daniebo/.cache/repo-graph-scratch/consumer-accept/`. A symlink supplied
+the shared config package to the copy. The original consumer repository was not
+edited. Its HEAD stayed at `91e8b1931`, and its 23-line `git status` output did
+not change.
+
+The copy held 439 MB and 648 TypeScript or TSX files. The scanner indexed two
+TypeScript configurations. The baseline scan wrote 21,030 nodes, 25,367 edges,
+and 422 file rows in 10.85 s at 594,476 KiB RSS. One ordinary edit appended an
+export to `packages/game-cartridges/src/catalog.ts`. The incremental update used
+`mode: incremental` and no fallback. It reported 32 affected files and 55
+scanned files against 422 repository files. It reported 2,782 ms elapsed and
+654,438,400 bytes peak RSS. Mutation counts were 353 nodes deleted and 353
+inserted, 1,391 edges deleted and 1,391 inserted, 1 file updated, 353 FTS rows
+updated, 177 documentation rows updated, 0 placeholders reconciled, and 353
+ownership rows updated. The whole update command took 3.05 s at 639,692 KiB RSS.
+A clean scan of the edited copy wrote 21,030 nodes and 25,367 edges in 10.43 s
+at 593,660 KiB RSS.
+
+Normalized comparison used sorted rows and canonical metadata JSON. It excluded
+controlled timestamps and SQLite rowids. Nodes, edges, files, FTS, and metadata
+all matched. Every compared table had equal SHA-256 hashes. The full parity
+result is `true`. Receipt:
+`/home/daniebo/.cache/repo-graph-scratch/consumer-compare.json`. Update JSON:
+`/tmp/opencode/repo-graph/consumer-update.json`. Scan logs:
+`/tmp/opencode/repo-graph/consumer-scan-before.log` and
+`/tmp/opencode/repo-graph/consumer-scan-clean.log`.
+
+### Wall-clock claim check
+
+No fixed wall-clock claim appears in the code, README, CLI help, or acceptance
+records. The README states that elapsed time and peak RSS are benchmark
+receipts and not fixed machine-dependent thresholds. This task adds no SLA.
+
+### Gate outcomes
+
+| Gate | Outcome |
+|---|---|
+| Existing synthetic benchmark | Pass — 1 test, 11 assertions, exit 0 |
+| Five-file consumer fixture | Unavailable — recorded, not invented |
+| Bounded work receipt | Pass — 4 of 1,000 synthetic files; 55 of 422 consumer files |
+| Fallback status | Pass — no fallback in both runs |
+| Ordinary consumer parity | Pass — nodes, edges, files, FTS, metadata |
+| Synthetic depth-boundary parity | Fail — one import edge lost; release blocker |
+| Fixed wall-clock claim | Pass — none made |
+| Original consumer repo | Unchanged — HEAD and status preserved |
+
+### Verdict
+
+The architecture and consumer acceptance run is complete. The ordinary
+consumer change matches a clean full scan. The synthetic large-graph run exposes
+one bounded-closure edge gap. That gap remains an explicit release blocker for
+issue #2. This task makes no production change, closes no issue, and makes no
+public claim.

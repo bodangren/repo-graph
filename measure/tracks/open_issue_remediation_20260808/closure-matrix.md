@@ -1,5 +1,7 @@
 # Closure and Evidence Matrix: Open Issue Remediation
 
+Release blocker: synthetic large-graph edge parity (see incremental_edge_loss_20261129); no issue is closed until it is fixed or Daniel accepts it.
+
 This matrix is the durable release gate for issues #1, #2, and #3. Phase 1
 defines the evidence shape and records the pre-fix receipt; Phases 2 and 3
 provide implementation and automated-test evidence. Compiled release

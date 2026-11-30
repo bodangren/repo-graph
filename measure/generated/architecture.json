@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T07:39:05.464Z",
+  "generated_at": "2026-11-30T07:39:34.430Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1224,7 +1224,7 @@
                 "type": "file",
                 "path": "tracks/incremental_edge_loss_20261129/plan.md",
                 "extension": "md",
-                "size": 317
+                "size": 372
               },
               {
                 "type": "file",
@@ -1616,7 +1616,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 46100
+            "size": 46608
           }
         ]
       },

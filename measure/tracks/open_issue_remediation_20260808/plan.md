@@ -255,14 +255,22 @@ installed CLI path._
     - [x] Verify no fixed wall-clock claim. None was made. The README already
       describes elapsed time and RSS as receipts, not thresholds.
 
-- [ ] Task: Verify release artifacts and close issues — Orchestrator
-    - [ ] Smoke-test compiled `scan`, `update`, `audit`, and JSON modes.
+- [~] Task: Verify release artifacts and close issues — Orchestrator
+    - [x] Smoke-test compiled `scan`, `update`, `audit`, and JSON modes.
+        - Evidence: compiled binary at `/home/daniebo/.cache/repo-graph-scratch/rg-smoke/repo-graph`; build exit 0.
+        - Evidence: fixture git repo with four invented TypeScript files; four-file scan exit 0; update exit 0 with `mode: incremental`, no fallback, 2 affected files, 4 scanned files.
+        - Evidence: text audit exit 0 with no issues; JSON audit exit 0 with empty finding arrays and `contractOrphans` key; affected, impact, `verify --diff HEAD --json`, and `--help` each exit 0.
+        - Evidence: clean rescan and incremental result each hold 12 nodes, 15 edges, 14 reach rows, 4 files, and 12 FTS rows. Full command table in `verify-notes.md`.
     - [ ] With approval, synchronize the tracked skill to the installed
-      build-graph skill using atomic replacement.
+      build-graph skill using atomic replacement. Approval needed: PM/Daniel.
     - [ ] Verify tracked and installed skill checksums match.
-    - [ ] Attach acceptance evidence to GitHub issues #1, #2, and #3.
-    - [ ] Close each issue only when its individual closure matrix is complete.
+        - Evidence: tracked `1058af44b217c8fa4892691a8c7c0fe65c00e75d019288286ca01bfa3941e376`; installed `7b48554275a8fda31a19bce75da65cd57b96c444c61aa32f1df8b71a56d59280`; values differ. No copy or edit was made. Approval needed: PM/Daniel.
+    - [ ] Attach acceptance evidence to GitHub issues #1, #2, and #3. Approval needed: Daniel (outward-facing GitHub write).
+        - Evidence: draft text is in `issue-evidence-draft.md`; no GitHub write was attempted.
+    - [ ] Close each issue only when its individual closure matrix is complete. Approval needed: Daniel (outward-facing GitHub write).
+        - Evidence: closure-matrix rows record the open gates for #1, #2, #3a, and #3b.
     - [ ] Record URLs and any GitHub submission errors.
+        - Evidence: no submission was attempted, so no URL or error exists. Approval needed: Daniel (outward-facing GitHub write).
 
 - [ ] Task: Measure - User Manual Verification 'Generate Docs & Doctor'
       (Protocol in workflow.md)

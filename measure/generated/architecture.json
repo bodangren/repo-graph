@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T09:31:26.357Z",
+  "generated_at": "2026-11-30T09:33:49.735Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -404,7 +404,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 12079
+        "size": 12358
       },
       {
         "type": "file",
@@ -1320,7 +1320,7 @@
                 "type": "file",
                 "path": "tracks/open_issue_remediation_20260808/verify-notes.md",
                 "extension": "md",
-                "size": 19252
+                "size": 23143
               },
               {
                 "type": "file",

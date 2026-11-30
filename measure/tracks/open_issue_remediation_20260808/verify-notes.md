@@ -378,3 +378,66 @@ final states above. Closed issues carry `closedAt` `2026-11-30T06:35:07Z`. No
 GitHub write failed. Comments carry no secret, token, or local path with a user
 name. The card `measure/tracks/incremental_edge_loss_20261129/` is linked from
 the #2 comment.
+
+## Manual verification: Generate Docs & Doctor (2026-11-30)
+
+Date: 2026-11-30. Repo: `/home/daniebo/Desktop/repo-graph`. Starting HEAD:
+`ba10fa38a8818d712995ca615d4ed1fb6dc0a27b`. The working tree was clean at
+start. Every command ran from the repo root. No GitHub issue, push, or public
+claim was made in this run.
+
+### Command receipts
+
+| # | Exact command | Exit | Result |
+|---|---|---|---|
+| 1 | `bun run generate` | 0 | Rewrote `measure/generated/architecture.json` and `measure/generated/routes.md`; Generate complete |
+| 2 | `git diff --exit-code measure/generated/` | 1 | One changed file; the only diff was `generated_at` from `2026-11-30T09:14:02.130Z` to `2026-11-30T09:31:26.357Z` |
+| 3 | `git diff --stat measure/generated/` and `git diff measure/generated/ \| wc -l` | 0 | Confirmed 1 file changed, 1 insertion and 1 deletion; 11 diff lines; no other generated content moved |
+| 4 | `bun graphing-tools/repo-graph.ts --help` | 0 | Printed the command list used for the verb comparison below |
+| 5 | `bun run doctor` (first run, before the timestamp commit) | 1 | `ERROR: Generated docs are stale` from the uncommitted `generated_at` value in receipt 2 |
+| 6 | `bun run typecheck` | 0 | `tsc --noEmit` passed with no output |
+| 7 | `bun run lint` | 0 | `eslint graphing-tools/` passed with no output; the existing lint-selection debt stays recorded above |
+| 8 | `git commit -m "measure(generated): refresh architecture generated_at timestamp (manual verification)" -- measure/generated/architecture.json` | 0 | Commit `03f8b0cfcd4081a2074e6ece6b48e8323580684c` |
+| 9 | `git diff --exit-code measure/generated/` | 0 | No drift after the timestamp commit |
+| 10 | `bun run doctor` (second run) | 0 | ESLint passed; generated docs fresh; `=== Doctor passed ===` |
+
+Receipt 5 is a real failure, not a pass. Its cause was the controlled
+`generated_at` rewrite from receipt 1. The timestamp was committed on the exact
+generated path in receipt 8. Doctor then passed in receipt 10. No code change
+was needed.
+
+### Verb comparison: CLI help versus both docs
+
+The CLI help lists these verbs: `init`, `scan`, `config`, `update`,
+`install-hooks`, `query`, `search`, `deps`, `callers`, `path`, `stats`, `files`,
+`inspect`, `audit`, `explore`, `affected`, `impact`, `verify`, `version`, and
+`help`. The required comparison list is `scan`, `update`, `query`, `search`,
+`callers`, `deps`, `path`, `stats`, `files`, `inspect`, `explore`, `affected`,
+`impact`, `audit`, and `verify`. The CLI has no verb named `hooks`; it has
+`install-hooks`, which is checked here as the present hook command.
+
+Before the docs fix, the root `README.md` documented every required verb as a
+command except `explore`, `affected`, and `impact`. The word `explore` was
+absent; `affected` and `impact` appeared only in prose. The file
+`graphing-tools/README.md` documented `scan`, `update`, `query`, `search`,
+`explore`, `affected`, `impact`, `audit`, and `verify` as commands. It did not
+document `deps`, `callers`, `path`, `stats`, `files`, or `inspect` as commands.
+Neither doc documented `install-hooks` as a command.
+
+Two docs-only edits fixed the gaps. Each edit added one line:
+
+- `README.md`: one line after the Querying table lists `explore`, `affected`,
+  `impact`, and `install-hooks` with their CLI forms.
+- `graphing-tools/README.md`: one line after the Search nodes section lists
+  `deps`, `callers`, `path`, `stats`, `files`, `inspect`, and `install-hooks`
+  with their CLI forms.
+
+After the edits, every verb in `--help` appears in both docs as a command. No
+production code changed in this verification run.
+
+### Verdict
+
+Generate, doctor, typecheck, lint, and the CLI-help documentation comparison
+are complete. The first doctor failure was a generated-timestamp drift and was
+resolved by a path-limited generated-file commit. The docs now match the CLI
+verbs. No verb gap remains in either doc.

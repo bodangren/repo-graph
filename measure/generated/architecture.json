@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T07:36:15.757Z",
+  "generated_at": "2026-11-30T07:39:05.464Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -273,6 +273,12 @@
         "path": "batched-scan.test.ts",
         "extension": "ts",
         "size": 8065
+      },
+      {
+        "type": "file",
+        "path": "incremental-edge-loss.test.ts",
+        "extension": "ts",
+        "size": 12255
       },
       {
         "type": "file",
@@ -1360,6 +1366,18 @@
         "type": "directory",
         "path": "runs",
         "children": [
+          {
+            "type": "directory",
+            "path": "runs/incremental_edge_loss_20261129",
+            "children": [
+              {
+                "type": "file",
+                "path": "runs/incremental_edge_loss_20261129/mid-red-0c1156c.log",
+                "extension": "log",
+                "size": 7205
+              }
+            ]
+          },
           {
             "type": "directory",
             "path": "runs/gortex_ideas_20261129",

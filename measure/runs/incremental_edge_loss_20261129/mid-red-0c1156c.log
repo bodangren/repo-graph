@@ -1,0 +1,141 @@
+# Mid-Red log — incremental_edge_loss_20261129, Phase 1
+
+Role: Measure Mid Red subagent.
+Track: incremental_edge_loss_20261129 (light card).
+Phase: Phase 1.
+Task: Red (plan.md Red line set to `[~]` before any work started).
+
+## Bases
+
+- role_base_sha: 0c1156c2db9b326e8461ac88402ef54493134e83 — resolves to a commit.
+- phase_base_sha: 0c1156c2db9b326e8461ac88402ef54493134e83 — resolves to a commit.
+- Both values were supplied and are identical. HEAD equaled both at authoring start.
+  The role base is used only to prove new Red work after this role started.
+  The phase base defines the phase scope.
+
+## Board edits committed first
+
+Commit `916a01c8c0c81aadf9bfc850c7ae7ad6cf97c576` —
+`measure(plan): start incremental_edge_loss Red`.
+Paths: plan.md Red line `[ ]` to `[~]`; tracks.md card line `[ ]` to `[~]`;
+measure/generated/architecture.json after `bun run generate`.
+
+## Read inputs and scope
+
+The light card has no spec.md and no track test-strategy.md. The predecessor review
+records this explicitly (`measure/runs/gortex_ideas_20261129/review-a-correctness-63a3b72.json`,
+G2). Read instead: measure/index.md, measure/tracks.md, this track's plan.md and
+metadata.json, measure/workflow.md, measure/anti-patterns.md, measure/tech-debt.md
+row G2, the G2 review finding, open_issue_remediation_20260808/verify-notes.md, and
+the retained generator at
+`/home/daniebo/.cache/repo-graph-scratch/synthetic-arch-benchmark.ts`.
+
+Git status was clean before edits. No unrelated user work existed to preserve.
+Production source was not edited. Only the new test file and Measure docs were
+written.
+
+## Bug contract under test
+
+A bounded `runUpdate` reconciles the changed file and its reverse owners.
+`persistPartialGraph` deletes edges whose source or target is a node in a
+reconciled file, then reinserts only edges present in the bounded scan. An
+importer beyond the default reverse depth 3 is not scanned. Its edge into a
+reconciled node is deleted and never restored. Chain direction: `n{i}` imports
+and calls `n{i-1}`, so arrows point toward n0 and `n4 -> n3` is the lost edge.
+
+## Coverage
+
+- A1/A2 — seven-file chain, scan then edit n0 then bounded update: edge count
+  17 versus 19, and the edge set is missing `n4 -> n3` imports plus `f4 -> f3`
+  calls.
+- A3 — node set still equals a clean scan (guard).
+- A4 — ordered reach rows including extra_paths: 18 versus 30; rows sourced at
+  n4, n5, n6 toward n1..n3 are absent.
+- B1 — twelve-file chain updated at middle n6: 32 versus 34 edges; `n10 -> n9`
+  import and `f10 -> f9` call are lost.
+- B2 — twelve-file chain updated at last file n11: parity holds (guard).
+- C1 — ten-file chain, n3 gains a new import: 27 versus 29 edges; `n7 -> n6`
+  import and `f7 -> f6` call are lost.
+- C2 — ten-file chain, n3 loses an import: 26 versus 28 edges; same lost edges.
+- D1/D3 — synthetic grouped graph, 16 chains of five files, update g000-f0:
+  edges 143 versus 144; reach rows 141 versus 144. Missing edge
+  `g000-f4 -> g000-f3` is exactly the reverse-depth-budget boundary from
+  verify-notes.md. Generator shape reused from synthetic-arch-benchmark.ts.
+- E1 — updating a leaf importer with no incoming edges keeps full parity (guard).
+- E2 — reach, contract and verify test files are not touched (guard, git status
+  pathspec check).
+
+All fixtures are real on-disk trees under `/home/daniebo/.cache/repo-graph-scratch/`,
+created with invented file names and content. Each reference is an independent
+clean scan of the same tree. No database was placed in `/tmp`.
+
+## Commands and evidence
+
+Red command (from repo root, exit 1):
+
+```
+TMPDIR=/home/daniebo/.cache/repo-graph-scratch \
+  bun test graphing-tools/incremental-edge-loss.test.ts
+```
+
+Result: 13 tests, 5 pass, 8 fail, 21 expect() calls, 7.17 s.
+Small log: `/tmp/opencode/repo-graph/incremental-edge-loss-red.log`.
+
+Guard confirmation (exit 0):
+
+```
+TMPDIR=/home/daniebo/.cache/repo-graph-scratch \
+  bun test graphing-tools/incremental-edge-loss.test.ts -t "pass at HEAD"
+```
+
+Result: 2 tests, 2 pass, 0 fail, 5 expect() calls.
+
+`bun run typecheck` exited 0. `bun run generate` regenerated
+measure/generated/architecture.json.
+
+Expected failure reason for every failing test is edge loss, never a missing
+module, schema error, fixture error, or fallback. `result.mode` is `incremental`
+and `result.fallbackToFullScan` is false in the assertions that check them.
+
+Anti-pattern review: no digit-only count regex (A3), no marker consistency check
+(A4), no over-broad exclusion filter (A7), and no archived track path reference
+(A9). Counts come from SQL COUNT and labeled integer comparisons. No fabricated
+data, no invented dates, and no human-gated claim. No task is deferred, so there
+is no `[b]` block.
+
+## Files and dirty paths
+
+- Owned and written: `graphing-tools/incremental-edge-loss.test.ts`.
+- Log: `measure/runs/incremental_edge_loss_20261129/mid-red-0c1156c.log`.
+- Board: `measure/tracks/incremental_edge_loss_20261129/plan.md` stays `[~]`;
+  evidence sha is appended in the following plan commit.
+- Generated: `measure/generated/architecture.json` regenerated and committed.
+- Outside the repo, not staged: scratch probe and fixtures under
+  `/home/daniebo/.cache/repo-graph-scratch/`; small log under `/tmp/opencode/repo-graph/`.
+
+## Commits
+
+Board commit: `916a01c8c0c81aadf9bfc850c7ae7ad6cf97c576` —
+`measure(plan): start incremental_edge_loss Red`.
+Test and log commit: `test(update): red tests for incremental update edge loss`;
+its resulting HEAD and sha are recorded in the orchestrator reply.
+Plan evidence commit: `measure(plan): record incremental_edge_loss Red evidence`.
+
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+track: incremental_edge_loss_20261129
+phase: Phase 1
+task: Red
+baseline_sha: 0c1156c2db9b326e8461ac88402ef54493134e83
+role_base_sha: 0c1156c2db9b326e8461ac88402ef54493134e83
+phase_base_sha: 0c1156c2db9b326e8461ac88402ef54493134e83
+status: pass
+tests: graphing-tools/incremental-edge-loss.test.ts — 13 tests; 8 fail, 5 pass at HEAD
+commands: TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/incremental-edge-loss.test.ts (exit 1); guard filter -t "pass at HEAD" (exit 0, 2 pass); bun run typecheck (exit 0); bun run generate
+files: graphing-tools/incremental-edge-loss.test.ts; measure/runs/incremental_edge_loss_20261129/mid-red-0c1156c.log; measure/tracks/incremental_edge_loss_20261129/plan.md; measure/tracks.md; measure/generated/architecture.json
+commits: 916a01c8c0c81aadf9bfc850c7ae7ad6cf97c576 (board); test commit sha reported in orchestrator reply; plan evidence commit reported in orchestrator reply
+plan: Red task remains [~]; Evidence sha appended after the test commit
+remaining_failures: A1 edge count 17 vs 19; A2 edge set missing n4->n3 import and f4->f3 call; A4 reach rows 18 vs 30 including extra_paths; B1 12-chain n6 update 32 vs 34 edges; C1 import gain 27 vs 29 edges; C2 import loss 26 vs 28 edges; D1 grouped graph 143 vs 144 edges; D3 grouped graph reach rows 141 vs 144
+passing_at_head: A3 node set parity; B2 last-file update parity; D2 grouped node set parity; E1 leaf importer parity; E2 reach/contract/verify files untouched
+deferred: none
+END_MEASURE_AGENT_RESULT

@@ -499,23 +499,330 @@ function collectDockerCompose(builder: ContractGraphBuilder, filePath: string): 
   });
 }
 
+/**
+ * Find the end of a quoted string that starts at `start`.
+ *
+ * @param text Source text to scan.
+ * @param start Index of the opening quote.
+ * @returns Index after the closing quote, or the end of the line for an
+ *   unterminated string.
+ */
+function scanQuotedString(text: string, start: number): number {
+  const quote = text[start];
+  let index = start + 1;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === quote) return index + 1;
+    if (char === "\n") return index;
+    index++;
+  }
+  return text.length;
+}
+
+/**
+ * Find the end of a template literal that starts at `start`.
+ *
+ * @param text Source text to scan.
+ * @param start Index of the opening backtick.
+ * @returns Index after the closing backtick.
+ */
+function scanTemplateLiteral(text: string, start: number): number {
+  let index = start + 1;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === "`") return index + 1;
+    if (char === "$" && text[index + 1] === "{") {
+      index = scanInterpolation(text, index + 2);
+      continue;
+    }
+    index++;
+  }
+  return text.length;
+}
+
+/**
+ * Find the end of a `${ ... }` interpolation body that starts at `start`.
+ *
+ * @param text Source text to scan.
+ * @param start Index after the opening brace.
+ * @returns Index after the closing brace of the interpolation.
+ */
+function scanInterpolation(text: string, start: number): number {
+  let depth = 1;
+  let index = start;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === "`") {
+      index = scanTemplateLiteral(text, index);
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      index = scanQuotedString(text, index);
+      continue;
+    }
+    if (char === "{") {
+      depth++;
+      index++;
+      continue;
+    }
+    if (char === "}") {
+      depth--;
+      index++;
+      if (depth === 0) return index;
+      continue;
+    }
+    index++;
+  }
+  return text.length;
+}
+
+/**
+ * Mark every character of a source text as code or as string or comment text.
+ *
+ * String literals, template literals, and comments are not code. A key or a
+ * brace inside such text never counts.
+ *
+ * @param text Source text to scan.
+ * @returns Mask where `true` marks code and `false` marks other text.
+ */
+function buildCodeMask(text: string): boolean[] {
+  const mask = new Array<boolean>(text.length).fill(true);
+  let index = 0;
+  while (index < text.length) {
+    const char = text[index];
+    const next = text[index + 1];
+    if (char === "/" && next === "/") {
+      const lineEnd = text.indexOf("\n", index);
+      const stop = lineEnd === -1 ? text.length : lineEnd;
+      for (let mark = index; mark < stop; mark++) mask[mark] = false;
+      index = stop;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      const commentEnd = text.indexOf("*/", index + 2);
+      const stop = commentEnd === -1 ? text.length : commentEnd + 2;
+      for (let mark = index; mark < stop; mark++) mask[mark] = false;
+      index = stop;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      const stop = scanQuotedString(text, index);
+      for (let mark = index; mark < stop; mark++) mask[mark] = false;
+      index = stop;
+      continue;
+    }
+    if (char === "`") {
+      const stop = scanTemplateLiteral(text, index);
+      for (let mark = index; mark < stop; mark++) mask[mark] = false;
+      index = stop;
+      continue;
+    }
+    index++;
+  }
+  return mask;
+}
+
+/**
+ * Find the brace that closes the object opened at `braceIndex`.
+ *
+ * @param text Source text to scan.
+ * @param mask Code mask of the source text.
+ * @param braceIndex Index of the opening brace.
+ * @returns Index of the matching closing brace, or `undefined` when the
+ *   object never closes.
+ */
+function findMatchingBrace(text: string, mask: boolean[], braceIndex: number): number | undefined {
+  let depth = 0;
+  for (let index = braceIndex; index < text.length; index++) {
+    if (!mask[index]) continue;
+    if (text[index] === "{") {
+      depth++;
+      continue;
+    }
+    if (text[index] === "}") {
+      depth--;
+      if (depth === 0) return index;
+    }
+  }
+  return undefined;
+}
+
+/** Offsets of the `env` object body inside a source text. */
+interface EnvObjectRange {
+  /** Index after the opening brace. */
+  start: number;
+  /** Index of the matching closing brace. */
+  end: number;
+}
+
+/**
+ * Find the `env` object of a `next.config` file.
+ *
+ * @param text Source text to scan.
+ * @param mask Code mask of the source text.
+ * @returns Offsets of the `env` object body, or `undefined` when the file has
+ *   no `env` object.
+ */
+function findEnvObject(text: string, mask: boolean[]): EnvObjectRange | undefined {
+  const pattern = /\benv\s*:\s*\{/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const braceIndex = match.index + match[0].lastIndexOf("{");
+    if (!mask[match.index] || !mask[braceIndex]) continue;
+    const end = findMatchingBrace(text, mask, braceIndex);
+    if (end === undefined) continue;
+    return { start: braceIndex + 1, end };
+  }
+  return undefined;
+}
+
+/** One env key read from a `next.config` `env` object. */
+interface EnvObjectKey {
+  /** Env variable name of the key. */
+  name: string;
+  /** Source line of the key. */
+  line: number;
+}
+
+/**
+ * Skip whitespace from `index`.
+ *
+ * @param text Source text to scan.
+ * @param index Index to start at.
+ * @param end Index to stop before.
+ * @returns Index of the first non-whitespace character.
+ */
+function skipWhitespace(text: string, index: number, end: number): number {
+  let cursor = index;
+  while (cursor < end && /\s/.test(text[cursor])) cursor++;
+  return cursor;
+}
+
+/**
+ * Read the key of one entry of an object literal.
+ *
+ * The key may be a bare identifier, a single-quoted name, or a double-quoted
+ * name. A name that is not an env variable shape is rejected.
+ *
+ * @param text Source text to scan.
+ * @param index Index of the first character of the key.
+ * @param end Index to stop before.
+ * @returns The key name, its source offset, and the offset after the colon,
+ *   or `undefined` when the entry has no env key.
+ */
+function readEntryKey(
+  text: string,
+  index: number,
+  end: number,
+): { name: string; offset: number; valueStart: number } | undefined {
+  const cursor = skipWhitespace(text, index, end);
+  if (cursor >= end) return undefined;
+  const char = text[cursor];
+  let name: string;
+  let afterKey: number;
+  if (char === '"' || char === "'") {
+    const close = scanQuotedString(text, cursor);
+    name = text.slice(cursor + 1, close - 1);
+    afterKey = close;
+  } else if (/[A-Za-z_$]/.test(char)) {
+    let scan = cursor;
+    while (scan < end && /[A-Za-z0-9_$]/.test(text[scan])) scan++;
+    name = text.slice(cursor, scan);
+    afterKey = scan;
+  } else {
+    return undefined;
+  }
+  const colon = skipWhitespace(text, afterKey, end);
+  if (text[colon] !== ":") return undefined;
+  if (!ENV_NAME_PATTERN.test(name)) return undefined;
+  return { name, offset: cursor, valueStart: colon + 1 };
+}
+
+/**
+ * Read the top-level keys of a `next.config` `env` object.
+ *
+ * Only keys at the entry position of the `env` object count. String values,
+ * template values, and comments never name a key, and nested objects and
+ * arrays are skipped by brace and bracket depth.
+ *
+ * @param text Source text to scan.
+ * @param mask Code mask of the source text.
+ * @param start Index after the opening brace of the `env` object.
+ * @param end Index of the matching closing brace.
+ * @returns Env keys with their source lines.
+ */
+function readEnvObjectKeys(text: string, mask: boolean[], start: number, end: number): EnvObjectKey[] {
+  const keys: EnvObjectKey[] = [];
+  let index = start;
+  let depth = 0;
+  let atEntryStart = true;
+  while (index < end) {
+    if (!mask[index]) {
+      index++;
+      continue;
+    }
+    const char = text[index];
+    if (char === "," && depth === 0) {
+      atEntryStart = true;
+      index++;
+      continue;
+    }
+    if (char === "{" || char === "[" || char === "(") {
+      depth++;
+      atEntryStart = false;
+      index++;
+      continue;
+    }
+    if (char === "}" || char === "]" || char === ")") {
+      depth--;
+      atEntryStart = false;
+      index++;
+      continue;
+    }
+    if (atEntryStart && depth === 0) {
+      const key = readEntryKey(text, index, end);
+      if (key) {
+        keys.push({ name: key.name, line: text.slice(0, key.offset).split("\n").length });
+        index = key.valueStart;
+        atEntryStart = false;
+        continue;
+      }
+    }
+    if (!/\s/.test(char)) atEntryStart = false;
+    index++;
+  }
+  return keys;
+}
+
+/**
+ * Collect env keys from a `next.config` `env` object.
+ *
+ * Only real keys of the `env` object count. String values, template values,
+ * and comments are skipped, so a value such as `'{"alpha":1}'` never names a
+ * key.
+ */
 function collectNextConfig(builder: ContractGraphBuilder, filePath: string): void {
   const text = readTextFile(filePath);
   if (text === undefined) return;
-  const block = /\benv\s*:\s*\{([^}]*)\}/s.exec(text);
-  if (!block) return;
-  const body = block[1];
-  const bodyOffset = block.index + block[0].indexOf(body);
+  const mask = buildCodeMask(text);
+  const envObject = findEnvObject(text, mask);
+  if (!envObject) return;
   const lines = text.split("\n");
   const fileId = addEnvFileNode(builder, filePath, lines.length);
-  // An env key starts a line or follows a brace or a comma. The key may use
-  // single quotes, double quotes, or no quotes. A value never names a key.
-  const keyPattern = /(?:^|[{,])\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1\s*:/gm;
-  let match: RegExpExecArray | null;
-  while ((match = keyPattern.exec(body)) !== null) {
-    const keyOffset = match.index + match[0].indexOf(match[2]);
-    const line = text.slice(0, bodyOffset + keyOffset).split("\n").length;
-    addContractEdge(builder, fileId, envContractId(match[2]), "provides", filePath, line);
+  for (const key of readEnvObjectKeys(text, mask, envObject.start, envObject.end)) {
+    addContractEdge(builder, fileId, envContractId(key.name), "provides", filePath, key.line);
   }
 }
 

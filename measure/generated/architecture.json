@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T03:38:59.820Z",
+  "generated_at": "2026-11-30T03:48:56.421Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1330,7 +1330,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 9476
+        "size": 11155
       },
       {
         "type": "file",
@@ -1420,6 +1420,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/gortex_ideas_20261129/review-a-correctness-42781e4.json",
+                "extension": "json",
+                "size": 12401
+              },
+              {
+                "type": "file",
                 "path": "runs/gortex_ideas_20261129/review-a-correctness-4e621fc.json",
                 "extension": "json",
                 "size": 9259
@@ -1483,6 +1489,12 @@
                 "path": "runs/gortex_ideas_20261129/review-a-correctness-192fb07.log",
                 "extension": "log",
                 "size": 3357
+              },
+              {
+                "type": "file",
+                "path": "runs/gortex_ideas_20261129/review-a-correctness-42781e4.log",
+                "extension": "log",
+                "size": 1231
               },
               {
                 "type": "file",

@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "role": "measure-review-a-correctness",
+  "track": "gortex_ideas_20261129",
+  "phase": "Phase 3 — Contract layer with orphan detection",
+  "baseline_sha": "42781e4c2443e339ed2ffd4267c2139888779836",
+  "phase_base_sha": "0aa7d9bff322d9d0bfe8a056de19375a56f42f85",
+  "role_base_sha": "42781e4c2443e339ed2ffd4267c2139888779836",
+  "audited_head_sha": "42781e4c2443e339ed2ffd4267c2139888779836",
+  "status": "fail",
+  "summary": "The F8 Red tests now pass, and the original string-value cases are fixed. Independent fixtures expose wrong providers, missing providers, and a scan exception in the changed scanner. All requested project gates pass. The F8 delta does not pass review.",
+  "blocking_findings": [
+    "F8 [Blocker] review-a: graphing-tools/contracts.ts:558-588,600-634,766-806. The new mask does not recognize regex literals or comments inside template interpolations. The valid config `export default {env: { P_RX: /x, GHOST: 1/.source, REAL: \"\" }}` emits env:GHOST, env:P_RX, and env:REAL on line 1. Only P_RX and REAL are keys. A template interpolation containing a block comment with a brace and backtick also hides the following REAL key. Rationale: the original JSON-string fixture is fixed, but the changed scanner still produces wrong contract results from value syntax.",
+    "F10 [Blocker] review-a: graphing-tools/contracts.ts:620-624,725-750,771-805. The scanner omits quoted env keys without preceding whitespace. `export default {env:{\"P_DQ\":\"\",'P_SQ':\"\",P_BARE:\"\"}}` emits only env:P_BARE on line 1. The mask skips the opening quote before the key reader runs. `env:{/* x */\"P_DQ\":\"\", P_BARE /* x */: \"\", P_LAST:\"\"}` emits only env:P_LAST. Rationale: ordinary quoted keys and comments cause false unset-env orphans. The previous quoted-key contract requires these keys.",
+    "F11 [Blocker] review-a: graphing-tools/contracts.ts:678-688. The scanner selects the first unmasked `env: {` anywhere in the file, not the config env property. For `export default {` on line 1, `images: { env: { PHANTOM: \"\" } },` on line 2, and `env: { REAL: \"\" }` on line 3, it emits env:PHANTOM at line 2 instead of env:REAL at line 3. A config with only the nested env also emits a provider. A quoted `\"env\"` property or `env /* note */:` emits none. Rationale: the changed object locator provides wrong names or omits valid names.",
+    "F12 [Blocker] review-a: graphing-tools/contracts.ts:533-548,558-588. The mutually recursive scanners throw RangeError: Maximum call stack size exceeded on a malformed template with 20,000 nested interpolation openings. A large flat unterminated string terminates normally. Rationale: the new scanner can abort graph construction on malformed source instead of terminating without a provider."
+  ],
+  "nonblocking_findings": [
+    "F9 [Nit] review-a: measure/tech-debt.md:37. PM left the existing turbo source-line defect as debt. The row and the turbo code are unchanged since the escalation grant.",
+    "F13 [Nit] review-a: graphing-tools/contracts.ts:725-750. Shorthand and computed-literal object entries do not provide a name. Both forms were outside the previous explicit-colon extractor and the new reader retains that limitation. Document the limitation in the user-facing contract notes. This is not a new capability required by the bounded F8 fix.",
+    "F14 [Nit] review-a: measure/tech-debt.md:36. The F8 row still says the third round was blocked with no escalation key. The plan and metadata record the later grant. Update the debt record to reflect the actual residual and the grant when the orchestrator records this review."
+  ],
+  "evidence": [
+    "HEAD equals 42781e4c2443e339ed2ffd4267c2139888779836 at start and end. The phase diff is 0aa7d9bff322d9d0bfe8a056de19375a56f42f85..42781e4c2443e339ed2ffd4267c2139888779836. The phase diff has 37 files. The F8 delta starts at 4e621fc; after Red 98e6913 the only changed graphing-tools file is contracts.ts.",
+    "Read measure/index.md, the track plan, escalation metadata, anti-patterns.md, tech-debt.md, the prior Review A JSON, Mid Red log, and Green log. The light card has no spec.md or test-strategy.md. Plan lines 42-46 define the bounded fix and keep acceptance blocked.",
+    "The failing-first receipt reproduces on a temporary git archive of 98e6913: 4 pass, 6 fail, 22 expect calls, exit 1. F1-F4 detect actual phantom providers or nodes. F5 detects the masked unset-env result. F6 detects the incorrect matched count of 2 rather than 1. The committed Red file is unchanged since 98e6913.",
+    "The focused gate passes 176 tests across 10 files, with 0 failures and 6095 expect calls. The full suite via the specified heavy-run wrapper passes 698 tests across 39 files, with 0 failures and 7501 expect calls. Typecheck, compatibility typecheck, lint, and doctor each exit 0.",
+    "Independent extraction fixture value forms: P_JSON:2, P_COMMA:3, P_TPL:4, P_URL:5, P_ESC:6, P_REGEX:7, P_COMMENT:8, P_DQ:9, P_SQ:10, P_BARE:11. Actual equals expected exactly. No ghostOne through ghostTen provider appears. These cover JSON-like strings, comma-colon text, nested template interpolation, URL, escaped quotes, regex-like quoted text, comment text, and three key forms.",
+    "Compact quoted key fixture: actual [P_BARE:1], expected [P_BARE:1,P_DQ:1,P_SQ:1]. Comment-adjacent key fixture: actual [P_LAST:1], expected [P_BARE:1,P_DQ:1,P_LAST:1]. The whitespace-dependent behavior explains why Red G1 and G3 pass with indentation.",
+    "Comment and nesting fixture passes: line 2 has a line comment with a brace and quote; line 3 has a block comment. Line 4 P_FIRST has a string containing // and /*. Line 5 P_NESTED has a nested object and array; lines 6-8 have a spread, computed entry, and shorthand. Line 9 P_LAST has a trailing comma. Actual and expected are [P_FIRST:4,P_LAST:9,P_NESTED:5]. No nested or comment name is emitted.",
+    "The earlier nested env fixture emits only [PHANTOM:2], expected [REAL:3]. A nested-only env fixture emits [GHOST:1], expected []. Quoted env property and commented env property each emit [], expected [REAL:1]. A fixture with only env-like text in a string and comment yields [] as expected.",
+    "Interpolation-comment fixture source: `export default {env: { P_TPL: `${/* } ` */ \"\"} x, GHOST: 1`, REAL: \"\" }}`. Actual [P_TPL:1], expected [P_TPL:1,REAL:1]. Actual regex expression fixture emits [GHOST:1,P_RX:1,REAL:1], expected [P_RX:1,REAL:1].",
+    "Shorthand fixture `const REAL = \"\"; export default {env:{ REAL, P_LAST:\"\" }}` returns only P_LAST:1. Computed-literal fixture `export default {env:{ [\"REAL\"]:\"\", P_LAST:\"\" }}` also returns only P_LAST:1. Neither names a phantom entry; both omit REAL.",
+    "CRLF fixture emits [Q:3,REAL:2] as expected. Unterminated flat string and brace fixtures emit no providers and do not throw. A one-million-character unterminated string completes in 12 ms. A 60,000-character sequence of 20,000 repeated backtick-plus-interpolation openings throws RangeError instead of returning. All probes run under a 20-second process timeout.",
+    "Graph callers: collectNextConfig is called by extractEnvFileContracts; extractEnvFileContracts is called by extractProjectGraph in scanner-core.ts. The new helpers are module-private. Source CLI verify on extractEnvFileContracts against 2ef58a8 returns change none, verdict pass, no stale or missing files, and exit 0. The signature contract is unchanged.",
+    "The F9 row is identical since 76ccb1d, with git diff --quiet exit 0. The turbo logic lies outside the F8 diff. The path diff for contract.ts, reach.ts, affected.ts, impact.ts, and package.json is empty. No dependency or traversal change exists in the F8 delta.",
+    "A3: Red compares structured IDs, line values, and parsed orphan data. A4: Red positive controls G1-G4 prevent the absence assertions from passing on a missing fixture. A5: the focused and full suite counts in the Green log reproduce. Doctor confirms generated facts are fresh. The plan does not assert acceptance. No orchestration script or tracks registry changed in the F8 delta.",
+    "The Green log line 65 claims the entire interpolation body is skipped. The independent interpolation-comment fixture falsifies that claim. The plan line 43 requires actual env keys only and every other contract behavior green; F8, F10, F11, and F12 show that this is not yet satisfied.",
+    "No real environment values, live requests, or network calls were used. All independent extraction fixtures contain invented names and dummy values. The temporary Red archive and fixture files were removed. No new monorepo scan ran. Earlier monorepo receipts remain historical. Only the two supplied report artifacts are untracked."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff --stat and --name-only 0aa7d9b..42781e4; git log --oneline 4e621fc..HEAD; git diff 98e6913..HEAD -- graphing-tools; git show --stat 98e6913 and 2b22a4a",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/contract-layer.test.ts graphing-tools/contract-remediation.test.ts graphing-tools/contract-remediation-r2.test.ts graphing-tools/contract-remediation-r3.test.ts graphing-tools/audit.test.ts graphing-tools/update.test.ts graphing-tools/reach.test.ts graphing-tools/reach-exactness.test.ts graphing-tools/reach-regression.test.ts graphing-tools/config.test.ts (176 pass, 0 fail)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'bun test' (698 pass, 0 fail)",
+    "bun run typecheck; bun run typecheck:compat; bun run lint; bun run doctor (each exit 0)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch timeout 20s bun -e (local extractEnvFileContracts fixture matrix of 18 cases; compare exact sorted name:line pairs; 7 pass, 10 fail, 1 throws)",
+    "git archive 98e6913 extracted into a temporary scratch directory with node_modules symlink; bun test graphing-tools/contract-remediation-r3.test.ts (4 pass, 6 fail, exit 1)",
+    "bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'build-graph callers ./graph.db extractEnvFileContracts; build-graph callers ./graph.db collectNextConfig' (both caller queries succeed)",
+    "bun graphing-tools/repo-graph.ts verify ./graph.db extractEnvFileContracts --diff 2ef58a8 --json (verdict pass, exit 0; installed legacy build-graph executable does not implement verify)",
+    "git diff --quiet 98e6913..HEAD -- graphing-tools/contract-remediation-r3.test.ts; git diff --quiet 76ccb1d..HEAD -- measure/tech-debt.md; git diff --quiet 98e6913..HEAD -- graphing-tools/contract.ts graphing-tools/reach.ts graphing-tools/affected.ts graphing-tools/impact.ts package.json (all exit 0)"
+  ],
+  "changed_files": [
+    "graphing-tools/contract-remediation-r3.test.ts",
+    "graphing-tools/contracts.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/gortex_ideas_20261129/jr-green-2ef58a8.log",
+    "measure/runs/gortex_ideas_20261129/mid-red-5bfbf91.log",
+    "measure/runs/gortex_ideas_20261129/review-a-correctness-4e621fc.json",
+    "measure/runs/gortex_ideas_20261129/review-a-correctness-4e621fc.log",
+    "measure/tech-debt.md",
+    "measure/tracks/gortex_ideas_20261129/metadata.json",
+    "measure/tracks/gortex_ideas_20261129/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {"axis": "correctness", "score": 2, "evidence": "The direct F8 string fixtures pass, but contracts.ts:558-805 emits phantom providers, loses valid keys, and throws on nested malformed text."},
+    {"axis": "test_meaning", "score": 3, "evidence": "Six tests fail first at 98e6913 and pass at HEAD; G1 and G3 use only whitespace-prefixed quoted keys."},
+    {"axis": "scope_discipline", "score": 4, "evidence": "The Green commit changes only contracts.ts and generated architecture, but the 315-line hand-written scanner duplicates parsing behavior and leaves ordinary forms wrong."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "All requested project gate receipts reproduce, but the Green log claim about skipping a whole interpolation fails an independent fixture."}
+  ]
+}

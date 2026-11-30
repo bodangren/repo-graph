@@ -1,0 +1,13 @@
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: blocked
+track: gortex_ideas_20261129
+phase: Phase 3 — Contract layer with orphan detection
+commits: none
+tests_run: focused suite 176 pass, 0 fail; full suite through heavy-run 698 pass, 0 fail; typecheck, typecheck:compat, lint, doctor exit 0; Red archive at 98e6913 gives 4 pass, 6 intended fail; independent scanner fixtures expose wrong providers, missing keys, and RangeError; extractEnvFileContracts verify verdict pass, exit 0
+files_changed: audit JSON and log only
+plan_updates: none
+known_failures: F8 residual phantom regex provider and lost key after interpolation comment; F10 missing compact quoted and commented keys; F11 wrong env object selection; F12 stack overflow on malformed nested template. F9 stays unchanged debt.
+handoff: Review fails at the immutable HEAD. The original F8 string fixtures pass, but the changed scanner has four blocking findings. Route the findings to Green with retry_implementation, subject to the existing PM round limit. No further round is authorized by this report. Keep Phase 3 acceptance blocked. The JSON has exact fixtures, expected and actual providers, and gate receipts.
+END_MEASURE_AGENT_RESULT
+RESULT: FAIL

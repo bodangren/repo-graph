@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "role": "measure-review-a-correctness",
+  "track": "incremental_edge_loss_20261129",
+  "phase": "Phase 1",
+  "baseline_sha": "a78def58d905b14ec981c37e3e651e906a21a699",
+  "phase_base_sha": "0c1156c2db9b326e8461ac88402ef54493134e83",
+  "role_base_sha": "a78def58d905b14ec981c37e3e651e906a21a699",
+  "audited_head_sha": "a78def58d905b14ec981c37e3e651e906a21a699",
+  "status": "fail",
+  "summary": "F5, F1, and F2 pass their original reproductions. The new type filter silently loses supported custom edges. Removed or renamed configured types leave stale rows. All configured gates pass.",
+  "blocking_findings": [
+    "F7 [Blocker] review-a: High — graphing-tools/update.ts:413-420,440-442 and contract.ts:545-570 discard configured edges with scanner edge types. The config loader and clean scan still accept those types. Two disconnected functions alpha and beta, with custom type calls, scope all, and targetName beta, give 3 edges after each ordinary update instead of 4. The missing alpha-to-beta row has weight 1 and null metadata. Reach has 0 instead of 1 row. Both audits exit 0 with no orphans. A second fixture with an actual beta() call retains the scanner row with resolved metadata but loses the separate configured row. Restore both sources of edges, or enforce a consistent documented config contract before either scan or update publishes rows.",
+    "F8 [Blocker] review-a: High — graphing-tools/update.ts:419-420,440-442 and persistence.ts:432-443 reconcile only types in the current configuration. When linked_by changes to other_link, the old beta-to-beta row in unchanged b.ts remains. Two ordinary updates each yield 5 edges against 4 in a clean scan. Removing the definition entirely yields 3 against 2. Nodes, reach, contracts, and audit results agree, and both audits exit 0. Reconcile prior configured ownership when a definition disappears or changes type. The new authoritative type selection cannot effect this reconciliation."
+  ],
+  "nonblocking_findings": [
+    "F9 [Nit] review-a: graphing-tools/update.ts:812,820 combines old and new import edges. With scope imported, removing the only import from a.ts to b.ts leaves the obsolete alpha-to-beta linked_by row on the first update (4 vs 3 edges). The next update repairs it. The same import union exists at f11d960 and the old code would also insert this row from the reconciled source. The root cause is outside the changed lines; route to tech debt.",
+    "F10 [Nit] review-a: A new scope:all target in a 1000-file graph creates 1001 valid custom edges. The next update to that target falls back to a full scan (affected-closure-too-large). The existing closure policy counts these relationships. The new project-wide computation permits a bounded scan for the first update. Track the closure cost separately."
+  ],
+  "evidence": [
+    "HEAD verified at a78def58d905b14ec981c37e3e651e906a21a699. Exact phase range: 0c1156c2db9b326e8461ac88402ef54493134e83..a78def58d905b14ec981c37e3e651e906a21a699. The final remediation is 9ce40b7. The light card has no spec.md or test-strategy.md. Its metadata and plan define the deliverable.",
+    "The plan cites Red 00e4c49, Green 48a791b, r2 3e0cfb7, and r3 9ce40b7. All commits exist in the audited range. The Red file is unchanged since 00e4c49. The Red log records 8 intended failures and 5 passes. The Green r3 log records 3 intended failures and 3 passes before the fix, then 6 passes. Red remains [~] as routed. The plan has no fixed pass count or false pass claim. The registry only changes the track marker. The diff contains no changed orchestration script or framework contract test. There is no new marker or missing-deliverable assertion. Counts use SQL or row equality, not digit matching.",
+    "F5 withdrawn: direct on-disk runUpdate fixture r3-review-new-target-ZSBj0C and current-source CLI fixture r3-cli-F5-kkz1jte5 match independent clean scans on updates 1 through 5. Each has 5 nodes, 6 edges, 0 reach rows, equal contract data, audit exit 0 and no duplicates or orphans. The first update scans only a.ts, and later updates scan a.ts and b.ts. All remain incremental. The full edge multiset includes direction, weight and metadata.",
+    "F1 remains withdrawn: direct fixtures r3-review-chain-all-8CfAw6, r3-review-chain-imported-frPf1T and r3-review-chain-same-dvfpRA have 26, 21 and 20 edges respectively, 14 nodes and 30 reach rows. All five updates per fixture agree with clean scans, including reach extra_paths and contract data. All scan n0 through n3, with no fallback, duplicate edges or orphans. Both audits exit 0.",
+    "F5 wildcard r3-review-chain-wild-yCFnS4 has 28 edges, 15 nodes and 30 reach rows on all five updates. The first scans n0..n3; later updates scan seven files. Changed-definition r3-review-change-def-59X8gE changes target f3 to f0 with the same type and has 26 edges, 14 nodes and 30 reach rows on both updates. Removed-target r3-review-remove-target-VsV99J has 2 edges and 4 nodes on both updates. All match clean scans, with audit exit 0 and no duplicates or orphans.",
+    "F7 direct fixture r3-review-scanner-type-zeAxHs and CLI fixture r3-cli-shared-calls-rzh77zo7 both yield 3 vs 4 edges and 0 vs 1 reach rows. Exact missing tuple: (function:<root>/a.ts:alpha, function:<root>/b.ts:beta, calls, forward, 1.0, null). Both CLI receipts scan only a.ts, incremental without fallback. r3-shared-real-8jimid3n adds an actual import and beta() call. The clean graph has two alpha-to-beta calls rows, one with resolved metadata and one with null. Only the resolved row survives the update. Reach extra_paths also differs. The shared-type exclusion is the new cause. config.ts:42-64 accepts the type, and repo-graph.ts:380-387 appends it on clean scan.",
+    "F8 direct fixtures r3-review-change-type-8pnTls and r3-review-remove-def-b55n8n, and CLI fixtures r3-cli-config-type-2fwk22p8 and r3-cli-config-removal-qsq3n_cj, independently show the same stale row twice. Extra tuple: (function:<root>/b.ts:beta, function:<root>/b.ts:beta, linked_by, forward, 1.0, null). Only a.ts is scanned, incremental without fallback. The update inserts the renamed type but the old type never enters configuredEdges.types. A removed config supplies no types at all. All nodes and reach rows otherwise match. Audits return 0 with no orphans or duplicate edges.",
+    "F9 direct fixture r3-review-import-removed-6RcQIk and CLI fixture r3-cli-import-drop-b67ma583 remove the import and call in a.ts but keep both functions. The first update scans a.ts and b.ts and yields one extra alpha-to-beta linked_by row, weight 1, metadata null. Both audits exit 0 and all other rows match. The second update restores parity. git show f11d960:graphing-tools/update.ts confirms the old import union. This is debt under the re-review scope.",
+    "Source rename r3-review-source-rename-ycBJrc and source deletion r3-review-source-delete-pLwBdb start with a custom edge from alpha to beta. Rename scans only c.ts and yields 4 nodes and 4 edges. Deletion scans no files and yields 2 nodes and 2 edges. Both match clean scans, with audit 0, no dangling edges or duplicate edges.",
+    "F2 remains withdrawn: r3-review-F2-depth0-enAjPK returns full-rescan/unsafe-resolution; r3-review-F2-small-cOhouh returns full-rescan/affected-closure-too-large; r3-review-F2-default-pkbAkG returns incremental. Each has 6 nodes, 5 edges and 4 reach rows. Both audits exit 1 with the same actionable missing-internal-target import for ./a. There are no unexpected orphans. All rows and contract data match.",
+    "Additional nonempty contract fixture r3-contract-gt_0fm0d has a fetch to /api/thing and a GET route. A new custom edge target in a.ts yields 11 nodes, 15 edges and 2 reach rows. Nodes, full edges, reach and stable meta agree. Both audits exit 0, have no orphans, and report contractOrphans matched=1, unresolved=0, no contract orphans. In direct fixtures graph.lastIndexedAt is the only expected volatile metadata value, except the F7 reach_state mismatch.",
+    "1000-file current-source CLI benchmark r3-bench-hz2_xhg2: 200 disjoint groups of 5 files, one changed file, default budget. Plain update scans 4, 103 ms receipt, peak RSS 155598848 bytes, 10 edges deleted and inserted. Full parity (2000 nodes, 2600 edges, 3600 reach rows). Scope all target f199_4 scans 4, 358 ms, RSS 229556224, 14 edges deleted and inserted. Full parity (2000 nodes, 3600 edges, 3600 reach rows). New target in changed file scans 4, 396 ms, RSS 223744000, 10 edges deleted and 1012 inserted. Full parity (2001 nodes, 3602 edges, 3600 reach rows). The second update to the new target falls back for affected-closure-too-large, 1000 scanned, 1667 ms, RSS 522547200. These are receipts, not thresholds. The computation reads project-wide candidate nodes and uses a Cartesian candidate loop in config.ts. The benchmark confirms ordinary bounded scans and bounded row mutations when the target is not the edited file.",
+    "Graph caller queries show persistPartialGraph called by persistPartialSnapshotAtomically and runBoundedUpdate. runUpdate callers include handleUpdate and createLegacyFixture. applyCustomEdges callers include appendCustomEdges and handleScan. graph.db is fresh by the 24-hour rule but predates 9ce40b7. The new exported types and optional field are additive; both compiler checks pass. No exported function signature changed.",
+    "F6 correction verified: measure/tech-debt.md refers to measure/runs/gortex_ideas_20261129/review-a-correctness-42781e4.json, which exists. F3 and F4 remain recorded. The immutable Red test has no diff. git diff --check passes. The current scope has no CONTEST item; F5 was routed FIX. The round limit directs F7 and F8 to the user, with cause class input class found one form at a time. No public issue filed; these findings belong to the existing track.",
+    "Focused tests 25 pass, 0 fail, 129 expects across 4 files. Typecheck, typecheck:compat, lint and doctor exit 0. The first heavy-run full suite was killed at its 120-second tool timeout (exit 143). The 360-second rerun completes with 723 pass, 0 fail, 7630 expects across 43 files in 118.30 seconds."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git diff 0c1156c2..HEAD; git show 9ce40b7; git diff --check 0c1156c2..HEAD; git diff --exit-code 00e4c49..HEAD -- graphing-tools/incremental-edge-loss.test.ts",
+    "repo-graph callers graph.db persistPartialGraph; repo-graph callers graph.db persistPartialSnapshotAtomically; repo-graph callers graph.db runUpdate; repo-graph callers graph.db applyCustomEdges; repo-graph inspect graph.db persistPartialGraph",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/incremental-edge-loss.test.ts graphing-tools/partial-edge-replacement.test.ts graphing-tools/partial-edge-replacement-r2.test.ts graphing-tools/partial-edge-replacement-r3.test.ts — 25 pass, 0 fail, exit 0",
+    "bun run typecheck; bun run typecheck:compat; bun run lint; bun run doctor — all exit 0",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\" — first run timeout 143; rerun 723 pass, 0 fail, 43 files",
+    "bun -e independent on-disk runUpdate and scanProject fixtures — compare full SQLite node records, edge multisets, reach and meta, audit and contracts",
+    "Python subprocess CLI fixture harness: bun graphing-tools/repo-graph.ts scan <root> <db>; bun graphing-tools/repo-graph.ts update <db> <file> --json; bun graphing-tools/repo-graph.ts audit <db> --json; Python sqlite3 Counter comparison",
+    "Python subprocess CLI synthetic benchmark, 1000 source files and scope:all type linked_by, plain and two configured rules — receipt and full row comparisons in evidence"
+  ],
+  "changed_files": [
+    "graphing-tools/contract.ts",
+    "graphing-tools/incremental-edge-loss.test.ts",
+    "graphing-tools/partial-edge-replacement-r2.test.ts",
+    "graphing-tools/partial-edge-replacement-r3.test.ts",
+    "graphing-tools/partial-edge-replacement.test.ts",
+    "graphing-tools/persistence.ts",
+    "graphing-tools/update.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/incremental_edge_loss_20261129/jr-green-13a8f2e.log",
+    "measure/runs/incremental_edge_loss_20261129/jr-green-a16908f.log",
+    "measure/runs/incremental_edge_loss_20261129/jr-green-f11d960.log",
+    "measure/runs/incremental_edge_loss_20261129/mid-red-0c1156c.log",
+    "measure/runs/incremental_edge_loss_20261129/review-a-correctness-a16908f.json",
+    "measure/runs/incremental_edge_loss_20261129/review-a-correctness-a16908f.log",
+    "measure/runs/incremental_edge_loss_20261129/review-a-correctness-f11d960.json",
+    "measure/runs/incremental_edge_loss_20261129/review-a-correctness-f11d960.log",
+    "measure/tech-debt.md",
+    "measure/tracks.md",
+    "measure/tracks/incremental_edge_loss_20261129/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "escalate_human",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {"axis": "correctness", "score": 2, "evidence": "The CLI loses the configured calls row at update.ts:419-420 and keeps obsolete rows at update.ts:440-442."},
+    {"axis": "test_meaning", "score": 3, "evidence": "The six r3 tests prove F5 but omit shared types, removed types, and changed imports."},
+    {"axis": "scope_discipline", "score": 4, "evidence": "The remediation changes the intended update and persistence paths but changes the shared-type contract without matching scan behavior."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "Independent CLI and on-disk runUpdate differential fixtures reproduce both blockers with exact full-row differences."}
+  ]
+}

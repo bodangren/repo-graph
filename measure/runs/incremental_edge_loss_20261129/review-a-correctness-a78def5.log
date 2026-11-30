@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: complete
+track: incremental_edge_loss_20261129
+phase: Phase 1
+commits: none
+tests_run: focused 25 pass; typecheck, typecheck:compat, lint, doctor pass; heavy-run full suite 723 pass; independent differential fixtures fail F7 and F8
+files_changed: measure/runs/incremental_edge_loss_20261129/review-a-correctness-a78def5.json and .log
+plan_updates: none
+known_failures: F7 High: shared-type custom edge omitted; F8 High: obsolete type row remains; F9 and F10 nonblocking
+handoff: F5 withdrawn for its reported inputs. F1 and F2 remain withdrawn. Escalate F7 and F8 to the user under the round limit, not to Green. See the provenance-bound JSON for exact evidence.
+END_MEASURE_AGENT_RESULT

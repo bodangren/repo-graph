@@ -67,6 +67,9 @@ This file tracks all major tracks for the project.
 - [x] **Track: Fix incremental update edge loss (persistPartialGraph) (incremental_edge_loss_20261129)**
   *Link: [./archive/incremental_edge_loss_20261129/](./archive/incremental_edge_loss_20261129/)* — closed 2026-11-30, not independently accepted: core edge loss fixed (Review A r1 to r3); F7 and F8 (custom edge configuration cases) in tech-debt.md
 
+- [x] **Track: Open Issue Remediation — audit correctness, true incremental updates, and workflow reporting**
+  *Link: [./archive/open_issue_remediation_20260808/](./archive/open_issue_remediation_20260808/)* — closed 2026-11-30 without a final-acceptance audit (no measure/runs entries); closure rests on verify-notes.md gate receipts, the compiled-binary smoke test, issue closure, and open tech-debt rows F7 and F8
+
 ## Superseded Tracks
 
 - [x] **Track: Binary & Scanner Unification** — *superseded before implementation on 2026-07-15*
@@ -76,9 +79,6 @@ This file tracks all major tracks for the project.
 ## Upcoming Tracks
 
 _Status (verified 2026-07-22): the critical correctness and scanner-memory release tracks are complete. The product tracks below are unblocked for separate planning and implementation._
-
-- [~] **Track: Open Issue Remediation — audit correctness, true incremental updates, and workflow reporting**
-  *Link: [./tracks/open_issue_remediation_20260808/](./tracks/open_issue_remediation_20260808/)* — Remediate GitHub issues #1, #2, and #3 as one correctness, incremental-performance, audit, and workflow release.
 
 - [x] **Track: Foundational Graph Correctness, JSDoc Audit, TypeScript 7, and Release Hardening** — *completed 2026-07-15*
   *Link: [./archive/graph_correctness_jsdoc_ts7_20260715/](./archive/graph_correctness_jsdoc_ts7_20260715/)*

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T09:34:14.594Z",
+  "generated_at": "2026-11-30T09:35:13.420Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1074,6 +1074,60 @@
           },
           {
             "type": "directory",
+            "path": "archive/open_issue_remediation_20260808",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/open_issue_remediation_20260808/spec.md",
+                "extension": "md",
+                "size": 6825
+              },
+              {
+                "type": "file",
+                "path": "archive/open_issue_remediation_20260808/plan.md",
+                "extension": "md",
+                "size": 19848
+              },
+              {
+                "type": "file",
+                "path": "archive/open_issue_remediation_20260808/index.md",
+                "extension": "md",
+                "size": 143
+              },
+              {
+                "type": "file",
+                "path": "archive/open_issue_remediation_20260808/issue-evidence-draft.md",
+                "extension": "md",
+                "size": 5648
+              },
+              {
+                "type": "file",
+                "path": "archive/open_issue_remediation_20260808/baseline.md",
+                "extension": "md",
+                "size": 9204
+              },
+              {
+                "type": "file",
+                "path": "archive/open_issue_remediation_20260808/metadata.json",
+                "extension": "json",
+                "size": 994
+              },
+              {
+                "type": "file",
+                "path": "archive/open_issue_remediation_20260808/verify-notes.md",
+                "extension": "md",
+                "size": 23143
+              },
+              {
+                "type": "file",
+                "path": "archive/open_issue_remediation_20260808/closure-matrix.md",
+                "extension": "md",
+                "size": 13851
+              }
+            ]
+          },
+          {
+            "type": "directory",
             "path": "archive/extensibility_20260603",
             "children": [
               {
@@ -1198,7 +1252,7 @@
         "type": "file",
         "path": "tracks.md",
         "extension": "md",
-        "size": 7599
+        "size": 7695
       },
       {
         "type": "directory",
@@ -1273,60 +1327,6 @@
                 "path": "tracks/graph_visualization_export_20260528/metadata.json",
                 "extension": "json",
                 "size": 405
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "tracks/open_issue_remediation_20260808",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/open_issue_remediation_20260808/spec.md",
-                "extension": "md",
-                "size": 6825
-              },
-              {
-                "type": "file",
-                "path": "tracks/open_issue_remediation_20260808/plan.md",
-                "extension": "md",
-                "size": 19847
-              },
-              {
-                "type": "file",
-                "path": "tracks/open_issue_remediation_20260808/index.md",
-                "extension": "md",
-                "size": 143
-              },
-              {
-                "type": "file",
-                "path": "tracks/open_issue_remediation_20260808/issue-evidence-draft.md",
-                "extension": "md",
-                "size": 5648
-              },
-              {
-                "type": "file",
-                "path": "tracks/open_issue_remediation_20260808/baseline.md",
-                "extension": "md",
-                "size": 9204
-              },
-              {
-                "type": "file",
-                "path": "tracks/open_issue_remediation_20260808/metadata.json",
-                "extension": "json",
-                "size": 757
-              },
-              {
-                "type": "file",
-                "path": "tracks/open_issue_remediation_20260808/verify-notes.md",
-                "extension": "md",
-                "size": 23143
-              },
-              {
-                "type": "file",
-                "path": "tracks/open_issue_remediation_20260808/closure-matrix.md",
-                "extension": "md",
-                "size": 13851
               }
             ]
           },

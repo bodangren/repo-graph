@@ -267,11 +267,17 @@ export function persistPartialGraph(
       for (const node of oldNodes) {
         syncNodeFtsDelete(db, toFtsRow(node));
       }
+      // Edges that point into a reconciled node stay when their source file was
+      // not scanned. The source file still owns the edge, the reconciled node id
+      // does not change, and the bounded scan never saw the source file.
+      const incomingEdges = readIncomingEdgeRows(db, reconcilePaths);
       const nodePlaceholders = sqlPlaceholders(oldNodeIds);
       const edgeDelete = db.prepare(
-        `DELETE FROM edges WHERE source IN (${nodePlaceholders}) OR target IN (${nodePlaceholders})`,
-      ).run(...oldNodeIds, ...oldNodeIds);
+        `DELETE FROM edges WHERE source IN (${nodePlaceholders})`,
+      ).run(...oldNodeIds);
       result.edgesDeleted += edgeDelete.changes;
+      // A scanned source file makes the snapshot authoritative for its edges.
+      result.edgesDeleted += deleteScannedIncomingEdges(db, incomingEdges, snapshot, oldNodeIdSet);
       const nodeDelete = db.prepare("DELETE FROM nodes WHERE file_path IN (" + sqlPlaceholders(reconcilePaths) + ")")
         .run(...reconcilePaths);
       result.nodesDeleted += nodeDelete.changes;
@@ -399,6 +405,20 @@ export function persistPartialGraph(
       if ((IMPACT_TRAVERSAL_EDGE_TYPES as readonly string[]).includes(edge.type)) {
         addedTraversalSources.add(edge.source);
       }
+    }
+
+    // A reconciled symbol that the snapshot no longer holds leaves the edges
+    // that point into it stale. Remove them so the graph matches a clean scan.
+    // A removed file node keeps its edges: the scanner records an unresolved
+    // import edge for a target file that no longer exists.
+    const removedSymbolIds = oldNodes
+      .filter((node) => node.type !== "file" && !existingIds.has(node.id))
+      .map((node) => node.id);
+    if (removedSymbolIds.length > 0) {
+      const staleEdges = db.prepare(
+        `DELETE FROM edges WHERE target IN (${sqlPlaceholders(removedSymbolIds)})`,
+      ).run(...removedSymbolIds);
+      result.edgesDeleted += staleEdges.changes;
     }
 
     if (oldPlaceholderIds.size > 0) {
@@ -580,6 +600,62 @@ function placeholdersReferencedByOwnedEdges(db: Database, nodeIds: readonly stri
     WHERE edges.source IN (${sqlPlaceholders(nodeIds)}) AND nodes.file_path = ''
     ORDER BY id
   `).all(...nodeIds) as Array<{ id: string }>).map((row) => row.id);
+}
+
+/** One stored edge row that points into a reconciled node. */
+interface IncomingEdgeRow {
+  id: number;
+  source: string;
+}
+
+/**
+ * Read the stored edges that point into the nodes of the reconciled files.
+ *
+ * @param db Open graph database inside the reconciliation transaction.
+ * @param reconcilePaths Absolute paths of the reconciled files.
+ * @returns Stored edge rows with their source node ids.
+ */
+function readIncomingEdgeRows(db: Database, reconcilePaths: ReadonlySet<string>): IncomingEdgeRow[] {
+  if (reconcilePaths.size === 0) return [];
+  return db.prepare(`
+    SELECT edges.id AS id, edges.source AS source
+    FROM edges
+    JOIN nodes ON nodes.id = edges.target
+    WHERE nodes.file_path IN (${sqlPlaceholders(reconcilePaths)})
+  `).all(...reconcilePaths) as IncomingEdgeRow[];
+}
+
+/**
+ * Delete the incoming edges whose source file was scanned in the same bounded scan.
+ *
+ * The snapshot lists every scanned node and holds the current edges of those
+ * files, so the stored edge is replaced by the snapshot. An edge from a file
+ * that was not scanned stays, because the bounded scan cannot restore it.
+ *
+ * @param db Open graph database inside the reconciliation transaction.
+ * @param incomingEdges Stored edges that point into a reconciled node.
+ * @param snapshot Bounded scanner output that lists the scanned nodes.
+ * @param reconciledNodeIds Reconciled node ids whose own edges are already gone.
+ * @returns Number of deleted edge rows.
+ */
+function deleteScannedIncomingEdges(
+  db: Database,
+  incomingEdges: readonly IncomingEdgeRow[],
+  snapshot: GraphSnapshot,
+  reconciledNodeIds: ReadonlySet<string>,
+): number {
+  if (incomingEdges.length === 0) return 0;
+  const scannedNodeIds = new Set(snapshot.nodes.map((node) => node.id));
+  const staleIds = incomingEdges
+    .filter((row) => scannedNodeIds.has(row.source) && !reconciledNodeIds.has(row.source))
+    .map((row) => row.id);
+  let changes = 0;
+  const CHUNK = 500;
+  for (let offset = 0; offset < staleIds.length; offset += CHUNK) {
+    const chunk = staleIds.slice(offset, offset + CHUNK);
+    changes += db.prepare(`DELETE FROM edges WHERE id IN (${sqlPlaceholders(chunk)})`).run(...chunk).changes;
+  }
+  return changes;
 }
 
 function persistedNodePath(db: Database, nodeId: string): string | undefined {

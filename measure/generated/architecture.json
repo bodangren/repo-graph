@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T07:39:34.430Z",
+  "generated_at": "2026-11-30T07:58:02.350Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -512,7 +512,7 @@
         "type": "file",
         "path": "persistence.ts",
         "extension": "ts",
-        "size": 28814
+        "size": 32158
       },
       {
         "type": "file",
@@ -543,6 +543,12 @@
         "path": "batched-scan-independent.test.ts",
         "extension": "ts",
         "size": 12267
+      },
+      {
+        "type": "file",
+        "path": "partial-edge-replacement.test.ts",
+        "extension": "ts",
+        "size": 4333
       },
       {
         "type": "file",

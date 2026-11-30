@@ -20,12 +20,12 @@ import {
   discoverIncrementalClosure,
   normalizeChangedFiles,
   packageMapForPaths,
-  readStoredNodesForPaths,
   readStoredOwnership,
   type IncrementalClosure,
 } from "./incremental";
 import type {
   CustomEdgeDef,
+  EdgeType,
   GraphEdge,
   GraphNode,
   ReconciliationClosureBudget,
@@ -35,7 +35,7 @@ import type {
   UpdateFallback,
   UpdateFallbackReason,
 } from "./contract";
-import { DEFAULT_RECONCILIATION_CLOSURE_BUDGET } from "./contract";
+import { DEFAULT_RECONCILIATION_CLOSURE_BUDGET, SCANNER_EDGE_TYPES } from "./contract";
 
 /** Options controlling graph update mode and persistence. */
 export interface RunUpdateOptions {
@@ -146,7 +146,7 @@ export function updateFiles(db: Database, project: Project, filePaths: string[],
   const previousNodes = new Map(requested.map((path) => [path, oldNodeCount(path)]));
   const previousEdges = new Map(requested.map((path) => [path, oldEdgeCount(path)]));
   const snapshot = scanProject(project, options.packageMap, undefined, options.projectRoot ?? getMetadataRoot(db));
-  appendCustomEdges(snapshot, options.customEdgeDefs);
+  snapshot.edges.push(...appendCustomEdges(snapshot, options.customEdgeDefs));
   persistGraph(db, snapshot, project, { projectRoot: options.projectRoot ?? getMetadataRoot(db), packageMap: options.packageMap, commitSha: options.commitSha });
   restoreExternalNodes(db, externalNodes, new Set(snapshot.nodes.map((node) => node.id)));
 
@@ -395,13 +395,6 @@ function runBoundedUpdate(
   const scanPaths = closure.scannedFiles.filter((filePath) => existsSync(filePath));
   const reconcilePaths = closure.affectedFiles.map((entry) => entry.path);
   prepareBoundedProject(project, scanPaths);
-  const persistedDependencyPaths = new Set(
-    readStoredNodesForPaths(dbOrPath, closure.dependencyFiles).map((node) => node.file_path),
-  );
-  const customEdgePaths = new Set([
-    ...reconcilePaths,
-    ...closure.dependencyFiles.filter((filePath) => !persistedDependencyPaths.has(filePath)),
-  ]);
   const ownership = mergeOwnership(
     readOwnership(dbOrPath),
     options.packageMap,
@@ -415,7 +408,16 @@ function runBoundedUpdate(
     filesScanned: scanPaths.length,
   });
   const snapshot = scanProject(project, packageMap, () => undefined, projectRoot) as GraphSnapshot;
-  appendCustomEdges(snapshot, options.customEdgeDefs, dbOrPath, customEdgePaths);
+  // The configured custom edges are rebuilt from the current nodes of the whole
+  // project. The stored rows of their types follow this set.
+  const customEdges = appendCustomEdges(
+    snapshot,
+    options.customEdgeDefs,
+    dbOrPath,
+    new Set(reconcilePaths),
+  );
+  const configuredEdgeTypes = [...new Set((options.customEdgeDefs ?? []).map((def) => def.type))]
+    .filter((type) => !SCANNER_EDGE_TYPES.includes(type as EdgeType));
   emitDiagnostic(options, {
     stage: "bounded_scan",
     status: "completed",
@@ -435,6 +437,9 @@ function runBoundedUpdate(
     reconcileFilePaths: reconcilePaths,
     changedFilePaths: changedPaths,
     deletedFilePaths: deletedPaths,
+    ...(configuredEdgeTypes.length > 0
+      ? { configuredEdges: { types: configuredEdgeTypes, edges: customEdges } }
+      : {}),
   };
   const persistenceStartedAt = performance.now();
   emitDiagnostic(options, {
@@ -506,7 +511,7 @@ function runFullScanUpdate(
     message: `full-scan fallback: ${fallbackReason}`,
   });
   const snapshot = scanProject(fullProject, packageMap, () => undefined, projectRoot) as GraphSnapshot;
-  appendCustomEdges(snapshot, options.customEdgeDefs);
+  snapshot.edges.push(...appendCustomEdges(snapshot, options.customEdgeDefs));
   const persistOptions = {
     projectRoot,
     packageMap,
@@ -796,21 +801,24 @@ function getMetadataRootFromProject(project: Project): string | undefined {
   return first ? resolve(first, "..", "..") : undefined;
 }
 
-function appendCustomEdges(snapshot: { nodes: GraphNode[]; edges: GraphEdge[] }, defs: CustomEdgeDef[] | undefined, dbOrPath?: Database | string, ownedPaths?: ReadonlySet<string>): void {
-  if (!defs || defs.length === 0) return;
+function appendCustomEdges(
+  snapshot: { nodes: GraphNode[]; edges: GraphEdge[] },
+  defs: CustomEdgeDef[] | undefined,
+  dbOrPath?: Database | string,
+  reconcilePaths?: ReadonlySet<string>,
+): GraphEdge[] {
+  if (!defs || defs.length === 0) return [];
   const existingNodes = dbOrPath ? readGraphNodes(dbOrPath, defs) : [];
   const existingEdges = dbOrPath ? readGraphEdges(dbOrPath) : [];
-  const allNodes = mergeGraphNodes(snapshot.nodes, existingNodes);
+  // The reconciled files contribute their current nodes through the snapshot.
+  // Their stored nodes are stale and would add edges to symbols that no
+  // longer exist.
+  const keptNodes = reconcilePaths
+    ? existingNodes.filter((node) => !reconcilePaths.has(node.filePath))
+    : existingNodes;
+  const allNodes = mergeGraphNodes(snapshot.nodes, keptNodes);
   const allEdges = [...existingEdges, ...snapshot.edges.filter((edge) => edge.type === "imports")];
-  const customEdges = applyCustomEdges(allNodes, defs, allEdges);
-  const filtered = ownedPaths
-    ? customEdges.filter((edge) => {
-      const sourcePath = allNodes.find((node) => node.id === edge.source)?.filePath;
-      const targetPath = allNodes.find((node) => node.id === edge.target)?.filePath;
-      return (sourcePath && ownedPaths.has(sourcePath)) || (targetPath && ownedPaths.has(targetPath));
-    })
-    : customEdges;
-  snapshot.edges.push(...filtered);
+  return applyCustomEdges(allNodes, defs, allEdges);
 }
 
 function readGraphNodes(dbOrPath: Database | string, defs: readonly CustomEdgeDef[]): GraphNode[] {

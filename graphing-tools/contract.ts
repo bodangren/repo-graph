@@ -542,6 +542,33 @@ export type EdgeType =
   | "provides"
   | "consumes";
 
+/**
+ * Edge types the scanner produces.
+ *
+ * A configured custom edge must use another type. The bounded reconciliation
+ * replaces the stored rows of a configured type, so a shared type would remove
+ * the rows of the scanner.
+ */
+export const SCANNER_EDGE_TYPES: readonly EdgeType[] = [
+  "contains",
+  "imports",
+  "extends",
+  "implements",
+  "calls",
+  "depends_on",
+  "exports",
+  "tested_by",
+  "has_field",
+  "references",
+  "renders",
+  "uses_hook",
+  "queries",
+  "mutates",
+  "param_flow",
+  "provides",
+  "consumes",
+];
+
 // ── Import resolution contract ─────────────────────────────────────────────
 
 /** Classification persisted on every import edge. */

@@ -47,6 +47,16 @@ export interface PartialPersistGraphOptions extends PersistGraphOptions {
   changedFilePaths: readonly string[];
   /** Explicit paths that no longer exist and must lose freshness rows. */
   deletedFilePaths?: readonly string[];
+  /** Custom edges that a configuration owns; the stored rows of their types follow them. */
+  configuredEdges?: ConfiguredEdgeSet;
+}
+
+/** Custom edges that a configuration owns and the types that hold their stored rows. */
+export interface ConfiguredEdgeSet {
+  /** Edge types that the configuration owns. */
+  types: readonly string[];
+  /** The authoritative edges of those types. */
+  edges: readonly GraphEdge[];
 }
 
 /** Counts returned after a bounded persistence transaction commits. */
@@ -405,13 +415,52 @@ export function persistPartialGraph(
           || insertedNodeIds.has(edge.target)
         ));
       if (!owned) continue;
-      const key = `${edge.source}\u0000${edge.target}\u0000${edge.type}\u0000${edge.direction}\u0000${edge.weight ?? 0.5}\u0000${edge.metadata ?? ""}`;
+      const key = edgeKey(edge);
       if (edgeKeys.has(key)) continue;
       edgeKeys.add(key);
       insertEdge.run(edge.source, edge.target, edge.type, edge.direction, edge.weight ?? 0.5, edge.metadata ?? null);
       result.edgesInserted++;
       if ((IMPACT_TRAVERSAL_EDGE_TYPES as readonly string[]).includes(edge.type)) {
         addedTraversalSources.add(edge.source);
+      }
+    }
+
+    // A configured custom edge type belongs to the configuration. The stored
+    // rows of those types follow the authoritative set: a row without a stored
+    // match is inserted, and a stored row that the configuration no longer
+    // generates is removed.
+    const configured = options.configuredEdges;
+    if (configured && configured.types.length > 0) {
+      const authoritative = new Map<string, GraphEdge>();
+      for (const edge of configured.edges) {
+        if (!configured.types.includes(edge.type)) continue;
+        if (!existingIds.has(edge.source) || !existingIds.has(edge.target)) continue;
+        authoritative.set(edgeKey(edge), edge);
+      }
+      const storedRows = db.prepare(
+        `SELECT id, source, target, type, direction, weight, metadata
+         FROM edges WHERE type IN (${sqlPlaceholders(configured.types)})`,
+      ).all(...configured.types) as Array<{
+        id: number;
+        source: string;
+        target: string;
+        type: string;
+        direction: string;
+        weight: number;
+        metadata: string | null;
+      }>;
+      for (const row of storedRows) {
+        if (authoritative.delete(edgeKey(row))) continue;
+        db.prepare("DELETE FROM edges WHERE id = ?").run(row.id);
+        result.edgesDeleted++;
+        staleReachSources?.add(row.source);
+      }
+      for (const edge of authoritative.values()) {
+        insertEdge.run(edge.source, edge.target, edge.type, edge.direction, edge.weight ?? 0.5, edge.metadata ?? null);
+        result.edgesInserted++;
+        if ((IMPACT_TRAVERSAL_EDGE_TYPES as readonly string[]).includes(edge.type)) {
+          addedTraversalSources.add(edge.source);
+        }
       }
     }
 
@@ -701,6 +750,23 @@ function recordFileMetadataStrict(db: Database, _projectRoot: string | undefined
 function sqlPlaceholders(values: Iterable<unknown>): string {
   const count = Array.from(values).length;
   return Array.from({ length: count }, () => "?").join(",");
+}
+
+/**
+ * Build the identity key of one edge row.
+ *
+ * @param edge Stored or generated edge with its source, target, type, direction, weight, and metadata.
+ * @returns A key that is equal for two rows with the same identity.
+ */
+function edgeKey(edge: {
+  source: string;
+  target: string;
+  type: string;
+  direction: string;
+  weight?: number | null;
+  metadata?: string | null;
+}): string {
+  return `${edge.source}\u0000${edge.target}\u0000${edge.type}\u0000${edge.direction}\u0000${edge.weight ?? 0.5}\u0000${edge.metadata ?? ""}`;
 }
 
 /**

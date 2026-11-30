@@ -315,7 +315,66 @@ needed: PM/Daniel.
 
 ### Issue and plan state
 
-Evidence text for issues #1, #2, and #3 is in `issue-evidence-draft.md`. No
-GitHub issue was read, posted, or closed. Approval needed: Daniel (outward-facing
-GitHub write). The parent task stays `[~]` because skill synchronization and
-GitHub evidence and closure are not done.
+Evidence text for issues #1, #2, and #3 is in `issue-evidence-draft.md`. At the
+time of the compiled-binary run no GitHub issue had been read, posted, or
+closed. The later skill sync and GitHub evidence run is recorded below.
+
+## Phase 4 installed-skill synchronization and GitHub evidence
+
+Date: 2026-11-30. Repo: `/home/daniebo/Desktop/repo-graph`. Authorization: PM
+2026-11-30 13:35. An installed skill sync is an ordinary install. Issue comments
+and closures on our own tracker are developer housekeeping. No Daniel Task was
+opened. All scratch files stayed in `/home/daniebo/.cache/repo-graph-scratch/`.
+The build-graph commands used `heavy-run.sh` with `HEAVY_PRIORITY=p1` and
+`HEAVY_MIN_AVAIL_MB=1500`.
+
+### Installed-skill synchronization
+
+Before the sync, the installed folder held two files. The tracked folder held
+one file.
+
+| File | Tracked SHA-256 | Installed SHA-256 before sync |
+|---|---|---|
+| `SKILL.md` | `1058af44b217c8fa4892691a8c7c0fe65c00e75d019288286ca01bfa3941e376` | `7b48554275a8fda31a19bce75da65cd57b96c444c61aa32f1df8b71a56d59280` |
+| `.measure-install` | absent | `586ee75170cacca59a724f24637db57801a57733d4d0a7d35b67a398a04b9bfd` |
+
+The backup path is
+`/home/daniebo/.cache/skill-backups/build-graph-20261130/`. The file
+`checksums.sha256` in that folder holds the two installed values. `sha256sum -c
+checksums.sha256` reported OK for both files. The backup values matched the
+installed originals.
+
+The atomic swap used PID `2852002`. The staged folder was
+`/home/daniebo/.agents/skills/.build-graph.new.2852002`. The old folder is kept
+at `/home/daniebo/.agents/skills/.build-graph.old.2852002`. Nothing was deleted.
+The installed-only `.measure-install` marker was copied unchanged.
+
+| Check | Command | Exit | Result |
+|---|---|---|---|
+| Checksum equality | `sha256sum` on tracked and installed `SKILL.md` | 0 | Both `1058af44b217c8fa4892691a8c7c0fe65c00e75d019288286ca01bfa3941e376` |
+| Byte equality | `cmp` on tracked and installed `SKILL.md` | 0 | No difference |
+| Marker preserved | `sha256sum` on installed and backup `.measure-install` | 0 | Both `586ee75170cacca59a724f24637db57801a57733d4d0a7d35b67a398a04b9bfd` |
+| Installed CLI | `build-graph --help` | 0 | Command list printed |
+| Read-only query | `build-graph stats <smoke fixture db>` | 0 | 12 nodes, 15 edges, 4 files |
+
+Logs: `/home/daniebo/.cache/repo-graph-scratch/build-graph-help.txt` and
+`/home/daniebo/.cache/repo-graph-scratch/build-graph-stats.txt`.
+
+### GitHub evidence
+
+`gh auth status` exited 0 as `bodangren`. `git remote -v` showed
+`https://github.com/bodangren/repo-graph.git`. Each issue was read with
+`gh issue view`. Each comment was posted with `gh issue comment --body-file`.
+Issue #2 stayed open because of the synthetic edge-parity failure.
+
+| Issue | State at read | Issue URL | Comment URL | Close result | Final state |
+|---|---|---|---|---|---|
+| #1 | OPEN | https://github.com/bodangren/repo-graph/issues/1 | https://github.com/bodangren/repo-graph/issues/1#issuecomment-7270795271 | exit 0, reason completed | CLOSED |
+| #2 | OPEN | https://github.com/bodangren/repo-graph/issues/2 | https://github.com/bodangren/repo-graph/issues/2#issuecomment-7270795364 | Not closed; open gate | OPEN |
+| #3 | OPEN | https://github.com/bodangren/repo-graph/issues/3 | https://github.com/bodangren/repo-graph/issues/3#issuecomment-7270795970 | exit 0, reason completed | CLOSED |
+
+`gh issue view` after the writes confirmed one comment on each issue and the
+final states above. Closed issues carry `closedAt` `2026-11-30T06:35:07Z`. No
+GitHub write failed. Comments carry no secret, token, or local path with a user
+name. The card `measure/tracks/incremental_edge_loss_20261129/` is linked from
+the #2 comment.

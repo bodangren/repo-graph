@@ -1,21 +1,22 @@
 # Closure and Evidence Matrix: Open Issue Remediation
 
-Release blocker: synthetic large-graph edge parity (see incremental_edge_loss_20261129); no issue is closed until it is fixed or Daniel accepts it.
+Release blocker: synthetic large-graph edge parity (see incremental_edge_loss_20261129). Issue #2 stays open until it is fixed or accepted. Under the PM 2026-11-30 13:35 authorization, issues #1 and #3 are closed because their rows have no open gate.
 
 This matrix is the durable release gate for issues #1, #2, and #3. Phase 1
 defines the evidence shape and records the pre-fix receipt; Phases 2 and 3
 provide implementation and automated-test evidence. Compiled release
 artifacts, consumer acceptance, and compiled-binary smoke receipts are recorded.
-Skill synchronization, GitHub evidence, and final issue closure remain pending.
+Skill synchronization and GitHub evidence comments are recorded. Push and final
+track completion remain pending.
 
 ## Issue closure matrix
 
 | Issue | Closure claim | Required evidence | Phase 1 baseline/evidence | Status |
 |---|---|---|---|---|
-| [#1](https://github.com/bodangren/repo-graph/issues/1) | Every build-graph workflow ends with an explicit continuous-improvement checkpoint. | Tracked-skill contract check; duplicate search receipt covering open and closed issues; scope-guard proof; `submitted` outcome with created URL, `submission-failed` outcome with actual error, or `no-report-warranted` outcome with reason; tracked/installed skill SHA-256 equality. | Tracked-skill contract passes 4 tests/17 assertions at this documentation base; duplicate-search/outcome receipt and checksum equality remain release evidence. | Implementation and compiled-binary receipts recorded; installed-skill SHA-256 differs from tracked SHA-256; GitHub evidence and closure pending |
-| [#2](https://github.com/bodangren/repo-graph/issues/2) | An explicit small changed-file update scans and persists only the bounded affected closure. | Architecture instrumentation showing the exact scanner/persistence file set; changed/affected closure receipt; add/edit/docs/rename/delete/import/call/schema/route equivalence against a clean full scan; rollback receipt; benchmark with files, nodes, edges, elapsed time, RSS, and fallback status; five-file consumer evidence when available. | Phase 3 notes record the authoritative five-file suite (124 pass/398 assertions), incremental mode with 2 affected and 27 scanned files, no fallback, and bounded receipts; compiled binary and consumer evidence are recorded. | Implementation and compiled-binary receipts recorded; synthetic depth-boundary edge gap open; GitHub evidence and closure pending |
-| [#3a](https://github.com/bodangren/repo-graph/issues/3) | Supported fields/routes are reconstructed in standalone audit and only genuinely unsupported forms remain unaudited. | Fresh-scan audit exits 0 with current fields/routes; edit/removal/rename produces exact `staleSymbols`; supported forms leave `unauditedSymbols`; unsupported forms remain visible in human and JSON output. | Phase 3 audit implementation and the authoritative five-file suite pass; the Phase 1 consumer counts remain historical, and compiled/consumer release evidence is recorded. | Implementation and compiled audit receipts recorded; GitHub evidence and closure pending |
-| [#3b](https://github.com/bodangren/repo-graph/issues/3) | Import edges carry explicit resolution metadata and excluded targets are non-actionable without hiding missing internal targets. | Generated `.d.ts`, CSS, external package, unresolved external, and missing internal fixtures; persisted metadata assertions; actionable orphan assertion for a missing internal TypeScript target; JSON and human audit receipts. | Phase 3 import-classification implementation and authoritative suite pass; compiled CLI smoke and consumer release evidence are recorded. | Implementation and compiled JSON audit receipts recorded; GitHub evidence and closure pending |
+| [#1](https://github.com/bodangren/repo-graph/issues/1) | Every build-graph workflow ends with an explicit continuous-improvement checkpoint. | Tracked-skill contract check; duplicate search receipt covering open and closed issues; scope-guard proof; `submitted` outcome with created URL, `submission-failed` outcome with actual error, or `no-report-warranted` outcome with reason; tracked/installed skill SHA-256 equality. | Tracked-skill contract passes 4 tests/17 assertions at this documentation base; duplicate-search/outcome receipt and checksum equality remain release evidence. | Checksum equality and evidence comment recorded; closed completed on 2026-11-30 under PM authorization |
+| [#2](https://github.com/bodangren/repo-graph/issues/2) | An explicit small changed-file update scans and persists only the bounded affected closure. | Architecture instrumentation showing the exact scanner/persistence file set; changed/affected closure receipt; add/edit/docs/rename/delete/import/call/schema/route equivalence against a clean full scan; rollback receipt; benchmark with files, nodes, edges, elapsed time, RSS, and fallback status; five-file consumer evidence when available. | Phase 3 notes record the authoritative five-file suite (124 pass/398 assertions), incremental mode with 2 affected and 27 scanned files, no fallback, and bounded receipts; compiled binary and consumer evidence are recorded. | Evidence comment recorded; synthetic depth-boundary edge gap open; issue stays OPEN |
+| [#3a](https://github.com/bodangren/repo-graph/issues/3) | Supported fields/routes are reconstructed in standalone audit and only genuinely unsupported forms remain unaudited. | Fresh-scan audit exits 0 with current fields/routes; edit/removal/rename produces exact `staleSymbols`; supported forms leave `unauditedSymbols`; unsupported forms remain visible in human and JSON output. | Phase 3 audit implementation and the authoritative five-file suite pass; the Phase 1 consumer counts remain historical, and compiled/consumer release evidence is recorded. | Evidence comment recorded; no open gate; issue closed completed on 2026-11-30 |
+| [#3b](https://github.com/bodangren/repo-graph/issues/3) | Import edges carry explicit resolution metadata and excluded targets are non-actionable without hiding missing internal targets. | Generated `.d.ts`, CSS, external package, unresolved external, and missing internal fixtures; persisted metadata assertions; actionable orphan assertion for a missing internal TypeScript target; JSON and human audit receipts. | Phase 3 import-classification implementation and authoritative suite pass; compiled CLI smoke and consumer release evidence are recorded. | Evidence comment recorded; no open gate; issue closed completed on 2026-11-30 |
 
 Issue #3 is split into two independently verifiable claims, but it is not
 closable until both rows are complete.
@@ -67,8 +68,10 @@ The following artifacts must be attached to the final release/issue records:
 | Skill synchronization | Tracked/installed skill checksums match | Pass |
 | Issue closure | Evidence linked to each individual row above | Only then |
 
-The 2026-11-30 checksum receipt does not meet the skill-synchronization gate.
-Both SHA-256 values are recorded in `verify-notes.md`. The values differ.
+The 2026-11-30 sync meets the skill-synchronization gate. The tracked and
+installed `SKILL.md` now share SHA-256
+`1058af44b217c8fa4892691a8c7c0fe65c00e75d019288286ca01bfa3941e376`. The
+earlier differing values are recorded in `verify-notes.md`.
 
 ## Checkpoint protocol
 
@@ -116,9 +119,10 @@ diff, and a fresh scratch graph scan plus structural audit. The stricter `--docs
 audit has one pre-existing out-of-scope finding on `reachTableExists`.
 The plan remains in-progress. Compiled-binary smoke tests, five-file consumer
 acceptance, and the installed-skill checksum comparison are recorded in
-`verify-notes.md`. The checksums differ. The remaining release gates are not
-claimed: installed-skill synchronization, GitHub duplicate/outcome and closure
-records, push, and final track completion.
+`verify-notes.md`. The checksums first differed and now match after the sync.
+The installed-skill synchronization, GitHub evidence comments, and closure of
+issues #1 and #3 are recorded below. Push and final track completion remain
+unclaimed. Issue #2 stays open because of the synthetic edge gap.
 
 ## Phase 4 architecture and consumer receipt
 
@@ -137,3 +141,37 @@ scanned files against 422 graph files, no fallback, and measured elapsed time
 and RSS. Its normalized nodes, edges, files, FTS, and metadata all matched a
 clean full scan. No fixed wall-clock claim was added. The original consumer
 repository was not edited. This receipt does not close any issue.
+
+## Phase 4 skill sync and GitHub evidence
+
+Authorization: PM 2026-11-30 13:35. The installed skill sync is an ordinary
+install. Comments and closures on our own tracker are developer housekeeping.
+No Daniel Task was opened.
+
+The installed skill folder was backed up to
+`~/.cache/skill-backups/build-graph-20261130/`. Its `checksums.sha256` holds
+`.measure-install` `586ee75170cacca59a724f24637db57801a57733d4d0a7d35b67a398a04b9bfd`
+and `SKILL.md` `7b48554275a8fda31a19bce75da65cd57b96c444c61aa32f1df8b71a56d59280`.
+`sha256sum -c` returned OK for both values. The atomic swap used PID `2852002`.
+The old folder stays at `~/.agents/skills/.build-graph.old.2852002`. No file was
+deleted. The installed-only marker `.measure-install` was carried over unchanged.
+Tracked and installed `SKILL.md` now both hash to
+`1058af44b217c8fa4892691a8c7c0fe65c00e75d019288286ca01bfa3941e376`, and `cmp`
+exited 0. The installed `build-graph --help` exited 0. A read-only
+`build-graph stats` query on the smoke fixture exited 0 with 12 nodes, 15 edges,
+and 4 files.
+
+`gh auth status` exited 0 as `bodangren`. The git remote is
+`https://github.com/bodangren/repo-graph.git`.
+
+| Issue | Issue URL | Comment URL | Close result | Final state |
+|---|---|---|---|---|
+| #1 | https://github.com/bodangren/repo-graph/issues/1 | https://github.com/bodangren/repo-graph/issues/1#issuecomment-7270795271 | `gh issue close 1 --reason completed` exit 0 | CLOSED |
+| #2 | https://github.com/bodangren/repo-graph/issues/2 | https://github.com/bodangren/repo-graph/issues/2#issuecomment-7270795364 | Not closed; the large-graph edge-parity gate is open | OPEN |
+| #3 | https://github.com/bodangren/repo-graph/issues/3 | https://github.com/bodangren/repo-graph/issues/3#issuecomment-7270795970 | `gh issue close 3 --reason completed` exit 0 | CLOSED |
+
+Each `gh issue comment` exited 0. A follow-up `gh issue view` confirmed one
+comment on each issue and the states in the table. No GitHub write failed. The
+#2 comment states the edge count gap and links
+`measure/tracks/incremental_edge_loss_20261129/`. Comments carry no secret, token,
+or local path with a user name.

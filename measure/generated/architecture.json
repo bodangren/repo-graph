@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T05:32:09.475Z",
+  "generated_at": "2026-11-30T06:36:54.964Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1266,7 +1266,7 @@
                 "type": "file",
                 "path": "tracks/open_issue_remediation_20260808/plan.md",
                 "extension": "md",
-                "size": 17604
+                "size": 19761
               },
               {
                 "type": "file",
@@ -1296,13 +1296,13 @@
                 "type": "file",
                 "path": "tracks/open_issue_remediation_20260808/verify-notes.md",
                 "extension": "md",
-                "size": 15801
+                "size": 19252
               },
               {
                 "type": "file",
                 "path": "tracks/open_issue_remediation_20260808/closure-matrix.md",
                 "extension": "md",
-                "size": 11084
+                "size": 13433
               }
             ]
           },

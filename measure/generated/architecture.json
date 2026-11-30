@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T03:50:37.227Z",
+  "generated_at": "2026-11-30T04:38:44.336Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1266,13 +1266,19 @@
                 "type": "file",
                 "path": "tracks/open_issue_remediation_20260808/plan.md",
                 "extension": "md",
-                "size": 15318
+                "size": 16680
               },
               {
                 "type": "file",
                 "path": "tracks/open_issue_remediation_20260808/index.md",
                 "extension": "md",
                 "size": 143
+              },
+              {
+                "type": "file",
+                "path": "tracks/open_issue_remediation_20260808/issue-evidence-draft.md",
+                "extension": "md",
+                "size": 5648
               },
               {
                 "type": "file",
@@ -1290,13 +1296,13 @@
                 "type": "file",
                 "path": "tracks/open_issue_remediation_20260808/verify-notes.md",
                 "extension": "md",
-                "size": 11452
+                "size": 15801
               },
               {
                 "type": "file",
                 "path": "tracks/open_issue_remediation_20260808/closure-matrix.md",
                 "extension": "md",
-                "size": 10385
+                "size": 10935
               }
             ]
           },
@@ -1592,7 +1598,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 45875
+            "size": 45881
           }
         ]
       },

@@ -237,3 +237,85 @@ consumer change matches a clean full scan. The synthetic large-graph run exposes
 one bounded-closure edge gap. That gap remains an explicit release blocker for
 issue #2. This task makes no production change, closes no issue, and makes no
 public claim.
+
+## Phase 4 compiled-binary smoke and release-artifact check
+
+Date: 2026-11-30. Repo: `/home/daniebo/Desktop/repo-graph`. Starting HEAD:
+`e741886`. Every command used `TMPDIR=/home/daniebo/.cache/repo-graph-scratch`.
+All scratch files, databases, and binaries stayed in
+`/home/daniebo/.cache/repo-graph-scratch/rg-smoke/`. No command used `/tmp`.
+The tracked `bin/repo-graph` was not touched.
+
+The fixture is a new git repository with four invented TypeScript files. Its
+initial commit is `e9288eaf28bbfc2424aab376b99414fba2ebc363`. One edit to
+`src/use.ts` added the exported function `doubled`. `fixture.db` holds the scan
+and the incremental update. `fixture-clean.db` holds a clean rescan of the
+edited fixture.
+
+### Compiled-binary command receipt
+
+| Check | Exact command | Exit | One line of output |
+|---|---|---|---|
+| Build | `bun build --compile ./graphing-tools/repo-graph.ts --outfile $HOME/.cache/repo-graph-scratch/rg-smoke/repo-graph` | 0 | `[327ms] compile /home/daniebo/.cache/repo-graph-scratch/rg-smoke/repo-graph` |
+| Scan | `bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c '<binary> scan <fixture> <fixture.db>'` | 0 | `Scanned 11 nodes, 12 edges in 619ms` |
+| Baseline counts | `<binary> query <fixture.db> "SELECT ... FROM nodes, edges, reach"` | 0 | `11 | 12 | 12` |
+| Update | `<binary> update <fixture.db> src/use.ts --json` | 0 | `"mode": "incremental", "fallbackToFullScan": false` |
+| Audit text | `<binary> audit <fixture.db>` | 0 | `Audit complete. No issues found.` |
+| Audit JSON | `<binary> audit <fixture.db> --json` | 0 | `"missingFiles":[],"staleSymbols":[],"orphanEdges":[]` |
+| Affected | `<binary> affected <fixture.db> src/use.ts` | 0 | `Changed (1): ./src/use.ts; other (1): ./src/app.ts` |
+| Impact | `<binary> impact <fixture.db> add` | 0 | `Impact: function:add; Relationships (23)` |
+| Verify | `<binary> verify <fixture.db> add --diff HEAD --json` | 0 | `"symbol":"add","change":"none",...,"verdict":"pass"` |
+| Help | `<binary> --help` | 0 | `repo-graph — Knowledge graph builder for TypeScript codebases` |
+| Clean rescan | `bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c '<binary> scan <fixture> <fixture-clean.db>'` | 0 | `Scanned 12 nodes, 15 edges in 509ms` |
+| Parity counts | `<binary> query <db> "SELECT ... FROM nodes, edges, reach, files, nodes_fts"` | 0 | `12 | 15 | 14 | 4 | 12` for each database |
+
+The full scan commands ran inside the mandated heavy wrapper. The other
+commands ran directly against the compiled binary. The update receipt stayed in
+`/home/daniebo/.cache/repo-graph-scratch/rg-smoke/update-json.txt`. It reported
+1 changed file, 2 affected files, 4 scanned files, 236 ms elapsed, and
+147,906,560 bytes peak RSS. It reported no fallback. Stage diagnostics went to
+stderr; JSON stdout stayed parseable.
+
+### Update versus clean rescan
+
+| Count | After incremental update | After clean rescan |
+|---|---|---|
+| nodes | 12 | 12 |
+| edges | 15 | 15 |
+| reach rows | 14 | 14 |
+| files | 4 | 4 |
+| FTS rows | 12 | 12 |
+
+The row counts match. The baseline before the edit held 11 nodes, 12 edges,
+and 12 reach rows.
+
+### Build feature receipt
+
+The compiled build contains the reach table, the `verify` verb, and the
+contract audit key:
+
+- The reach table returned 12 rows before the edit and 14 rows after the edit.
+  The parity query counted 14 rows in both final databases.
+- `--help` lists `verify`, and `verify <db> add --diff HEAD --json` exited 0
+  with verdict `pass`.
+- `audit <db> --json` returned the `contractOrphans` key with
+  `initialized: true`.
+
+### Skill checksum receipt
+
+Read-only `sha256sum` produced these values:
+
+| Path | SHA-256 |
+|---|---|
+| `/home/daniebo/Desktop/repo-graph/.agents/skills/build-graph/SKILL.md` | `1058af44b217c8fa4892691a8c7c0fe65c00e75d019288286ca01bfa3941e376` |
+| `/home/daniebo/.agents/skills/build-graph/SKILL.md` | `7b48554275a8fda31a19bce75da65cd57b96c444c61aa32f1df8b71a56d59280` |
+
+The values differ. The installed skill was not copied or edited. Approval
+needed: PM/Daniel.
+
+### Issue and plan state
+
+Evidence text for issues #1, #2, and #3 is in `issue-evidence-draft.md`. No
+GitHub issue was read, posted, or closed. Approval needed: Daniel (outward-facing
+GitHub write). The parent task stays `[~]` because skill synchronization and
+GitHub evidence and closure are not done.

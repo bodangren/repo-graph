@@ -167,11 +167,13 @@ and 4 files.
 | Issue | Issue URL | Comment URL | Close result | Final state |
 |---|---|---|---|---|
 | #1 | https://github.com/bodangren/repo-graph/issues/1 | https://github.com/bodangren/repo-graph/issues/1#issuecomment-7270795271 | `gh issue close 1 --reason completed` exit 0 | CLOSED |
-| #2 | https://github.com/bodangren/repo-graph/issues/2 | https://github.com/bodangren/repo-graph/issues/2#issuecomment-7270795364 | Not closed; the large-graph edge-parity gate is open | OPEN |
+| #2 | https://github.com/bodangren/repo-graph/issues/2 | https://github.com/bodangren/repo-graph/issues/2#issuecomment-7270795364; follow-up https://github.com/bodangren/repo-graph/issues/2#issuecomment-7273907182 | `gh issue close 2 --reason completed` exit 0 | CLOSED |
 | #3 | https://github.com/bodangren/repo-graph/issues/3 | https://github.com/bodangren/repo-graph/issues/3#issuecomment-7270795970 | `gh issue close 3 --reason completed` exit 0 | CLOSED |
 
-Each `gh issue comment` exited 0. A follow-up `gh issue view` confirmed one
-comment on each issue and the states in the table. No GitHub write failed. The
-#2 comment states the edge count gap and links
-`measure/tracks/incremental_edge_loss_20261129/`. Comments carry no secret, token,
-or local path with a user name.
+Each `gh issue comment` exited 0. A follow-up `gh issue view` confirmed the states
+in the table. No GitHub write failed. The first #2 comment states the edge count
+gap and links `measure/tracks/incremental_edge_loss_20261129/`; the card now sits
+in `measure/archive/incremental_edge_loss_20261129/`. The follow-up #2 comment
+records the parity fix, the test file names, and the full-suite counts.
+`gh issue view 2` reports state CLOSED. Comments carry no secret, token, or local
+path with a user name.

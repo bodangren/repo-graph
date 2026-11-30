@@ -1,6 +1,6 @@
 # Closure and Evidence Matrix: Open Issue Remediation
 
-Release blocker: synthetic large-graph edge parity (see incremental_edge_loss_20261129). Issue #2 stays open until it is fixed or accepted. Under the PM 2026-11-30 13:35 authorization, issues #1 and #3 are closed because their rows have no open gate.
+Synthetic large-graph edge parity: fixed by incremental_edge_loss_20261129 (commit 9ce40b7; 1000-file parity true, receipts in measure/archive/incremental_edge_loss_20261129 and graphing-tools tests). Known limits: tech-debt rows F7 and F8 (custom edge configuration cases). Issue #2 closed 2026-11-30 under PM 2026-11-30 13:35.
 
 This matrix is the durable release gate for issues #1, #2, and #3. Phase 1
 defines the evidence shape and records the pre-fix receipt; Phases 2 and 3
@@ -14,7 +14,7 @@ track completion remain pending.
 | Issue | Closure claim | Required evidence | Phase 1 baseline/evidence | Status |
 |---|---|---|---|---|
 | [#1](https://github.com/bodangren/repo-graph/issues/1) | Every build-graph workflow ends with an explicit continuous-improvement checkpoint. | Tracked-skill contract check; duplicate search receipt covering open and closed issues; scope-guard proof; `submitted` outcome with created URL, `submission-failed` outcome with actual error, or `no-report-warranted` outcome with reason; tracked/installed skill SHA-256 equality. | Tracked-skill contract passes 4 tests/17 assertions at this documentation base; duplicate-search/outcome receipt and checksum equality remain release evidence. | Checksum equality and evidence comment recorded; closed completed on 2026-11-30 under PM authorization |
-| [#2](https://github.com/bodangren/repo-graph/issues/2) | An explicit small changed-file update scans and persists only the bounded affected closure. | Architecture instrumentation showing the exact scanner/persistence file set; changed/affected closure receipt; add/edit/docs/rename/delete/import/call/schema/route equivalence against a clean full scan; rollback receipt; benchmark with files, nodes, edges, elapsed time, RSS, and fallback status; five-file consumer evidence when available. | Phase 3 notes record the authoritative five-file suite (124 pass/398 assertions), incremental mode with 2 affected and 27 scanned files, no fallback, and bounded receipts; compiled binary and consumer evidence are recorded. | Evidence comment recorded; synthetic depth-boundary edge gap open; issue stays OPEN |
+| [#2](https://github.com/bodangren/repo-graph/issues/2) | An explicit small changed-file update scans and persists only the bounded affected closure. | Architecture instrumentation showing the exact scanner/persistence file set; changed/affected closure receipt; add/edit/docs/rename/delete/import/call/schema/route equivalence against a clean full scan; rollback receipt; benchmark with files, nodes, edges, elapsed time, RSS, and fallback status; five-file consumer evidence when available. | Phase 3 notes record the authoritative five-file suite (124 pass/398 assertions), incremental mode with 2 affected and 27 scanned files, no fallback, and bounded receipts; compiled binary and consumer evidence are recorded. | Evidence comment recorded; large-graph parity fixed in 9ce40b7; F7 and F8 in tech-debt.md; issue closed completed on 2026-11-30 under PM 2026-11-30 13:35 |
 | [#3a](https://github.com/bodangren/repo-graph/issues/3) | Supported fields/routes are reconstructed in standalone audit and only genuinely unsupported forms remain unaudited. | Fresh-scan audit exits 0 with current fields/routes; edit/removal/rename produces exact `staleSymbols`; supported forms leave `unauditedSymbols`; unsupported forms remain visible in human and JSON output. | Phase 3 audit implementation and the authoritative five-file suite pass; the Phase 1 consumer counts remain historical, and compiled/consumer release evidence is recorded. | Evidence comment recorded; no open gate; issue closed completed on 2026-11-30 |
 | [#3b](https://github.com/bodangren/repo-graph/issues/3) | Import edges carry explicit resolution metadata and excluded targets are non-actionable without hiding missing internal targets. | Generated `.d.ts`, CSS, external package, unresolved external, and missing internal fixtures; persisted metadata assertions; actionable orphan assertion for a missing internal TypeScript target; JSON and human audit receipts. | Phase 3 import-classification implementation and authoritative suite pass; compiled CLI smoke and consumer release evidence are recorded. | Evidence comment recorded; no open gate; issue closed completed on 2026-11-30 |
 
@@ -122,7 +122,7 @@ acceptance, and the installed-skill checksum comparison are recorded in
 `verify-notes.md`. The checksums first differed and now match after the sync.
 The installed-skill synchronization, GitHub evidence comments, and closure of
 issues #1 and #3 are recorded below. Push and final track completion remain
-unclaimed. Issue #2 stays open because of the synthetic edge gap.
+unclaimed. Issue #2 closure follows the synthetic parity fix in 9ce40b7.
 
 ## Phase 4 architecture and consumer receipt
 

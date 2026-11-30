@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T09:12:38.480Z",
+  "generated_at": "2026-11-30T09:13:12.379Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1326,7 +1326,7 @@
                 "type": "file",
                 "path": "tracks/open_issue_remediation_20260808/closure-matrix.md",
                 "extension": "md",
-                "size": 13433
+                "size": 13588
               }
             ]
           },
@@ -1688,7 +1688,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 49040
+            "size": 49043
           }
         ]
       },

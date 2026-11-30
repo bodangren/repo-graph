@@ -1,0 +1,145 @@
+# Mid-Red log — gortex_ideas Phase 3 F8 bounded escalation
+
+Role: measure-mid-red (opencode-go/hy4-flash-free#high).
+Track: gortex_ideas_20261129. Phase: Phase 3 — Contract layer with orphan detection.
+Task: F8 Red — bounded escalation round 1 (plan.md line 42). Marker was already
+`[~]` before work started and stays `[~]` after this Red commit.
+
+## SHA validation
+
+- phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85 — supplied by the
+  orchestrator; `git rev-parse` resolves it to a commit. It defines phase scope.
+- role_base_sha: 5bfbf91 — supplied by the orchestrator; `git rev-parse` resolves
+  it to 5bfbf91af46e5fdd1f961f1c5bfba8243951a6e6. It equalled HEAD at authoring
+  start and proves this role committed new Red work.
+- Both values were present and resolved. Work proceeded. No SHA was invented.
+
+## Grant and source documents
+
+Grant: measure/tracks/gortex_ideas_20261129/metadata.json `escalation` key,
+source PM 2026-11-30 09:40, F8 only, Red first then Green, F9 stays tech-debt.
+Blocker: measure/runs/gortex_ideas_20261129/review-a-correctness-4e621fc.json,
+F8 at graphing-tools/contracts.ts:513.
+
+Read: measure/index.md, measure/tracks.md, the Phase 3 plan.md, F8 review JSON,
+metadata.json, measure/anti-patterns.md, graphing-tools/contracts.ts
+(collectNextConfig, extractEnvFileContracts, computeContractOrphans), and the
+fixture style in graphing-tools/contract-remediation-r2.test.ts. This track is
+a light card (plan.md line 3: "No spec or review gate for this card"), so no
+track-local spec.md or test-strategy.md exists. `tests/_lib/` is not installed;
+the project uses Bun tests, with A3/A4 vacuous-assertion guards applied to them.
+
+## Working-tree classification at start
+
+`git status --short` was empty. No dirty paths existed, so there was no
+relevant, generated, or unrelated user work to preserve. The only later
+generated change came from running `bun run generate` for this role's new test
+file; it is staged with the test commit and recorded below.
+
+## Tests written
+
+One new file: graphing-tools/contract-remediation-r3.test.ts. Ten Bun tests,
+all fixtures invented and local. No live request, no new dependency, no real
+env value read. Env lines carry a name and an empty or dummy value only; no
+test reads, stores, logs, or returns an env value.
+
+next.config.ts fixture keys: `"RV_DOUBLE": "a, beta: 1"` (line 5),
+`'RV_SINGLE': `prefix,{gamma: 1`` (line 6),
+`RV_BARE: 'https://example.test/p,{delta: 1'` (line 7), and
+`RV_CFG: '{"alpha":1,"beta":2}'` (line 8). No `}` occurs before the last key,
+so every real key is inside the first env block even at HEAD. Reads fixture:
+`process.env.alpha` (value-text-only name) and `process.env.RV_CFG` (real key).
+
+Guards that pass at HEAD:
+- G1: bare, single-quoted, and double-quoted declared keys still provide.
+- G2: a URL value and a bare identifier in a value never name a key
+  (no env:https, no env:a).
+- G3: every real key keeps its own source line (5, 6, 7, 8).
+- G4: the scan persists real providers and the two code reads.
+
+F8 tests that fail at HEAD:
+- F1: extraction emits no provider from JSON, comma-colon, template, or URL
+  value text.
+- F2: extraction creates no contract node for a value-only name.
+- F3: the scanned graph creates no contract node for a value-only name.
+- F4: no provides edge targets a phantom env name.
+- F5: a name read in code but declared only in value text is unset-env.
+- F6: the declared-and-read key is matched; declared unread keys are unread-env.
+
+No digit-only count regex, no vacuous absence check, no over-broad English-word
+filter, and no archived-track path is used. Comparisons are on parsed node ids,
+edge targets, line numbers, and structured orphan lists.
+
+## Exact command evidence at HEAD
+
+Command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/contract-remediation-r3.test.ts`
+Result: exit 1; 4 pass, 6 fail, 22 expect() calls, 10 tests, 1.89 s. Full output
+is retained at /tmp/opencode/repo-graph/f8-red-run1.log.
+
+Failure reasons, all the F8 reason (phantom providers from value text):
+- F1, F2, F3: node id list is
+  [env:RV_BARE, env:RV_CFG, env:RV_DOUBLE, env:RV_SINGLE, env:alpha, env:beta,
+  env:delta, env:gamma]. The four extra ids come from the JSON-like,
+  comma-colon, template, and URL value text.
+- F4: provides edges target env:alpha, env:beta (twice), env:delta, and
+  env:gamma beside the four real keys.
+- F5: unsetEnvs is [] instead of [env:alpha], because the phantom alpha
+  provider makes the real code read look matched.
+- F6: matched is 2 instead of 1, and unreadEnvs carries the phantom
+  providers beta, delta, and gamma beside the three real unread keys.
+
+Guard evidence: the same run reports 4 pass for G1-G4. A separate control
+`bun run typecheck` exited 0, so the new test file compiles cleanly.
+
+Command: `bun run generate` — run before this log was staged, per the generated
+facts rule. It changed measure/generated/architecture.json for this role's new
+test file (added the contract-remediation-r3.test.ts entry) and is staged in
+the test commit.
+
+## Files
+
+- graphing-tools/contract-remediation-r3.test.ts — new test file only.
+- measure/runs/gortex_ideas_20261129/mid-red-5bfbf91.log — this log.
+- measure/generated/architecture.json — regenerated; includes the new test file.
+- measure/tracks/gortex_ideas_20261129/plan.md — F8 Red Evidence appended in
+  the second commit; the `[~]` marker is unchanged.
+
+No production source was changed.
+
+## Commits
+
+- Test commit: `test(contracts): red tests for F8 phantom env providers` —
+  staged paths graphing-tools/contract-remediation-r3.test.ts, this log, and
+  measure/generated/architecture.json. The exact sha of this commit is recorded
+  on the plan.md F8 Red Evidence line in the second commit (it cannot be known
+  while the log inside this commit is written).
+- Plan commit: `measure(plan): record F8 Red evidence` — staged path
+  measure/tracks/gortex_ideas_20261129/plan.md only; it appends
+  ` — Evidence: <test commit sha>` to the F8 Red line and keeps `[~]`.
+
+No push. No other path was staged.
+
+## Handoff — Green contract
+
+Green fixes collectNextConfig in graphing-tools/contracts.ts: read actual env
+object keys only; never interpret string, template, or URL value text as a key.
+Make F1-F6 pass with the minimum extraction change, keep G1-G4 green, keep every
+other contract behavior green, add JSDoc on exports, and add no dependency.
+Do not touch F9 code or its tech-debt row. After Green, run the same RED_TEST_COMMAND
+and require 10 pass, 0 fail, then run the Light gates and a fresh F8-delta review.
+
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+status: complete
+track: gortex_ideas_20261129
+phase: Phase 3 — Contract layer with orphan detection
+baseline_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
+role_base_sha: 5bfbf91af46e5fdd1f961f1c5bfba8243951a6e6
+phase_base_sha: 0aa7d9bff322d9d0bfe8a056de19375a56f42f85
+commits: test(contracts): red tests for F8 phantom env providers (test file, this log, regenerated architecture.json); measure(plan): record F8 Red evidence (plan.md only)
+tests_run: TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/contract-remediation-r3.test.ts (exit 1; 4 pass, 6 fail, 22 expect calls); bun run typecheck (exit 0)
+files_changed: graphing-tools/contract-remediation-r3.test.ts; measure/runs/gortex_ideas_20261129/mid-red-5bfbf91.log; measure/generated/architecture.json; measure/tracks/gortex_ideas_20261129/plan.md
+plan_updates: F8 Red line already [~] before work and stays [~]; Evidence appended in the plan commit after the test commit sha exists
+known_failures: 6 intended F8 Red failures — phantom contract nodes and provides edges from value text (F1-F4) and the resulting wrong orphan categories (F5 unset-env masked, F6 matched count and unread-env inflated)
+handoff: Green must read actual env object keys only in collectNextConfig, keep all four guards and every other contract behavior green, change no F9 code, then run the same Red command to require 10 pass and 0 fail
+END_MEASURE_AGENT_RESULT

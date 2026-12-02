@@ -7,5 +7,5 @@
   "description": "Query Performance Optimization & Benchmarks — one missing path index, a benchmark suite, and a benchmark verb for large codebases",
   "estimated_tasks": 12,
   "actual_tasks": null,
-  "deviation_notes": "Red claude-agent/sonnet#high; Green openai/gpt-6-luna#high after the MiniMax plan cap; reviews, adversarial testing, and phase acceptance ran on Claude because no route outside Claude, OpenAI, and MiniMax exists. Manual verification ran mechanically with receipts in verify-notes.md. Only generated_at is an expected diff in measure/generated."
+  "deviation_notes": "Red ran on Claude. Green r1 ran on OpenAI; Green r2 and r3 ran on opencode-go/muse-spark-1.3-contributor. Reviews A, B, and C and adversarial testing ran on Claude. No route outside Claude and OpenAI exists; the first Review B pick opencode/beam-free failed to start. Phase 3 acceptance ran on openai/gpt-6.2-sol#high. No route outside Claude, OpenAI, and DeepSeek exists; deepseek-v4.1-flash-free hit its free limit. Delta re-runs re-bound Reviews B and C to 6f1904a. Manual verification ran mechanically with receipts in verify-notes.md. Only generated_at is an expected diff in measure/generated."
 }

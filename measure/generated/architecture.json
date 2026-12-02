@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T12:33:29.143Z",
+  "generated_at": "2026-12-02T13:46:20.028Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1332,13 +1332,13 @@
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/plan.md",
                 "extension": "md",
-                "size": 5418
+                "size": 5691
               },
               {
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/metadata.json",
                 "extension": "json",
-                "size": 406
+                "size": 749
               },
               {
                 "type": "file",
@@ -1504,6 +1504,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/phase-acceptance-3199404.log",
+                "extension": "log",
+                "size": 2418
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-2bf45cb.log",
                 "extension": "log",
                 "size": 2101
@@ -1537,6 +1543,12 @@
                 "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-4693c20.json",
                 "extension": "json",
                 "size": 9378
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/phase-acceptance-3199404.json",
+                "extension": "json",
+                "size": 15866
               },
               {
                 "type": "file",

@@ -7,5 +7,5 @@
   "description": "Query Performance Optimization & Benchmarks — one missing path index, a benchmark suite, and a benchmark verb for large codebases",
   "estimated_tasks": 12,
   "actual_tasks": null,
-  "deviation_notes": ""
+  "deviation_notes": "Red claude-agent/sonnet#high; Green openai/gpt-6-luna#high after the MiniMax plan cap; reviews, adversarial testing, and phase acceptance ran on Claude because no route outside Claude, OpenAI, and MiniMax exists. Manual verification ran mechanically with receipts in verify-notes.md. Only generated_at is an expected diff in measure/generated."
 }

@@ -83,7 +83,8 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
     - [x] `bun run generate`
     - [x] `git diff --exit-code measure/generated/` — diff holds generated_at, the new measure/runs entries, and self-reported sizes; committed in 2814d53
 
-- [~] Task: Run the doctor script and fix any architectural violation
+- [x] Task: Run the doctor script and fix any architectural violation — Evidence: 83a3ec5
+    - [x] `bun run doctor` — exit 0
     - [ ] `bun run doctor`
 
 - [ ] Task: Rebuild the executable, install it to `~/.local/bin/`, and smoke test the verb

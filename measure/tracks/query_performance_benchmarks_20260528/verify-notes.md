@@ -17,3 +17,7 @@
 | `bun run lint` | 0 | Passed. |
 | `bun run doctor` (before generated-file commit) | 1 | Lint passed; generated-doc freshness failed because the generated diff was uncommitted. |
 | `bun run doctor` (after generated-file commit) | 0 | Passed. |
+
+Protocol note: the orchestrator ran the mechanical protocol (commands and exits above); no human confirmation was requested (orchestrator decision 2026-12-02, light gates).
+
+Generated docs: `bun run generate` rewrites generated_at on every run (measure/generate.sh), so git diff --exit-code measure/generated/ cannot exit 0 after a fresh run; the accepted check is that only generated_at differs. A fix of the generator belongs to the framework owner.

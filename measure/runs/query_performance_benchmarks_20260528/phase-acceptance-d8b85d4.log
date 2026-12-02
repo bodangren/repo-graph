@@ -1,0 +1,18 @@
+Audited HEAD: d8b85d4cb9cd6444e96edfd0723683b77281965f. Phase base: cf41e89a80eeda4a5e7914dbac55720f57199bf4. Role base: d8b85d4cb9cd6444e96edfd0723683b77281965f.
+
+Runtime gates pass. Independent fixture: beforeBytes 147456, afterBytes 159744, ratio 1.0833333333333333; edges 22, reach 6. Fresh and legacy scans pass, incremental update reports mode=incremental and integrity_check=ok. Exact phase diff has no other-track commits.
+
+Acceptance prerequisites do not pass. Review A targets d56d80c. Commits 1f9ac69, f87dd2c and d8b85d4 are not within the permitted test-only or measure/runs/ exception. The strategy requires adversarial review. Four Red subtask boxes remain unchecked. The explicit regenerate-and-diff check is nonzero because generated_at changes on each invocation. The unchanged checkout passes doctor. See JSON for evidence and routing.
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: blocked
+track: query_performance_benchmarks_20260528
+phase: Phase 1 — Contract and Red tests for the index set
+commits: none
+tests_run: bun test graphing-tools/index-set.test.ts (exit 0, 20 pass); full suite via heavy-run.sh (exit 0, 861 pass); typecheck, typecheck:compat, lint, doctor (exit 0 each); independent migration and size receipt (exit 0); scratch bun run generate (exit 0), git diff --exit-code measure/generated/ (exit 1); R5 and R6 pass; independent Red rerun denied by measure-guard.
+files_changed: result JSON and log only
+plan_updates: none
+known_failures: F1 stale Review A prerequisite; F2 missing applicable adversarial result; F3 four unchecked Red subtask bullets; F4 exact generated-doc freshness check exits 1.
+handoff: Retry the audit after the plan record and mandatory prerequisites are corrected. Route the pre-existing generator timestamp defect to the framework owner. Review A and adversarial results must bind to the final HEAD. No index implementation failure was found.
+END_MEASURE_AGENT_RESULT

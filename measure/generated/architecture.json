@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T08:34:43.883Z",
+  "generated_at": "2026-12-02T10:37:36.943Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1314,7 +1314,7 @@
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/test-strategy.md",
                 "extension": "md",
-                "size": 38395
+                "size": 38491
               },
               {
                 "type": "file",
@@ -1332,7 +1332,7 @@
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/verify-notes.md",
                 "extension": "md",
-                "size": 1691
+                "size": 2144
               }
             ]
           },
@@ -1450,6 +1450,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/phase-acceptance-d8b85d4.json",
+                "extension": "json",
+                "size": 11418
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/mid-red-cf41e89.log",
                 "extension": "log",
                 "size": 4978
@@ -1465,6 +1471,12 @@
                 "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-d56d80c.json",
                 "extension": "json",
                 "size": 8153
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/phase-acceptance-d8b85d4.log",
+                "extension": "log",
+                "size": 1939
               },
               {
                 "type": "file",
@@ -1868,7 +1880,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 55164
+            "size": 55625
           }
         ]
       },

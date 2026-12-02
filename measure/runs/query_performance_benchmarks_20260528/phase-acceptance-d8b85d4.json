@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "role": "phase-acceptance",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "Phase 1 — Contract and Red tests for the index set",
+  "baseline_sha": "d8b85d4cb9cd6444e96edfd0723683b77281965f",
+  "role_base_sha": "d8b85d4cb9cd6444e96edfd0723683b77281965f",
+  "phase_base_sha": "cf41e89a80eeda4a5e7914dbac55720f57199bf4",
+  "audited_head_sha": "d8b85d4cb9cd6444e96edfd0723683b77281965f",
+  "status": "fail",
+  "summary": "The index and all runtime gates pass at d8b85d4. Acceptance fails on prerequisite identity, missing adversarial review, open plan bullets, and the specified generated-doc check.",
+  "blocking_findings": [
+    "F1 [Blocker] phase-acceptance: Review A targets d56d80c, not d8b85d4. The role contract says: 'confirm the audited HEAD is current and every prerequisite result targets the same HEAD.' Its exception permits only test files or measure/runs/ in intervening commits. Commits 1f9ac69, f87dd2c, and d8b85d4 change other Measure files. No product code changed, but the SHA exception does not apply. Run Review A on the final HEAD.",
+    "F2 [Blocker] phase-acceptance: The brief requests a light-gate deviation for adversarial testing. The role contract says: 'Run only after required Review A/B/C, adversarial testing, UX browser review, and all remediation are complete.' test-strategy.md:63 explicitly requires adversarial testing after Phase 1 Task 2. No adversarial result exists. Route the applicable adversarial review before acceptance. The mechanical role-gate itself does not check this prerequisite.",
+    "F3 [Blocker] phase-acceptance: plan.md:10-13 still has four unchecked Red subtask bullets. The three top-level tasks are complete and the tests prove all four subtasks. The brief requires every current-phase task to be marked complete. The role gate's top-level regex does not detect these four bullets. Close the bullets with the existing Red evidence before the final reviews.",
+    "F4 [Blocker] phase-acceptance: The explicitly requested freshness gate fails on an exact checkout of d8b85d4 in scratch. bun run generate exits 0; git diff --exit-code measure/generated/ exits 1. Only generated_at changes (2026-12-02T08:34:43.883Z to 2026-12-02T10:33:41.337Z). measure/generate.sh:34 sets this timestamp on every run. The generated content is otherwise current. This is a pre-existing generator defect, not an index defect. Route the gate correction to the framework owner; do not claim that the literal check exits 0."
+  ],
+  "nonblocking_findings": [
+    "F5 [Nit] phase-acceptance: test-strategy.md:26 still says Phase 1 ends with Red evidence, not a green suite. The plan and actual full-suite exit 0 establish the correct state. Amend the stale strategy text and clarify the separate Phase 2 Red interval.",
+    "F6 [Nit] phase-acceptance: verify-notes.md records real manual commands and their exits, but no explicit user confirmation or checkpoint note is present in the supplied records. workflow.md:123-138 describes those steps. The brief uses light gates and identifies f87dd2c as the manual receipt; the command evidence resolves. The orchestrator should retain the confirmation or record the protocol exception."
+  ],
+  "evidence": [
+    "HEAD matches role_base_sha and audited_head_sha before and after the runs. phase_base_sha resolves and is an ancestor. git diff --check exits 0. Initial worktree is clean.",
+    "Exact phase range has nine commits and twelve changed paths. None has a track_id tag for another track. All nine concern this phase or its strategy amendments. The only production change is one static DDL statement plus padding in graphing-tools/indexes.ts. No test-only intervening commits qualify for the prerequisite SHA exception.",
+    "Red evidence 836d62a resolves and the committed test is byte-identical at HEAD. Green evidence 40df749 resolves and adds the index. Manual evidence f87dd2c resolves and adds verify-notes.md. All three top-level tasks have [x] and SHA evidence.",
+    "Red log records exit 1, IDX-1 through IDX-6 and IDX-8 fail, and 13 read guards pass. Green and Review A logs record the same failing-first set and mutation receipts M1 and M2. An independent historical Red run was attempted in scratch, but measure-guard denied the command; no independent Red rerun is claimed.",
+    "Independent index-set test exits 0: 20 pass, 0 fail, 129 assertions. IDX-1/2/3 establish fresh index shape and exact index list. IDX-4/5/6 exercise update, fallback and legacy init. IDX-7 runs all 13 read verbs against real legacy copies and asserts equal hashes, lists and sidecars. IDX-8 compares same-schema compacted sizes and manual DDL.",
+    "Independent scratch fixture scan gives 14 explicit indexes, source,target in order. Legacy scan and incremental update restore the same index list. The update JSON contains mode=incremental and fallbackToFullScan=false. PRAGMA integrity_check returns ok.",
+    "Independent fixed-fixture size receipt: beforeBytes=147456, afterBytes=159744, ratio=1.0833333333333333 <= 1.30, edges=22, reach=6. The only change between measurements is the new index; both measurements follow VACUUM. The earlier Green receipt has different byte counts for its fixture path, also within the limit. The 500-file benchmark receipt R1 remains for later phases.",
+    "Current scratch graph scan reports 5389 nodes and 6978 edges. repo-graph callers returns all five production callers of createIndexes: handleInit, persistGraphFromFiles, persistPartialGraph, persistSnapshotFromFilesAtomically, scanAndPersistAtomically. The signature is unchanged.",
+    "The full suite through heavy-run.sh exits 0: 861 pass, 0 fail, 7909 expect calls, 47 files, 75.22s. Typecheck, typecheck:compat, lint and doctor each exit 0. There are no intentionally-red tests at HEAD.",
+    "R5 both timing-token and metric-threshold searches print nothing (rg exit 1). R6 shows no modified or deleted existing test and neither benchmark/baseline.json nor benchmark/results exists.",
+    "A1, A2, A8: not applicable; no supervisor or publish surface changes. A3, A4, A6, A7: framework surfaces unchanged; no framework-wide audit. On the new product test, counts are named SQL fields, lists use exact equality, positive controls are present, and no banned-term filter exists. A5: the plan's Green test claims match real zero exits; F3 is marker drift, not a test failure. A9: the new test reads no track path. A10: exact regenerate-and-diff fails as F4 records. A11 is not in the local catalog; there is no new public CLI or documentation surface.",
+    "Review A F1/F2 appear in measure/tech-debt.md and are independently covered in the review's receipts. F3 strategy relocation was partly addressed in 1f9ac69; remaining line 26 is F5. The review's product verdict agrees with independent checks.",
+    "Review B and C are not applicable under test-strategy.md:63 (static DDL and no API change). UX browser review is not applicable (no UI). The orchestrator requests these light-gate deviations, which are not failures. Adversarial testing is different: the same strategy explicitly makes it applicable.",
+    "Doctor exits 0 on the unchanged real checkout because measure/doctor.sh:13 only checks the working-tree diff. The exact regenerate-and-diff in a clean scratch checkout exits 1 on generated_at only. This is not evidence that the timestamp check passed. No tracked project file was changed."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git merge-base --is-ancestor cf41e89 HEAD; git diff --stat cf41e89..d8b85d4; git diff --check cf41e89..d8b85d4; git log --format='%h %s%n%b' cf41e89..d8b85d4",
+    "git show --stat 836d62a; git show --stat 40df749; git show --stat f87dd2c; git show --stat 1f9ac69; git diff --name-status d56d80c..d8b85d4; git diff --exit-code 836d62a HEAD -- graphing-tools/index-set.test.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/index-set.test.ts (exit 0)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (exit 0)",
+    "bun run typecheck; bun run typecheck:compat; bun run lint; bun run doctor (each exit 0)",
+    "git clone --quiet --shared --no-checkout . <scratch>/repo; git -C <scratch>/repo checkout --quiet --detach d8b85d4; in that checkout, bun run generate (exit 0); git diff --exit-code measure/generated/ (exit 1)",
+    "bun graphing-tools/repo-graph.ts scan . <scratch>/graph.db; repo-graph callers <scratch>/graph.db createIndexes (both exit 0)",
+    "bun -e independent fixture receipt: main scan, DROP INDEX and VACUUM, manual CREATE INDEX and VACUUM, repeat legacy scan, real file change and main update --json, PRAGMA integrity_check (exit 0)",
+    "rg -n 'performance\\.now|Date\\.now|setTimeout|Bun\\.sleep' graphing-tools/index-set.test.ts; rg -n '(Ms|duration|p50|p95|p99|elapsed).*toBeLessThan|toBeLessThan.*(Ms|duration|p50|p95|p99|elapsed)' graphing-tools/index-set.test.ts (both no matches)",
+    "git diff --name-status --diff-filter=MD cf41e89..HEAD -- '*.test.ts'; test ! -e benchmark/baseline.json; test ! -d benchmark/results (all pass)",
+    "git notes show f87dd2c; git notes show d8b85d4; git notes show 836d62a; git notes show 40df749 (no notes found)"
+  ],
+  "changed_files": [
+    "graphing-tools/index-set.test.ts",
+    "graphing-tools/indexes.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/query_performance_benchmarks_20260528/jr-green-5f2c509.log",
+    "measure/runs/query_performance_benchmarks_20260528/mid-red-cf41e89.log",
+    "measure/runs/query_performance_benchmarks_20260528/review-a-correctness-d56d80c.json",
+    "measure/runs/query_performance_benchmarks_20260528/review-a-correctness-d56d80c.log",
+    "measure/tech-debt.md",
+    "measure/tracks/query_performance_benchmarks_20260528/plan.md",
+    "measure/tracks/query_performance_benchmarks_20260528/spec.md",
+    "measure/tracks/query_performance_benchmarks_20260528/test-strategy.md",
+    "measure/tracks/query_performance_benchmarks_20260528/verify-notes.md"
+  ],
+  "test_strategy_violations": ["F2: applicable adversarial role result missing (test-strategy.md:63)."],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_audit",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "Fresh scan, legacy scan, incremental update and fixed-fixture size probes all pass."},
+    {"axis": "test_meaning", "score": 4, "evidence": "IDX-1 to IDX-8 exercise real databases, but IDX-4 does not assert mode and IDX-7 affected lacks a real dependency path."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "The exact phase diff adds one DDL statement, one product test file and phase records."},
+    {"axis": "evidence_quality", "score": 3, "evidence": "Runtime gates pass, but the required adversarial record is missing and the existing Review A SHA is stale."}
+  ],
+  "reviewer_ratings": [
+    {"reviewer_role": "review-a", "reviewer_route": "openai/gpt-6.2-sol#high", "agreed": true, "score": 5, "evidence": "Independent fixture probes, exact index assertions and the full suite confirm the review's product verdict; the review targets its own earlier HEAD."}
+  ]
+}

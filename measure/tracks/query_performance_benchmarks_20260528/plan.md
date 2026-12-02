@@ -7,10 +7,10 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 ## Phase 1 — Contract and Red tests for the index set
 
 - [x] Task: Red: write the index-set tests — Evidence: 836d62a — Gate: mid-red role gate passed
-    - [ ] Add: a fresh database holds `idx_edges_source_target` and holds no other new index
-    - [ ] Add: an existing database gains `idx_edges_source_target` after the `update` verb runs
-    - [ ] Add: a read verb leaves the index list and the database bytes unchanged
-    - [ ] Add: the size receipt holds the database bytes before and after the new index on the fixed fixture
+    - [x] Add: a fresh database holds `idx_edges_source_target` and holds no other new index
+    - [x] Add: an existing database gains `idx_edges_source_target` after the `update` verb runs
+    - [x] Add: a read verb leaves the index list and the database bytes unchanged
+    - [x] Add: the size receipt holds the database bytes before and after the new index on the fixed fixture
 - [x] Task: Green: add the path index line to `createIndexes` — Evidence: 40df749
     - [x] Add: `CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target)` to `graphing-tools/indexes.ts`
     - [x] Run the Phase 1 test file; confirm all of it passes

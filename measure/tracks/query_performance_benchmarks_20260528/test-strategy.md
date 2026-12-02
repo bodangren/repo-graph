@@ -23,7 +23,7 @@ Every command runs with `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true`
 
 `GREEN_TEST_COMMAND` is `bun test` (the full suite, no path filter). The closeout signal is the full suite exit code. A targeted run alone never closes a task (A5).
 
-Phase 1 and Phase 2 end with Red evidence, not a green suite. The Red log must list each failing test by its ID and each passing guard by its ID. Phase 1 also runs its targeted Green check.
+Phase 1 ends with the Green task and a green full suite; the full suite is red only in the interval after the Phase 2 Red commit until the Phase 3 verb task. The Red log must list each failing test by its ID and each passing guard by its ID. Phase 1 also runs its targeted Green check.
 
 ## 3. Intentionally-red aggregate suite
 

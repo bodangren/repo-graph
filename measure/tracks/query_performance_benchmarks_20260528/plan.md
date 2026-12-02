@@ -85,14 +85,10 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 
 - [x] Task: Run the doctor script and fix any architectural violation — Evidence: 83a3ec5
     - [x] `bun run doctor` — exit 0
-    - [ ] `bun run doctor`
 
 - [x] Task: Rebuild the executable, install it to `~/.local/bin/`, and smoke test the verb — Evidence: fadbf6d
     - [x] `bun run build` — exit 0 via heavy-run.sh
     - [x] `cp ./bin/repo-graph ~/.local/bin/repo-graph`
     - [x] Smoke test: installed binary `benchmark --files 36` with scratch output — exit 0; report parses with 11 leaf metrics; `help benchmark` exits 0; no `benchmark/results` or `benchmark/baseline.json` in the repo (scratch used instead of /tmp/opencode)
-    - [ ] `bun run build`
-    - [ ] `cp ./bin/repo-graph ~/.local/bin/repo-graph`
-    - [ ] Smoke test: run `repo-graph benchmark --output /tmp/opencode/benchmark.json` and confirm the JSON report
 
 - [x] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md) — Evidence: verify-notes.md, ad40d43

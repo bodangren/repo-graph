@@ -30,7 +30,8 @@ Features are implemented in dependency order: git-ref discovery first, then clas
     - [x] Add `graphing-tools/diff.ts` with quoted-argv git invocation (no shell interpolation), project-root cwd, and `resolve(projectRoot, rel)` mapping — b8357a7
     - [x] Register the verb in `contract.ts` (`Subcommand`, args interface, `ParsedArgsHints`, `ParsedArgs`), add the strict parser and usage constant in `cli.ts`, and add the handler, `case`, help branch, and Commands list in `repo-graph.ts`, including the usage-error catch for `diff` (maps to exit 2); open the DB with `{ readonly: true }` — b8357a7
     - Evidence: helper move 8846802785c740c90b534f5361ac25ce4b0e232c; diff implementation b8357a77ea8f016f9d42852db859b0cfc0de5d2e; generated facts ef0355c0096f190fcfbe29dba374726ad905271e.
-- [ ] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+- [b] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md) (deferred:repo-owner)
+    - Block: The owner must provide the manual verification result. No result was fabricated.
 
 ---
 

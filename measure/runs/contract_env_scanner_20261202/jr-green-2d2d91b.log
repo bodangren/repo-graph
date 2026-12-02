@@ -98,7 +98,7 @@ commits: a6c3b05 fix(contracts): read next.config env from the TypeScript AST; m
 tests_run: Red file 33 pass 0 fail; Red + r2 76 pass 0 fail; focused 8 files 170 pass 0 fail; typecheck, typecheck:compat, lint exit 0; full suite 799 pass 0 fail 45 files; compiled build bundles; doctor after final commit
 files_changed: graphing-tools/contracts.ts; graphing-tools/contract-env-scanner-r2.test.ts; measure/generated/architecture.json; measure/tech-debt.md; measure/tracks/contract_env_scanner_20261202/plan.md; measure/runs/contract_env_scanner_20261202/jr-green-2d2d91b.log; measure/runs/contract_env_scanner_20261202/review-a-correctness-2d2d91b.json; measure/runs/contract_env_scanner_20261202/review-a-correctness-2d2d91b.log
 plan_updates: Green line carries Fix evidence r3 a6c3b05; Red line stays [~]
-known_failures: F7 (unsupported config forms, open, Low) and F8 (immutable Red test filters env:A, open, Low) are recorded in tech-debt.md
+known_failures: F7 is fixed by documentation: the unsupported config forms are in the JSDoc of readConfigEnvKeys and in one open tech-debt row (Low). F8 is declined because the Red file is immutable for Green: the Red test filters env:A before it asserts an empty result; a tech-debt row is recorded (Low) and the r2 test F12 requires the exact empty set.
 handoff: Review the AST scan in graphing-tools/contracts.ts (evaluateConfigEnv, readConfigEnvKeys) against F1 to F5 with fresh fixtures. Known limits: a function export, export { x as default }, a call-built env, a config mutated by a call other than Object.assign, and a wrapper that rewrites env give no keys; a syntax error gives no keys.
-dispositions: F1=FIX; F2=FIX; F3=FIX; F4=FIX; F5=FIX; F6=FIX; F7=FIX(documented); F8=DECLINE(the Red file is immutable for Green; tech-debt row recorded)
+dispositions: F1=FIX; F2=FIX; F3=FIX; F4=FIX; F5=FIX; F6=FIX; F7=FIX; F8=DECLINE
 END_MEASURE_AGENT_RESULT

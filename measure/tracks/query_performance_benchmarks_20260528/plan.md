@@ -63,6 +63,10 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 - [x] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md) — Evidence: verify-notes.md, 6590a1a
 
 - [x] Task: Green remediation r2 for the Phase 3 audit findings — Evidence: fix d36fea9, tests 9574cdb; gates: 150 pass 10 skip, defect run 96 pass 4 fail on DECLINEd scope, typecheck, typecheck:compat, doctor
+- [x] Task: Green remediation r3: pin the fixed defects in the normal suite — Evidence: tests a43d375; gates: focused 195 pass 7 skip 0 fail, r1 defect run 96 pass 4 known fail, r2 defect run 39 pass 3 known fail, full suite 1096 pass 7 skip 0 fail, typecheck, typecheck:compat, doctor
+    - [x] Remove the defect gate from AT-BAS-10, AT-PROC-6, AT-SUI-7, AT-SUI-8, AT-SUI-9, AT-VRB-13
+    - [x] Adopt benchmark-adversarial-r2.test.ts with header-only edits after a sha256 check
+    - [x] Stop the root suite from collecting the evidence copies under measure/runs
     - [x] Fix B1: the path benchmark draws 20 distinct seeded pairs with no fixed fallback
     - [x] Fix B2: startupExcludedMs carries the measured time from process start to the run entry
     - [x] Fix Review B F1 in part: the baseline read rejects null, negative, and non-finite values with the file path in the error

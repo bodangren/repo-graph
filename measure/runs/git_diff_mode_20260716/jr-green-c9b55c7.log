@@ -1,0 +1,63 @@
+# Green log — git_diff_mode_20260716 — Phase 1 (D1)
+
+Role: Measure Jr Green. Session: Green · P1 · git_diff_mode.
+Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius.
+Phase heading: "Phase 1 — Contract & Git-Ref Discovery (D1)".
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+- `role_base_sha`: `c9b55c7142187a930f07ac5e7c7788e2118ec619`.
+- `phase_base_sha`: `26e914df89485c6f05b9ad57eac60a8bc951e29a`.
+- The Red test commit `1c85809` and repair commit `c9b55c7` are in `phase_base_sha..HEAD`.
+- The Red tests stayed unchanged during Green.
+
+## Red command
+
+Command:
+`TMPDIR=<scratch> CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts"`
+
+Result: exit 0; 46 pass, 0 fail, 344 assertions; 2 files.
+
+## Green gates
+
+- `EXISTING_SET`: exit 0; 309 pass, 0 fail; 10 files.
+- `bun run typecheck`: exit 0.
+- `bun run typecheck:compat`: exit 0.
+- `bun run lint`: exit 0.
+- `bun run generate`: exit 0; updated `measure/generated/architecture.json`.
+- `bun run doctor`: exit 0 after the generated artifact was staged.
+- Full suite through the heavy wrapper: exit 0; 1142 pass, 7 skip, 0 fail; 59 files.
+- `repo-graph update ./graph.db graphing-tools/cli.ts graphing-tools/contract.ts graphing-tools/repo-graph.ts graphing-tools/verify.ts graphing-tools/git.ts graphing-tools/diff.ts`: exit 0; full-scan fallback refreshed 103 files.
+- The final generated artifact refresh and doctor run are repeated after this log is added.
+
+## Implementation
+
+- `graphing-tools/git.ts` exports `runGit` and `resolveGitRef`; `verify.ts` imports both.
+- `graphing-tools/diff.ts` parses NUL-delimited git name-status output and emits the Phase 1 report.
+- `contract.ts`, `cli.ts`, and `repo-graph.ts` register and dispatch the strict diff command.
+- The handler checks the database and opens it with `{ readonly: true }`.
+- `--depth`, `--scope`, and `--strict` parse in Phase 1 without D2, D3, or D4 behavior.
+- No test files were added or changed during Green.
+
+## Implementation commits
+
+- `8846802785c740c90b534f5361ac25ce4b0e232c` — `refactor(git): share git ref helpers`.
+- `b8357a77ea8f016f9d42852db859b0cfc0de5d2e` — `feat(diff): add D1 git-ref discovery`.
+
+## Result
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 1 — Contract & Git-Ref Discovery (D1)
+baseline_sha: c9b55c7142187a930f07ac5e7c7788e2118ec619
+role_base_sha: c9b55c7142187a930f07ac5e7c7788e2118ec619
+phase_base_sha: 26e914df89485c6f05b9ad57eac60a8bc951e29a
+commits: 8846802 (git helper move); b8357a7 (D1 implementation)
+tests_run: Red command exit 0 (46 pass, 0 fail); EXISTING_SET exit 0 (309 pass, 0 fail); typecheck exit 0; typecheck:compat exit 0; lint exit 0; generate exit 0; doctor exit 0; FULL exit 0 (1142 pass, 7 skip, 0 fail)
+files_changed: graphing-tools/git.ts; graphing-tools/verify.ts; graphing-tools/diff.ts; graphing-tools/contract.ts; graphing-tools/cli.ts; graphing-tools/repo-graph.ts; measure/generated/architecture.json; measure/tracks/git_diff_mode_20260716/plan.md; this log
+plan_updates: Red task records commits 1c85809 and c9b55c7; Green task records implementation commit b8357a7 and helper move 8846802
+known_failures: none
+handoff: Review D1 discovery and CLI wiring. No D2, D3, or D4 behavior was implemented. Immutable phase_base_sha is 26e914df89485c6f05b9ad57eac60a8bc951e29a.
+dispositions: none
+END_MEASURE_AGENT_RESULT

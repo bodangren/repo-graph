@@ -4,7 +4,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 
 ---
 
-## Phase 1 — Contract and Red tests for the index set
+## Phase 1 — Contract and Red tests for the index set [checkpoint: be315c4]
 
 - [x] Task: Red: write the index-set tests — Evidence: 836d62a — Gate: mid-red role gate passed
     - [x] Add: a fresh database holds `idx_edges_source_target` and holds no other new index

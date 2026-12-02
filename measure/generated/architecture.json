@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T21:58:36.135Z",
+  "generated_at": "2026-12-02T22:58:04.466Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -378,6 +378,12 @@
       },
       {
         "type": "file",
+        "path": "diff-fixtures.ts",
+        "extension": "ts",
+        "size": 17199
+      },
+      {
+        "type": "file",
         "path": "paths.ts",
         "extension": "ts",
         "size": 504
@@ -546,9 +552,21 @@
       },
       {
         "type": "file",
+        "path": "diff-cli.test.ts",
+        "extension": "ts",
+        "size": 12354
+      },
+      {
+        "type": "file",
         "path": "contract-env-scanner-r2.test.ts",
         "extension": "ts",
         "size": 13805
+      },
+      {
+        "type": "file",
+        "path": "diff.test.ts",
+        "extension": "ts",
+        "size": 16407
       },
       {
         "type": "file",
@@ -1416,7 +1434,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/spec.md",
                 "extension": "md",
-                "size": 8596
+                "size": 9514
               },
               {
                 "type": "file",
@@ -1428,7 +1446,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/plan.md",
                 "extension": "md",
-                "size": 5848
+                "size": 7645
               },
               {
                 "type": "file",
@@ -2230,6 +2248,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/mid-red-26e914d.log",
+                "extension": "log",
+                "size": 6012
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/strategy-24527eb.log",
                 "extension": "log",
                 "size": 5116
@@ -2264,7 +2288,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 68632
+            "size": 70034
           }
         ]
       },

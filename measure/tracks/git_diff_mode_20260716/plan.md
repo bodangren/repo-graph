@@ -9,20 +9,21 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 - [x] Task: Define diff command contract
     - [x] Write the full `--json` schema in spec.md D2 as the frozen contract (emitted in stages: Phase 1 `ref`, `committed`, `files` with `path` and `gitStatus` only, `unknown`, `ignored`; Phase 2 adds `status`, `nodes`, `edges`, `totals`; Phase 3 adds `blastRadius`, `depth`, `scope`, `warnings`)
     - Evidence: spec.md D2 at 24527eb; test-strategy.md sections 5 and 6
-- [ ] Task: Tests D1 — git-ref discovery (`graphing-tools/diff.test.ts`, `graphing-tools/diff-cli.test.ts`, helper `graphing-tools/diff-fixtures.ts`, Red)
-    - [ ] Add: valid ref returns changed file list from `git diff -z --name-status -M --relative`
-    - [ ] Add: D1-1 — `--json` fields: `ref`, `committed`, ordered `files` with `path` and `gitStatus` only, `renamedFrom` on the rename target, `unknown`, `ignored`
-    - [ ] Add: `--committed` switches to `<ref> HEAD` comparison
-    - [ ] Add: deleted files appear with status `removed`
-    - [ ] Add: rename entries map the old path to `removed` and the new path to `added` with `renamedFrom`
-    - [ ] Add: non-TS changes counted as ignored
-    - [ ] Add: invalid ref exits 2 with actionable message
-    - [ ] Add: non-git directory exits 2 with a distinct message (`rev-parse --is-inside-work-tree` check)
-    - [ ] Add: D1-11 — missing DB and unknown project root exit 2 with distinct messages
-    - [ ] Add: D1-12 — shell-safety ref causes no side effect
-    - [ ] Add: D1-13 — read-only in both modes (DB hash and mtime unchanged, no sidecars)
-    - [ ] Add: `graphing-tools/diff-cli.test.ts` main()-level exit-code tests, modeled on `graphing-tools/benchmark-cli.test.ts` (usage error returns 2)
-    - [ ] Add: ARC-1 — git helper move with no shell calls; ARC-2 — `readonly: true` in `handleDiff`
+- [~] Task: Tests D1 — git-ref discovery (`graphing-tools/diff.test.ts`, `graphing-tools/diff-cli.test.ts`, helper `graphing-tools/diff-fixtures.ts`, Red)
+    - Evidence: 1c85809 test(diff) Red — 46 tests, 3 pass (FX-1 by design), 43 fail for the expected missing-module/missing-verb reasons; `bun run typecheck` pass; EXISTING_SET 309 pass, 0 fail
+    - [x] Add: valid ref returns changed file list from `git diff -z --name-status -M --relative`
+    - [x] Add: D1-1 — `--json` fields: `ref`, `committed`, ordered `files` with `path` and `gitStatus` only, `renamedFrom` on the rename target, `unknown`, `ignored`
+    - [x] Add: `--committed` switches to `<ref> HEAD` comparison
+    - [x] Add: deleted files appear with status `removed`
+    - [x] Add: rename entries map the old path to `removed` and the new path to `added` with `renamedFrom`
+    - [x] Add: non-TS changes counted as ignored
+    - [x] Add: invalid ref exits 2 with actionable message
+    - [x] Add: non-git directory exits 2 with a distinct message (`rev-parse --is-inside-work-tree` check)
+    - [x] Add: D1-11 — missing DB and unknown project root exit 2 with distinct messages
+    - [x] Add: D1-12 — shell-safety ref causes no side effect
+    - [x] Add: D1-13 — read-only in both modes (DB hash and mtime unchanged, no sidecars)
+    - [x] Add: `graphing-tools/diff-cli.test.ts` main()-level exit-code tests, modeled on `graphing-tools/benchmark-cli.test.ts` (usage error returns 2)
+    - [x] Add: ARC-1 — git helper move with no shell calls; ARC-2 — `readonly: true` in `handleDiff`
 - [ ] Task: Implement D1 git-ref discovery (Green)
     - [ ] Move `runGit` and `resolveGitRef` verbatim to `graphing-tools/git.ts`; `verify.ts` imports them (no behaviour change; unchanged verify tests prove the move)
     - [ ] Add `graphing-tools/diff.ts` with quoted-argv git invocation (no shell interpolation), project-root cwd, and `resolve(projectRoot, rel)` mapping

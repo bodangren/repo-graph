@@ -1,0 +1,113 @@
+# Mid-Red log — git_diff_mode_20260716 — Phase 1 (D1)
+
+Role: Measure Mid Red. Session: Red · P1 · git_diff_mode.
+Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius.
+Phase heading: "Phase 1 — Contract & Git-Ref Discovery (D1)".
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+- `phase_base_sha` (immutable, supplied): `26e914df89485c6f05b9ad57eac60a8bc951e29a`
+- `role_base_sha` (supplied): `26e914df89485c6f05b9ad57eac60a8bc951e29a`
+- Verified with `git rev-parse HEAD` before editing: `26e914df89485c6f05b9ad57eac60a8bc951e29a`.
+- `git status --short` before editing: clean (no output).
+
+## Scope
+
+Owned files (tests plus helper only; no production code):
+- `graphing-tools/diff-fixtures.ts` (new helper; temp git repos under `tmpdir()`, never `/tmp`)
+- `graphing-tools/diff.test.ts` (new: FX-1, D1-1 to D1-13)
+- `graphing-tools/diff-cli.test.ts` (new: CLI-1, CLI-2, CLI-3, CLI-4, ARC-1, ARC-2)
+
+No production module was created or edited (`graphing-tools/diff.ts`,
+`graphing-tools/git.ts`, `cli.ts`, `contract.ts`, `repo-graph.ts` untouched).
+No stray files left in the repo. Scratch work stayed under
+`/home/daniebo/.cache/repo-graph-scratch/`.
+
+## Derived-value confirmation (strategy section 7.4)
+
+Real `git diff -z --name-status -M --relative` runs against a fixture built by
+`makeDiffFixture()` (C1 base, C2 change, C3 churn, working-tree edits):
+
+- `HEAD~2 --` lists `M src/a.ts, M src/b.ts, M src/c.tsx, M src/doc.ts,
+  A src/extra.ts, D src/gone.ts, A src/new.ts, R100 src/old.ts src/renamed.ts,
+  M src/sp ace é.ts (raw bytes under -z), D src/stable.ts, A src/staged.ts,
+  M src/tagged.ts`, plus `M README.md, M data.json, M src/script.js`.
+  That is the 13-row `EXPECTED_DIFF_FILES` table with `ignored` 3.
+- `HEAD~2 HEAD --` drops `src/b.ts` and `src/staged.ts` (11 rows, `--committed`).
+- `HEAD --` lists `M src/b.ts, A src/staged.ts`; `HEAD HEAD --` is empty.
+- Exactly one `R` entry (`R100 src/old.ts -> src/renamed.ts`); `src/untracked.ts`
+  untracked; `src/staged.ts` staged; the C1 scan holds nodes for exactly the 14
+  C1 TypeScript paths (FX-1 pins all of this).
+- `ref "HEAD HEAD"` in D1-9 is a single argument with a space (whitespace
+  rejection, `is not valid`), distinct from the CLI-2 extra-positional row.
+
+No value marked `derived` was pinned without this confirmation. The one wording
+note for Green: D1-9 expects the `HEAD HEAD` row to carry the
+`does not name a commit` / `is not valid` phrase, so the extra-positional usage
+error for that single-argument shape must include the `is not valid` phrase.
+
+## Red command (run through the heavy wrapper)
+
+Command:
+`TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts"`
+
+Result: 46 tests across 2 files — 3 pass, 43 fail.
+
+Passing by design (fixture controls, strategy section 3):
+- FX-1 (3 tests): C1 scan holds the 14 C1 TypeScript paths; exactly one rename;
+  untracked/staged boundary.
+
+Failing for the expected Red reasons:
+- D1-1: `Cannot find module './diff'` (dynamic `importModule("diff")` preamble).
+- D1-2 to D1-11 (10 tests): `Unknown subcommand: diff` thrown by `main()`
+  (`parseArgs` has no `diff` case yet).
+- D1-12: `Unknown subcommand: diff` (verified in isolation with `-t 'D1-12'`).
+- D1-13: `Cannot find module './diff'` (dynamic preamble).
+- CLI-1 (7 tests): `Unknown subcommand: diff` from `parseArgs`.
+- CLI-2 (18 tests): `Unknown subcommand: diff` from `main()`.
+- CLI-3 (2 tests): `help diff` prints no diff usage line; no `Commands:` row.
+- CLI-4 (1 test): real process exits 4 where 0 is expected.
+- ARC-1 (1 test): `Cannot find module './git'` (dynamic `importModule("git")`).
+- ARC-2 (1 test): `handleDiff` absent from `repo-graph.ts`.
+
+No failing test sits outside the two new files. No test passes vacuously: FX-1
+asserts exact node-path sets, exactly one rename, and staged/untracked states;
+D1-5 and D1-10 assert their preconditions before the verb runs.
+
+## Other gates
+
+- `bun run typecheck`: exit 0. New test files reach the missing modules through
+  dynamic imports with a non-literal specifier, so typecheck stays green at Red.
+- EXISTING_SET (strategy section 2, focused, one TMPDIR run): 309 pass, 0 fail,
+  10 files. Unchanged behavior proven.
+
+## Commits
+
+- Test commit: `test(diff): add Phase 1 Red tests for git-ref discovery`.
+- Plan commit: `measure(plan): record git_diff_mode Phase 1 Red evidence`.
+
+## Handoff notes for Green
+
+- D1-9 `HEAD HEAD` row needs the `is not valid` phrase (see wording note above).
+- Test-file contract names Green must follow are recorded in the headers of
+  `graphing-tools/diff.test.ts`, `graphing-tools/diff-cli.test.ts`, and
+  `graphing-tools/diff-fixtures.ts` (`DIFF_USAGE`, the `ParsedArgs` shape, the
+  `main` usage-error catch for `argv[2] === "diff"`, the help text, the
+  `readonly: true` open in `handleDiff`, `runGit`/`resolveGitRef` in `git.ts`).
+
+```
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 1 — Contract & Git-Ref Discovery (D1)
+baseline_sha: 26e914df89485c6f05b9ad57eac60a8bc951e29a
+role_base_sha: 26e914df89485c6f05b9ad57eac60a8bc951e29a
+phase_base_sha: 26e914df89485c6f05b9ad57eac60a8bc951e29a
+commits: test(diff): add Phase 1 Red tests for git-ref discovery 1c85809 (graphing-tools/diff.test.ts, graphing-tools/diff-cli.test.ts, graphing-tools/diff-fixtures.ts); measure(plan): record git_diff_mode Phase 1 Red evidence (plan.md, this log, generated architecture.json)
+tests_run: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts" (exit 1; 3 pass, 43 fail, 46 tests); bun run typecheck (exit 0); EXISTING_SET focused (exit 0; 309 pass, 0 fail, 10 files)
+files_changed: graphing-tools/diff.test.ts; graphing-tools/diff-cli.test.ts; graphing-tools/diff-fixtures.ts; measure/runs/git_diff_mode_20260716/mid-red-26e914d.log; measure/generated/architecture.json; measure/tracks/git_diff_mode_20260716/plan.md
+plan_updates: the Phase 1 Tests D1 task is [~] and keeps [~] with an Evidence sub-bullet that carries the test commit sha; its Add sub-items are [x]; no other phase line changes
+known_failures: 43 intended Red failures (D1-1 to D1-13, CLI-1, CLI-2, CLI-3, CLI-4, ARC-1, ARC-2), each through main() with Unknown subcommand: diff, a Cannot find module './diff' or './git' dynamic import, or the expected help/process/static-check mismatch; passing guards FX-1 (3 fixture-control tests: 14 C1 node paths, exactly one rename, staged/untracked boundary)
+handoff: Green implements D1 per plan.md; it words the extra-positional usage error for the single-argument ref HEAD HEAD so stderr carries the is not valid phrase (D1-9); it keeps readonly: true inside handleDiff and the git.ts/diff.ts boundary that ARC-1 and ARC-2 pin; no red_kind line is present because this is a normal failing-first round and the gate rejects red_kind none; the strategy-mandated helper graphing-tools/diff-fixtures.ts may trip the generic non-test-file gate check and needs an orchestrator waiver or a gate allowlist entry
+END_MEASURE_AGENT_RESULT
+```

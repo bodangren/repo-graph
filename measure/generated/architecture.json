@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T06:37:34.122Z",
+  "generated_at": "2026-12-02T07:33:20.739Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -446,7 +446,7 @@
         "type": "file",
         "path": "indexes.ts",
         "extension": "ts",
-        "size": 731
+        "size": 840
       },
       {
         "type": "directory",

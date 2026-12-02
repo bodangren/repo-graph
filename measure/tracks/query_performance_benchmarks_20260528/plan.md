@@ -11,6 +11,11 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
     - [ ] Add: an existing database gains `idx_edges_source_target` after the `update` verb runs
     - [ ] Add: a read verb leaves the index list and the database bytes unchanged
     - [ ] Add: the size receipt holds the database bytes before and after the new index on the fixed fixture
+- [ ] Task: Green: add the path index line to `createIndexes`
+    - [ ] Add: `CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target)` to `graphing-tools/indexes.ts`
+    - [ ] Run the Phase 1 test file; confirm all of it passes
+    - [ ] Run `bun test`
+    - [ ] Commit: `perf(schema): Add the path index for the path query`
 - [ ] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
 ---
@@ -24,27 +29,26 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
     - [ ] Add: the verb exits `1` when a metric is more than `2.0` times the injected baseline value
     - [ ] Add: the verb exits `2` for a wrong command line
     - [ ] Add: `--output` writes the report to the given file, and `--update-baseline` writes `benchmark/baseline.json`
+    - [ ] Add: `--files <n>` sets the file count of the run
     - [ ] Add: a run without a baseline file states that the baseline is missing and exits `0`
+    - [ ] Add: the usage text, `README.md`, `graphing-tools/README.md`, the skill `Commands` block, the package script, and the ignore rule name the verb and its flags
 - [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
 ---
 
 ## Phase 3 — Green
 
-- [ ] Task: Green: add the path index to `createIndexes` and make the `update` path migrate
-    - [ ] Add: `CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target)` to `graphing-tools/indexes.ts`
-    - [ ] Add: the `update` verb path calls the helper, so an existing database gains the index
-    - [ ] Add: the read verbs stay read-only
-    - [ ] Run `bun test`; confirm the index-set tests pass
-    - [ ] Commit: `perf(schema): Add the path index for the path query`
-
 - [ ] Task: Green: add the benchmark suite and the `repo-graph benchmark` verb
     - [ ] Add: `benchmark/generator.ts` with the seed `20260528` and a file count parameter
     - [ ] Add: `benchmark/suite.ts` with the `scan`, `deps`, `callers`, `path`, and `stats` benchmarks
     - [ ] Add: `benchmark/report.ts` with the JSON report writer, the read-only `indexes` section, and the size receipt
+    - [ ] Add: `benchmark/baseline.ts` to compare, read, and write the baseline
+    - [ ] Add: `benchmark/verb.ts` to run the suite, compare, write, and return the exit code
     - [ ] Add: the verb compares each metric with `benchmark/baseline.json` at the tolerance ratio `2.0`
     - [ ] Add: the verb exits `1` only for a metric above the tolerance, and exits `2` for a wrong command line
-    - [ ] Add: `--output <file>` and `--update-baseline`
+    - [ ] Add: `--output <file>`, `--update-baseline`, and `--files <n>`
+    - [ ] Add: the wiring in `graphing-tools/repo-graph.ts` (import, `handleBenchmark`, `case "benchmark"` in `main`, the usage-error branch in the `main` catch block, the `printHelp` branch, the `Commands` row), `graphing-tools/cli.ts` (usage constant, strict parser, `case "benchmark"` in `parseArgs`), and `graphing-tools/contract.ts` (`Subcommand` union, `BenchmarkCommandArgs`, `ParsedArgsHints`, `ParsedArgs` member), following the `verify` wiring
+    - [ ] Add: `benchmark/**/*.ts` to `include` in `tsconfig.json`
     - [ ] Run `bun test`; confirm the benchmark module tests pass
     - [ ] Commit: `perf(benchmark): Add the benchmark suite and the benchmark verb`
 

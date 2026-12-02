@@ -60,7 +60,7 @@ Create a `benchmark/` directory with a generator, five benchmarks, a report writ
 
 **Report:** Each run writes `benchmark/results/<timestamp>.json`. The timestamp format is `YYYY-MM-DDTHH-mm-ssZ`. The path `benchmark/results/` is listed in `.gitignore`. The report holds the metrics, the seed, the file count, the host name, the Bun version, the date, the baseline state, the `startupExcludedMs` value, the `indexes` section, and the size receipt.
 
-**Size receipt:** The receipt holds the database bytes before and after the new index exists. Both measurements use one fixed fixture. The fixed fixture is the seeded project with the default file count. The baseline is the same fixture with the same schema, including the `reach` table, without the new index. The receipt holds the two byte counts and the ratio.
+**Size receipt:** The receipt holds the database bytes before and after the new index exists. The size receipt uses the project of the run (its `fileCount`). The default-count run proves the 30% limit (receipt R1 of the test strategy). The baseline is the same project with the same schema, including the `reach` table, without the new index. The receipt holds the two byte counts and the ratio. The ratio is `afterBytes / beforeBytes`. The limit is `ratio <= 1.30`.
 
 **Baseline and tolerance:** The committed baseline file is `benchmark/baseline.json`. The file records the host name and the date beside the metrics. The tolerance ratio is `2.0`. A run fails only when a metric is more than `2.0` times its baseline value. A metric without a baseline value is reported and does not fail the run. The suite holds no absolute wall-clock gate.
 
@@ -81,7 +81,8 @@ The verb reuses the exit codes of `ExitCode` (`graphing-tools/contract.ts:204`) 
 **Flags:**
 
 - `--output <file>` writes the report to that file instead of `benchmark/results/<timestamp>.json`.
-- `--update-baseline` writes the current metrics to `benchmark/baseline.json`.
+- `--update-baseline` writes the current metrics to `benchmark/baseline.json`. A run with `--update-baseline` replaces the baseline, skips the comparison, and exits `0`.
+- `--files <n>` sets the file count of the generated project. The value is a whole number of 1 or more. The default is `500`. The value `10000` is the documented large run.
 
 **Documentation:** The verb is listed in the same places as the other verbs. These are the usage text (`graphing-tools/repo-graph.ts:158`), `README.md`, `graphing-tools/README.md`, and the `Commands` block of `.agents/skills/build-graph/SKILL.md`.
 

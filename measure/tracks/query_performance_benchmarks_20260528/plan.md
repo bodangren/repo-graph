@@ -22,7 +22,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 
 ## Phase 2 — Red tests for the benchmark modules
 
-- [ ] Task: Red: write the benchmark module tests
+- [~] Task: Red: write the benchmark module tests
     - [ ] Add: the generator builds the same project for the same seed and the same file count
     - [ ] Add: the report writer writes the metrics, the seed, the host, the `indexes` section, and the size receipt
     - [ ] Add: the verb exits `0` when every metric stays inside the tolerance of an injected baseline file

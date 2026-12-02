@@ -1,0 +1,22 @@
+Audited HEAD: 31994046800f9ded5249d80ab8025a2ca46a61c0. Phase base: cf41e89a80eeda4a5e7914dbac55720f57199bf4. Role base: 31994046800f9ded5249d80ab8025a2ca46a61c0.
+
+Phase 1 passes. Every gate exits 0 at HEAD. The three index-set test files give 60 pass, 0 fail. The full suite through heavy-run.sh gives 901 pass, 0 fail, 49 files. Typecheck, typecheck:compat, lint and doctor each exit 0.
+
+Prerequisites bind to code identical to HEAD. Review A r3 and adversarial r2 target 4693c20. The command git diff 4693c20..HEAD -- graphing-tools, minus the adversarial test, is empty. The adversarial test sha256 equals d86faf70. The commits after 4693c20 are 00af720 (runs), 23c03d1 (test), 3b1ff5e and 3199404 (Measure bookkeeping, see F1).
+
+Independent checks. Removing the index line gives 13 pass and 7 fail, which equals the Red log. Seven further mutants of the index set fail at least one test. Five tie-order mutants fail 4 to 36 tests. A real-process probe confirms 14 indexes, an incremental update that restores the index, read-only read verbs, a size ratio of 1.0833 and a stable diamond route.
+
+Review B and C do not apply: two static SQL statements, no new input, flag, exit code or message. Six nonblocking items remain (F1 to F6 in the JSON). No blocker.
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 1 — Contract and Red tests for the index set
+commits: none
+tests_run: bun test index-set, index-set-r2, index-set-adversarial (exit 0, 60 pass); full suite via heavy-run.sh (exit 0, 901 pass, 0 fail, 49 files); typecheck, typecheck:compat, lint, doctor (exit 0 each); R5 and R6 pass; 15 scratch mutants and a real-process probe; scratch bun run generate (exit 0) with git diff --exit-code measure/generated/ (exit 1, generated_at only)
+files_changed: result JSON and log only
+plan_updates: none
+known_failures: none blocking; nonblocking F1 to F6 in phase-acceptance-3199404.json (SHA-exception literal gap, unrelated tech-debt merge in 3199404, undocumented tie rule and plan bullets, Phase 2 Red guard marker, checkpoint and metadata owed, generated_at freshness)
+handoff: Accept Phase 1. Commit the two run files. Then record the Phase 1 checkpoint, the deviation notes in metadata.json, and the tie rule (plan bullet, README line or debt row). Reset the Phase 2 Red marker if Phase 2 does not start next.
+END_MEASURE_AGENT_RESULT

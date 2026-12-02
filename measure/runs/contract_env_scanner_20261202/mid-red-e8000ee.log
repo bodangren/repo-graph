@@ -1,0 +1,255 @@
+# Mid-Red log — contract_env_scanner Phase 1 Red round
+
+Role: measure-mid-red (minimax-cn-coding-plan/MiniMax-M3.1-Flash).
+Track: contract_env_scanner_20261202 (light card). Phase: Phase 1.
+Task: Red (plan.md Phase 1, first task). The marker was `[ ]` before work
+started, became `[~]` in the first commit, and stays `[~]` after this Red
+commit.
+
+## SHA validation
+
+- phase_base_sha: e8000ee1891b509367db8b66078cd3d1ef718e9f — supplied by the
+  orchestrator; `git rev-parse` resolves it to a commit. It defines phase scope.
+- role_base_sha: e8000ee1891b509367db8b66078cd3d1ef718e9f — supplied by the
+  orchestrator; `git rev-parse` resolves it to the same commit. It equals HEAD
+  at authoring start and proves this role committed new Red work.
+- Both values were present and resolved. Work proceeded. No SHA was invented.
+
+## Source documents
+
+Read: measure/index.md, measure/tracks.md, the Phase 1 plan.md of the track,
+measure/tracks/contract_env_scanner_20261202/metadata.json,
+measure/anti-patterns.md, measure/tech-debt.md rows F8, F10, F11, and F12 of
+gortex_ideas_20261129, measure/runs/gortex_ideas_20261129/review-a-correctness-42781e4.json,
+graphing-tools/contracts.ts (lines 500-856, the scanner and the contract
+entry), and the fixture style of graphing-tools/contract-remediation-r3.test.ts.
+
+This track is a light card. It has no spec.md and no test-strategy.md.
+`tests/_lib/` is not installed; the project uses Bun tests, so the A3, A4, A7,
+and A9 guards apply to the `*.test.ts` file in the form stated below.
+
+Earlier round for the same defects: Red 98e6913 and Green 2b22a4a. The review
+at 42781e4 failed with the four blocking findings F8, F10, F11, and F12 that
+this round covers.
+
+## Working-tree classification at start
+
+`git status --short` at start was empty. No dirty path existed, so no relevant,
+generated, or unrelated user work had to be preserved at that moment.
+
+Later, another session wrote its own files while this role worked:
+- `measure/runs/query_performance_benchmarks_20260528/` (untracked directory
+  with a spec-review pair) — unrelated user work, left untracked and unstaged.
+- `measure/tracks/query_performance_benchmarks_20260528/spec.md` (modified) —
+  unrelated user work, left unstaged.
+
+Neither path was staged or edited by this role. The only generated change is
+measure/generated/architecture.json, which lists the new test file and the
+folder tree as the generator writes it.
+
+## Tests written
+
+One new file: graphing-tools/contract-env-scanner.test.ts. 33 Bun tests, 35
+expect() calls. All fixtures are invented and local. No live request runs. No
+secret is used. Env fixture lines carry a name and an empty value only; no test
+reads, stores, logs, or returns an env value.
+
+The tests use real `next.config.js`, `next.config.mjs`, and `next.config.ts`
+files on disk under the scratch base
+`$HOME/.cache/repo-graph-scratch/contract-env-scanner/`. The database is
+in-memory. The tests call the real contract entry `extractEnvFileContracts`
+and the real scan entry `scanProject` from graphing-tools/scanner.ts, which
+reaches `extractEnvFileContracts` through `extractProjectGraph`. The assertions
+read the emitted env contract ids, their provider source lines, and the
+contract orphan audit from `computeContractOrphans`.
+
+F8 tests that fail at HEAD (7):
+- F8 regex literal in an env value names no key.
+- F8 regex literal with a backtick inside an interpolation hides no key.
+- F8 regex literal with a quote inside an interpolation hides no key.
+- F8 regex literal with an unbalanced brace inside an interpolation hides no key.
+- F8 block comment with a brace and a backtick inside an interpolation hides no key.
+- F8 line comment inside an interpolation hides no key.
+- F8 nested template inside an interpolation hides no key.
+
+F10 tests that fail at HEAD (6):
+- F10 quoted key directly after the brace and after a comma is read.
+- F10 quoted key directly after a block comment is read.
+- F10 bare key with a block comment before the colon is read.
+- F10 bare key with a line comment before the colon is read.
+- F10 quoted key with a trailing comma is read.
+- F10 read of a quoted key is not an unset-env orphan.
+
+F11 tests that fail at HEAD (10):
+- F11 nested env block before the config env gives the config keys.
+- F11 config with only a nested env block gives no key.
+- F11 quoted env property gives its keys.
+- F11 env property with a comment before the colon gives its keys.
+- F11 env block inside a function does not replace the config env.
+- F11 env block inside another property does not replace the config env.
+- F11 module.exports form gives the config env keys.
+- F11 export default const form gives the config env keys.
+- F11 object spread form gives the config env keys.
+- F11 mjs form gives the config env keys.
+
+F12 tests that fail at HEAD (3):
+- F12 20,000 nested interpolation openings raise no error.
+- F12 malformed template yields a bounded result.
+- F12 graph build still finishes after a malformed template.
+
+Guards that pass at HEAD (7):
+- F8 regex literal with balanced braces inside an interpolation keeps every key.
+- F10 key on the line after a comment is read.
+- G1 ordinary env block with plain keys in the js form.
+- G2 ordinary env block with plain keys in the mjs form.
+- G3 ordinary env block with plain keys in the ts form.
+- G4 a string value never names a key.
+- G5 ordinary env block keeps its orphan categories.
+
+The existing contract test files and graphing-tools/contracts.ts are unchanged
+since e8000ee. The command `git diff --quiet e8000ee -- graphing-tools/contract-layer.test.ts
+graphing-tools/contract-remediation.test.ts graphing-tools/contract-remediation-r2.test.ts
+graphing-tools/contract-remediation-r3.test.ts graphing-tools/contracts.ts` exits 0.
+
+No digit-only count regex is used. No absence check can pass on an empty
+result: each expected list is a parsed list of contract ids, and the F12
+bounded-result check requires every emitted id to be the declared key `env:A`.
+No over-broad English-word filter is used. No archived-track path is referenced.
+
+## Exact command evidence at HEAD
+
+Command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/contract-env-scanner.test.ts`
+Result: exit 1; 7 pass, 26 fail, 35 expect() calls, 33 tests, 861 ms. The full
+output is kept at /tmp/opencode/repo-graph/env-scanner-red-run2.log.
+
+Failure reasons, each one the stated defect:
+- F8 regex literal in a value: the ids are env:GHOST, env:P_RX, env:REAL. The
+  expected ids are env:P_RX and env:REAL. The scanner reads the name GHOST out
+  of the regex text and emits a phantom provider.
+- F8 regex literal with a backtick, with a quote, or with an unbalanced brace
+  inside an interpolation: the ids are empty. The scanner ends the template at
+  the wrong place, so the keys P_RX, P_BR, and REAL are all hidden.
+- F8 block comment with a brace and a backtick inside an interpolation: the ids
+  are env:P_TPL only. The expected ids are env:P_TPL and env:REAL.
+- F8 line comment inside an interpolation: the ids are empty. The expected ids
+  are env:P_TPL and env:REAL.
+- F8 nested template inside an interpolation: the ids are empty. The expected
+  ids are env:P_NEST and env:REAL.
+- F10 quoted key after the brace and after a comma: the ids are env:P_BARE
+  only. The expected ids are env:P_BARE, env:P_DQ, and env:P_SQ.
+- F10 quoted key after a block comment: the ids are empty. The expected id is
+  env:P_SAME.
+- F10 bare key with a block comment before the colon: the ids are empty. The
+  expected id is env:P_BARE.
+- F10 bare key with a line comment before the colon: the ids are empty. The
+  expected id is env:P_BARE.
+- F10 quoted key with a trailing comma: the ids are empty. The expected id is
+  env:P_TRAIL.
+- F10 unset-env orphan: unsetEnvs is env:P_DQ and env:P_SQ, and matched is 1.
+  The expected unsetEnvs is empty and the expected matched count is 3. The two
+  false unset-env orphans come from the missed quoted keys.
+- F11 nested env block before the config env: the ids are env:PHANTOM at line
+  2. The expected id is env:REAL at line 3.
+- F11 config with only a nested env block: the ids are env:PHANTOM. The
+  expected ids are empty.
+- F11 quoted env property: the ids are empty. The expected id is env:REAL.
+- F11 env property with a comment before the colon: the ids are empty. The
+  expected id is env:REAL.
+- F11 env block inside a function: the ids are env:NESTED. The expected id is
+  env:REAL.
+- F11 env block inside another property: the ids are env:HDR. The expected id
+  is env:REAL.
+- F11 module.exports form: the ids are env:PHANTOM. The expected id is
+  env:REAL.
+- F11 export default const form: the ids are env:PHANTOM. The expected id is
+  env:REAL.
+- F11 object spread form: the ids are env:PHANTOM. The expected id is
+  env:REAL.
+- F11 mjs form: the ids are env:PHANTOM. The expected id is env:REAL.
+- F12 20,000 nested interpolation openings: `expect(...).not.toThrow()` fails
+  with RangeError: Maximum call stack size exceeded at
+  graphing-tools/contracts.ts:543 in scanTemplateLiteral and at
+  graphing-tools/contracts.ts:568 in scanInterpolation.
+- F12 bounded result: the same RangeError stops the extraction.
+- F12 graph build: the same RangeError stops the scan, so no graph is built.
+
+Guard evidence: the same run reports 7 pass. The three filtered runs below
+show each guard group alone.
+- `bun test graphing-tools/contract-env-scanner.test.ts -t "guards that pass at HEAD"` — 5 pass, 0 fail, 9 expect() calls.
+- `bun test graphing-tools/contract-env-scanner.test.ts -t "balanced braces"` — 1 pass, 0 fail, 1 expect() call.
+- `bun test graphing-tools/contract-env-scanner.test.ts -t "on the line after a comment"` — 1 pass, 0 fail, 1 expect() call.
+
+Control commands:
+- `bun run typecheck` — exit 0, so the new test file compiles cleanly.
+- `bun run lint` — exit 0, so the new test file passes the lint rules.
+
+Command: `bun run generate` — run before each commit that touches measure/,
+per the generated facts rule. It changed measure/generated/architecture.json
+for this role's new test file and is staged with the test commit.
+
+## Files
+
+- graphing-tools/contract-env-scanner.test.ts — new test file only.
+- measure/runs/contract_env_scanner_20261202/mid-red-e8000ee.log — this log.
+- measure/generated/architecture.json — regenerated; includes the new test file.
+- measure/tracks/contract_env_scanner_20261202/plan.md — the Red line is `[~]`
+  and carries the Evidence field in the second commit.
+
+No production source was changed. graphing-tools/contracts.ts is unchanged.
+
+## Commits
+
+- Plan commit: `measure(plan): start contract_env_scanner Red` — staged paths
+  measure/tracks/contract_env_scanner_20261202/plan.md and
+  measure/generated/architecture.json. The plan Red task became `[~]`.
+- Test commit: `test(contracts): red tests for next.config env scanner defects`
+  — staged paths graphing-tools/contract-env-scanner.test.ts, this log, and
+  measure/generated/architecture.json. The exact sha of this commit is
+  recorded on the plan.md Red line in the third commit, because the sha cannot
+  be known while the log inside this commit is written.
+- Plan commit: `measure(plan): record contract_env_scanner Red evidence` —
+  staged path measure/tracks/contract_env_scanner_20261202/plan.md only. It
+  appends ` — Evidence: <test sha>` to the Red line and keeps `[~]`.
+
+No push. No other path was staged.
+
+## Handoff — Green contract
+
+Green fixes the next.config env scanner in graphing-tools/contracts.ts. The
+contract the tests state:
+- Read the env property of the exported config object, not the first unmasked
+  `env: {` in the file. The exported object is the object literal of
+  `export default {...}`, of `module.exports = {...}`, or the object bound to
+  the variable that `export default` names. A nested env block inside
+  `images`, `headers`, a webpack function, another object, or a spread gives
+  no provider. A config with no top-level env property gives no provider. A
+  quoted `"env"` property and an `env /* note */:` property both give their
+  keys.
+- Read a quoted key that has no preceding whitespace, a quoted key that
+  follows a comment on the same line, a bare key with a comment between the
+  key and the colon, and a quoted key with a trailing comma.
+- Read a regex literal and a comment inside a template interpolation as text,
+  not as code. No interpolation form may hide a key that follows it, and no
+  value text may name a key.
+- Make the scanner iterative or bound its input so that 20,000 nested
+  interpolation openings raise no error and the graph build still finishes.
+
+Green keeps all seven guards green, keeps every other contract behavior
+green, adds JSDoc on exports, and adds no dependency. After Green, run the
+same RED_TEST_COMMAND and require 33 pass and 0 fail.
+
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+status: complete
+track: contract_env_scanner_20261202
+phase: Phase 1
+baseline_sha: e8000ee1891b509367db8b66078cd3d1ef718e9f
+role_base_sha: e8000ee1891b509367db8b66078cd3d1ef718e9f
+phase_base_sha: e8000ee1891b509367db8b66078cd3d1ef718e9f
+commits: measure(plan): start contract_env_scanner Red (plan.md, generated architecture.json); test(contracts): red tests for next.config env scanner defects (test file, this log, generated architecture.json); measure(plan): record contract_env_scanner Red evidence (plan.md only)
+tests_run: TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/contract-env-scanner.test.ts (exit 1; 7 pass, 26 fail, 35 expect calls, 33 tests); bun test graphing-tools/contract-env-scanner.test.ts -t "guards that pass at HEAD" (5 pass, 0 fail); bun test graphing-tools/contract-env-scanner.test.ts -t "balanced braces" (1 pass, 0 fail); bun test graphing-tools/contract-env-scanner.test.ts -t "on the line after a comment" (1 pass, 0 fail); bun run typecheck (exit 0); bun run lint (exit 0)
+files_changed: graphing-tools/contract-env-scanner.test.ts; measure/runs/contract_env_scanner_20261202/mid-red-e8000ee.log; measure/generated/architecture.json; measure/tracks/contract_env_scanner_20261202/plan.md
+plan_updates: the Phase 1 Red task is [~] and keeps [~]; the Red line carries the Evidence field with the test commit sha in the third commit
+known_failures: 26 intended Red failures — F8 phantom env key from a regex literal and hidden keys from regex literals and comments inside template interpolations (7); F10 missed quoted keys, missed keys after comments, and the two false unset-env orphans (6); F11 wrong or missing provider from the first unmasked env block (10); F12 RangeError on 20,000 nested interpolation openings that stops the graph build (3)
+handoff: Green must read the env property of the exported config object, read quoted keys and keys after comments, treat regex literals and comments inside interpolations as text, and stop the RangeError on deep template nesting; then run the same Red command and require 33 pass and 0 fail
+END_MEASURE_AGENT_RESULT

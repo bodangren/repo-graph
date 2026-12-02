@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T04:34:15.952Z",
+  "generated_at": "2026-12-02T04:40:18.885Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -489,6 +489,12 @@
         "path": "schema.test.ts",
         "extension": "ts",
         "size": 14912
+      },
+      {
+        "type": "file",
+        "path": "contract-env-scanner.test.ts",
+        "extension": "ts",
+        "size": 19843
       },
       {
         "type": "file",
@@ -1252,7 +1258,7 @@
         "type": "file",
         "path": "tracks.md",
         "extension": "md",
-        "size": 8323
+        "size": 8393
       },
       {
         "type": "directory",
@@ -1266,19 +1272,19 @@
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/spec.md",
                 "extension": "md",
-                "size": 3867
+                "size": 10456
               },
               {
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/plan.md",
                 "extension": "md",
-                "size": 4580
+                "size": 4380
               },
               {
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/metadata.json",
                 "extension": "json",
-                "size": 396
+                "size": 406
               }
             ]
           },
@@ -1410,13 +1416,13 @@
                 "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/spec-review-e8000ee.json",
                 "extension": "json",
-                "size": 547
+                "size": 13241
               },
               {
                 "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/spec-review-e8000ee.log",
                 "extension": "log",
-                "size": 302
+                "size": 9257
               }
             ]
           },
@@ -1695,6 +1701,18 @@
                 "size": 660
               }
             ]
+          },
+          {
+            "type": "directory",
+            "path": "runs/contract_env_scanner_20261202",
+            "children": [
+              {
+                "type": "file",
+                "path": "runs/contract_env_scanner_20261202/mid-red-e8000ee.log",
+                "extension": "log",
+                "size": 14995
+              }
+            ]
           }
         ]
       },
@@ -1724,7 +1742,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 49617
+            "size": 50370
           }
         ]
       },

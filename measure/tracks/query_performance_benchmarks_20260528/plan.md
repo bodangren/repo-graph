@@ -95,4 +95,4 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
     - [ ] `cp ./bin/repo-graph ~/.local/bin/repo-graph`
     - [ ] Smoke test: run `repo-graph benchmark --output /tmp/opencode/benchmark.json` and confirm the JSON report
 
-- [~] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md) — Evidence: verify-notes.md, ad40d43

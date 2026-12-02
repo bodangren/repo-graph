@@ -87,7 +87,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
     - [x] `bun run doctor` — exit 0
     - [ ] `bun run doctor`
 
-- [ ] Task: Rebuild the executable, install it to `~/.local/bin/`, and smoke test the verb
+- [~] Task: Rebuild the executable, install it to `~/.local/bin/`, and smoke test the verb
     - [ ] `bun run build`
     - [ ] `cp ./bin/repo-graph ~/.local/bin/repo-graph`
     - [ ] Smoke test: run `repo-graph benchmark --output /tmp/opencode/benchmark.json` and confirm the JSON report

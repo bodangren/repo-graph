@@ -23,7 +23,7 @@ Add `repo-graph diff <db> <git-ref>` that resolves the set of changed files betw
 - Renames come from `-M` entries: the old path reports `removed`, the new path reports `added` and carries `renamedFrom`.
 - Non-`.ts`/`.tsx` changes are reported as ignored (count only).
 - Changed-file discovery comes from git alone. The file list, the removed/added/renamed status, and the blast radius never depend on DB freshness. Blast-radius seeds are all nodes the DB holds for each changed file (plus, for a removed file, its DB nodes and former importers).
-- Exit codes: `0` success; `1` only when `--strict` finds a stale changed file; `2` usage error (bad ref, not a git work tree, missing flag value, missing DB); `4` uncaught runtime failure (I/O or corrupt DB) via the `main()` catch that maps non-`Usage` errors to `RuntimeError` (repo-graph.ts:837-840). A missing DB exits 2 for `diff` (the exit table governs `diff`, even though `verify` returns 1 there).
+- Exit codes: `0` success; `1` only when `--strict` finds a stale changed file; `2` usage error (bad ref, not a git work tree, missing flag value, missing DB, unknown project root, over-budget closure); `4` uncaught runtime failure (I/O or corrupt DB) via the `main()` catch that maps non-`Usage` errors to `RuntimeError` (repo-graph.ts:837-840). A missing DB exits 2 for `diff` (the exit table governs `diff`, even though `verify` returns 1 there).
 
 ### D2 — Change Classification Report
 
@@ -41,11 +41,14 @@ For each changed file, classify the graph delta from disk state and DB state. Re
 **Counting rules:**
 - Compute the current side with `scanProject` on a throwaway ts-morph `Project`. Never use `runUpdate`. The command never writes to the database (read-only; fresh parses happen in memory).
 - `changed` means the same node id with a different line span (`line_end - line_start`), `summary`, `documentation`, or `tags`. Absolute line numbers are ignored. A body edit that keeps the line count and the JSDoc is not detected.
+- An edit above an unresolved call can show one false removed edge and one false added edge; this track adds no offset-free key (RA-11).
 - Count only edges whose source node belongs to the changed file. Key edges with `edgeKey`, which Green exports from persistence.ts.
-- The D2 result keeps the node ids of each changed file for D3.
+- The D2 result keeps the node ids of each changed file for D3. A changed file with no DB nodes yields `dependentCount` 0 and `dependents: []` (RA-3).
 - For a changed file the DB already reflects (`isFileStale` says current), report the nodes/edges delta as null with reason `scan-current` instead of `0/0/0`. Still compute its blast radius.
 - New-parse budget: at most 500 stale changed files get fresh in-memory parses, so a 500-file diff completes within the 30s budget. Above it, skip the remaining files, report their counts null with reason `over-budget`, and print a stderr message that names the budget and lists the skipped files. The exit code stays 0 (unless `--strict` finds a stale file).
-- Blast-radius closure uses `discoverIncrementalClosure` with a diff budget of 2000 files, depth 3, and 1000 relationship owners. Above it, diff exits 2 and names the budget. Diff never persists, so the 512-file update budget does not apply.
+- Parse closure: uses `discoverIncrementalClosure` with a diff budget of 2000 files, depth 3, and 1000 relationship owners. Above it, diff exits 2 and names the budget. Diff never persists, so the 512-file update budget does not apply.
+- Two budgets apply: parse (above 500 stale files, null `over-budget`, exit 0) and closure (above 2000 files, depth 3, 1000 owners, exit 2) (RA-5).
+- `totals` sums only files with non-null counts, and `warnings` mirrors the stderr lines in order (RA-6).
 
 **Output (human):** per-file summary table plus totals (nodes added/removed/changed, edges added/removed). Null deltas print with their reason.
 
@@ -78,7 +81,9 @@ Combine the changed-file set with the existing `affected` path to report the bla
 - Dependent count is the number of dependent files that `computeAffected` returns for that changed file. Sort by count descending, then by path ascending.
 - `--depth N`: transitive dependents up to N hops. Values above 10 clamp to 10 and print one stderr warning.
 - `--scope <dir>`: keep the dependent files whose project-relative path starts with `<dir>`. It never filters the changed files.
+- `--scope` is a literal string prefix, so `src` also matches `src2/`; the README text says so (RA-10).
 - Report distinguishes direct dependents from test-file dependents. Reuse the exported `isTestFile` for the test split (not the `TEST_FILE_PATTERNS` regexes).
+- The report drops each seed file from its own `dependents`; `dependentCount` is counted after `--scope` and equals `dependents.length` (RA-3, RA-6).
 
 ### D4 — Staleness Guard
 
@@ -88,6 +93,7 @@ Check each changed file on disk with `isFileStale`. Do not call `getStaleFiles` 
 - Stale changed file: warn on stderr (the counts are real, but the graph may miss other changes). With `--strict`, exit 1.
 - Scan-current changed file: warn on stderr that the counts are null (say `scan-current`). It never triggers `--strict`.
 - Every warning names the stale or scan-current files and the `repo-graph update` command that refreshes them.
+- Only `stale` is stale: added and removed files get no warning, never trigger `--strict`, and take no budget slot; added files always parse (RA-1).
 
 ---
 

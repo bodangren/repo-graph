@@ -6,18 +6,23 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 
 ## Phase 1 — Contract & Git-Ref Discovery (D1)
 
-- [ ] Task: Define diff command contract
-    - [ ] Write the full `--json` schema in spec.md D2 as the frozen contract (emitted in stages: Phase 1 `ref`, `committed`, `files` with `path` and `gitStatus` only, `unknown`, `ignored`; Phase 2 adds `status`, `nodes`, `edges`, `totals`; Phase 3 adds `blastRadius`, `depth`, `scope`, `warnings`)
-- [ ] Task: Tests D1 — git-ref discovery (`diff.test.ts`, Red)
+- [x] Task: Define diff command contract
+    - [x] Write the full `--json` schema in spec.md D2 as the frozen contract (emitted in stages: Phase 1 `ref`, `committed`, `files` with `path` and `gitStatus` only, `unknown`, `ignored`; Phase 2 adds `status`, `nodes`, `edges`, `totals`; Phase 3 adds `blastRadius`, `depth`, `scope`, `warnings`)
+    - Evidence: spec.md D2 at 24527eb; test-strategy.md sections 5 and 6
+- [ ] Task: Tests D1 — git-ref discovery (`graphing-tools/diff.test.ts`, `graphing-tools/diff-cli.test.ts`, helper `graphing-tools/diff-fixtures.ts`, Red)
     - [ ] Add: valid ref returns changed file list from `git diff -z --name-status -M --relative`
+    - [ ] Add: D1-1 — `--json` fields: `ref`, `committed`, ordered `files` with `path` and `gitStatus` only, `renamedFrom` on the rename target, `unknown`, `ignored`
     - [ ] Add: `--committed` switches to `<ref> HEAD` comparison
     - [ ] Add: deleted files appear with status `removed`
     - [ ] Add: rename entries map the old path to `removed` and the new path to `added` with `renamedFrom`
     - [ ] Add: non-TS changes counted as ignored
     - [ ] Add: invalid ref exits 2 with actionable message
     - [ ] Add: non-git directory exits 2 with a distinct message (`rev-parse --is-inside-work-tree` check)
-    - [ ] Add: missing DB exits 2
+    - [ ] Add: D1-11 — missing DB and unknown project root exit 2 with distinct messages
+    - [ ] Add: D1-12 — shell-safety ref causes no side effect
+    - [ ] Add: D1-13 — read-only in both modes (DB hash and mtime unchanged, no sidecars)
     - [ ] Add: `graphing-tools/diff-cli.test.ts` main()-level exit-code tests, modeled on `graphing-tools/benchmark-cli.test.ts` (usage error returns 2)
+    - [ ] Add: ARC-1 — git helper move with no shell calls; ARC-2 — `readonly: true` in `handleDiff`
 - [ ] Task: Implement D1 git-ref discovery (Green)
     - [ ] Move `runGit` and `resolveGitRef` verbatim to `graphing-tools/git.ts`; `verify.ts` imports them (no behaviour change; unchanged verify tests prove the move)
     - [ ] Add `graphing-tools/diff.ts` with quoted-argv git invocation (no shell interpolation), project-root cwd, and `resolve(projectRoot, rel)` mapping
@@ -28,15 +33,17 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 
 ## Phase 2 — Change Classification (D2)
 
-- [ ] Task: Tests D2 — classification (Red)
+- [ ] Task: Tests D2 — classification (`graphing-tools/diff-classify.test.ts`, Red)
     - [ ] Add: a file that git lists as added and that has no DB nodes classifies `added`
-    - [ ] Add: gone from disk with no DB nodes counts into `unknown`
+    - [ ] Add: D2-2 — gone from disk with no DB nodes counts into `unknown` with no entry
     - [ ] Add: a rename reports the old path as `removed` and the new path as `added` with `renamedFrom`
-    - [ ] Add: deleted file classifies `removed` with former node count
+    - [ ] Add: D2-8 — rename target with DB nodes classifies `modified` with `renamedFrom` and null `scan-current` counts
+    - [ ] Add: D2-3 — deleted file classifies `removed` with former node and edge counts from the DB oracle
     - [ ] Add: edited function that adds one line yields `modified` with correct per-node added/removed/changed counts
     - [ ] Add: a body edit that keeps the line count and the JSDoc is not detected as `changed`
-    - [ ] Add: scan-current file reports null counts with reason `scan-current` and still computes its blast radius
+    - [ ] Add: scan-current file reports null counts with reason `scan-current`
     - [ ] Add: over-budget files report null counts with reason `over-budget`, and the message lists the skipped files
+    - [ ] Add: D2-10 — over-budget closure exits 2, names the budget, and leaves stdout empty
     - [ ] Add: classification performs no DB writes (assert DB mtime unchanged)
     - [ ] Add: `--json` output matches the Phase 2 schema fields
 - [ ] Task: Implement D2 classification (Green)
@@ -50,15 +57,20 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 
 ## Phase 3 — Blast Radius & Staleness Guard (D3, D4)
 
-- [ ] Task: Tests D3 — blast radius (Red)
+- [ ] Task: Tests D3 — blast radius (`graphing-tools/diff-blast.test.ts`, Red)
     - [ ] Add: default one-hop dependents grouped by file, sorted by dependent count desc then path asc
     - [ ] Add: `--depth 3` transitive output equals `repo-graph affected` output for the same files and depth
+    - [ ] Add: D3-3 — removed files list their former importers
+    - [ ] Add: D3-4 — added files report `dependentCount` 0 with no self-entry
     - [ ] Add: `--scope` filters reported dependent files by path prefix and never filters changed files
     - [ ] Add: test-file dependents listed separately from source dependents via `isTestFile`
     - [ ] Add: `--depth` above 10 clamps to 10 with one stderr warning
-- [ ] Task: Tests D4 — staleness guard (Red)
+    - [ ] Add: D3-8 — scan-current file still computes its blast radius
+    - [ ] Add: D3-9 — closed `--json` contract (exact key sets)
+- [ ] Task: Tests D4 — staleness guard (`graphing-tools/diff-guard.test.ts`, Red)
     - [ ] Add: stale file triggers the stderr warning with real counts
     - [ ] Add: `--strict` exits 1 when any changed file is stale
+    - [ ] Add: D4-3 — added/removed/`unknown` only with `--strict` exits 0 and empty stderr
     - [ ] Add: scan-current file warns with null counts (`scan-current`) and `--strict` does not exit 1 for it
     - [ ] Add: warning text includes the `repo-graph update` remediation command
 - [ ] Task: Implement D3 + D4 (Green)
@@ -69,7 +81,8 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 
 ## Phase 4 — Acceptance & Hardening
 
-- [ ] Task: Run full acceptance criteria from spec.md against this repo
-- [ ] Task: Performance check — 50-commit ref, ≤500 changed files, < 30s
-- [ ] Task: Full test suite + lint green (`bun run check`); commit the regenerated `measure/generated/architecture.json`; update `README.md`, `graphing-tools/README.md` (verb text, schema section, Exit Codes), and `.agents/skills/build-graph/SKILL.md` (including the baseline statement for `--help`/README text)
+- [ ] Task: Run full acceptance criteria from spec.md against this repo (receipt R1 — scratch-clone smoke)
+- [ ] Task: Performance check — 50-commit ref, ≤500 changed files, < 30s (receipts R2, R3)
+- [ ] Task: Tests DOC-1 — docs contract (`graphing-tools/diff-docs.test.ts`, Red)
+- [ ] Task: Full test suite + lint green (`bun run check`, receipt R5); compiled-binary receipt R4; commit the regenerated `measure/generated/architecture.json`; update `README.md`, `graphing-tools/README.md` (verb text, schema section, Exit Codes, literal-prefix `--scope` note), and `.agents/skills/build-graph/SKILL.md` (including the baseline statement for `--help`/README text)
 - [ ] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md)

@@ -1,0 +1,29 @@
+Spec review round 2 for track query_performance_benchmarks_20260528 at audited sha 11873c96b6f24e81d2185e985102974cd42beaad (verified equal to git rev-parse HEAD at start; spec.md and plan.md audited at that sha with git show). Round 1 findings F1-F12 from spec-review-e8000ee.json were each checked against the current code; all twelve are resolved. New findings are numbered from F13.
+
+### What this track proposes
+The track adds one composite index, idx_edges_source_target on edges(source, target), to createIndexes so the path query's anchor lookup and recursive join read a covering index. It adds a benchmark/ directory with a deterministic generator (seed 20260528, default 500 files), five benchmarks (scan, deps, callers, path, stats), a JSON report writer with a read-only indexes section and a database-size receipt, and a committed baseline file with a 2.0 tolerance ratio. It adds a repo-graph benchmark verb with --output and --update-baseline flags and exit codes 0, 1, and 2, plus a package.json benchmark script and verb documentation. It drops the query cache and four index candidates, each with recorded evidence.
+
+### How the current system works, per this spec
+Per the spec, the schema already holds composite edge indexes on edges(source, type) and edges(target, type) and a reach table that precomputes depth 1-3 reachability. The idempotent createIndexes helper runs from handleInit and from the persistence paths that scan and update use, so existing databases gain indexes on update, while the read verbs open the database without the helper and stay read-only. No command issues the same SQL with the same parameters twice in one run, so the spec drops the planned per-process query cache.
+
+### Findings
+- F13 [Major] spec.md Q3 vs Q4: The generator paragraph says The flag `--files 10000` builds the larger project, but the Q4 flag list defines only `--output <file>` and `--update-baseline` for the verb, and no plan task builds a file-count flag. Rationale: The spec contradicts itself on the verb's CLI surface; the plan stays executable only because it never implements the sentence.
+- F14 [Nit] plan.md Phase 3: The Green verb task names benchmark/generator.ts, benchmark/suite.ts, and benchmark/report.ts but not the files that wire the verb into dispatch (the handler in graphing-tools/repo-graph.ts and the subcommand union in graphing-tools/contract.ts); the one-handler-per-verb pattern determines them. Rationale: Cosmetic omission; it changes nothing the implementer builds.
+- F15 [Nit] plan.md Phase 3 Green task 1: The bullet Add: the `update` verb path calls the helper describes existing behavior; update.ts:523 and update.ts:526 already reach createIndexes through persistence.ts:856 and persistence.ts:147, so only the createIndexes addition is new. Rationale: Wording; the Red test still drives the one real change.
+
+MEASURE_AGENT_RESULT
+role: spec-review
+phase: track setup
+track: query_performance_benchmarks_20260528
+round: 2
+role_base_sha: 11873c96b6f24e81d2185e985102974cd42beaad
+audited_head_sha: 11873c96b6f24e81d2185e985102974cd42beaad
+status: pass
+retry_recommendation: none
+result_json: measure/runs/query_performance_benchmarks_20260528/spec-review-11873c9.json
+log: measure/runs/query_performance_benchmarks_20260528/spec-review-11873c9.log
+summary: Round 2 re-review at 11873c9. All twelve round 1 findings are resolved with accurate code citations: the index set reduces to idx_edges_source_target on real columns, the migration runs through the existing idempotent createIndexes callers, the read verbs stay read-only, Q2 is dropped with recorded evidence, the absolute thresholds are replaced by a committed baseline file with a 2.0 tolerance and in-process measurement, the bun run benchmark entry point and per-module tests are planned, and the Red/Green order matches measure/workflow.md. Three new nonblocking findings: F13 Major (spec Q3 names a --files flag that Q4 and the plan omit), F14 Nit (verb wiring files unnamed in the plan), F15 Nit (a Green bullet describes existing update-path behavior). Verdict pass.
+blocking_findings: 0
+nonblocking_findings: 3
+handoff: Pass. All round 1 findings F1-F12 are resolved with verified code citations (schema.ts:132,149; schema.ts:87-88; indexes.ts:9-17; update.ts:523,526 to persistence.ts:147,856; repo-graph.ts:195,412,429,533; commands.ts:369-388,447; baseline.md:101). Three new nonblocking findings for the author to fix at the next spec touch. F13 [Major] spec.md Q3 names a --files 10000 flag that the Q4 flag list and the plan omit: drop the sentence or add the flag to Q4 and the plan. F14 [Nit] the Phase 3 Green verb task does not name the wiring files (the repo-graph.ts handler and the contract.ts subcommand union); the one-handler-per-verb pattern determines them. F15 [Nit] the Green bullet 'the update verb path calls the helper' describes existing behavior (update.ts:523,526 already reach createIndexes). None blocks Red.
+END_MEASURE_AGENT_RESULT

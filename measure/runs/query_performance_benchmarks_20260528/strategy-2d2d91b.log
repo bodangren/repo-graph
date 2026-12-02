@@ -1,0 +1,39 @@
+# Strategy log: query_performance_benchmarks_20260528
+
+Role: measure-strategy. Track: query_performance_benchmarks_20260528. Phase: track setup.
+Read first: measure/index.md, measure/tracks.md, spec.md, plan.md, measure/anti-patterns.md,
+measure/workflow.md, spec-review-11873c9.json, and the strategies of two archived tracks.
+Output: measure/tracks/query_performance_benchmarks_20260528/test-strategy.md (Phases 1 to 3, Phase 4 receipts).
+
+## Evidence gathered (read-only)
+
+- Index set at 2d2d91b: a scanned fixture holds exactly 13 indexes with `sql IS NOT NULL`. The names are in section 6 of the strategy.
+- All 13 read verbs left the SHA-256 of a fixture database unchanged. So test IDX-7 passes at Red by design. Mutation receipt M1 gives its proof.
+- The new index grew a scanned 5,124-node database by 3.5% and a 29-node database by 7.7%. The 30% limit is reachable on the tiny fixture.
+- ESLint ignores `.ts` files. A probe copy in /tmp showed that a type error in `benchmark/x.test.ts` passes `tsc --noEmit`. Amendment P7 closes the gap.
+- The wiring of the `verify` verb names the files for the `benchmark` verb: repo-graph.ts, cli.ts, contract.ts (review F14).
+- `main()` special-cases `verify` usage errors to return exit 2. The `benchmark` verb needs the same branch, because the generic handler returns exit 3.
+- Probe commands: `bunx eslint graphing-tools/` (exit 0, no output), `bun test` through the heavy-run wrapper (756 pass, 0 fail), `tsc --noEmit` (no error printed; exit code not captured). One probe ran in the repo root because a `cd` failed. The commands wrote nothing; `git status` stayed unchanged.
+
+## Decisions applied from the orchestrator
+
+1. F13: `--files <n>` is part of the verb flag list. GEN-3, VRB-8, CLI-1, CLI-2, and CLI-6 test it. Amendment P1 lists the spec and plan edits. Read as: the default file count stays 500 (spec Q3), and 10000 is the documented large value (receipt R2).
+2. F14: amendment P2 names the wiring files, after reading the `verify` wiring.
+3. F15: amendment P3 keeps one code change in Phase 3 Task 1. Tests IDX-4 and IDX-5 (written in Phase 1) prove the migration.
+
+## Role limits
+
+The role contract allows only test-strategy.md. spec.md and plan.md stay unedited. The two small edits of decision 1 stay open in amendment P1.
+
+MEASURE_AGENT_RESULT
+role: measure-strategy
+status: complete
+track: query_performance_benchmarks_20260528
+phase: track setup
+commits: measure(plan): add query_performance_benchmarks test strategy
+tests_run: none (strategy role, no product test run for the deliverable); read-only probes: bunx eslint graphing-tools/ exit 0; bun test 756 pass 0 fail through heavy-run; tsc --noEmit no error printed
+files_changed: measure/tracks/query_performance_benchmarks_20260528/test-strategy.md; measure/runs/query_performance_benchmarks_20260528/strategy-2d2d91b.log; measure/runs/query_performance_benchmarks_20260528/spec-review-11873c9.json; measure/runs/query_performance_benchmarks_20260528/spec-review-11873c9.log; measure/generated/architecture.json
+plan_updates: none (plan.md and spec.md not edited; amendments P1 to P7 are listed in test-strategy.md section 4)
+known_failures: none
+handoff: Capture phase_base_sha with git rev-parse HEAD after the strategy commit for Phase 1 (rule in section 5). Phase 1 Red command: CI=true bun test graphing-tools/index-set.test.ts (IDX-7 passes at Red by design). Apply P1, P4, P5, P6 to spec.md and plan.md before the Phase 2 Red start; apply P2, P3, P7 before Phase 3. Phase 2 Red command is in section 2. GREEN_TEST_COMMAND is the full bun test. Red files make the full bun test fail on master until Phase 3 Task 1: pass --exclude for the seven new test files to the gates of other tracks (section 3). Run each gate with TMPDIR=/home/daniebo/.cache/repo-graph-scratch through the heavy-run wrapper. Risk classes: Phase 1 low, Phase 2 low, Phase 3 medium (security, UX/API, and adversarial apply; browser does not).
+END_MEASURE_AGENT_RESULT

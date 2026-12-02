@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "role": "spec-review",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "track setup",
+  "round": 2,
+  "role_base_sha": "11873c96b6f24e81d2185e985102974cd42beaad",
+  "audited_head_sha": "11873c96b6f24e81d2185e985102974cd42beaad",
+  "status": "pass",
+  "summary": "Round 2 re-review at 11873c9. All twelve round 1 findings are resolved with accurate code citations: the index set reduces to idx_edges_source_target on real columns, the migration runs through the existing idempotent createIndexes callers, the read verbs stay read-only, Q2 is dropped with recorded evidence, the absolute thresholds are replaced by a committed baseline file with a 2.0 tolerance and in-process measurement, the bun run benchmark entry point and per-module tests are planned, and the Red/Green order matches measure/workflow.md. Three new nonblocking findings: F13 Major (spec Q3 names a --files flag that Q4 and the plan omit), F14 Nit (verb wiring files unnamed in the plan), F15 Nit (a Green bullet describes existing update-path behavior). Verdict pass.",
+  "paraphrase": {
+    "proposes": "The track adds one composite index, idx_edges_source_target on edges(source, target), to createIndexes so the path query's anchor lookup and recursive join read a covering index. It adds a benchmark/ directory with a deterministic generator (seed 20260528, default 500 files), five benchmarks (scan, deps, callers, path, stats), a JSON report writer with a read-only indexes section and a database-size receipt, and a committed baseline file with a 2.0 tolerance ratio. It adds a repo-graph benchmark verb with --output and --update-baseline flags and exit codes 0, 1, and 2, plus a package.json benchmark script and verb documentation. It drops the query cache and four index candidates, each with recorded evidence.",
+    "current_system": "Per the spec, the schema already holds composite edge indexes on edges(source, type) and edges(target, type) and a reach table that precomputes depth 1-3 reachability. The idempotent createIndexes helper runs from handleInit and from the persistence paths that scan and update use, so existing databases gain indexes on update, while the read verbs open the database without the helper and stay read-only. No command issues the same SQL with the same parameters twice in one run, so the spec drops the planned per-process query cache."
+  },
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F13 [Major] spec.md Q3 vs Q4: The generator paragraph says The flag `--files 10000` builds the larger project, but the Q4 flag list defines only `--output <file>` and `--update-baseline` for the verb, and no plan task builds a file-count flag. Rationale: The spec contradicts itself on the verb's CLI surface; the plan stays executable only because it never implements the sentence.",
+    "F14 [Nit] plan.md Phase 3: The Green verb task names benchmark/generator.ts, benchmark/suite.ts, and benchmark/report.ts but not the files that wire the verb into dispatch (the handler in graphing-tools/repo-graph.ts and the subcommand union in graphing-tools/contract.ts); the one-handler-per-verb pattern determines them. Rationale: Cosmetic omission; it changes nothing the implementer builds.",
+    "F15 [Nit] plan.md Phase 3 Green task 1: The bullet Add: the `update` verb path calls the helper describes existing behavior; update.ts:523 and update.ts:526 already reach createIndexes through persistence.ts:856 and persistence.ts:147, so only the createIndexes addition is new. Rationale: Wording; the Red test still drives the one real change."
+  ],
+  "evidence": [
+    "HEAD equaled 11873c96b6f24e81d2185e985102974cd42beaad at the start of the review; spec.md and plan.md were audited at that sha with git show.",
+    "F1 resolved: the spec's index DDL uses edges(source, target); nodes.type is schema.ts:132 and edges.type is schema.ts:149; the columns edge_type and node_type exist nowhere; the spec states this explicitly.",
+    "F2 resolved: no doctor verb and no --check-indexes flag anywhere in spec or plan; Out of Scope lists both; the CLI shape is fully decided (verb benchmark; flags --output <file> and --update-baseline; exit codes 0, 1, 2; tolerance ratio 2.0; seed 20260528; default file count 500; timestamp format YYYY-MM-DDTHH-mm-ssZ). Grep for or similar, or equivalent, TBD, e.g., such as, for example, either over spec and plan is clean.",
+    "F3 resolved: the four colliding or unserved candidates are dropped with accurate citations (schema.ts:87-88 hold idx_edges_source_type and idx_edges_target_type; indexes.ts:11 idx_nodes_type; indexes.ts:13 idx_nodes_file_path). idx_edges_source_target exists nowhere in schema.ts or indexes.ts. createIndexes (indexes.ts:9) runs CREATE INDEX IF NOT EXISTS, so it is idempotent. The update verb reaches it: update.ts:523 persistSnapshotAtomically to persistence.ts:856, and update.ts:526 persistGraph to persistGraphFromFiles at persistence.ts:147. The scan verb reaches it through repo-graph.ts:412 persistSnapshotFromFilesAtomically. The read verbs open the database without the helper: repo-graph.ts:429 (query, readonly) and repo-graph.ts:533 (deps, plain open).",
+    "F4 resolved: the Overview states the schema holds composite edge indexes and a reach table; the NFR cites measure/archive/gortex_ideas_20261129/baseline.md:101, which holds 340,537,344 and 1,039,654,912 bytes (verified).",
+    "F5 resolved: Q2 is dropped; Out of Scope records the evidence with citations verified at commands.ts:142,165,369,443 (each query prepared once), impact.ts:399,548 (per-iteration parameter binding), and audit.ts:242 (stored-node loop checked against ts-morph derivations, not repeated SQL).",
+    "F6 resolved: idx_nodes_type_package is dropped with the round 1 reasoning; the stats GROUP BY type query is at commands.ts:447 and uses idx_nodes_type (indexes.ts:11); the package filters apply per joined row after the edge lookup (commands.ts:94,122).",
+    "F7 resolved: no absolute wall-clock gate remains; the suite measures in-process and names the excluded startup as startupExcludedMs; the committed benchmark/baseline.json records host name and date; a run fails only when a metric exceeds 2.0 times its baseline; a missing baseline exits 0; the exit-code tests use a tiny fixture and an injected baseline file with no real timing threshold.",
+    "F8 resolved: plan Phase 3 adds a package.json script benchmark that runs bun ./graphing-tools/repo-graph.ts benchmark, and the acceptance criterion now reads bun run benchmark; the current scripts are lint, doctor, generate, build, typecheck, typecheck:compat, test, check.",
+    "F9 resolved: the NFR requires a test file for every new module; Phase 2 Red tests cover generator determinism, the report writer, the verb exit codes 0/1/2, --output and --update-baseline, and the missing-baseline run; Phase 4 verifies the coverage floor.",
+    "F10 resolved: the spec names real symbols (handleInit at repo-graph.ts:195, createIndexes at indexes.ts:9); the plan runs Red (Phases 1 and 2) before Green (Phase 3), matching measure/workflow.md steps 3 and 4 and the phase shape of ci_cd_integration_20260528 and graph_visualization_export_20260528.",
+    "F11 resolved: spec and plan hold no test-count figure (grep for '[0-9]+ tests' is clean).",
+    "F12 resolved: spec Q3 states benchmark/results/ is listed in .gitignore and plan Phase 3 adds the rule; the current .gitignore holds node_modules/, .agents/, *.db, .DS_Store, bin/ only.",
+    "Kept index verified against its cited query: the path CTE at commands.ts:369-388 anchors on WHERE source = ? and joins e.source = p.target_id, reading e.source and e.target on every row; the deps and callers anchors at commands.ts:146-165 and 246-284 read the same two columns.",
+    "Acceptance criteria are falsifiable: each of the 13 criteria names a checkable state (index list of a fresh database, index gain after update, unchanged bytes after a read verb, report sections, size ratio at most 30 percent, exit codes 0/1/2, --output and --update-baseline effects, missing-baseline exit 0, four documentation locations, per-module test files).",
+    "Size NFR and baseline semantics are measurable: the receipt holds before and after bytes on the fixed fixture (seeded project, default file count) with the same-schema baseline, and the 30 percent limit applies to the new index alone.",
+    "Documentation targets exist: the usage text Commands block is repo-graph.ts:158-178, .agents/skills/build-graph/SKILL.md holds a ## Commands block at line 43, and README.md and graphing-tools/README.md exist. The exit-code pattern citation is accurate: contract.ts:204 ExitCode and verify.ts:22 VerifyExit reuse its numeric values; the top-level handler (repo-graph.ts:810-813) maps thrown errors to Misuse or RuntimeError, so the verb returns its own 0/1/2 from the handler like verify does."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git show 11873c9:measure/tracks/query_performance_benchmarks_20260528/spec.md; git show 11873c9:measure/tracks/query_performance_benchmarks_20260528/plan.md",
+    "sed/grep verification of schema.ts (lines 87-89, 132, 149), indexes.ts (full file), commands.ts (88-130, 140-170, 244-285, 365-390, 443-450)",
+    "grep -rn createIndexes graphing-tools/*.ts; awk to resolve the enclosing functions at persistence.ts:147,235,822,856; sed of persistSnapshotAtomically, persistGraph, update.ts:515-535",
+    "sed of repo-graph.ts:150-210 (usage text, handleInit), 420-440 (handleQuery readonly), 525-545 (handleDeps plain open); grep of the scan call path (repo-graph.ts:412)",
+    "sed of update.ts:130-145,610-620; persistence.ts:640-650,675-685 (file-scoped queries); contract.ts:200-210; verify.ts:18-26; impact.ts:395-402,545-552; audit.ts:100-120,238-245",
+    "grep -niE 'or similar|or equivalent|tbd|either|e.g.|such as|for example|could|maybe' over spec and plan (clean); grep -nE '[0-9]+ tests|test count' over spec and plan (clean)",
+    "grep -A12 scripts package.json; cat .gitignore; grep -n '## Commands' .agents/skills/build-graph/SKILL.md; ls README.md graphing-tools/README.md; grep -n benchmark README.md graphing-tools/README.md",
+    "sed -n '99,103p' measure/archive/gortex_ideas_20261129/baseline.md; grep of measure/workflow.md for TDD and phase protocol; comparison with ci_cd_integration_20260528 and graph_visualization_export_20260528 plans"
+  ],
+  "changed_files": [
+    "measure/runs/query_performance_benchmarks_20260528/spec-review-11873c9.json",
+    "measure/runs/query_performance_benchmarks_20260528/spec-review-11873c9.log"
+  ],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "handoff": "Pass. All round 1 findings F1-F12 are resolved with verified code citations (schema.ts:132,149; schema.ts:87-88; indexes.ts:9-17; update.ts:523,526 to persistence.ts:147,856; repo-graph.ts:195,412,429,533; commands.ts:369-388,447; baseline.md:101). Three new nonblocking findings for the author to fix at the next spec touch. F13 [Major] spec.md Q3 names a --files 10000 flag that the Q4 flag list and the plan omit: drop the sentence or add the flag to Q4 and the plan. F14 [Nit] the Phase 3 Green verb task does not name the wiring files (the repo-graph.ts handler and the contract.ts subcommand union); the one-handler-per-verb pattern determines them. F15 [Nit] the Green bullet 'the update verb path calls the helper' describes existing behavior (update.ts:523,526 already reach createIndexes). None blocks Red."
+}

@@ -8,7 +8,7 @@
 // ── Subcommands ────────────────────────────────────────────────────────────
 
 /** Supported repo-graph subcommands. */
-export type Subcommand = "init" | "scan" | "update" | "query" | "search" | "deps" | "callers" | "path" | "stats" | "files" | "help" | "version" | "inspect" | "audit" | "config" | "explore" | "affected" | "impact" | "verify" | "install-hooks";
+export type Subcommand = "init" | "scan" | "update" | "query" | "search" | "deps" | "callers" | "path" | "stats" | "files" | "help" | "version" | "inspect" | "audit" | "config" | "explore" | "affected" | "impact" | "verify" | "install-hooks" | "benchmark";
 
 // ── Per-subcommand argument shapes ─────────────────────────────────────────
 
@@ -171,9 +171,16 @@ export interface VerifyCommandArgs {
   depth?: number;
 }
 
+/** Arguments for the benchmark verb. */
+export interface BenchmarkCommandArgs {
+  output?: string;
+  updateBaseline: boolean;
+  files?: number;
+}
+
 // ── Union of all possible parsed argument sets ─────────────────────────────
 
-type ParsedArgsHints = Partial<InitArgs & ScanArgs & UpdateArgs & InstallHooksArgs & QueryArgs & DepsArgs & CallersArgs & PathArgs & StatsArgs & FilesArgs & SearchArgs & HelpArgs & InspectArgs & AuditArgs & ExploreArgs & AffectedArgs & ImpactArgs & VerifyCommandArgs>;
+type ParsedArgsHints = Partial<Omit<InitArgs & ScanArgs & UpdateArgs & InstallHooksArgs & QueryArgs & DepsArgs & CallersArgs & PathArgs & StatsArgs & FilesArgs & SearchArgs & HelpArgs & InspectArgs & AuditArgs & ExploreArgs & AffectedArgs & ImpactArgs & VerifyCommandArgs & BenchmarkCommandArgs, "files">> & { files?: string[] | number };
 type ParsedArgsFor<T> = T & ParsedArgsHints;
 
 /** Discriminated union produced by CLI argument parsing. */
@@ -196,6 +203,7 @@ export type ParsedArgs =
   | { subcommand: "affected"; args: ParsedArgsFor<AffectedArgs> }
   | { subcommand: "impact"; args: ParsedArgsFor<ImpactArgs> }
   | { subcommand: "verify"; args: ParsedArgsFor<VerifyCommandArgs> }
+  | { subcommand: "benchmark"; args: ParsedArgsFor<BenchmarkCommandArgs> }
   | { subcommand: "install-hooks"; args: ParsedArgsFor<InstallHooksArgs> }
   | { subcommand: "config"; args: ParsedArgsFor<{}> };
 

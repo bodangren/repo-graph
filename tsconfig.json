@@ -10,5 +10,5 @@
     "noEmit": true,
     "types": ["bun-types"]
   },
-  "include": ["graphing-tools/**/*.ts"]
+  "include": ["graphing-tools/**/*.ts", "benchmark/**/*.ts"]
 }

@@ -1,4 +1,4 @@
-import type { ParsedArgs, Subcommand, VerifyCommandArgs } from "./contract";
+import type { BenchmarkCommandArgs, ParsedArgs, Subcommand, VerifyCommandArgs } from "./contract";
 
 function parseFlags(args: string[]): {
   flags: string[];
@@ -70,6 +70,49 @@ function parseFlags(args: string[]): {
 /** Usage line of the verify verb. */
 export const VERIFY_USAGE =
   "Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]";
+
+/** Usage line of the benchmark verb. */
+export const BENCHMARK_USAGE = "Usage: repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]";
+
+/**
+ * Parse benchmark flags strictly.
+ *
+ * @param rest Arguments after the `benchmark` subcommand.
+ * @returns Validated benchmark arguments.
+ * @throws Error whose message starts with `Usage`.
+ */
+export function parseBenchmarkArgs(rest: string[]): BenchmarkCommandArgs {
+  const positional: string[] = [];
+  const seen = new Set<string>();
+  let output: string | undefined;
+  let updateBaseline = false;
+  let files: number | undefined;
+  const usageError = (message: string): Error => new Error(`Usage error: ${message}. ${BENCHMARK_USAGE}`);
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i]!;
+    if (arg === "--update-baseline") {
+      if (seen.has(arg)) throw usageError("--update-baseline was given more than once");
+      seen.add(arg);
+      updateBaseline = true;
+    } else if (arg === "--output" || arg === "--files") {
+      if (seen.has(arg)) throw usageError(`${arg} was given more than once`);
+      seen.add(arg);
+      const value = rest[++i];
+      if (value === undefined || value.startsWith("-")) throw usageError(`${arg} needs a value`);
+      if (arg === "--output") output = value;
+      else {
+        if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) throw usageError("--files needs a whole number of 1 or more");
+        files = Number(value);
+      }
+    } else if (arg.startsWith("-")) {
+      throw usageError(arg.includes("=") ? `${arg.split("=")[0]} does not take --flag=value; write --flag value` : `unknown option ${arg}`);
+    } else {
+      positional.push(arg);
+    }
+  }
+  if (positional.length > 0) throw usageError(`unexpected argument ${positional[0]}`);
+  return { output, updateBaseline, files };
+}
 
 /**
  * Parse the arguments of the verify verb strictly. An unknown option, an extra
@@ -264,6 +307,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
     }
     case "verify":
       return { subcommand: "verify", args: parseVerifyArgs(args.slice(1)) };
+    case "benchmark":
+      return { subcommand: "benchmark", args: parseBenchmarkArgs(args.slice(1)) };
     case "help": {
       return { subcommand: "help", args: { subcommand: args[1] as Subcommand | undefined } };
     }

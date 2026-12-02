@@ -17,9 +17,11 @@ import { runExplore } from "./explore";
 import { runAffected } from "./affected";
 import { runImpact } from "./impact";
 import { runVerify, VerifyExit } from "./verify";
+import { runBenchmark } from "../benchmark/verb";
+import { BENCHMARK_USAGE } from "./cli";
 import { setMeta, getProjectRoot } from "./meta";
 import { installHooks } from "./hooks";
-import { ExitCode, type BuildGraphConfig, type CustomEdgeDef } from "./contract";
+import { ExitCode, type BenchmarkCommandArgs, type BuildGraphConfig, type CustomEdgeDef } from "./contract";
 import { loadConfig, applyCustomEdges } from "./config";
 import { discoverIncludeFiles } from "./include";
 import {
@@ -44,7 +46,13 @@ function writeScanDiagnostic(
 }
 
 function printHelp(subcommand?: string): void {
-  if (subcommand === "scan") {
+  if (subcommand === "benchmark") {
+    console.log(BENCHMARK_USAGE);
+    console.log("  Run the five synthetic-project benchmarks and compare them with the baseline.");
+    console.log("  --output <file>       Write the JSON report to this path.");
+    console.log("  --update-baseline     Replace benchmark/baseline.json with the current metrics.");
+    console.log("  --files <n>           Generate n source files (default: 500).");
+  } else if (subcommand === "scan") {
     console.log("Usage: repo-graph scan <project-dir> <output.db> [--config <path>] [--include <glob>]");
     console.log("  Scan a TypeScript project and build a knowledge graph database.");
     console.log("  --config <path>     Path to build-graph.config.json (default: auto-discover in project root)");
@@ -174,6 +182,7 @@ function printHelp(subcommand?: string): void {
     console.log("  affected <db> [file...] [--stdin]     Downstream impact from changed files");
     console.log("  impact   <db> <node-or-file> [--json] Bidirectional blast radius of a symbol");
     console.log("  verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards");
+    console.log("  benchmark [--output <file>]          Run benchmark suite and compare baseline");
     console.log("  version                               Print the executable version");
     console.log("  help     [command]                    Show help for a command");
     console.log("");
@@ -701,6 +710,17 @@ async function handleVerify(
   }
 }
 
+/**
+ * Run the benchmark verb from parsed command arguments.
+ *
+ * @param args Parsed benchmark options.
+ * @returns The benchmark exit code.
+ */
+async function handleBenchmark(args: BenchmarkCommandArgs): Promise<number> {
+  const result = await runBenchmark(args, { root: process.cwd() });
+  return result.exitCode;
+}
+
 async function handleImpact(
   dbPath: string,
   nodeOrFile: string,
@@ -737,6 +757,10 @@ export async function main(argv: string[]): Promise<number> {
       if (argv.includes("--json") || argv.includes("-j")) console.log(JSON.stringify({ error: err.message }));
       else console.error(err.message);
       return VerifyExit.usage;
+    }
+    if (argv[2] === "benchmark" && err instanceof Error && err.message.startsWith("Usage")) {
+      console.error(err.message);
+      return ExitCode.Ambiguous;
     }
     throw err;
   }
@@ -789,6 +813,9 @@ export async function main(argv: string[]): Promise<number> {
         json: parsed.args.json ?? false,
         depth: parsed.args.depth,
       });
+    case "benchmark": {
+      return await handleBenchmark(parsed.args);
+    }
     case "help":
       printHelp(parsed.args.subcommand);
       break;

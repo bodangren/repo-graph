@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T23:50:04.157Z",
+  "generated_at": "2026-12-02T23:50:42.568Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -2256,7 +2256,7 @@
                 "type": "file",
                 "path": "runs/git_diff_mode_20260716/jr-green-c9b55c7.log",
                 "extension": "log",
-                "size": 3574
+                "size": 3557
               },
               {
                 "type": "file",

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T06:31:07.001Z",
+  "generated_at": "2026-12-02T06:35:07.069Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -609,6 +609,12 @@
         "path": "contract-remediation-r2.test.ts",
         "extension": "ts",
         "size": 8807
+      },
+      {
+        "type": "file",
+        "path": "index-set.test.ts",
+        "extension": "ts",
+        "size": 12542
       }
     ],
     "measure": [
@@ -1314,7 +1320,7 @@
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/plan.md",
                 "extension": "md",
-                "size": 4380
+                "size": 4402
               },
               {
                 "type": "file",
@@ -1435,6 +1441,12 @@
                 "path": "runs/query_performance_benchmarks_20260528/spec-review-11873c9.log",
                 "extension": "log",
                 "size": 4982
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/mid-red-cf41e89.log",
+                "extension": "log",
+                "size": 4978
               },
               {
                 "type": "file",
@@ -1832,7 +1844,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 53911
+            "size": 54258
           }
         ]
       },

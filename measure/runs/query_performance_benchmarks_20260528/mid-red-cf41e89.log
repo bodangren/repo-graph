@@ -55,7 +55,7 @@ phase: Phase 1 — Contract and Red tests for the index set
 baseline_sha: cf41e89a80eeda4a5e7914dbac55720f57199bf4
 role_base_sha: cf41e89a80eeda4a5e7914dbac55720f57199bf4
 phase_base_sha: cf41e89a80eeda4a5e7914dbac55720f57199bf4
-commits: measure(plan): start query_performance_benchmarks Phase 1 Red (plan.md, generated architecture.json); test(schema): red tests for the edge source-target index (test file, this log); measure(plan): record query_performance_benchmarks Phase 1 Red evidence (plan.md only)
+commits: measure(plan): start query_performance_benchmarks Phase 1 Red (plan.md, generated architecture.json); test(schema): red tests for the edge source-target index (test file, this log); measure(plan): record query_performance_benchmarks Phase 1 Red evidence (plan.md, generated architecture.json)
 tests_run: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/index-set.test.ts (exit 1; 13 pass, 7 fail, 20 tests); bun test (exit 1; 854 pass, 7 fail, all 7 in index-set.test.ts); bun run typecheck (exit 0); bun run lint (exit 0); R5 searches (no output)
 files_changed: graphing-tools/index-set.test.ts; measure/runs/query_performance_benchmarks_20260528/mid-red-cf41e89.log; measure/generated/architecture.json; measure/tracks/query_performance_benchmarks_20260528/plan.md
 plan_updates: the Phase 1 Red task is [~] and keeps [~]; the task line carries the Evidence field with the test commit sha in the third commit; the card line in measure/tracks.md stays [~]

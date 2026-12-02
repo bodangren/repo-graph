@@ -76,6 +76,15 @@ This file tracks all major tracks for the project.
   *Link: [./archive/binary_scanner_unification_20260627/](./archive/binary_scanner_unification_20260627/)*
   *Superseded by: [graph_correctness_jsdoc_ts7_20260715](./archive/graph_correctness_jsdoc_ts7_20260715/). All 8 planned tasks were unstarted and are absorbed into the comprehensive correctness release.*
 
+## In Progress
+
+- [~] **Track: Query Performance Optimization & Benchmarks**
+  *Link: [./tracks/query_performance_benchmarks_20260528/](./tracks/query_performance_benchmarks_20260528/)* — Add composite SQLite indexes, query result caching, and a benchmark suite targeting sub-100ms dependency lookups on monorepos.
+  *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion and verification.*
+
+- [~] **Track: Fix next.config env scanner (contract_env_scanner_20261202)** — light card: the next.config env scanner in graphing-tools/contracts.ts gives phantom keys from regex literals and comments inside template interpolations (F8), misses quoted keys and keys after comments (F10), treats the first unmasked `env: {` as the config env property (F11), and raises RangeError on 20,000 nested template interpolation openings (F12). Evidence: measure/tech-debt.md rows F8, F10, F11, F12 of gortex_ideas_20261129.
+  *Link: [./tracks/contract_env_scanner_20261202/](./tracks/contract_env_scanner_20261202/)*
+
 ## Upcoming Tracks
 
 _Status (verified 2026-07-22): the critical correctness and scanner-memory release tracks are complete. The product tracks below are unblocked for separate planning and implementation._
@@ -84,10 +93,6 @@ _Status (verified 2026-07-22): the critical correctness and scanner-memory relea
   *Link: [./archive/graph_correctness_jsdoc_ts7_20260715/](./archive/graph_correctness_jsdoc_ts7_20260715/)*
   *Status: complete → 12 FRs, 37/37 top-level tasks | Priority: CRITICAL | Implementation: `9a1a602` | Supersedes: `binary_scanner_unification_20260627`*
   *Scope: deterministic full/incremental scans, ordinary call edges, sound impact/affected traversal, live freshness/FTS, accurate integrity audit, structured JSDoc + `audit --docs`, comprehensive compiled-path tests, TS7/TS6 type gates, canonical help/skill, and verified executable/skill installation.*
-
-- [~] **Track: Query Performance Optimization & Benchmarks**
-  *Link: [./tracks/query_performance_benchmarks_20260528/](./tracks/query_performance_benchmarks_20260528/)* — Add composite SQLite indexes, query result caching, and a benchmark suite targeting sub-100ms dependency lookups on monorepos.
-  *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion and verification.*
 
 - [ ] **Track: Graph Visualization Export (DOT & HTML)**
   *Link: [./tracks/graph_visualization_export_20260528/](./tracks/graph_visualization_export_20260528/)* — Export the knowledge graph to Graphviz DOT format and an interactive HTML page with D3.js or Cytoscape.js.

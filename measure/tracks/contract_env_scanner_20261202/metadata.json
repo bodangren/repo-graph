@@ -1,0 +1,12 @@
+{
+  "track_id": "contract_env_scanner_20261202",
+  "type": "bug",
+  "status": "in-progress",
+  "lane": "light",
+  "created_at": "2026-12-02T00:00:00Z",
+  "updated_at": "2026-12-02",
+  "description": "Fix the next.config env scanner in graphing-tools/contracts.ts for F8, F10, F11, and F12.",
+  "estimated_tasks": 2,
+  "actual_tasks": null,
+  "deviation_notes": ""
+}

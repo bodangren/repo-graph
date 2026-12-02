@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T04:14:43.253Z",
+  "generated_at": "2026-12-02T04:15:18.714Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1252,7 +1252,7 @@
         "type": "file",
         "path": "tracks.md",
         "extension": "md",
-        "size": 7695
+        "size": 8323
       },
       {
         "type": "directory",
@@ -1327,6 +1327,24 @@
                 "path": "tracks/graph_visualization_export_20260528/metadata.json",
                 "extension": "json",
                 "size": 405
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "tracks/contract_env_scanner_20261202",
+            "children": [
+              {
+                "type": "file",
+                "path": "tracks/contract_env_scanner_20261202/plan.md",
+                "extension": "md",
+                "size": 584
+              },
+              {
+                "type": "file",
+                "path": "tracks/contract_env_scanner_20261202/metadata.json",
+                "extension": "json",
+                "size": 366
               }
             ]
           },

@@ -21,7 +21,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 
 ---
 
-## Phase 2 — Red tests for the benchmark modules
+## Phase 2 — Red tests for the benchmark modules [checkpoint: 6f1904a]
 
 - [x] Task: Red: write the benchmark module tests — Evidence: fab3066c700e46dd4582d775ae180ea4178e8c10
     - [x] Add: the generator builds the same project for the same seed and the same file count — Evidence: fab3066; tests GEN-1 to GEN-5 fail with a missing module `benchmark/generator`
@@ -37,7 +37,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 
 ---
 
-## Phase 3 — Green
+## Phase 3 — Green [checkpoint: 6f1904a]
 
 - [x] Task: Green: add the benchmark suite and the `repo-graph benchmark` verb — Evidence: 3b71046
     - [x] Add: `benchmark/generator.ts` with the seed `20260528` and a file count parameter — Evidence: 3b71046

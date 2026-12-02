@@ -32,7 +32,7 @@ export async function runBenchmark(
   const dbPath = join(projectDir, "graph.db");
   try {
     generateProject(projectDir, { files, seed: BENCHMARK_SEED });
-    const suite = await runSuite(projectDir, { dbPath, seed: BENCHMARK_SEED, queries: options.queries });
+    const suite = await runSuite(projectDir, { dbPath, seed: BENCHMARK_SEED, queries: options.queries, startupExcludedMs: started });
     const sizeReceipt = measureSizeReceipt(dbPath);
     const indexes = checkIndexes(dbPath);
     const baselinePath = join(root, "benchmark", "baseline.json");

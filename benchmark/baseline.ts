@@ -57,7 +57,7 @@ export function compareMetrics(
     const baselineSection = baseline?.[section] as Record<string, number> | undefined;
     const value = currentSection[name]!;
     const raw = baselineSection?.[name];
-    const baselineValue = typeof raw === "number" ? raw : null;
+    const baselineValue = typeof raw !== "number" || raw < 0 ? null : raw;
     if (baselineValue === null) return { metric: `${section}.${name}`, value, baseline: null, ratio: null, status: "no-baseline" };
     const ratio = baselineValue === 0 ? (value > 0 ? Infinity : 1) : value / baselineValue;
     return {
@@ -91,6 +91,8 @@ export function writeBaseline(root: string, metrics: Metrics, options: { now?: D
 
 /**
  * Read the baseline under the given project root.
+ * The read rejects a null file and an invalid metric value.
+ * A parse error keeps its class and names the file.
  *
  * @param root Project root.
  * @returns Parsed baseline data, or undefined when no baseline exists.
@@ -98,5 +100,27 @@ export function writeBaseline(root: string, metrics: Metrics, options: { now?: D
 export function readBaseline(root: string): BaselineFile | undefined {
   const path = join(root, "benchmark", "baseline.json");
   if (!existsSync(path)) return undefined;
-  return JSON.parse(readFileSync(path, "utf8")) as BaselineFile;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const renamed = error instanceof SyntaxError ? error : new SyntaxError(message);
+    renamed.message = `Invalid baseline file ${path}: ${message}`;
+    throw renamed;
+  }
+  if (parsed === null) throw new Error(`Invalid baseline file ${path}: expected an object that holds a metrics object`);
+  const metrics = (parsed as { metrics?: unknown }).metrics;
+  if (metrics !== undefined && metrics !== null && typeof metrics === "object") {
+    for (const [section, name] of METRIC_PATHS) {
+      const part = (metrics as Record<string, unknown>)[section];
+      if (part !== undefined && part !== null && typeof part === "object") {
+        const value = (part as Record<string, unknown>)[name];
+        if (typeof value === "number" && (!Number.isFinite(value) || value < 0)) {
+          throw new Error(`Invalid baseline value for ${section}.${name} in ${path}: expected a finite number of 0 or more`);
+        }
+      }
+    }
+  }
+  return parsed as BaselineFile;
 }

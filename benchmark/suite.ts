@@ -71,14 +71,16 @@ export function percentile(samples: number[], p: number): number {
 
 /**
  * Scan a generated project and measure the five benchmark workloads.
+ * The path benchmark times 20 reachable seeded pairs. The report carries
+ * the process entry reading as the excluded startup time.
  *
  * @param projectDir Generated project directory.
- * @param options Database path, optional seed, and optional query overrides.
+ * @param options Database path, optional seed, optional entry reading, and optional query overrides.
  * @returns Benchmark metrics and excluded startup time.
  */
 export async function runSuite(
   projectDir: string,
-  options: { dbPath: string; seed?: number; queries?: SuiteQueries },
+  options: { dbPath: string; seed?: number; queries?: SuiteQueries; startupExcludedMs?: number },
 ): Promise<SuiteResult> {
   const seed = options.seed ?? BENCHMARK_SEED;
   const queries = options.queries ?? DEFAULT_QUERIES;
@@ -97,10 +99,24 @@ export async function runSuite(
   const db = new Database(options.dbPath, { readonly: true });
   try {
     const names = (db.prepare("SELECT name FROM nodes WHERE type = 'function' ORDER BY name").all() as Array<{ name: string }>).map((row) => row.name);
-    const picked = seededSample(names, Math.min(220, names.length), seed);
-    const depsNames = picked.slice(0, 100);
-    const callerNames = picked.slice(100, 200);
-    const pathNames = picked.slice(200, 220);
+    const nameSet = new Set(names);
+    const reachable: number[] = [];
+    for (const name of names) {
+      const match = /^value(\d+)$/.exec(name);
+      if (match !== null && nameSet.has(`evaluate${match[1]}`)) reachable.push(Number(match[1]));
+    }
+    reachable.sort((a, b) => a - b);
+    const picked = seededSample(names, Math.min(240, names.length), seed);
+    const depsPool = picked.slice(0, 100);
+    const callerPool = picked.slice(100, 200);
+    const depsSource = depsPool.length > 0 ? depsPool : picked;
+    const callerSource = callerPool.length > 0 ? callerPool : picked;
+    const pathPairs: [string, string][] = seededSample(reachable, Math.min(20, reachable.length), seed)
+      .map((index) => [`evaluate${index}`, `value${index}`]);
+    if (pathPairs.length === 0) {
+      const fallback = picked.length >= 2 ? picked : [...picked, ...picked];
+      for (let k = 0; k < 20; k++) pathPairs.push([fallback[(2 * k) % fallback.length]!, fallback[(2 * k + 1) % fallback.length]!]);
+    }
     const measureMany = (run: () => unknown, samples: number) => {
       const durations: number[] = [];
       for (let i = 0; i < samples; i++) {
@@ -111,14 +127,13 @@ export async function runSuite(
       return { p50: percentile(durations, 50), p95: percentile(durations, 95), p99: percentile(durations, 99), samples };
     };
     let depIndex = 0;
-    const deps = measureMany(() => queries.deps(db, depsNames[depIndex++] ?? picked[0]!), 100);
+    const deps = measureMany(() => queries.deps(db, depsSource[depIndex++ % depsSource.length]!), 100);
     let callerIndex = 0;
-    const callers = measureMany(() => queries.callers(db, callerNames[callerIndex++] ?? picked[0]!), 100);
+    const callers = measureMany(() => queries.callers(db, callerSource[callerIndex++ % callerSource.length]!), 100);
     let pathIndex = 0;
     const path = measureMany(() => {
-      const from = pathNames[pathIndex++] ?? picked[0]!;
-      const to = pathNames[pathIndex++] ?? picked[1]!;
-      queries.path(db, from, to);
+      const pair = pathPairs[pathIndex++ % pathPairs.length]!;
+      queries.path(db, pair[0], pair[1]);
     }, 20);
     const statsStarted = performance.now();
     queries.stats(db);
@@ -131,7 +146,7 @@ export async function runSuite(
         path,
         stats: { durationMs: statsDuration },
       },
-      startupExcludedMs: 0,
+      startupExcludedMs: options.startupExcludedMs ?? scanStarted,
     };
   } finally {
     db.close();

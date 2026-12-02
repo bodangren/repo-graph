@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "role": "measure-review-a-correctness",
+  "track": "contract_env_scanner_20261202",
+  "phase": "Phase 1",
+  "baseline_sha": "200e60b92ec04837c799f270ea17f07cfb2c85aa",
+  "role_base_sha": "200e60b92ec04837c799f270ea17f07cfb2c85aa",
+  "phase_base_sha": "e8000ee1891b509367db8b66078cd3d1ef718e9f",
+  "audited_head_sha": "200e60b92ec04837c799f270ea17f07cfb2c85aa",
+  "status": "fail",
+  "summary": "All configured gates pass. The exact routed fixtures pass, but the changed rules still emit phantom keys and omit keys in ordinary configurations.",
+  "blocking_findings": [
+    "F17 [Blocker] review-a: High. contracts.ts:749-760,1029-1062 classifies aliases and spreads as flow, but does not propagate member-use invalidation to related objects. `const cfg={env:{GHOST:\"\"}};\nconst alias=cfg;\ndelete alias.env.GHOST;\nalias.env.REAL=\"\";\nmodule.exports=cfg;` emits env:GHOST@1 instead of env:REAL@4. The same result occurs for `const clone={...cfg};` followed by a delete and add through clone.env. A named env object held in a second object also retains the deleted key. Track the shared object identities or return no keys for the uncertain write. This is a defect in the changed F11 rules.",
+    "F18 [Blocker] review-a: High. contracts.ts:858-890,903-909 permits every plain identifier that is not in the local function set. `module.exports=String({env:{GHOST:\"\"}})` exports a string but emits env:GHOST@1. `const real=()=>({env:{REAL:\"\"}});\nconst wrap=real;\nmodule.exports=wrap({env:{GHOST:\"\"}})` emits env:GHOST@3 instead of env:REAL@1. Assignment of an arrow function to a previously declared wrapper has the same defect. Recognize callable origins or return no keys when the wrapper is not provable. This is a defect in the changed F9 rule.",
+    "F19 [Blocker] review-a: High. contracts.ts:748-760,1051-1055 rejects ordinary non-env object references across the whole file. `const images={domains:[\"example.test\"]};\nmodule.exports={images,env:{REAL:process.env.REAL}};` gives no keys instead of env:REAL@2. `const flags={typedRoutes:true};\nexport default {experimental:flags,env:{REAL:process.env.REAL}};` also gives no keys. A named options object in `withBundleAnalyzer(opts)(cfg)` drops the plain config env key. These configurations do not access their own config or env objects. Restrict invalidation to objects that can affect the exported env.",
+    "F20 [Blocker] review-a: High. contracts.ts:798-819 omits optional property declarations from the TypeScript-only syntax check. `class X { field?; }\nmodule.exports={env:{GHOST:\"\"}}` emits env:GHOST@2 in a .js file, which Node --check rejects with SyntaxError. The documented rule requires no keys for a file with TypeScript-only syntax.",
+    "F21 [Blocker] review-a: High. contracts.ts:632-675 does not recognize a function-scoped var in a nested block. `const cfg={\n env:{REAL:process.env.REAL},\n webpack(config){if(config.resolve){var cfg=config;}cfg.env={};return config}\n};module.exports=cfg;` returns no keys instead of env:REAL@2. The webpack hook changes its local object, not the exported config. The same false negative occurs for a switch-scoped let and a nested helper var. This is a defect in the changed F12 scope rules."
+  ],
+  "nonblocking_findings": [
+    "F22 [Nit] review-a: measure/tech-debt.md:43-44 declares all prior findings resolved and no phantom provider. The exact prior fixtures pass, but F17 and F18 demonstrate residual phantom providers. Correct the status during disposition. This is late record drift, not an independent blocker."
+  ],
+  "evidence": [
+    "HEAD, role_base_sha and audited_head_sha are all 200e60b92ec04837c799f270ea17f07cfb2c85aa. The phase diff is e8000ee1891b509367db8b66078cd3d1ef718e9f..200e60b. It passes git diff --check. The production and test tree equals 30774fb; no working-tree code or generated-fact change exists.",
+    "Light card: plan.md and metadata.json exist, with no spec.md or test-strategy.md. The plan cites c78a05c, bac36b7, a6c3b05 and 30774fb; all resolve to the stated changes. Red and r2 files are byte-identical to their creation commits. Other-track spec and registry text changes do not change orchestration gates. No new A3 or A4 rule applies. The plan test claim matches the actual suite.",
+    "F9 withdrawn: exact Object.assign, JSON.stringify and direct local-function fixtures return the empty provider set in both extraction paths. F18 is a distinct changed-line defect for plain identifier calls and indirect local functions.",
+    "F10 withdrawn: nested export assignment gives no providers; the definite bracket export gives env:REAL@2. The r3 test also covers a bracket assignment inside a declaration.",
+    "F11 withdrawn: direct named env deletion, direct module.exports.env deletion and named env key addition give the empty set. F17 describes the changed rules for aliases and copies.",
+    "F12 withdrawn: the original block-shadow example returns env:REAL@1 in both paths. The parameter-shadow webpack cases pass. F21 covers different lexical scopes in the changed code.",
+    "F13 withdrawn: the exact JS type annotation, cast and non-null expression gives no providers. F20 covers the distinct optional class field that the changed syntax check omits.",
+    "F14 withdrawn: the exact BOM and CR fixture gives env:REAL@3 with file lineEnd=4. The CRLF and LF r3 tests pass.",
+    "Independent fixtures reside under /home/daniebo/.cache/repo-graph-scratch/review-r3-200e60b. Each direct extractEnvFileContracts and scanProject check compares sorted exact provider ids and source lines. All five blocking findings reproduce in both paths.",
+    "Ordinary sweep: 15 of 15 baseline forms retain every exact key and source line. These include CJS and ESM exports, identifier and curried wrappers, TS annotation, satisfies and cast, known env spread, env shorthand, webpack parameter mutations, images, headers, redirects and rewrites.",
+    "Supplemental ordinary forms expose losses: named images, named experimental flags, named webpack settings, named wrapper options and a nested webpack var shadow each give zero keys. The baseline 15-case result does not establish general ordinary-config coverage.",
+    "F17 supplementary fixtures: alias-mutation, spread-mutation, holder-mutation and named-env-mutation all emit env:GHOST@1 in both paths after a definite change removes GHOST. F18 supplementary fixtures: builtin-string, alias-local-function and local-reassign-function emit GHOST on lines 1, 3 and 3 respectively.",
+    "F20: node --check numeric-ts-only/next.config.js exits 1 with Unexpected token ?. Both real extraction paths emit env:GHOST@2. F21: ordinary-webpack-var-shadow gives the empty provider set; switch-shadow and nested-var-shadow also give the empty set.",
+    "Red: 33 pass, 0 fail. R2: 43 pass, 0 fail. R3: 42 pass, 0 fail. Focused 11 files: 288 pass, 0 fail, 658 expect calls. Typecheck, typecheck:compat, lint and doctor all exit 0. Wrapped full suite: 841 pass, 0 fail, 7780 expect calls, 46 files, 105.99 seconds.",
+    "20,000 and 200,000 malformed JS template openings each return exactly zero providers twice through direct extraction and scanProject. Scratch build bundles 55 modules and exits 0. Compiled scans with a TS control file each report one node, zero edges and zero provider edges, with exit 0.",
+    "Performance receipt: 2,052,919 bytes, 16,000 exact id@line keys, three runs 125.3, 100.0 and 74.9 ms. RSS snapshots first run 176,140,288 to 230,240,256 bytes; these are not peak memory bounds. The r2 test independently reports 2,064,034 bytes and 16,000 keys.",
+    "Wrapped scans of archived a6c3b05 and 30774fb yield 5,187 nodes and 6,730 edges versus 5,331 nodes and 6,896 edges. Normalized SQLite contract-node rows are identical (2 each). All 5 prior contract edges remain identical. The only new contract edge is the r3 test consuming env:REPO_GRAPH_SCRATCH_DIR at line 17. Production contract rows remain equal.",
+    "Fresh scratch graph identifies extractProjectGraph and six test callers of extractEnvFileContracts. scanProject and scanProjectBatches call extractProjectGraph. No exported API signature changed. Independent tests cover the real scanner and extraction entry points.",
+    "The remediation log states 26 failing-first tests and 16 positive controls. The audit independently confirms the final 42 tests, but the tool denied the optional historical replay command. The original Red and r2 source files remain unchanged.",
+    "Framework-wide checks do not apply to scanner changes. The track registry text for the other track changed, not the registry mechanism. No gate script or framework test changed. This report-only role records the observed utility defects here; no external report is warranted.",
+    "The cause class for escalation is an input class found one form at a time. F17-F21 are defects in the changed remediation lines, so the late-finding stop rule does not downgrade them. The round limit prevents another automatic Green round."
+  ],
+  "commands": [
+    "git rev-parse HEAD 200e60b; git diff --stat e8000ee..200e60b; git diff 30774fb^..30774fb -- graphing-tools/contracts.ts; git diff --check e8000ee..200e60b; git diff --quiet c78a05c HEAD -- graphing-tools/contract-env-scanner.test.ts; git diff --quiet a6c3b05 HEAD -- graphing-tools/contract-env-scanner-r2.test.ts",
+    "repo-graph callers ./graph.db extractEnvFileContracts; repo-graph callers ./graph.db extractProjectGraph; repo-graph inspect ./graph.db extractEnvFileContracts; repo-graph deps ./graph.db extractEnvFileContracts --downstream; repeat callers and inspect on the fresh scratch after.db",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/contract-env-scanner.test.ts; bun test graphing-tools/contract-env-scanner-r2.test.ts; bun test graphing-tools/contract-env-scanner-r3.test.ts",
+    "bun test graphing-tools/contract-env-scanner.test.ts graphing-tools/contract-env-scanner-r2.test.ts graphing-tools/contract-env-scanner-r3.test.ts graphing-tools/contract.test.ts graphing-tools/contract-layer.test.ts graphing-tools/contract-remediation.test.ts graphing-tools/contract-remediation-r2.test.ts graphing-tools/contract-remediation-r3.test.ts graphing-tools/audit.test.ts graphing-tools/update.test.ts graphing-tools/config.test.ts",
+    "bun run typecheck; bun run typecheck:compat; bun run lint; bun run doctor",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\"",
+    "bun -e: independent exact provider and scanProject fixtures, 15 ordinary configurations and additional named-object, alias, wrapper and lexical scope fixtures; node --check <scratch>/numeric-ts-only/next.config.js",
+    "bun build --compile ./graphing-tools/repo-graph.ts --outfile /home/daniebo/.cache/repo-graph-scratch/review-r3-200e60b/repo-graph; direct and compiled depth checks; independent 2 MB performance fixture",
+    "git archive -o <scratch>/before.tar a6c3b05; git archive -o <scratch>/after.tar 30774fb; bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun <scratch>/before/graphing-tools/repo-graph.ts scan <scratch>/before <scratch>/before.db && bun <scratch>/after/graphing-tools/repo-graph.ts scan <scratch>/after <scratch>/after.db\"; Python SQLite multiset comparison"
+  ],
+  "changed_files": [
+    "graphing-tools/contract-env-scanner-r2.test.ts",
+    "graphing-tools/contract-env-scanner-r3.test.ts",
+    "graphing-tools/contract-env-scanner.test.ts",
+    "graphing-tools/contracts.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/contract_env_scanner_20261202/jr-green-11873c9.log",
+    "measure/runs/contract_env_scanner_20261202/jr-green-2d2d91b.log",
+    "measure/runs/contract_env_scanner_20261202/jr-green-a77b0e9.log",
+    "measure/runs/contract_env_scanner_20261202/mid-red-e8000ee.log",
+    "measure/runs/contract_env_scanner_20261202/review-a-correctness-1627079.json",
+    "measure/runs/contract_env_scanner_20261202/review-a-correctness-1627079.log",
+    "measure/runs/contract_env_scanner_20261202/review-a-correctness-2d2d91b.json",
+    "measure/runs/contract_env_scanner_20261202/review-a-correctness-2d2d91b.log",
+    "measure/runs/query_performance_benchmarks_20260528/spec-review-11873c9.json",
+    "measure/runs/query_performance_benchmarks_20260528/spec-review-11873c9.log",
+    "measure/runs/query_performance_benchmarks_20260528/spec-review-e8000ee.json",
+    "measure/runs/query_performance_benchmarks_20260528/spec-review-e8000ee.log",
+    "measure/runs/query_performance_benchmarks_20260528/strategy-2d2d91b.log",
+    "measure/tech-debt.md",
+    "measure/tracks.md",
+    "measure/tracks/contract_env_scanner_20261202/plan.md",
+    "measure/tracks/query_performance_benchmarks_20260528/metadata.json",
+    "measure/tracks/query_performance_benchmarks_20260528/plan.md",
+    "measure/tracks/query_performance_benchmarks_20260528/spec.md",
+    "measure/tracks/query_performance_benchmarks_20260528/test-strategy.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "escalate_human",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 2,
+      "evidence": "The exact alias-mutation fixture emits a deleted provider, and ordinary-named-images omits the only env key."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "The 42 r3 tests assert exact outputs but omit alias mutations and named non-env settings."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "30774fb changes only the planned contracts scanner, remediation tests and generated facts."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "The 841-test suite, independent exact provider fixtures and SQLite comparison give reproducible results."
+    }
+  ]
+}

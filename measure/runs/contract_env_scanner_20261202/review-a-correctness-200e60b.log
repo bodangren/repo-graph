@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: complete
+track: contract_env_scanner_20261202
+phase: Phase 1
+commits: none
+tests_run: Red 33 pass; r2 43 pass; r3 42 pass; focused 288 pass; typecheck, typecheck:compat, lint, doctor exit 0; wrapped full suite 841 pass; compiled depth scans pass; 2 MB exact keys pass; before/after original contract rows equal; independent fixtures fail F17-F21
+files_changed: result JSON and log
+plan_updates: none
+known_failures: F17 shared-object mutation phantom; F18 identifier wrapper phantom; F19 missing ordinary named-object keys; F20 optional TS field in JS gives phantom; F21 webpack local scope hides ordinary keys; F22 record drift
+handoff: Escalate F17-F21 to the user because the round limit is reached. The exact routed F9-F14 fixtures pass. The JSON gives exact reproduction inputs, output ids and lines. Do not start another automatic Green round.
+END_MEASURE_AGENT_RESULT

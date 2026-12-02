@@ -70,6 +70,9 @@ This file tracks all major tracks for the project.
 - [x] **Track: Open Issue Remediation — audit correctness, true incremental updates, and workflow reporting**
   *Link: [./archive/open_issue_remediation_20260808/](./archive/open_issue_remediation_20260808/)* — closed 2026-11-30 without a final-acceptance audit (no measure/runs entries); closure rests on verify-notes.md gate receipts, the compiled-binary smoke test, issue closure, and open tech-debt rows F7 and F8
 
+- [x] **Track: Fix next.config env scanner (contract_env_scanner_20261202)**
+  *Link: [./archive/contract_env_scanner_20261202/](./archive/contract_env_scanner_20261202/)* — closed 2026-12-02, not independently accepted: gortex F8, F10, F11, F12 fixed (Review A r1 to r3); F17 to F21 in tech-debt.md
+
 ## Superseded Tracks
 
 - [x] **Track: Binary & Scanner Unification** — *superseded before implementation on 2026-07-15*
@@ -81,9 +84,6 @@ This file tracks all major tracks for the project.
 - [~] **Track: Query Performance Optimization & Benchmarks**
   *Link: [./tracks/query_performance_benchmarks_20260528/](./tracks/query_performance_benchmarks_20260528/)* — Add the missing path index on `edges(source, target)`, a benchmark suite with a seeded generator, and a `repo-graph benchmark` verb with a baseline tolerance gate. The query cache is out of scope.
   *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion and verification.*
-
-- [~] **Track: Fix next.config env scanner (contract_env_scanner_20261202)** — light card: the next.config env scanner in graphing-tools/contracts.ts gives phantom keys from regex literals and comments inside template interpolations (F8), misses quoted keys and keys after comments (F10), treats the first unmasked `env: {` as the config env property (F11), and raises RangeError on 20,000 nested template interpolation openings (F12). Evidence: measure/tech-debt.md rows F8, F10, F11, F12 of gortex_ideas_20261129.
-  *Link: [./tracks/contract_env_scanner_20261202/](./tracks/contract_env_scanner_20261202/)*
 
 ## Upcoming Tracks
 

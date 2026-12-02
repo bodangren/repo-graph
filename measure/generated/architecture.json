@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T05:59:33.505Z",
+  "generated_at": "2026-12-02T06:00:11.500Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -882,6 +882,24 @@
           },
           {
             "type": "directory",
+            "path": "archive/contract_env_scanner_20261202",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/contract_env_scanner_20261202/plan.md",
+                "extension": "md",
+                "size": 1032
+              },
+              {
+                "type": "file",
+                "path": "archive/contract_env_scanner_20261202/metadata.json",
+                "extension": "json",
+                "size": 1023
+              }
+            ]
+          },
+          {
+            "type": "directory",
             "path": "archive/scanner_memory_scalability_20260722",
             "children": [
               {
@@ -1270,7 +1288,7 @@
         "type": "file",
         "path": "tracks.md",
         "extension": "md",
-        "size": 8393
+        "size": 8084
       },
       {
         "type": "directory",
@@ -1351,24 +1369,6 @@
                 "path": "tracks/graph_visualization_export_20260528/metadata.json",
                 "extension": "json",
                 "size": 405
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "tracks/contract_env_scanner_20261202",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/contract_env_scanner_20261202/plan.md",
-                "extension": "md",
-                "size": 1032
-              },
-              {
-                "type": "file",
-                "path": "tracks/contract_env_scanner_20261202/metadata.json",
-                "extension": "json",
-                "size": 1023
               }
             ]
           },
@@ -1832,7 +1832,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 53906
+            "size": 53908
           }
         ]
       },

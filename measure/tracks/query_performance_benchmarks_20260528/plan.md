@@ -6,7 +6,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 
 ## Phase 1 — Contract and Red tests for the index set
 
-- [~] Task: Red: write the index-set tests — Evidence: 836d62a
+- [x] Task: Red: write the index-set tests — Evidence: 836d62a — Gate: mid-red role gate passed
     - [ ] Add: a fresh database holds `idx_edges_source_target` and holds no other new index
     - [ ] Add: an existing database gains `idx_edges_source_target` after the `update` verb runs
     - [ ] Add: a read verb leaves the index list and the database bytes unchanged
@@ -16,7 +16,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
     - [x] Run the Phase 1 test file; confirm all of it passes
     - [x] Run `bun test`
     - [x] Commit: `perf(schema): Add the path index for the path query`
-- [ ] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md) — Evidence: measure/tracks/query_performance_benchmarks_20260528/verify-notes.md, f87dd2c
 
 ---
 

@@ -16,4 +16,4 @@
 | `bun run typecheck:compat` | 0 | Passed. |
 | `bun run lint` | 0 | Passed. |
 | `bun run doctor` (before generated-file commit) | 1 | Lint passed; generated-doc freshness failed because the generated diff was uncommitted. |
-| `bun run doctor` (after generated-file commit) | Pending | Run after commit so doctor checks the committed generated output. |
+| `bun run doctor` (after generated-file commit) | 0 | Passed. |

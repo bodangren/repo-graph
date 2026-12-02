@@ -1,0 +1,64 @@
+## Mid Red — query_performance_benchmarks_20260528, Phase 1 (index set)
+
+Baseline: HEAD at start was cf41e89a80eeda4a5e7914dbac55720f57199bf4 (phase_base_sha = role_base_sha).
+Dirty paths at start: none (git status clean).
+Amendments P1 to P7: none needed for Phase 1 Red.
+
+### Red command
+
+TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/index-set.test.ts
+Exit 1. 13 pass, 7 fail, 20 tests, 1 file.
+
+### Failing tests (7) — all fail because idx_edges_source_target does not exist
+
+- IDX-1 init on a new path: index list lacks idx_edges_source_target (13 baseline names only).
+- IDX-2 scan: index list lacks idx_edges_source_target.
+- IDX-3 scanned database: index list holds the 13 baseline names; the expected 14th name is missing.
+- IDX-4 update on a legacy database: update exits 0, but the index is still absent after it.
+- IDX-5 runUpdate fullScan fallback on a legacy database: fallbackToFullScan is true (precondition holds), but the index is still absent.
+- IDX-6 init on a legacy database: index still absent after init (positive control of IDX-7).
+- IDX-8 size mechanism: afterBytes equals beforeBytes (159744), so afterBytes > beforeBytes fails. Preconditions hold: edges and reach each hold at least one row.
+
+### Passing guards (13 rows of one test) — by design
+
+- IDX-7 for each of the 13 read verbs: query, search, deps, callers, path, stats, files, inspect, audit, explore, affected, impact, verify. Each row asserts exit 0, equal SHA-256 of the database file, equal index list, and equal directory listing (only graph.db, no -wal, -shm, -journal). Positive control: IDX-6. Mutation receipt M1 belongs to Phase 3 Green.
+
+### Other gates
+
+- bun test (full suite, aggregate check of strategy section 3): exit 1, 854 pass, 7 fail. All 7 failures are in graphing-tools/index-set.test.ts. No other file fails.
+- bun run typecheck: exit 0.
+- bun run lint: exit 0.
+- R5 (timing tokens and timing-versus-constant assertions) on graphing-tools/index-set.test.ts: both searches print nothing.
+- bun run generate ran before the commits that touch measure/.
+
+### Fixture facts
+
+- F-A: graphing-tools/fixtures/sample-project copied into a temp directory under the scratch TMPDIR, scanned with the real scan verb.
+- F-C: scan, DROP INDEX IF EXISTS idx_edges_source_target, VACUUM. Precondition asserted in IDX-4, IDX-5, IDX-6, IDX-7.
+- Read-verb arguments that exit 0 on F-A: callers super, path auth.ts utils.ts, deps utils.ts, search/inspect/explore/impact formatName, affected auth.ts, verify formatName, query SELECT COUNT(*).
+
+## Handoff — Green contract
+
+Phase 3 Task 1 (Green) adds one line to createIndexes in graphing-tools/indexes.ts:
+  CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target)
+- init, scan, update, and the runUpdate full-scan fallback already call createIndexes, so no other code change is expected (amendment P3).
+- Read verbs stay read-only. Do not call createIndexes or createSchema from a read verb.
+- Add no other index. IDX-3 uses an exact list.
+- After Green, run the same RED_TEST_COMMAND and require 20 pass and 0 fail. Then run bun test.
+- Do not edit an assertion of graphing-tools/index-set.test.ts.
+
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 1 — Contract and Red tests for the index set
+baseline_sha: cf41e89a80eeda4a5e7914dbac55720f57199bf4
+role_base_sha: cf41e89a80eeda4a5e7914dbac55720f57199bf4
+phase_base_sha: cf41e89a80eeda4a5e7914dbac55720f57199bf4
+commits: measure(plan): start query_performance_benchmarks Phase 1 Red (plan.md, generated architecture.json); test(schema): red tests for the edge source-target index (test file, this log); measure(plan): record query_performance_benchmarks Phase 1 Red evidence (plan.md only)
+tests_run: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/index-set.test.ts (exit 1; 13 pass, 7 fail, 20 tests); bun test (exit 1; 854 pass, 7 fail, all 7 in index-set.test.ts); bun run typecheck (exit 0); bun run lint (exit 0); R5 searches (no output)
+files_changed: graphing-tools/index-set.test.ts; measure/runs/query_performance_benchmarks_20260528/mid-red-cf41e89.log; measure/generated/architecture.json; measure/tracks/query_performance_benchmarks_20260528/plan.md
+plan_updates: the Phase 1 Red task is [~] and keeps [~]; the task line carries the Evidence field with the test commit sha in the third commit; the card line in measure/tracks.md stays [~]
+known_failures: 7 intended Red failures (IDX-1, IDX-2, IDX-3, IDX-4, IDX-5, IDX-6, IDX-8), each because idx_edges_source_target does not exist; passing guard IDX-7 (13 read-verb rows)
+handoff: Green adds the one CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target) line to createIndexes in graphing-tools/indexes.ts, then runs the same Red command and requires 20 pass and 0 fail, then runs bun test
+END_MEASURE_AGENT_RESULT

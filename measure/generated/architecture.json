@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T15:31:28.888Z",
+  "generated_at": "2026-12-02T20:15:34.553Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1338,13 +1338,13 @@
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/plan.md",
                 "extension": "md",
-                "size": 7198
+                "size": 8532
               },
               {
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/metadata.json",
                 "extension": "json",
-                "size": 749
+                "size": 1005
               },
               {
                 "type": "file",
@@ -1432,7 +1432,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 14734
+        "size": 15937
       },
       {
         "type": "file",
@@ -1462,9 +1462,27 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-b-security-2823239.log",
+                "extension": "log",
+                "size": 3564
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/spec-review-11873c9.log",
                 "extension": "log",
                 "size": 4982
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-c-ux-api-2823239.log",
+                "extension": "log",
+                "size": 4330
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-2823239.log",
+                "extension": "log",
+                "size": 3986
               },
               {
                 "type": "file",
@@ -1480,6 +1498,60 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-510494a.json",
+                "extension": "json",
+                "size": 18139
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-2823239.json",
+                "extension": "json",
+                "size": 11891
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-c-ux-api-6f1904a.log",
+                "extension": "log",
+                "size": 4930
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-c-ux-api-2823239.json",
+                "extension": "json",
+                "size": 14381
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-b-security-510494a.log",
+                "extension": "log",
+                "size": 1295
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/phase-acceptance-6f1904a.log",
+                "extension": "log",
+                "size": 2825
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-510494a.json",
+                "extension": "json",
+                "size": 11213
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-6f1904a.json",
+                "extension": "json",
+                "size": 9573
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-2823239.log",
+                "extension": "log",
+                "size": 3344
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-4693c20.log",
                 "extension": "log",
                 "size": 1135
@@ -1492,9 +1564,21 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-510494a.log",
+                "extension": "log",
+                "size": 1652
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/jr-green-2bf45cb.log",
                 "extension": "log",
                 "size": 4756
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/jr-green-2823239.log",
+                "extension": "log",
+                "size": 3670
               },
               {
                 "type": "file",
@@ -1522,15 +1606,69 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-2823239.json",
+                "extension": "json",
+                "size": 14894
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-c-ux-api-510494a.json",
+                "extension": "json",
+                "size": 12263
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/jr-green-510494a.log",
+                "extension": "log",
+                "size": 4254
+              },
+              {
+                "type": "directory",
+                "path": "runs/query_performance_benchmarks_20260528/adversarial-tests",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/query_performance_benchmarks_20260528/adversarial-tests/benchmark-adversarial-r2.test.ts",
+                    "extension": "ts",
+                    "size": 26006
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/query_performance_benchmarks_20260528/adversarial-tests/benchmark-adversarial.test.ts",
+                    "extension": "ts",
+                    "size": 57238
+                  }
+                ]
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-b-security-2823239.json",
+                "extension": "json",
+                "size": 14259
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/phase-acceptance-d8b85d4.log",
                 "extension": "log",
                 "size": 1939
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-6f1904a.log",
+                "extension": "log",
+                "size": 4094
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/spec-review-11873c9.json",
                 "extension": "json",
                 "size": 11508
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-b-security-510494a.json",
+                "extension": "json",
+                "size": 14289
               },
               {
                 "type": "file",
@@ -1543,6 +1681,12 @@
                 "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-2bf45cb.json",
                 "extension": "json",
                 "size": 10338
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-b-security-6f1904a.log",
+                "extension": "log",
+                "size": 4863
               },
               {
                 "type": "file",
@@ -1563,10 +1707,28 @@
                 "size": 7497
               },
               {
+                "type": "directory",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-6f1904a-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/query_performance_benchmarks_20260528/review-a-6f1904a-tools/mutate.ts",
+                    "extension": "ts",
+                    "size": 3841
+                  }
+                ]
+              },
+              {
                 "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/phase-acceptance-3199404.json",
                 "extension": "json",
                 "size": 15866
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-510494a.log",
+                "extension": "log",
+                "size": 4004
               },
               {
                 "type": "file",
@@ -1582,15 +1744,69 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-b-security-6f1904a.json",
+                "extension": "json",
+                "size": 15001
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/phase-acceptance-6f1904a.json",
+                "extension": "json",
+                "size": 11381
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-c-ux-api-510494a.log",
+                "extension": "log",
+                "size": 1503
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-d56d80c.log",
                 "extension": "log",
                 "size": 2587
+              },
+              {
+                "type": "directory",
+                "path": "runs/query_performance_benchmarks_20260528/review-c-2823239-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/query_performance_benchmarks_20260528/review-c-2823239-tools/make-baselines.ts",
+                    "extension": "ts",
+                    "size": 1729
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/query_performance_benchmarks_20260528/review-c-2823239-tools/run-cases.ts",
+                    "extension": "ts",
+                    "size": 1322
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/query_performance_benchmarks_20260528/review-c-2823239-tools/path-rows.ts",
+                    "extension": "ts",
+                    "size": 1661
+                  }
+                ]
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-6f1904a.json",
+                "extension": "json",
+                "size": 10792
               },
               {
                 "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/spec-review-e8000ee.log",
                 "extension": "log",
                 "size": 9257
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-c-ux-api-6f1904a.json",
+                "extension": "json",
+                "size": 12562
               },
               {
                 "type": "file",
@@ -1603,6 +1819,12 @@
                 "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-2bf45cb.json",
                 "extension": "json",
                 "size": 9154
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-6f1904a.log",
+                "extension": "log",
+                "size": 3460
               }
             ]
           },

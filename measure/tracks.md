@@ -86,7 +86,9 @@ This file tracks all major tracks for the project.
 
 ## In Progress
 
-_No track is in progress._
+- [~] **Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius**
+  *Link: [./tracks/git_diff_mode_20260716/](./tracks/git_diff_mode_20260716/)* — Add `repo-graph diff <db> <git-ref>`: classify added/removed/modified files against git history, report per-node and per-edge deltas, and compute blast radius via impact traversal with a staleness guard. Implements feature request #6.
+  *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion (sound `affected`/`impact` traversal and incremental update comparison).*
 
 ## Upcoming Tracks
 
@@ -96,10 +98,6 @@ _Status (verified 2026-07-22): the critical correctness and scanner-memory relea
   *Link: [./archive/graph_correctness_jsdoc_ts7_20260715/](./archive/graph_correctness_jsdoc_ts7_20260715/)*
   *Status: complete → 12 FRs, 37/37 top-level tasks | Priority: CRITICAL | Implementation: `9a1a602` | Supersedes: `binary_scanner_unification_20260627`*
   *Scope: deterministic full/incremental scans, ordinary call edges, sound impact/affected traversal, live freshness/FTS, accurate integrity audit, structured JSDoc + `audit --docs`, comprehensive compiled-path tests, TS7/TS6 type gates, canonical help/skill, and verified executable/skill installation.*
-
-- [ ] **Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius**
-  *Link: [./tracks/git_diff_mode_20260716/](./tracks/git_diff_mode_20260716/)* — Add `repo-graph diff <db> <git-ref>`: classify added/removed/modified files against git history, report per-node and per-edge deltas, and compute blast radius via impact traversal with a staleness guard. Implements feature request #6.
-  *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion (sound `affected`/`impact` traversal and incremental update comparison).*
 
 - [ ] **Track: Graph Visualization Export (DOT & HTML)**
   *Link: [./tracks/graph_visualization_export_20260528/](./tracks/graph_visualization_export_20260528/)* — Export the knowledge graph to Graphviz DOT format and an interactive HTML page with D3.js or Cytoscape.js.

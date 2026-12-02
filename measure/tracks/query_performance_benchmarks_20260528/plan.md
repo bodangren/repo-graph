@@ -23,7 +23,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 
 ## Phase 2 — Red tests for the benchmark modules
 
-- [~] Task: Red: write the benchmark module tests
+- [x] Task: Red: write the benchmark module tests — Evidence: fab3066c700e46dd4582d775ae180ea4178e8c10
     - [x] Add: the generator builds the same project for the same seed and the same file count — Evidence: fab3066; tests GEN-1 to GEN-5 fail with a missing module `benchmark/generator`
     - [x] Add: the report writer writes the metrics, the seed, the host, the `indexes` section, and the size receipt — Evidence: fab3066; tests REP-1 to REP-4 fail with a missing module `benchmark/report`
     - [x] Add: the verb exits `0` when every metric stays inside the tolerance of an injected baseline file — Evidence: fab3066; tests VRB-1, VRB-4, BAS-1 fail with a missing module `benchmark/verb` or `benchmark/baseline`
@@ -39,26 +39,26 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 
 ## Phase 3 — Green
 
-- [ ] Task: Green: add the benchmark suite and the `repo-graph benchmark` verb
-    - [ ] Add: `benchmark/generator.ts` with the seed `20260528` and a file count parameter
-    - [ ] Add: `benchmark/suite.ts` with the `scan`, `deps`, `callers`, `path`, and `stats` benchmarks
-    - [ ] Add: `benchmark/report.ts` with the JSON report writer, the read-only `indexes` section, and the size receipt
-    - [ ] Add: `benchmark/baseline.ts` to compare, read, and write the baseline
-    - [ ] Add: `benchmark/verb.ts` to run the suite, compare, write, and return the exit code
-    - [ ] Add: the verb compares each metric with `benchmark/baseline.json` at the tolerance ratio `2.0`
-    - [ ] Add: the verb exits `1` only for a metric above the tolerance, and exits `2` for a wrong command line
-    - [ ] Add: `--output <file>`, `--update-baseline`, and `--files <n>`
-    - [ ] Add: the wiring in `graphing-tools/repo-graph.ts` (import, `handleBenchmark`, `case "benchmark"` in `main`, the usage-error branch in the `main` catch block, the `printHelp` branch, the `Commands` row), `graphing-tools/cli.ts` (usage constant, strict parser, `case "benchmark"` in `parseArgs`), and `graphing-tools/contract.ts` (`Subcommand` union, `BenchmarkCommandArgs`, `ParsedArgsHints`, `ParsedArgs` member), following the `verify` wiring
-    - [ ] Add: `benchmark/**/*.ts` to `include` in `tsconfig.json`
-    - [ ] Run `bun test`; confirm the benchmark module tests pass
-    - [ ] Commit: `perf(benchmark): Add the benchmark suite and the benchmark verb`
+- [x] Task: Green: add the benchmark suite and the `repo-graph benchmark` verb — Evidence: 3b71046
+    - [x] Add: `benchmark/generator.ts` with the seed `20260528` and a file count parameter — Evidence: 3b71046
+    - [x] Add: `benchmark/suite.ts` with the `scan`, `deps`, `callers`, `path`, and `stats` benchmarks — Evidence: 3b71046
+    - [x] Add: `benchmark/report.ts` with the JSON report writer, the read-only `indexes` section, and the size receipt — Evidence: 3b71046
+    - [x] Add: `benchmark/baseline.ts` to compare, read, and write the baseline — Evidence: 3b71046
+    - [x] Add: `benchmark/verb.ts` to run the suite, compare, write, and return the exit code — Evidence: 3b71046
+    - [x] Add: the verb compares each metric with `benchmark/baseline.json` at the tolerance ratio `2.0` — Evidence: 3b71046
+    - [x] Add: the verb exits `1` only for a metric above the tolerance, and exits `2` for a wrong command line — Evidence: 3b71046
+    - [x] Add: `--output <file>`, `--update-baseline`, and `--files <n>` — Evidence: 3b71046
+    - [x] Add: the wiring in `graphing-tools/repo-graph.ts` (import, `handleBenchmark`, `case "benchmark"` in `main`, the usage-error branch in the `main` catch block, the `printHelp` branch, the `Commands` row), `graphing-tools/cli.ts` (usage constant, strict parser, `case "benchmark"` in `parseArgs`), and `graphing-tools/contract.ts` (`Subcommand` union, `BenchmarkCommandArgs`, `ParsedArgsHints`, `ParsedArgs` member), following the `verify` wiring — Evidence: 3b71046
+    - [x] Add: `benchmark/**/*.ts` to `include` in `tsconfig.json` — Evidence: 3b71046
+    - [x] Run `bun test`; confirm the benchmark module tests pass — Evidence: 60 pass, 0 fail; `jr-green-5586d4e.log`
+    - [x] Commit: `perf(benchmark): Add the benchmark suite and the benchmark verb` — Evidence: 3b71046
 
-- [ ] Task: Add the package script, the ignore rule, and the verb documentation
-    - [ ] Add: the `benchmark` script in `package.json` that runs `bun ./graphing-tools/repo-graph.ts benchmark`
-    - [ ] Add: `benchmark/results/` to `.gitignore`
-    - [ ] Add: the verb to the usage text in `graphing-tools/repo-graph.ts`
-    - [ ] Add: the verb to `README.md` and `graphing-tools/README.md`
-    - [ ] Add: the verb to the `Commands` block of `.agents/skills/build-graph/SKILL.md`
+- [x] Task: Add the package script, the ignore rule, and the verb documentation — Evidence: 568d681
+    - [x] Add: the `benchmark` script in `package.json` that runs `bun ./graphing-tools/repo-graph.ts benchmark` — Evidence: 568d681
+    - [x] Add: `benchmark/results/` to `.gitignore` — Evidence: 568d681
+    - [x] Add: the verb to the usage text in `graphing-tools/repo-graph.ts` — Evidence: 3b71046
+    - [x] Add: the verb to `README.md` and `graphing-tools/README.md` — Evidence: 568d681
+    - [x] Add: the verb to the `Commands` block of `.agents/skills/build-graph/SKILL.md` — Evidence: 568d681
 
 - [ ] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
 

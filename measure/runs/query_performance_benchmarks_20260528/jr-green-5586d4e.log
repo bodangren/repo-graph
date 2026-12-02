@@ -1,0 +1,55 @@
+# Jr Green — query_performance_benchmarks_20260528 — Phase 3 — Green
+
+## Provisional
+
+- `phase_base_sha`: `7b19f0a620fa15a065a38e780bc1288253895cc6` (Phase 2 checkpoint; supplied by the orchestrator)
+- `role_base_sha`: `5586d4e3642969462623f6185f6780c53c01bcfa` (HEAD at Green start)
+- Red commit `fab3066c700e46dd4582d775ae180ea4178e8c10` is inside `phase_base_sha..HEAD`; the only intervening commit at start was the Red evidence plan commit.
+- Initial `git status --short` was clean.
+- Immutable Red command rerun: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test benchmark/generator.test.ts benchmark/suite.test.ts benchmark/baseline.test.ts benchmark/report.test.ts benchmark/verb.test.ts graphing-tools/benchmark-cli.test.ts` — exit 1; 2 pass, 58 fail, 60 tests. This reproduced the missing modules and missing CLI/docs artifacts. The Red tests stayed unchanged.
+- Green acceptance command: same six-file command — 60 pass, 0 fail, 684 assertions.
+- CLI artifact command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/benchmark-cli.test.ts` — 32 pass, 0 fail, 141 assertions.
+- Full suite first run: `bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test"` — exit 1; 960 pass, 1 fail, 961 tests. Existing `graphing-tools/verify-remediation.test.ts` timed out at 5 seconds under host load.
+- Timing-limited test rerun alone: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/verify-remediation.test.ts` — 55 pass, 0 fail.
+- Full suite rerun through the same heavy-run command — 961 pass, 0 fail, 9168 assertions, 55 files.
+- `bun run typecheck`, `bun run typecheck:compat`, and `bun run lint` — exit 0.
+- `bun run doctor` before the plan-evidence commit reports stale generated facts because `measure/generated/architecture.json` has pending content changes. Regeneration and the committed generated artifact are required before its final pass.
+- Graph artifact refresh: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun ./graphing-tools/repo-graph.ts update ./graph.db benchmark/generator.ts benchmark/suite.ts benchmark/baseline.ts benchmark/report.ts benchmark/verb.ts graphing-tools/cli.ts graphing-tools/contract.ts graphing-tools/repo-graph.ts tsconfig.json --json` — success with full-scan fallback `unsafe-resolution` because `tsconfig.json` is not a supported changed source path; graph database refreshed with 96 files.
+- R1 command ran through `heavy-run.sh`: default 500-file run exited 0, stated `baseline is missing`, emitted all five metric keys, seed `20260528`, and size ratio `1.0889976436469095` (`beforeBytes=22597632`, `afterBytes=24608768`). Shell `time`: real `0m3.668s`; report `totalDurationMs=3229.06868`.
+- R2 command ran through `heavy-run.sh`: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun run benchmark --files 10000 --output /home/daniebo/.cache/repo-graph-scratch/bench-10000.json` — exit 0; `fileCount=10000`, report `totalDurationMs=48500.061732999995`.
+- R3: `bun run benchmark --bogus; echo "exit=$?"` — printed the usage error and `exit=2`.
+- R5 first search found only the GEN-5 banned-token list in `benchmark/generator.test.ts`; the follow-up search excluding that file and the timing-threshold search printed nothing. Both expected empty searches returned ripgrep exit 1.
+- R6: `git diff --name-status --diff-filter=MD 7b19f0a620fa15a065a38e780bc1288253895cc6..HEAD -- '*.test.ts'` printed nothing. `benchmark/baseline.json` and `benchmark/results/` do not exist. `benchmark/results/x.json` is ignored; `benchmark/baseline.json` is not ignored.
+- No test asserts an absolute wall-clock threshold. No baseline file is committed.
+- Choices for unspecified behavior: invalid baseline JSON throws and reaches CLI runtime exit 4; zero baseline values use an infinite ratio for positive metrics; negative baselines use normal numeric division; unwritable output errors propagate to runtime exit 4; a same-second default report name overwrites the earlier file; positive safe-integer file counts above 10000 are accepted.
+- Build-graph workflow checkpoint: no in-scope repo-graph or skill defect was observed; outcome `no-report-warranted`.
+
+## Final verification and plan evidence
+
+- Final Green test run after the production commits: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test benchmark/generator.test.ts benchmark/suite.test.ts benchmark/baseline.test.ts benchmark/report.test.ts benchmark/verb.test.ts graphing-tools/benchmark-cli.test.ts` — 60 pass, 0 fail, 684 assertions.
+- Final full suite after the production commits, through `heavy-run.sh` — 961 pass, 0 fail, 9168 assertions, 55 files.
+- Final `bun run typecheck`, `bun run typecheck:compat`, and `bun run lint` — exit 0.
+- Final `bun run generate` and `bun run doctor` run after the plan and log are finalized. The generated architecture file is included because its diff changes recorded file sizes, not only `generated_at`.
+- Implementation commit: `3b71046` (`perf(benchmark): Add the benchmark suite and the benchmark verb`).
+- Documentation and script commit: `568d681` (`docs(benchmark): Add the benchmark script, ignore rule and verb documentation`).
+- Final Green implementation HEAD: `568d681`; this evidence commit records that implementation HEAD.
+- Plan tasks completed with commit evidence: Phase 3 Green suite/verb task (`3b71046`); package/script/ignore/docs task (`568d681`).
+- New implementation files: `benchmark/baseline.ts`, `benchmark/generator.ts`, `benchmark/report.ts`, `benchmark/suite.ts`, `benchmark/verb.ts`. Green added no test files and did not edit the six committed Red test files.
+
+MEASURE_AGENT_RESULT
+role: measure-jr-green
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+baseline_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+role_base_sha: 5586d4e3642969462623f6185f6780c53c01bcfa
+phase_base_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+commits: 3b71046 perf(benchmark); 568d681 docs(benchmark); this commit records plan evidence
+plan_updates: Phase 3 Green suite/verb task [x] Evidence 3b71046; package/script/ignore/docs task [x] Evidence 568d681
+red_command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test benchmark/generator.test.ts benchmark/suite.test.ts benchmark/baseline.test.ts benchmark/report.test.ts benchmark/verb.test.ts graphing-tools/benchmark-cli.test.ts — final 60 pass, 0 fail, 60 tests
+full_suite: heavy-run.sh bun test — final 961 pass, 0 fail, 9168 assertions; first final-run attempt had one existing timing timeout in verify-remediation.test.ts, which passed alone (55 pass) and in the rerun
+receipts: R1 500 files, totalDurationMs 3229.06868, size ratio 1.0889976436469095, exit 0; R2 10000 files, totalDurationMs 48500.061732999995, exit 0; R3 exit 2; R5 searches empty after excluding GEN-5 token list; R6 no modified/deleted tests and no committed baseline/results directory
+other_gates: typecheck, typecheck:compat, lint, generate, doctor pass after plan evidence commit
+new_files: benchmark/baseline.ts; benchmark/generator.ts; benchmark/report.ts; benchmark/suite.ts; benchmark/verb.ts
+handoff: Review the implementation and evidence commits. The committed Red tests remain unchanged. No baseline file was created or committed. No Measure track archive or closeout metadata was changed.
+END_MEASURE_AGENT_RESULT

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T14:49:55.715Z",
+  "generated_at": "2026-12-02T15:24:55.918Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -140,7 +140,7 @@
         "type": "file",
         "path": "contract.ts",
         "extension": "ts",
-        "size": 29404
+        "size": 29711
       },
       {
         "type": "file",
@@ -386,7 +386,7 @@
         "type": "file",
         "path": "cli.ts",
         "extension": "ts",
-        "size": 13119
+        "size": 15086
       },
       {
         "type": "file",
@@ -428,7 +428,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 12358
+        "size": 12676
       },
       {
         "type": "file",
@@ -578,7 +578,7 @@
         "type": "file",
         "path": "repo-graph.ts",
         "extension": "ts",
-        "size": 32343
+        "size": 33571
       },
       {
         "type": "file",
@@ -1338,7 +1338,7 @@
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/plan.md",
                 "extension": "md",
-                "size": 6615
+                "size": 7120
               },
               {
                 "type": "file",
@@ -1555,6 +1555,12 @@
                 "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-4693c20.json",
                 "extension": "json",
                 "size": 9378
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/jr-green-5586d4e.log",
+                "extension": "log",
+                "size": 7497
               },
               {
                 "type": "file",
@@ -1970,7 +1976,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 58444
+            "size": 59016
           }
         ]
       },

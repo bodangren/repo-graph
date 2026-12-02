@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T12:31:28.821Z",
+  "generated_at": "2026-12-02T12:33:29.143Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -75,6 +75,12 @@
         "path": "search.ts",
         "extension": "ts",
         "size": 7201
+      },
+      {
+        "type": "file",
+        "path": "index-set-adversarial.test.ts",
+        "extension": "ts",
+        "size": 15468
       },
       {
         "type": "file",
@@ -1940,7 +1946,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 57844
+            "size": 57983
           }
         ]
       },

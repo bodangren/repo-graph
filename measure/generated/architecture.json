@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T07:33:20.739Z",
+  "generated_at": "2026-12-02T08:31:48.348Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1314,13 +1314,13 @@
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/test-strategy.md",
                 "extension": "md",
-                "size": 38707
+                "size": 38395
               },
               {
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/plan.md",
                 "extension": "md",
-                "size": 5197
+                "size": 5219
               },
               {
                 "type": "file",
@@ -1408,7 +1408,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 14498
+        "size": 14252
       },
       {
         "type": "file",
@@ -1450,6 +1450,18 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/jr-green-5f2c509.log",
+                "extension": "log",
+                "size": 6845
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-d56d80c.json",
+                "extension": "json",
+                "size": 8153
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/spec-review-11873c9.json",
                 "extension": "json",
                 "size": 11508
@@ -1459,6 +1471,12 @@
                 "path": "runs/query_performance_benchmarks_20260528/spec-review-e8000ee.json",
                 "extension": "json",
                 "size": 13241
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-d56d80c.log",
+                "extension": "log",
+                "size": 2587
               },
               {
                 "type": "file",

@@ -17,17 +17,17 @@ Every command runs with `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true`
 
 | Phase | RED_TEST_COMMAND | Green gate | Closeout gate |
 |-------|------------------|------------|---------------|
-| 1 | `bun test graphing-tools/index-set.test.ts` | Not in this phase. Phase 3 Task 1 is the Green. | Section 3 aggregate check, plus the failing set and the passing-guard set of section 6. |
+| 1 | `bun test graphing-tools/index-set.test.ts` | Phase 1 Task 2: add the path index line to `createIndexes`. | Section 3 aggregate check, plus the failing set and the passing-guard set of section 6. |
 | 2 | `bun test benchmark/generator.test.ts benchmark/suite.test.ts benchmark/baseline.test.ts benchmark/report.test.ts benchmark/verb.test.ts graphing-tools/benchmark-cli.test.ts` | Not in this phase. Phase 3 Tasks 2 and 3 are the Green. | Section 3 aggregate check, plus the failing set and the passing-guard set of section 7. |
 | 3 | Not used. The Phase 1 and Phase 2 commands become the Green commands. | After each task: its targeted command (section 8), then `GREEN_TEST_COMMAND`. | `GREEN_TEST_COMMAND`, `bun run typecheck`, `bun run typecheck:compat`, `bun run lint`, `bun run doctor`, and receipts R1, R2, R3, R5, and R6 (section 10). |
 
 `GREEN_TEST_COMMAND` is `bun test` (the full suite, no path filter). The closeout signal is the full suite exit code. A targeted run alone never closes a task (A5).
 
-Phase 1 and Phase 2 end with Red evidence, not a green suite. The Red log must list each failing test by its ID and each passing guard by its ID.
+Phase 1 and Phase 2 end with Red evidence, not a green suite. The Red log must list each failing test by its ID and each passing guard by its ID. Phase 1 also runs its targeted Green check.
 
 ## 3. Intentionally-red aggregate suite
 
-- From the Phase 1 Red commit to the Phase 3 Task 1 commit, `bun test` fails. The only failing files are the new test files:
+- From the Phase 1 Red commit to the Phase 1 Green commit, `bun test` fails. The only failing files are the new test files:
   `graphing-tools/index-set.test.ts`, `graphing-tools/benchmark-cli.test.ts`, and the five `benchmark/*.test.ts` files.
 - Aggregate check at the end of each Red phase: run `bun test`. Every failing test must belong to a new file in this list. Any other failure is a regression and blocks the phase.
 - Cross-track risk: another track on `master` that uses full `bun test` as its gate fails while these files are red. The orchestrator must pass `--exclude` for the seven files to that gate, or must run that gate before the Red commit.
@@ -42,7 +42,7 @@ The strategy role does not edit `spec.md` or `plan.md`. The orchestrator or a bu
 |----|--------|---------------|------------|
 | P1 | Review F13 | Add `--files <n>` to the Q4 flag list of `spec.md`. The flag takes a whole number of 1 or more. The default stays `500` (Q3). The value `10000` is the documented large run. Add `--files <n>` to the Phase 2 Red verb tests and to the Phase 3 Green verb task of `plan.md`. | Phase 2 Red |
 | P2 | Review F14 | Name the wiring files in the Phase 3 verb task: `graphing-tools/repo-graph.ts` (import, `handleBenchmark`, `case "benchmark"` in `main`, the usage-error branch in the `main` catch block, the `printHelp` branch, the Commands row), `graphing-tools/cli.ts` (usage constant, strict parser, `case "benchmark"` in `parseArgs`), and `graphing-tools/contract.ts` (`Subcommand` union, `BenchmarkCommandArgs`, `ParsedArgsHints`, `ParsedArgs` member). The pattern is the `verify` wiring. | Phase 3 Task 2 |
-| P3 | Review F15 | Phase 3 Task 1 keeps one code change: the `CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target)` line. Drop the bullets "the `update` verb path calls the helper" and "the read verbs stay read-only". Both describe existing behavior. Test IDX-4 and IDX-5 (written in Phase 1) already prove the migration. Test IDX-7 proves the read-only rule. | Phase 3 Task 1 |
+| P3 | Review F15 | Phase 1 Task 2 keeps one code change: the `CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target)` line. Drop the bullets "the `update` verb path calls the helper" and "the read verbs stay read-only". Both describe existing behavior. Test IDX-4 and IDX-5 (written in Phase 1) already prove the migration. Test IDX-7 proves the read-only rule. | Phase 1 Task 2 |
 | P4 | Strategy | Add two modules to the Phase 3 verb task: `benchmark/baseline.ts` (compare, read, and write the baseline) and `benchmark/verb.ts` (run the suite, compare, write, return the exit code). Spec Q3 lists the baseline comparison, and the plan omits it. Each module gets a test file. | Phase 2 Red |
 | P5 | Strategy | Add the documentation artifact tests (usage text, `README.md`, `graphing-tools/README.md`, the skill Commands block, the package script, the ignore rule) to the Phase 2 Red tasks. The plan has no Red test for these criteria. | Phase 2 Red |
 | P6 | Strategy | Spec Q4: a run with `--update-baseline` replaces the baseline, skips the comparison, and exits `0`. Spec Q3: the size receipt uses the project of the run (its `fileCount`). The default-count run proves the 30% limit (receipt R1). Define `ratio` as `afterBytes / beforeBytes`; the limit is `ratio <= 1.30`. | Phase 2 Red |
@@ -60,7 +60,7 @@ Phase 1 Red needs no amendment. Plan bullet 4 of Phase 1 says "fixed fixture". P
 
 ## 6. Phase 1 — Red: the index set
 
-Risk: `low` (tests only; the migration risk sits in Phase 3 Task 1, class `medium`). Review applicability: security n/a (static DDL, no input); UX/API n/a (no visible surface); adversarial testing applies after Phase 3 Task 1 (legacy database, repeat update, read-only verbs); browser n/a.
+Risk: `low` (tests only; the migration risk sits in Phase 1 Task 2, class `medium`). Review applicability: security n/a (static DDL, no input); UX/API n/a (no visible surface); adversarial testing applies after Phase 1 Task 2 (legacy database, repeat update, read-only verbs); browser n/a.
 Test file: `graphing-tools/index-set.test.ts` (new). No existing test file changes. Titles start with the ID.
 Fixtures:
 - F-A: `graphing-tools/fixtures/sample-project`, scanned into a temp database with `main(["bun", "repo-graph", "scan", ...])`. Tests that run `update` copy the fixture to a temp directory first.
@@ -197,19 +197,18 @@ Non-functional requirements: the deterministic generator is GEN-1 and GEN-2. The
 
 ## 8. Phase 3 — Green
 
-Risk: `medium`. Reason: Task 1 changes every persisted database on the next `init`, `scan`, or `update`. Tasks 2 and 3 add a public verb that writes files.
+Risk: `medium`. Tasks 1 and 2 add a public verb that writes files.
 Review applicability: security applies (the `--output` write target, the baseline JSON read, the temp directory); UX/API review applies (flags, exit codes, messages, docs); adversarial testing applies (section 9); browser review does not apply (no UI).
 
 | Task | Targeted command (before `GREEN_TEST_COMMAND`) | Notes |
 |------|------------------------------------------------|-------|
-| 1. Path index | `bun test graphing-tools/index-set.test.ts graphing-tools/indexes.test.ts graphing-tools/schema.test.ts graphing-tools/persistence.test.ts graphing-tools/update.test.ts graphing-tools/repo-graph.test.ts` | One code line (P3). IDX-1 to IDX-8 pass with no assertion change. |
-| 2. Suite and verb | The Phase 2 RED_TEST_COMMAND with `graphing-tools/benchmark-cli.test.ts` last | Files: five `benchmark/` modules, plus the wiring of P2, plus `tsconfig.json` (P7). Parser: strict, modeled on `parseVerifyArgs`. A usage error returns `2` from `main`, as `verify` does. |
-| 3. Script, ignore, docs | `bun test graphing-tools/benchmark-cli.test.ts` | `package.json`, `.gitignore`, usage text, two READMEs, skill Commands block. Run `bun run generate` before the commit (A10). |
+| 1. Suite and verb | The Phase 2 RED_TEST_COMMAND with `graphing-tools/benchmark-cli.test.ts` last | Files: five `benchmark/` modules, plus the wiring of P2, plus `tsconfig.json` (P7). Parser: strict, modeled on `parseVerifyArgs`. A usage error returns `2` from `main`, as `verify` does. |
+| 2. Script, ignore, docs | `bun test graphing-tools/benchmark-cli.test.ts` | `package.json`, `.gitignore`, usage text, two READMEs, skill Commands block. Run `bun run generate` before the commit (A10). |
 
 Mutation receipts (run once, then revert; the Green log records the command and the result):
-- M1 (Task 1): add `createIndexes(db)` to `handleDeps` in `graphing-tools/repo-graph.ts`. IDX-7 must fail on the `deps` row. Revert, and `git diff` must be empty.
-- M2 (Task 1): add `CREATE INDEX IF NOT EXISTS idx_nodes_package_id ON nodes(package_id)` to `createIndexes`. IDX-3 must fail. Revert, and `git diff` must be empty.
-- M3 (Task 3): add the line `benchmark/` to `.gitignore`. CLI-7 must fail. Revert, and `git diff` must be empty.
+- M1 (Phase 1 Green): add `createIndexes(db)` to `handleDeps` in `graphing-tools/repo-graph.ts`. IDX-7 must fail on the `deps` row. Revert, and `git diff` must be empty.
+- M2 (Phase 1 Green): add `CREATE INDEX IF NOT EXISTS idx_nodes_package_id ON nodes(package_id)` to `createIndexes`. IDX-3 must fail. Revert, and `git diff` must be empty.
+- M3 (Task 2): add the line `benchmark/` to `.gitignore`. CLI-7 must fail. Revert, and `git diff` must be empty.
 
 Green rules:
 - Green does not edit an assertion of a Red test. A needed change goes back to the orchestrator.

@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "Phase 1 \u2014 Contract and Red tests for the index set",
+  "baseline_sha": "d56d80cafba05e15d92d8055e7ba789f2f47d9e0",
+  "role_base_sha": "d56d80cafba05e15d92d8055e7ba789f2f47d9e0",
+  "phase_base_sha": "cf41e89a80eeda4a5e7914dbac55720f57199bf4",
+  "audited_head_sha": "d56d80cafba05e15d92d8055e7ba789f2f47d9e0",
+  "status": "pass",
+  "summary": "Q1 passes on fresh and legacy databases. Both steps of the path query use the new covering index. All required gates pass. Three low-severity test and record gaps remain.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] review-a: graphing-tools/index-set.test.ts:224 checks the update exit code but not mode. A fallback could satisfy both IDX-4 and IDX-5. The independent receipt confirms incremental mode at HEAD. Assert mode on the IDX-4 receipt.",
+    "F2 [Nit] review-a: graphing-tools/index-set.test.ts:284 uses affected auth.ts, which returns a synthetic ./auth.ts entry with an empty paths array. Use src/utils.ts, which returns ./src/auth.ts with a graph path. Independent checks confirm unchanged bytes on that input in both file modes.",
+    "F3 [Nit] review-a: test-strategy.md:20,26,30,45,63 still place the index Green task in Phase 3. Plan.md:14 correctly places it in Phase 1. Amend the strategy before Phase 2."
+  ],
+  "evidence": [
+    "HEAD equals both audited_head_sha and role_base_sha. The exact diff contains the two role changes and the planned records. git diff --check passes. The Red test at 836d62a is byte-identical at HEAD.",
+    "The current scratch graph shows five production callers of createIndexes: handleInit, persistGraphFromFiles, persistPartialGraph, scanAndPersistAtomically, persistSnapshotFromFilesAtomically. The signature stays unchanged. Full-suite persistence, update, scan, partial-edge-replacement and reach tests pass.",
+    "Independent fixtures: fresh init twice and scan hold exactly 14 explicit indexes with ordered columns source,target. Legacy scan twice succeeds. Legacy update --json reports mode=incremental, fallbackToFullScan=false. Repeat update retains the index names. Forced runUpdate fullScan reports fallbackToFullScan=true. Every migration has exactly one new index and integrity_check=ok.",
+    "All 13 read verbs return 0 on legacy DB copies with modes 0644 and 0444 (uid 1001). SHA-256, index list and sidecar listing stay equal. The affected src/utils.ts probe also returns a real dependency path with unchanged hashes in both modes.",
+    "A pre-index binary compiled in scratch with indexes.ts from 5f2c509 returns 0 for all 13 read verbs on both an indexed database and its index-dropped copy. Both hashes stay equal. Its own init has no new index. The much older installed binary also has exit-code parity on both copies.",
+    "EXPLAIN QUERY PLAN on exact runPath CTE from commands.ts:369-388, tiny fixture and current repository: before = CO-ROUTINE path_cte; SETUP; SEARCH edges USING INDEX idx_edges_source (source=?); RECURSIVE STEP; SCAN p; SEARCH e USING INDEX idx_edges_source (source=?); SCAN path_cte; USE TEMP B-TREE FOR ORDER BY. After = same except both SEARCH lines use COVERING INDEX idx_edges_source_target (source=?). No ANALYZE or hints.",
+    "Heavy-run repository scan: 5389 nodes, 6978 edges, 83 files, 45322 reach rows. VACUUM on the indexed copy, then DROP INDEX idx_edges_source_target and VACUUM on the same copy: beforeBytes=36061184, afterBytes=37343232, ratio=1.035552021808269 <= 1.30. Growth=3.5552%. The reach table stays in both measurements. R1 for the 500-file generator remains a later-phase receipt.",
+    "Independent removal of only the new DDL line in a scratch git archive: exit 1, 13 pass and 7 fail (IDX-1,2,3,4,5,6,8); IDX-8 sees equal sizes 159744. This proves the missing deliverable fails (A4). M1 adds createIndexes to handleDeps: exit 1; deps fails the hash assertion, other 12 read rows pass. M2 adds idx_nodes_package_id: IDX-3 fails on the exact index list.",
+    "R5: no timing tokens or threshold assertions. R6: no existing test changed or deleted, no baseline file or results directory. A3: labeled SQL counts, exact index arrays, integer file sizes. A5: Green plan claims confirmed by actual test exits. No orchestration scripts, contract tests or registry change.",
+    "Full suite heavy-run exit 0: 861 pass, 0 fail, 7909 expect calls, 47 files (82.80 s). Focused 157 pass, 0 fail across 7 files. Index-set alone 20 pass, 0 fail, 129 expect calls. Typecheck, compat, lint, doctor exit 0. The initial 1 s full-suite timeout was superseded by a completed 240 s rerun.",
+    "Build-graph checkpoint: no-report-warranted; the fresh scratch graph provided all five production callers and the dependency check. No utility defect attributable to this change."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git diff cf41e89..d56d80c; git diff --check cf41e89..HEAD; git diff --exit-code 836d62a HEAD -- graphing-tools/index-set.test.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/index-set.test.ts",
+    "bun test graphing-tools/index-set.test.ts graphing-tools/indexes.test.ts graphing-tools/schema.test.ts graphing-tools/persistence.test.ts graphing-tools/update.test.ts graphing-tools/repo-graph.test.ts graphing-tools/scanner.test.ts",
+    "bun run typecheck; bun run typecheck:compat; bun run lint; bun run doctor",
+    "bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'bun test'",
+    "bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'bun graphing-tools/repo-graph.ts scan . \"$S/repo-current.db\"'",
+    "repo-graph callers $S/repo-current.db createIndexes --depth 1; repo-graph deps $S/repo-current.db createIndexes --downstream --depth 1; repo-graph inspect $S/repo-current.db createIndexes",
+    "bun -e independent fixture probe: main init/scan/update --json; runUpdate fullScan; 13 read verbs with chmod 0644/0444; PRAGMA integrity_check; SHA-256; EXPLAIN QUERY PLAN on exact SQL",
+    "bun -e repository copy VACUUM, DROP INDEX idx_edges_source_target, VACUUM; EXPLAIN QUERY PLAN before and after",
+    "git archive d56d80c | tar -x -C $S; remove new index line in scratch; bun test graphing-tools/index-set.test.ts; restore and mutate handleDeps; bun test graphing-tools/index-set.test.ts --test-name-pattern IDX-7; restore and add extra index; bun test graphing-tools/index-set.test.ts --test-name-pattern IDX-3",
+    "bun build --compile graphing-tools/repo-graph.ts --outfile $S/pre-index-binary (scratch with 5f2c509 indexes.ts); init and 13 reads on indexed and legacy DBs",
+    "R5 timing-token searches; git diff --name-status --diff-filter=MD cf41e89..HEAD -- '*.test.ts'; test ! -e benchmark/baseline.json; test ! -d benchmark/results"
+  ],
+  "changed_files": [
+    "graphing-tools/index-set.test.ts",
+    "graphing-tools/indexes.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/query_performance_benchmarks_20260528/jr-green-5f2c509.log",
+    "measure/runs/query_performance_benchmarks_20260528/mid-red-cf41e89.log",
+    "measure/tracks/query_performance_benchmarks_20260528/plan.md",
+    "measure/tracks/query_performance_benchmarks_20260528/spec.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "The independent migration, read-only, pre-index binary and covering-index planner probes pass."},
+    {"axis": "test_meaning", "score": 4, "evidence": "All seven Red failures reproduce, and M1/M2 fail; IDX-4 does not assert mode and IDX-7 affected uses a non-resolving path."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "The exact diff adds one DDL statement, the Red test and the planned records."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "The full suite exits 0, and the repository-size receipt gives ratio 1.035552021808269."}
+  ]
+}

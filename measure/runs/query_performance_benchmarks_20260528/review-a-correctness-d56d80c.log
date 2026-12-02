@@ -1,0 +1,29 @@
+# Review A evidence
+
+- HEAD: d56d80cafba05e15d92d8055e7ba789f2f47d9e0. Phase base: cf41e89a80eeda4a5e7914dbac55720f57199bf4.
+- Index-set gate: 20 pass, 0 fail. Focused schema, persistence, update, scan and CLI gates: 157 pass, 0 fail.
+- Full suite through heavy-run: 861 pass, 0 fail, 7909 expect calls, 47 files. Exit 0.
+- Typecheck, typecheck:compat, lint and doctor exit 0. R5 and R6 pass.
+- Fresh init and scan, legacy scan and update, forced fallback and repeat operations pass. The incremental receipt reports `mode=incremental`, `fallbackToFullScan=false`.
+- Each of the 13 read verbs returns 0 on legacy databases with modes 0644 and 0444. The hashes, index lists and sidecar listings stay unchanged.
+- Pre-index binary built in scratch from the pre-index source: all 13 reads return 0 with and without the extra index. Both hashes stay unchanged.
+- Current repository scan: 5389 nodes, 6978 edges, 83 files and 45322 reach rows. Same-schema size after VACUUM: 36061184 bytes without the index, 37343232 bytes with it. Ratio 1.035552021808269, below 1.30.
+- Real path SQL before: SEARCH edges USING INDEX idx_edges_source (source=?); SEARCH e USING INDEX idx_edges_source (source=?).
+- Real path SQL after: SEARCH edges USING COVERING INDEX idx_edges_source_target (source=?); SEARCH e USING COVERING INDEX idx_edges_source_target (source=?).
+- Missing-index mutation: 13 pass, 7 fail as expected. M1 fails IDX-7 deps on its hash assertion. M2 fails IDX-3 on the exact index list. All mutations were in scratch.
+- Graph query confirms the five production callers. No exported signature changes.
+- F1: IDX-4 lacks an explicit incremental mode assertion. F2: IDX-7 affected should use a resolving fixture path. F3: the strategy still describes the former phase order. None blocks Q1.
+- See the JSON for detailed evidence and commands.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 1 — Contract and Red tests for the index set
+commits: none
+tests_run: index-set 20 pass; focused 157 pass; full heavy-run 861 pass, 0 fail; typecheck, compat, lint, doctor pass; independent fixtures, query plans, size, compatibility and mutation receipts pass
+files_changed: review-a-correctness-d56d80c.json; review-a-correctness-d56d80c.log
+plan_updates: none
+known_failures: none blocking; F1-F3 low severity
+handoff: Pass at d56d80c. The new covering index serves both path query steps. Repository size ratio 1.035552021808269. No retry required. Review the three optional test and record improvements.
+END_MEASURE_AGENT_RESULT

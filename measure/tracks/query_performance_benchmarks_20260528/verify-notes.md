@@ -55,3 +55,21 @@ Protocol note: the orchestrator ran the mechanical protocol with command receipt
 | `bun run doctor` (before committing generated output) | 1 | ESLint passed. Doctor reported generated docs as stale because the generator changed `generated_at` and self-reported sizes. |
 
 Protocol note: the orchestrator ran the mechanical protocol with command receipts. No human confirmation was requested or claimed. The full suite printed expected ambiguity and fallback diagnostics; it passed with zero failing tests. The generated architecture file is included because its diff contains self-reported size changes beyond `generated_at`.
+
+## Phase 4 verification
+
+## Manual verification: Phase 4 (2026-12-02)
+
+| Command | Exit | Result |
+|---------|------|--------|
+| `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash .../heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun test --coverage"` | 0 | 1096 pass, 7 skip, 0 fail across 57 files. New modules (functions/lines): baseline 100.00/100.00, generator 100.00/100.00, report 100.00/100.00, suite 100.00/97.98, verb 100.00/100.00. The floor is 80% lines. |
+| `bun run generate` | 0 | Regenerated `architecture.json`; `routes.md` unchanged. |
+| `git diff --stat measure/generated/` | 1 (diff present) | 226 insertions, 4 deletions: new `generated_at`, 34 new `measure/runs` entries from the committed role artifacts, and self-reported sizes for `plan.md`, `metadata.json`, and `tech-debt.md`. Committed the refresh. |
+| `bun run doctor` | 0 | ESLint and generated-doc freshness passed. |
+| `TMPDIR=... CI=true bash .../heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun run build"` | 0 | Compiled `./bin/repo-graph` (60 modules). Copied it to `~/.local/bin/repo-graph`. |
+| `cd /home/daniebo/.cache/repo-graph-scratch/smoke-run && TMPDIR=... ~/.local/bin/repo-graph benchmark --files 36 --output .../benchmark-smoke.json` | 0 | Printed `baseline is missing` and wrote the report outside the repository. |
+| `python3 -I` JSON parse of `benchmark-smoke.json` | 0 | The report holds 11 leaf metrics, seed 20260528, and the `indexes` and `sizeReceipt` sections. |
+| `~/.local/bin/repo-graph help benchmark` | 0 | Printed the benchmark usage. |
+| `ls benchmark/` and `git status --short` | 0 | No `benchmark/baseline.json` and no `benchmark/results/` in the repository. The status is clean. |
+
+Protocol note: the Build session ran the mechanical protocol with command receipts. No human confirmation was requested or claimed. This is not a human sign-off.

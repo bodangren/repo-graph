@@ -85,7 +85,7 @@ _Status (verified 2026-07-22): the critical correctness and scanner-memory relea
   *Status: complete → 12 FRs, 37/37 top-level tasks | Priority: CRITICAL | Implementation: `9a1a602` | Supersedes: `binary_scanner_unification_20260627`*
   *Scope: deterministic full/incremental scans, ordinary call edges, sound impact/affected traversal, live freshness/FTS, accurate integrity audit, structured JSDoc + `audit --docs`, comprehensive compiled-path tests, TS7/TS6 type gates, canonical help/skill, and verified executable/skill installation.*
 
-- [ ] **Track: Query Performance Optimization & Benchmarks**
+- [~] **Track: Query Performance Optimization & Benchmarks**
   *Link: [./tracks/query_performance_benchmarks_20260528/](./tracks/query_performance_benchmarks_20260528/)* — Add composite SQLite indexes, query result caching, and a benchmark suite targeting sub-100ms dependency lookups on monorepos.
   *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion and verification.*
 

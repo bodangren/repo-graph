@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T04:40:44.645Z",
+  "generated_at": "2026-12-02T04:49:06.079Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -8,7 +8,7 @@
         "type": "file",
         "path": "contracts.ts",
         "extension": "ts",
-        "size": 38228
+        "size": 47365
       },
       {
         "type": "file",
@@ -1412,6 +1412,18 @@
             "type": "directory",
             "path": "runs/query_performance_benchmarks_20260528",
             "children": [
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/spec-review-11873c9.log",
+                "extension": "log",
+                "size": 4982
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/spec-review-11873c9.json",
+                "extension": "json",
+                "size": 11508
+              },
               {
                 "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/spec-review-e8000ee.json",

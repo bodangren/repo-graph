@@ -499,6 +499,94 @@ function collectDockerCompose(builder: ContractGraphBuilder, filePath: string): 
   });
 }
 
+/** Lexical token kinds the `next.config` env scanner needs. */
+type ConfigTokenKind = "ident" | "string" | "template" | "regex" | "number" | "punct";
+
+/** One lexical token of a `next.config` source text. */
+interface ConfigToken {
+  /** Token kind. */
+  kind: ConfigTokenKind;
+  /** Identifier name, string body, number text, or the punctuation character. */
+  value: string;
+  /** Index of the first character. */
+  start: number;
+  /** Index after the last character. */
+  end: number;
+}
+
+/** One open template literal during tokenization. */
+interface TemplateFrame {
+  /** Index of the opening backtick. */
+  start: number;
+  /** Interpolation brace depth, or `null` while in template text. */
+  braceDepth: number | null;
+}
+
+/** Maximum template nesting depth the scanner accepts. */
+const MAX_TEMPLATE_NESTING = 10000;
+
+/** Punctuation that may come before a regex literal. */
+const REGEX_PREFIX_PUNCTUATION = new Set([
+  "(", "[", "{", ",", ":", "=", "!", "&", "|", "?", ";", "+", "-", "*", "%", "<", ">", "^", "~",
+]);
+
+/** Keywords that may come before a regex literal. */
+const REGEX_PREFIX_KEYWORDS = new Set([
+  "return", "typeof", "case", "delete", "void", "instanceof", "in", "of", "yield", "await",
+]);
+
+/**
+ * Test whether a character is JavaScript whitespace.
+ *
+ * @param char Character to test.
+ * @returns True when the character is whitespace.
+ */
+function isConfigWhitespace(char: string): boolean {
+  return char === " " || char === "\t" || char === "\n" || char === "\r" || char === "\f" || char === "\v";
+}
+
+/**
+ * Test whether a character can start an identifier.
+ *
+ * @param char Character to test.
+ * @returns True for a letter, `_`, or `$`.
+ */
+function isIdentifierStart(char: string): boolean {
+  return /[A-Za-z_$]/.test(char);
+}
+
+/**
+ * Test whether a character can continue an identifier.
+ *
+ * @param char Character to test.
+ * @returns True for a letter, digit, `_`, or `$`.
+ */
+function isIdentifierPart(char: string): boolean {
+  return /[A-Za-z0-9_$]/.test(char);
+}
+
+/**
+ * Test whether a token is the given identifier.
+ *
+ * @param token Token to test, possibly absent.
+ * @param value Expected identifier name.
+ * @returns True when the token is that identifier.
+ */
+function isIdentToken(token: ConfigToken | undefined, value: string): boolean {
+  return token !== undefined && token.kind === "ident" && token.value === value;
+}
+
+/**
+ * Test whether a token is the given punctuation character.
+ *
+ * @param token Token to test, possibly absent.
+ * @param value Expected punctuation character.
+ * @returns True when the token is that punctuation character.
+ */
+function isPunctToken(token: ConfigToken | undefined, value: string): boolean {
+  return token !== undefined && token.kind === "punct" && token.value === value;
+}
+
 /**
  * Find the end of a quoted string that starts at `start`.
  *
@@ -524,166 +612,297 @@ function scanQuotedString(text: string, start: number): number {
 }
 
 /**
- * Find the end of a template literal that starts at `start`.
+ * Find the end of a regex literal that starts at `start`.
+ *
+ * The literal is only a regex when it closes on the same line. A newline
+ * before the closing slash means the slash is division, so the caller keeps it
+ * as punctuation.
  *
  * @param text Source text to scan.
- * @param start Index of the opening backtick.
- * @returns Index after the closing backtick.
+ * @param start Index of the opening slash.
+ * @returns Index after the closing slash and flags, or `undefined` when the
+ *   slash is not a regex start.
  */
-function scanTemplateLiteral(text: string, start: number): number {
+function scanRegexLiteral(text: string, start: number): number | undefined {
   let index = start + 1;
+  let inCharacterClass = false;
   while (index < text.length) {
     const char = text[index];
+    if (char === "\n" || char === "\r") return undefined;
     if (char === "\\") {
       index += 2;
       continue;
     }
-    if (char === "`") return index + 1;
-    if (char === "$" && text[index + 1] === "{") {
-      index = scanInterpolation(text, index + 2);
-      continue;
-    }
-    index++;
-  }
-  return text.length;
-}
-
-/**
- * Find the end of a `${ ... }` interpolation body that starts at `start`.
- *
- * @param text Source text to scan.
- * @param start Index after the opening brace.
- * @returns Index after the closing brace of the interpolation.
- */
-function scanInterpolation(text: string, start: number): number {
-  let depth = 1;
-  let index = start;
-  while (index < text.length) {
-    const char = text[index];
-    if (char === "\\") {
-      index += 2;
-      continue;
-    }
-    if (char === "`") {
-      index = scanTemplateLiteral(text, index);
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      index = scanQuotedString(text, index);
-      continue;
-    }
-    if (char === "{") {
-      depth++;
+    if (char === "[") {
+      inCharacterClass = true;
       index++;
       continue;
     }
-    if (char === "}") {
-      depth--;
+    if (char === "]") {
+      inCharacterClass = false;
       index++;
-      if (depth === 0) return index;
       continue;
+    }
+    if (char === "/" && !inCharacterClass) {
+      index++;
+      while (index < text.length && /[A-Za-z]/.test(text[index])) index++;
+      return index;
     }
     index++;
   }
-  return text.length;
+  return undefined;
 }
 
 /**
- * Mark every character of a source text as code or as string or comment text.
+ * Test whether a slash after `previous` starts a regex literal.
  *
- * String literals, template literals, and comments are not code. A key or a
- * brace inside such text never counts.
+ * The heuristic follows JavaScript grammar: a regex starts after an operator,
+ * an opening bracket, a comma, a colon, a question mark, a semicolon, or a
+ * keyword such as `return`. Anywhere else the slash is division.
  *
- * @param text Source text to scan.
- * @returns Mask where `true` marks code and `false` marks other text.
+ * @param previous Token before the slash, or `undefined` at the file start.
+ * @returns True when a regex literal may start here.
  */
-function buildCodeMask(text: string): boolean[] {
-  const mask = new Array<boolean>(text.length).fill(true);
+function canStartRegex(previous: ConfigToken | undefined): boolean {
+  if (previous === undefined) return true;
+  if (previous.kind === "punct") return REGEX_PREFIX_PUNCTUATION.has(previous.value);
+  if (previous.kind === "ident") return REGEX_PREFIX_KEYWORDS.has(previous.value);
+  return false;
+}
+
+/**
+ * Split a `next.config` source text into tokens in one iterative pass.
+ *
+ * The pass uses an explicit stack for template interpolation depth, so deep
+ * nesting never recurses. It classifies strings, template literals, regex
+ * literals, line comments, and block comments. Template literals are opaque
+ * tokens: their text and interpolations never name a key or a brace. When the
+ * nesting passes `MAX_TEMPLATE_NESTING` the pass returns `undefined` and the
+ * caller emits no env keys for the file.
+ *
+ * @param text Source text to tokenize.
+ * @returns Tokens of the file, or `undefined` when the input is too deep.
+ */
+function tokenizeConfigSource(text: string): ConfigToken[] | undefined {
+  const tokens: ConfigToken[] = [];
+  const frames: TemplateFrame[] = [];
   let index = 0;
+  let previous: ConfigToken | undefined;
+  const emit = (token: ConfigToken): void => {
+    if (frames.length === 0) tokens.push(token);
+    previous = token;
+  };
   while (index < text.length) {
-    const char = text[index];
-    const next = text[index + 1];
-    if (char === "/" && next === "/") {
-      const lineEnd = text.indexOf("\n", index);
-      const stop = lineEnd === -1 ? text.length : lineEnd;
-      for (let mark = index; mark < stop; mark++) mask[mark] = false;
-      index = stop;
+    const frame = frames[frames.length - 1];
+    if (frame !== undefined && frame.braceDepth === null) {
+      const char = text[index];
+      if (char === "\\") {
+        index += 2;
+        continue;
+      }
+      if (char === "`") {
+        const start = frame.start;
+        frames.pop();
+        emit({ kind: "template", value: "", start, end: index + 1 });
+        index++;
+        continue;
+      }
+      if (char === "$" && text[index + 1] === "{") {
+        frame.braceDepth = 1;
+        previous = { kind: "punct", value: "{", start: index, end: index + 2 };
+        index += 2;
+        continue;
+      }
+      index++;
       continue;
     }
-    if (char === "/" && next === "*") {
+    const char = text[index];
+    if (isConfigWhitespace(char)) {
+      index++;
+      continue;
+    }
+    if (char === "/" && text[index + 1] === "/") {
+      const lineEnd = text.indexOf("\n", index);
+      index = lineEnd === -1 ? text.length : lineEnd;
+      continue;
+    }
+    if (char === "/" && text[index + 1] === "*") {
       const commentEnd = text.indexOf("*/", index + 2);
-      const stop = commentEnd === -1 ? text.length : commentEnd + 2;
-      for (let mark = index; mark < stop; mark++) mask[mark] = false;
-      index = stop;
+      index = commentEnd === -1 ? text.length : commentEnd + 2;
       continue;
     }
     if (char === '"' || char === "'") {
-      const stop = scanQuotedString(text, index);
-      for (let mark = index; mark < stop; mark++) mask[mark] = false;
-      index = stop;
+      const end = scanQuotedString(text, index);
+      emit({ kind: "string", value: text.slice(index + 1, Math.max(index + 1, end - 1)), start: index, end });
+      index = end;
       continue;
     }
     if (char === "`") {
-      const stop = scanTemplateLiteral(text, index);
-      for (let mark = index; mark < stop; mark++) mask[mark] = false;
-      index = stop;
+      if (frames.length >= MAX_TEMPLATE_NESTING) return undefined;
+      frames.push({ start: index, braceDepth: null });
+      index++;
       continue;
     }
+    if (char === "/" && canStartRegex(previous)) {
+      const end = scanRegexLiteral(text, index);
+      if (end !== undefined) {
+        emit({ kind: "regex", value: "", start: index, end });
+        index = end;
+        continue;
+      }
+    }
+    if (isIdentifierStart(char)) {
+      let end = index + 1;
+      while (end < text.length && isIdentifierPart(text[end])) end++;
+      emit({ kind: "ident", value: text.slice(index, end), start: index, end });
+      index = end;
+      continue;
+    }
+    if (char >= "0" && char <= "9") {
+      let end = index + 1;
+      while (end < text.length && /[0-9A-Za-z_.]/.test(text[end])) end++;
+      emit({ kind: "number", value: text.slice(index, end), start: index, end });
+      index = end;
+      continue;
+    }
+    if (frame !== undefined && frame.braceDepth !== null) {
+      if (char === "{") {
+        frame.braceDepth++;
+        index++;
+        continue;
+      }
+      if (char === "}") {
+        frame.braceDepth--;
+        if (frame.braceDepth === 0) frame.braceDepth = null;
+        index++;
+        continue;
+      }
+    }
+    emit({ kind: "punct", value: char, start: index, end: index + 1 });
     index++;
   }
-  return mask;
+  return tokens;
 }
 
 /**
- * Find the brace that closes the object opened at `braceIndex`.
+ * Compute the brace depth before each token.
  *
- * @param text Source text to scan.
- * @param mask Code mask of the source text.
- * @param braceIndex Index of the opening brace.
- * @returns Index of the matching closing brace, or `undefined` when the
- *   object never closes.
+ * Only `{` and `}` tokens change the depth. Template literals, strings, and
+ * regex literals are opaque tokens, so their braces never count.
+ *
+ * @param tokens Tokens of a source text.
+ * @returns Brace depth before each token.
  */
-function findMatchingBrace(text: string, mask: boolean[], braceIndex: number): number | undefined {
+function computeBraceDepths(tokens: ConfigToken[]): number[] {
+  const depths = new Array<number>(tokens.length).fill(0);
   let depth = 0;
-  for (let index = braceIndex; index < text.length; index++) {
-    if (!mask[index]) continue;
-    if (text[index] === "{") {
-      depth++;
-      continue;
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index];
+    if (token.kind === "punct" && token.value === "}") depth = Math.max(0, depth - 1);
+    depths[index] = depth;
+    if (token.kind === "punct" && token.value === "{") depth++;
+  }
+  return depths;
+}
+
+/**
+ * Find the exported config object of a `next.config` file.
+ *
+ * Accepts `module.exports = ...` and `export default ...`. The expression is
+ * an object literal, an identifier bound to a top-level `const`, `let`, or
+ * `var` object literal, or one call wrapper such as `withX({ ... })`.
+ *
+ * @param tokens Tokens of a source text.
+ * @returns Index of the opening brace of the config object, or `undefined`.
+ */
+function findConfigObjectStart(tokens: ConfigToken[]): number | undefined {
+  const depths = computeBraceDepths(tokens);
+  for (let index = 0; index < tokens.length; index++) {
+    if (depths[index] !== 0) continue;
+    const token = tokens[index];
+    if (token.kind !== "ident") continue;
+    if (token.value === "export" && isIdentToken(tokens[index + 1], "default")) {
+      return resolveConfigExpression(tokens, depths, index + 2, 0);
     }
-    if (text[index] === "}") {
-      depth--;
-      if (depth === 0) return index;
+    if (
+      token.value === "module"
+      && isPunctToken(tokens[index + 1], ".")
+      && isIdentToken(tokens[index + 2], "exports")
+      && isPunctToken(tokens[index + 3], "=")
+    ) {
+      return resolveConfigExpression(tokens, depths, index + 4, 0);
     }
   }
   return undefined;
 }
 
-/** Offsets of the `env` object body inside a source text. */
-interface EnvObjectRange {
-  /** Index after the opening brace. */
-  start: number;
-  /** Index of the matching closing brace. */
-  end: number;
+/**
+ * Resolve one config expression to an object literal brace.
+ *
+ * @param tokens Tokens of a source text.
+ * @param depths Brace depth before each token.
+ * @param index Index of the first token of the expression.
+ * @param hops Number of identifier resolutions already taken.
+ * @returns Index of the opening brace, or `undefined`.
+ */
+function resolveConfigExpression(
+  tokens: ConfigToken[],
+  depths: number[],
+  index: number,
+  hops: number,
+): number | undefined {
+  if (hops > 4) return undefined;
+  const token = tokens[index];
+  if (token === undefined) return undefined;
+  if (token.kind === "punct" && token.value === "{") return index;
+  if (token.kind !== "ident") return undefined;
+  if (token.value === "function" || token.value === "class" || token.value === "async") return undefined;
+  if (isPunctToken(tokens[index + 1], "(")) {
+    const wrapped = tokens[index + 2];
+    if (wrapped !== undefined && wrapped.kind === "punct" && wrapped.value === "{") return index + 2;
+    return undefined;
+  }
+  return resolveConfigIdentifier(tokens, depths, token.value, hops + 1);
 }
 
 /**
- * Find the `env` object of a `next.config` file.
+ * Resolve a top-level variable name to its object literal brace.
  *
- * @param text Source text to scan.
- * @param mask Code mask of the source text.
- * @returns Offsets of the `env` object body, or `undefined` when the file has
- *   no `env` object.
+ * The declaration may carry a TypeScript type annotation before `=`.
+ *
+ * @param tokens Tokens of a source text.
+ * @param depths Brace depth before each token.
+ * @param name Variable name to resolve.
+ * @param hops Number of identifier resolutions already taken.
+ * @returns Index of the opening brace, or `undefined`.
  */
-function findEnvObject(text: string, mask: boolean[]): EnvObjectRange | undefined {
-  const pattern = /\benv\s*:\s*\{/g;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(text)) !== null) {
-    const braceIndex = match.index + match[0].lastIndexOf("{");
-    if (!mask[match.index] || !mask[braceIndex]) continue;
-    const end = findMatchingBrace(text, mask, braceIndex);
-    if (end === undefined) continue;
-    return { start: braceIndex + 1, end };
+function resolveConfigIdentifier(
+  tokens: ConfigToken[],
+  depths: number[],
+  name: string,
+  hops: number,
+): number | undefined {
+  if (hops > 4) return undefined;
+  for (let index = 0; index < tokens.length; index++) {
+    if (depths[index] !== 0) continue;
+    const token = tokens[index];
+    if (token.kind !== "ident") continue;
+    if (token.value !== "const" && token.value !== "let" && token.value !== "var") continue;
+    const nameToken = tokens[index + 1];
+    if (nameToken === undefined || nameToken.kind !== "ident" || nameToken.value !== name) continue;
+    let equals = index + 2;
+    while (equals < tokens.length) {
+      if (depths[equals] === 0) {
+        if (isPunctToken(tokens[equals], "=")) break;
+        if (isPunctToken(tokens[equals], ";")) {
+          equals = tokens.length;
+          break;
+        }
+      }
+      equals++;
+    }
+    if (equals >= tokens.length) continue;
+    return resolveConfigExpression(tokens, depths, equals + 1, hops);
   }
   return undefined;
 }
@@ -697,131 +916,141 @@ interface EnvObjectKey {
 }
 
 /**
- * Skip whitespace from `index`.
+ * Find the index of the bracket that closes the one at `open`.
  *
- * @param text Source text to scan.
- * @param index Index to start at.
- * @param end Index to stop before.
- * @returns Index of the first non-whitespace character.
+ * Braces, brackets, and parentheses all count. Strings, templates, regex
+ * literals, and comments are never tokens of their own bracket kind, so their
+ * text never counts.
+ *
+ * @param tokens Tokens of a source text.
+ * @param open Index of the opening `{`, `[`, or `(` token.
+ * @returns Index of the matching closing token, or the token count when the
+ *   source ends first.
  */
-function skipWhitespace(text: string, index: number, end: number): number {
-  let cursor = index;
-  while (cursor < end && /\s/.test(text[cursor])) cursor++;
-  return cursor;
-}
-
-/**
- * Read the key of one entry of an object literal.
- *
- * The key may be a bare identifier, a single-quoted name, or a double-quoted
- * name. A name that is not an env variable shape is rejected.
- *
- * @param text Source text to scan.
- * @param index Index of the first character of the key.
- * @param end Index to stop before.
- * @returns The key name, its source offset, and the offset after the colon,
- *   or `undefined` when the entry has no env key.
- */
-function readEntryKey(
-  text: string,
-  index: number,
-  end: number,
-): { name: string; offset: number; valueStart: number } | undefined {
-  const cursor = skipWhitespace(text, index, end);
-  if (cursor >= end) return undefined;
-  const char = text[cursor];
-  let name: string;
-  let afterKey: number;
-  if (char === '"' || char === "'") {
-    const close = scanQuotedString(text, cursor);
-    name = text.slice(cursor + 1, close - 1);
-    afterKey = close;
-  } else if (/[A-Za-z_$]/.test(char)) {
-    let scan = cursor;
-    while (scan < end && /[A-Za-z0-9_$]/.test(text[scan])) scan++;
-    name = text.slice(cursor, scan);
-    afterKey = scan;
-  } else {
-    return undefined;
-  }
-  const colon = skipWhitespace(text, afterKey, end);
-  if (text[colon] !== ":") return undefined;
-  if (!ENV_NAME_PATTERN.test(name)) return undefined;
-  return { name, offset: cursor, valueStart: colon + 1 };
-}
-
-/**
- * Read the top-level keys of a `next.config` `env` object.
- *
- * Only keys at the entry position of the `env` object count. String values,
- * template values, and comments never name a key, and nested objects and
- * arrays are skipped by brace and bracket depth.
- *
- * @param text Source text to scan.
- * @param mask Code mask of the source text.
- * @param start Index after the opening brace of the `env` object.
- * @param end Index of the matching closing brace.
- * @returns Env keys with their source lines.
- */
-function readEnvObjectKeys(text: string, mask: boolean[], start: number, end: number): EnvObjectKey[] {
-  const keys: EnvObjectKey[] = [];
-  let index = start;
+function findClosingToken(tokens: ConfigToken[], open: number): number {
   let depth = 0;
-  let atEntryStart = true;
-  while (index < end) {
-    if (!mask[index]) {
-      index++;
-      continue;
-    }
-    const char = text[index];
-    if (char === "," && depth === 0) {
-      atEntryStart = true;
-      index++;
-      continue;
-    }
-    if (char === "{" || char === "[" || char === "(") {
-      depth++;
-      atEntryStart = false;
-      index++;
-      continue;
-    }
-    if (char === "}" || char === "]" || char === ")") {
+  for (let index = open; index < tokens.length; index++) {
+    const token = tokens[index];
+    if (token.kind !== "punct") continue;
+    if (token.value === "{" || token.value === "[" || token.value === "(") depth++;
+    else if (token.value === "}" || token.value === "]" || token.value === ")") {
       depth--;
-      atEntryStart = false;
-      index++;
-      continue;
+      if (depth === 0) return index;
     }
-    if (atEntryStart && depth === 0) {
-      const key = readEntryKey(text, index, end);
-      if (key) {
-        keys.push({ name: key.name, line: text.slice(0, key.offset).split("\n").length });
-        index = key.valueStart;
+  }
+  return tokens.length;
+}
+
+/**
+ * Read the name of a property key token.
+ *
+ * @param token Token that may be a bare or quoted key.
+ * @returns The key name, or `undefined` when the token is not a key.
+ */
+function propertyKeyName(token: ConfigToken | undefined): string | undefined {
+  if (token === undefined) return undefined;
+  if (token.kind === "ident" || token.kind === "string") return token.value;
+  return undefined;
+}
+
+/**
+ * List the `name: value` entries at depth 1 of an object literal.
+ *
+ * Spread entries, shorthand properties, methods, and nested entries are
+ * skipped. A comment between the key and the colon never reaches the token
+ * list, so it does not block the entry.
+ *
+ * @param tokens Tokens of a source text.
+ * @param open Index of the opening brace of the object literal.
+ * @param close Index of the closing brace of the object literal.
+ * @returns For each entry, the key token index and the key name.
+ */
+function listObjectEntries(
+  tokens: ConfigToken[],
+  open: number,
+  close: number,
+): Array<{ index: number; name: string }> {
+  const entries: Array<{ index: number; name: string }> = [];
+  let depth = 0;
+  let atEntryStart = false;
+  for (let index = open; index < close; index++) {
+    const token = tokens[index];
+    if (token.kind === "punct") {
+      if (token.value === "{" || token.value === "[" || token.value === "(") {
+        depth++;
+        atEntryStart = depth === 1;
+        continue;
+      }
+      if (token.value === "}" || token.value === "]" || token.value === ")") {
+        depth--;
         atEntryStart = false;
         continue;
       }
+      if (token.value === "," && depth === 1) {
+        atEntryStart = true;
+        continue;
+      }
     }
-    if (!/\s/.test(char)) atEntryStart = false;
-    index++;
+    if (atEntryStart && depth === 1) {
+      const name = propertyKeyName(token);
+      if (name !== undefined && isPunctToken(tokens[index + 1], ":")) entries.push({ index, name });
+    }
+    atEntryStart = false;
+  }
+  return entries;
+}
+
+/**
+ * Read the env keys of the exported `next.config` object.
+ *
+ * Only the top-level `env` property of the exported config object counts.
+ * Only keys at depth 1 of that env object count.
+ *
+ * @param text Source text of the config file.
+ * @returns Env keys with their source lines, or `undefined` when the file has
+ *   no readable config `env` object.
+ */
+function readConfigEnvKeys(text: string): EnvObjectKey[] | undefined {
+  const tokens = tokenizeConfigSource(text);
+  if (tokens === undefined) return undefined;
+  const configOpen = findConfigObjectStart(tokens);
+  if (configOpen === undefined) return undefined;
+  const configClose = findClosingToken(tokens, configOpen);
+  const envEntry = listObjectEntries(tokens, configOpen, configClose).find((entry) => entry.name === "env");
+  if (envEntry === undefined) return undefined;
+  const envOpen = envEntry.index + 2;
+  if (!isPunctToken(tokens[envOpen], "{")) return undefined;
+  const envClose = findClosingToken(tokens, envOpen);
+  const keys: EnvObjectKey[] = [];
+  for (const entry of listObjectEntries(tokens, envOpen, envClose)) {
+    if (!ENV_NAME_PATTERN.test(entry.name)) continue;
+    let line = 1;
+    const offset = tokens[entry.index].start;
+    for (let cursor = text.indexOf("\n"); cursor !== -1 && cursor < offset; cursor = text.indexOf("\n", cursor + 1)) line++;
+    keys.push({ name: entry.name, line });
   }
   return keys;
 }
 
 /**
- * Collect env keys from a `next.config` `env` object.
+ * Collect env keys from the `env` property of a `next.config` file.
  *
- * Only real keys of the `env` object count. String values, template values,
- * and comments are skipped, so a value such as `'{"alpha":1}'` never names a
- * key.
+ * Only real keys of the exported config `env` object count. String values,
+ * template values, regex literals, and comments are skipped, so a value such
+ * as `'{"alpha":1}'` never names a key. A file nested past the tokenizer
+ * limit gives no keys and never throws.
+ *
+ * @param builder Contract graph builder.
+ * @param filePath Absolute path of the config file.
  */
 function collectNextConfig(builder: ContractGraphBuilder, filePath: string): void {
   const text = readTextFile(filePath);
   if (text === undefined) return;
-  const mask = buildCodeMask(text);
-  const envObject = findEnvObject(text, mask);
-  if (!envObject) return;
+  const keys = readConfigEnvKeys(text);
+  if (keys === undefined) return;
   const lines = text.split("\n");
   const fileId = addEnvFileNode(builder, filePath, lines.length);
-  for (const key of readEnvObjectKeys(text, mask, envObject.start, envObject.end)) {
+  for (const key of keys) {
     addContractEdge(builder, fileId, envContractId(key.name), "provides", filePath, key.line);
   }
 }

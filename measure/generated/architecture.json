@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T04:40:18.885Z",
+  "generated_at": "2026-12-02T04:40:43.953Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1272,7 +1272,7 @@
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/spec.md",
                 "extension": "md",
-                "size": 10456
+                "size": 10714
               },
               {
                 "type": "file",
@@ -1344,7 +1344,7 @@
                 "type": "file",
                 "path": "tracks/contract_env_scanner_20261202/plan.md",
                 "extension": "md",
-                "size": 584
+                "size": 606
               },
               {
                 "type": "file",
@@ -1742,7 +1742,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 50370
+            "size": 50738
           }
         ]
       },

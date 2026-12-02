@@ -30,7 +30,7 @@
 import { Database } from "bun:sqlite";
 import { existsSync, readFileSync } from "fs";
 import { basename, join, resolve } from "path";
-import { SyntaxKind, type CallExpression, type Node as TsMorphNode, type SourceFile, type TemplateExpression } from "ts-morph";
+import { SyntaxKind, ts, type CallExpression, type Node as TsMorphNode, type SourceFile, type TemplateExpression } from "ts-morph";
 import type { GraphEdge, GraphNode } from "./contract";
 import { extractDerivedGraphFromSourceFile } from "./derived-extraction";
 import { getMeta } from "./meta";
@@ -499,414 +499,6 @@ function collectDockerCompose(builder: ContractGraphBuilder, filePath: string): 
   });
 }
 
-/** Lexical token kinds the `next.config` env scanner needs. */
-type ConfigTokenKind = "ident" | "string" | "template" | "regex" | "number" | "punct";
-
-/** One lexical token of a `next.config` source text. */
-interface ConfigToken {
-  /** Token kind. */
-  kind: ConfigTokenKind;
-  /** Identifier name, string body, number text, or the punctuation character. */
-  value: string;
-  /** Index of the first character. */
-  start: number;
-  /** Index after the last character. */
-  end: number;
-}
-
-/** One open template literal during tokenization. */
-interface TemplateFrame {
-  /** Index of the opening backtick. */
-  start: number;
-  /** Interpolation brace depth, or `null` while in template text. */
-  braceDepth: number | null;
-}
-
-/** Maximum template nesting depth the scanner accepts. */
-const MAX_TEMPLATE_NESTING = 10000;
-
-/** Punctuation that may come before a regex literal. */
-const REGEX_PREFIX_PUNCTUATION = new Set([
-  "(", "[", "{", ",", ":", "=", "!", "&", "|", "?", ";", "+", "-", "*", "%", "<", ">", "^", "~",
-]);
-
-/** Keywords that may come before a regex literal. */
-const REGEX_PREFIX_KEYWORDS = new Set([
-  "return", "typeof", "case", "delete", "void", "instanceof", "in", "of", "yield", "await",
-]);
-
-/**
- * Test whether a character is JavaScript whitespace.
- *
- * @param char Character to test.
- * @returns True when the character is whitespace.
- */
-function isConfigWhitespace(char: string): boolean {
-  return char === " " || char === "\t" || char === "\n" || char === "\r" || char === "\f" || char === "\v";
-}
-
-/**
- * Test whether a character can start an identifier.
- *
- * @param char Character to test.
- * @returns True for a letter, `_`, or `$`.
- */
-function isIdentifierStart(char: string): boolean {
-  return /[A-Za-z_$]/.test(char);
-}
-
-/**
- * Test whether a character can continue an identifier.
- *
- * @param char Character to test.
- * @returns True for a letter, digit, `_`, or `$`.
- */
-function isIdentifierPart(char: string): boolean {
-  return /[A-Za-z0-9_$]/.test(char);
-}
-
-/**
- * Test whether a token is the given identifier.
- *
- * @param token Token to test, possibly absent.
- * @param value Expected identifier name.
- * @returns True when the token is that identifier.
- */
-function isIdentToken(token: ConfigToken | undefined, value: string): boolean {
-  return token !== undefined && token.kind === "ident" && token.value === value;
-}
-
-/**
- * Test whether a token is the given punctuation character.
- *
- * @param token Token to test, possibly absent.
- * @param value Expected punctuation character.
- * @returns True when the token is that punctuation character.
- */
-function isPunctToken(token: ConfigToken | undefined, value: string): boolean {
-  return token !== undefined && token.kind === "punct" && token.value === value;
-}
-
-/**
- * Find the end of a quoted string that starts at `start`.
- *
- * @param text Source text to scan.
- * @param start Index of the opening quote.
- * @returns Index after the closing quote, or the end of the line for an
- *   unterminated string.
- */
-function scanQuotedString(text: string, start: number): number {
-  const quote = text[start];
-  let index = start + 1;
-  while (index < text.length) {
-    const char = text[index];
-    if (char === "\\") {
-      index += 2;
-      continue;
-    }
-    if (char === quote) return index + 1;
-    if (char === "\n") return index;
-    index++;
-  }
-  return text.length;
-}
-
-/**
- * Find the end of a regex literal that starts at `start`.
- *
- * The literal is only a regex when it closes on the same line. A newline
- * before the closing slash means the slash is division, so the caller keeps it
- * as punctuation.
- *
- * @param text Source text to scan.
- * @param start Index of the opening slash.
- * @returns Index after the closing slash and flags, or `undefined` when the
- *   slash is not a regex start.
- */
-function scanRegexLiteral(text: string, start: number): number | undefined {
-  let index = start + 1;
-  let inCharacterClass = false;
-  while (index < text.length) {
-    const char = text[index];
-    if (char === "\n" || char === "\r") return undefined;
-    if (char === "\\") {
-      index += 2;
-      continue;
-    }
-    if (char === "[") {
-      inCharacterClass = true;
-      index++;
-      continue;
-    }
-    if (char === "]") {
-      inCharacterClass = false;
-      index++;
-      continue;
-    }
-    if (char === "/" && !inCharacterClass) {
-      index++;
-      while (index < text.length && /[A-Za-z]/.test(text[index])) index++;
-      return index;
-    }
-    index++;
-  }
-  return undefined;
-}
-
-/**
- * Test whether a slash after `previous` starts a regex literal.
- *
- * The heuristic follows JavaScript grammar: a regex starts after an operator,
- * an opening bracket, a comma, a colon, a question mark, a semicolon, or a
- * keyword such as `return`. Anywhere else the slash is division.
- *
- * @param previous Token before the slash, or `undefined` at the file start.
- * @returns True when a regex literal may start here.
- */
-function canStartRegex(previous: ConfigToken | undefined): boolean {
-  if (previous === undefined) return true;
-  if (previous.kind === "punct") return REGEX_PREFIX_PUNCTUATION.has(previous.value);
-  if (previous.kind === "ident") return REGEX_PREFIX_KEYWORDS.has(previous.value);
-  return false;
-}
-
-/**
- * Split a `next.config` source text into tokens in one iterative pass.
- *
- * The pass uses an explicit stack for template interpolation depth, so deep
- * nesting never recurses. It classifies strings, template literals, regex
- * literals, line comments, and block comments. Template literals are opaque
- * tokens: their text and interpolations never name a key or a brace. When the
- * nesting passes `MAX_TEMPLATE_NESTING` the pass returns `undefined` and the
- * caller emits no env keys for the file.
- *
- * @param text Source text to tokenize.
- * @returns Tokens of the file, or `undefined` when the input is too deep.
- */
-function tokenizeConfigSource(text: string): ConfigToken[] | undefined {
-  const tokens: ConfigToken[] = [];
-  const frames: TemplateFrame[] = [];
-  let index = 0;
-  let previous: ConfigToken | undefined;
-  const emit = (token: ConfigToken): void => {
-    if (frames.length === 0) tokens.push(token);
-    previous = token;
-  };
-  while (index < text.length) {
-    const frame = frames[frames.length - 1];
-    if (frame !== undefined && frame.braceDepth === null) {
-      const char = text[index];
-      if (char === "\\") {
-        index += 2;
-        continue;
-      }
-      if (char === "`") {
-        const start = frame.start;
-        frames.pop();
-        emit({ kind: "template", value: "", start, end: index + 1 });
-        index++;
-        continue;
-      }
-      if (char === "$" && text[index + 1] === "{") {
-        frame.braceDepth = 1;
-        previous = { kind: "punct", value: "{", start: index, end: index + 2 };
-        index += 2;
-        continue;
-      }
-      index++;
-      continue;
-    }
-    const char = text[index];
-    if (isConfigWhitespace(char)) {
-      index++;
-      continue;
-    }
-    if (char === "/" && text[index + 1] === "/") {
-      const lineEnd = text.indexOf("\n", index);
-      index = lineEnd === -1 ? text.length : lineEnd;
-      continue;
-    }
-    if (char === "/" && text[index + 1] === "*") {
-      const commentEnd = text.indexOf("*/", index + 2);
-      index = commentEnd === -1 ? text.length : commentEnd + 2;
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      const end = scanQuotedString(text, index);
-      emit({ kind: "string", value: text.slice(index + 1, Math.max(index + 1, end - 1)), start: index, end });
-      index = end;
-      continue;
-    }
-    if (char === "`") {
-      if (frames.length >= MAX_TEMPLATE_NESTING) return undefined;
-      frames.push({ start: index, braceDepth: null });
-      index++;
-      continue;
-    }
-    if (char === "/" && canStartRegex(previous)) {
-      const end = scanRegexLiteral(text, index);
-      if (end !== undefined) {
-        emit({ kind: "regex", value: "", start: index, end });
-        index = end;
-        continue;
-      }
-    }
-    if (isIdentifierStart(char)) {
-      let end = index + 1;
-      while (end < text.length && isIdentifierPart(text[end])) end++;
-      emit({ kind: "ident", value: text.slice(index, end), start: index, end });
-      index = end;
-      continue;
-    }
-    if (char >= "0" && char <= "9") {
-      let end = index + 1;
-      while (end < text.length && /[0-9A-Za-z_.]/.test(text[end])) end++;
-      emit({ kind: "number", value: text.slice(index, end), start: index, end });
-      index = end;
-      continue;
-    }
-    if (frame !== undefined && frame.braceDepth !== null) {
-      if (char === "{") {
-        frame.braceDepth++;
-        index++;
-        continue;
-      }
-      if (char === "}") {
-        frame.braceDepth--;
-        if (frame.braceDepth === 0) frame.braceDepth = null;
-        index++;
-        continue;
-      }
-    }
-    emit({ kind: "punct", value: char, start: index, end: index + 1 });
-    index++;
-  }
-  return tokens;
-}
-
-/**
- * Compute the brace depth before each token.
- *
- * Only `{` and `}` tokens change the depth. Template literals, strings, and
- * regex literals are opaque tokens, so their braces never count.
- *
- * @param tokens Tokens of a source text.
- * @returns Brace depth before each token.
- */
-function computeBraceDepths(tokens: ConfigToken[]): number[] {
-  const depths = new Array<number>(tokens.length).fill(0);
-  let depth = 0;
-  for (let index = 0; index < tokens.length; index++) {
-    const token = tokens[index];
-    if (token.kind === "punct" && token.value === "}") depth = Math.max(0, depth - 1);
-    depths[index] = depth;
-    if (token.kind === "punct" && token.value === "{") depth++;
-  }
-  return depths;
-}
-
-/**
- * Find the exported config object of a `next.config` file.
- *
- * Accepts `module.exports = ...` and `export default ...`. The expression is
- * an object literal, an identifier bound to a top-level `const`, `let`, or
- * `var` object literal, or one call wrapper such as `withX({ ... })`.
- *
- * @param tokens Tokens of a source text.
- * @returns Index of the opening brace of the config object, or `undefined`.
- */
-function findConfigObjectStart(tokens: ConfigToken[]): number | undefined {
-  const depths = computeBraceDepths(tokens);
-  for (let index = 0; index < tokens.length; index++) {
-    if (depths[index] !== 0) continue;
-    const token = tokens[index];
-    if (token.kind !== "ident") continue;
-    if (token.value === "export" && isIdentToken(tokens[index + 1], "default")) {
-      return resolveConfigExpression(tokens, depths, index + 2, 0);
-    }
-    if (
-      token.value === "module"
-      && isPunctToken(tokens[index + 1], ".")
-      && isIdentToken(tokens[index + 2], "exports")
-      && isPunctToken(tokens[index + 3], "=")
-    ) {
-      return resolveConfigExpression(tokens, depths, index + 4, 0);
-    }
-  }
-  return undefined;
-}
-
-/**
- * Resolve one config expression to an object literal brace.
- *
- * @param tokens Tokens of a source text.
- * @param depths Brace depth before each token.
- * @param index Index of the first token of the expression.
- * @param hops Number of identifier resolutions already taken.
- * @returns Index of the opening brace, or `undefined`.
- */
-function resolveConfigExpression(
-  tokens: ConfigToken[],
-  depths: number[],
-  index: number,
-  hops: number,
-): number | undefined {
-  if (hops > 4) return undefined;
-  const token = tokens[index];
-  if (token === undefined) return undefined;
-  if (token.kind === "punct" && token.value === "{") return index;
-  if (token.kind !== "ident") return undefined;
-  if (token.value === "function" || token.value === "class" || token.value === "async") return undefined;
-  if (isPunctToken(tokens[index + 1], "(")) {
-    const wrapped = tokens[index + 2];
-    if (wrapped !== undefined && wrapped.kind === "punct" && wrapped.value === "{") return index + 2;
-    return undefined;
-  }
-  return resolveConfigIdentifier(tokens, depths, token.value, hops + 1);
-}
-
-/**
- * Resolve a top-level variable name to its object literal brace.
- *
- * The declaration may carry a TypeScript type annotation before `=`.
- *
- * @param tokens Tokens of a source text.
- * @param depths Brace depth before each token.
- * @param name Variable name to resolve.
- * @param hops Number of identifier resolutions already taken.
- * @returns Index of the opening brace, or `undefined`.
- */
-function resolveConfigIdentifier(
-  tokens: ConfigToken[],
-  depths: number[],
-  name: string,
-  hops: number,
-): number | undefined {
-  if (hops > 4) return undefined;
-  for (let index = 0; index < tokens.length; index++) {
-    if (depths[index] !== 0) continue;
-    const token = tokens[index];
-    if (token.kind !== "ident") continue;
-    if (token.value !== "const" && token.value !== "let" && token.value !== "var") continue;
-    const nameToken = tokens[index + 1];
-    if (nameToken === undefined || nameToken.kind !== "ident" || nameToken.value !== name) continue;
-    let equals = index + 2;
-    while (equals < tokens.length) {
-      if (depths[equals] === 0) {
-        if (isPunctToken(tokens[equals], "=")) break;
-        if (isPunctToken(tokens[equals], ";")) {
-          equals = tokens.length;
-          break;
-        }
-      }
-      equals++;
-    }
-    if (equals >= tokens.length) continue;
-    return resolveConfigExpression(tokens, depths, equals + 1, hops);
-  }
-  return undefined;
-}
-
 /** One env key read from a `next.config` `env` object. */
 interface EnvObjectKey {
   /** Env variable name of the key. */
@@ -915,130 +507,374 @@ interface EnvObjectKey {
   line: number;
 }
 
-/**
- * Find the index of the bracket that closes the one at `open`.
- *
- * Braces, brackets, and parentheses all count. Strings, templates, regex
- * literals, and comments are never tokens of their own bracket kind, so their
- * text never counts.
- *
- * @param tokens Tokens of a source text.
- * @param open Index of the opening `{`, `[`, or `(` token.
- * @returns Index of the matching closing token, or the token count when the
- *   source ends first.
- */
-function findClosingToken(tokens: ConfigToken[], open: number): number {
-  let depth = 0;
-  for (let index = open; index < tokens.length; index++) {
-    const token = tokens[index];
-    if (token.kind !== "punct") continue;
-    if (token.value === "{" || token.value === "[" || token.value === "(") depth++;
-    else if (token.value === "}" || token.value === "]" || token.value === ")") {
-      depth--;
-      if (depth === 0) return index;
-    }
-  }
-  return tokens.length;
+/** The `env` property of an object value: ambiguous, not an object, or a key list. */
+type ConfigEnvState = "ambiguous" | "opaque" | { keys: EnvObjectKey[] };
+
+/** Static facts about one object literal, taken when the program reaches it. */
+interface ConfigObjectInfo {
+  /** Static env-name keys in order, with spreads of known objects merged in. */
+  keys: EnvObjectKey[];
+  /** The `env` property after every later property, spread, and assignment, or `undefined` when absent. */
+  env: ConfigEnvState | undefined;
 }
 
+/** A known object, or `null` when the value cannot be resolved. */
+type ConfigValue = ConfigObjectInfo | null;
+
 /**
- * Read the name of a property key token.
+ * Read the text of a static property name.
  *
- * @param token Token that may be a bare or quoted key.
- * @returns The key name, or `undefined` when the token is not a key.
+ * @param name Property name node.
+ * @returns Decoded name text, or `undefined` for a dynamic or private name.
  */
-function propertyKeyName(token: ConfigToken | undefined): string | undefined {
-  if (token === undefined) return undefined;
-  if (token.kind === "ident" || token.kind === "string") return token.value;
+function configPropertyName(name: ts.PropertyName): string | undefined {
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name) || ts.isNoSubstitutionTemplateLiteral(name)) {
+    return name.text;
+  }
+  if (ts.isComputedPropertyName(name)) {
+    const inner = unwrapConfigExpression(name.expression);
+    if (ts.isStringLiteral(inner) || ts.isNumericLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner)) {
+      return inner.text;
+    }
+  }
   return undefined;
 }
 
 /**
- * List the `name: value` entries at depth 1 of an object literal.
+ * Strip parentheses, type casts, `satisfies`, and non-null assertions.
  *
- * Spread entries, shorthand properties, methods, and nested entries are
- * skipped. A comment between the key and the colon never reaches the token
- * list, so it does not block the entry.
- *
- * @param tokens Tokens of a source text.
- * @param open Index of the opening brace of the object literal.
- * @param close Index of the closing brace of the object literal.
- * @returns For each entry, the key token index and the key name.
+ * @param expression Expression to unwrap.
+ * @returns The inner expression.
  */
-function listObjectEntries(
-  tokens: ConfigToken[],
-  open: number,
-  close: number,
-): Array<{ index: number; name: string }> {
-  const entries: Array<{ index: number; name: string }> = [];
-  let depth = 0;
-  let atEntryStart = false;
-  for (let index = open; index < close; index++) {
-    const token = tokens[index];
-    if (token.kind === "punct") {
-      if (token.value === "{" || token.value === "[" || token.value === "(") {
-        depth++;
-        atEntryStart = depth === 1;
-        continue;
-      }
-      if (token.value === "}" || token.value === "]" || token.value === ")") {
-        depth--;
-        atEntryStart = false;
-        continue;
-      }
-      if (token.value === "," && depth === 1) {
-        atEntryStart = true;
-        continue;
-      }
-    }
-    if (atEntryStart && depth === 1) {
-      const name = propertyKeyName(token);
-      if (name !== undefined && isPunctToken(tokens[index + 1], ":")) entries.push({ index, name });
-    }
-    atEntryStart = false;
+function unwrapConfigExpression(expression: ts.Expression): ts.Expression {
+  let current = expression;
+  while (
+    ts.isParenthesizedExpression(current)
+    || ts.isAsExpression(current)
+    || ts.isSatisfiesExpression(current)
+    || ts.isNonNullExpression(current)
+    || ts.isTypeAssertionExpression(current)
+  ) {
+    current = current.expression;
   }
-  return entries;
+  return current;
 }
 
 /**
- * Read the env keys of the exported `next.config` object.
+ * Test whether a node is the member path `module.exports`.
  *
- * Only the top-level `env` property of the exported config object counts.
- * Only keys at depth 1 of that env object count.
+ * @param node Node to test.
+ * @returns True for `module.exports`.
+ */
+function isModuleExportsAccess(node: ts.Node): boolean {
+  return ts.isPropertyAccessExpression(node)
+    && ts.isIdentifier(node.expression)
+    && node.expression.text === "module"
+    && node.name.text === "exports";
+}
+
+/**
+ * Test whether a call is `Object.assign(...)`.
+ *
+ * @param node Call expression to test.
+ * @returns True for `Object.assign`.
+ */
+function isObjectAssignCall(node: ts.CallExpression): boolean {
+  const callee = node.expression;
+  return ts.isPropertyAccessExpression(callee)
+    && ts.isIdentifier(callee.expression)
+    && callee.expression.text === "Object"
+    && callee.name.text === "assign";
+}
+
+/**
+ * Collect the identifiers a binding pattern declares.
+ *
+ * @param name Binding name or pattern.
+ * @returns Declared names.
+ */
+function bindingNames(name: ts.BindingName): string[] {
+  const names: string[] = [];
+  const stack: ts.BindingName[] = [name];
+  while (stack.length > 0) {
+    const current = stack.pop() as ts.BindingName;
+    if (ts.isIdentifier(current)) {
+      names.push(current.text);
+      continue;
+    }
+    for (const element of current.elements) {
+      if (ts.isBindingElement(element)) stack.push(element.name);
+    }
+  }
+  return names;
+}
+
+/**
+ * Evaluate the exported config object of a parsed `next.config` file.
+ *
+ * The walk reads the top-level statements once, in order. It keeps the object
+ * each top-level name holds at that point, so a later reassignment, a later
+ * property, a later spread, and `module.exports.env = ...` replace earlier
+ * values. A form the walk cannot prove gives `undefined`, never a guess.
+ *
+ * @param sourceFile Parsed config file.
+ * @returns The config `env` keys, or `undefined` when no env object is provable.
+ */
+function evaluateConfigEnv(sourceFile: ts.SourceFile): EnvObjectKey[] | undefined {
+  const infos = new Map<ts.ObjectLiteralExpression, ConfigObjectInfo>();
+  const bindings = new Map<string, ConfigValue>();
+  let moduleExports: ConfigValue | undefined;
+  let finalExport: ConfigValue | undefined;
+
+  const lineOf = (node: ts.Node): number => sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+
+  const currentExports = (): ConfigValue => {
+    if (moduleExports === undefined) moduleExports = { keys: [], env: undefined };
+    return moduleExports;
+  };
+
+  const envStateOf = (expression: ts.Expression): ConfigEnvState => {
+    const value = unwrapConfigExpression(expression);
+    if (ts.isObjectLiteralExpression(value)) return { keys: infoOf(value).keys };
+    if (ts.isIdentifier(value)) {
+      const bound = bindings.get(value.text);
+      if (bound) return { keys: bound.keys };
+    }
+    return "opaque";
+  };
+
+  const resolveValue = (expression: ts.Expression, allowCalls: boolean): ConfigValue => {
+    let current = unwrapConfigExpression(expression);
+    while (allowCalls && ts.isCallExpression(current)) {
+      const first = current.arguments[0];
+      if (first === undefined || ts.isSpreadElement(first)) return null;
+      current = unwrapConfigExpression(first);
+    }
+    if (ts.isObjectLiteralExpression(current)) return infoOf(current);
+    if (ts.isIdentifier(current)) return bindings.get(current.text) ?? null;
+    if (isModuleExportsAccess(current)) return currentExports();
+    return null;
+  };
+
+  const infoOf = (literal: ts.ObjectLiteralExpression): ConfigObjectInfo => {
+    const cached = infos.get(literal);
+    if (cached) return cached;
+    const info: ConfigObjectInfo = { keys: [], env: undefined };
+    infos.set(literal, info);
+    const keyMap = new Map<string, EnvObjectKey>();
+    const addKey = (key: EnvObjectKey): void => {
+      keyMap.delete(key.name);
+      keyMap.set(key.name, key);
+    };
+    for (const property of literal.properties) {
+      if (ts.isSpreadAssignment(property)) {
+        const spread = resolveValue(property.expression, false);
+        if (spread === null) {
+          info.env = "ambiguous";
+          continue;
+        }
+        for (const key of spread.keys) addKey(key);
+        if (spread.env !== undefined) info.env = spread.env;
+        continue;
+      }
+      if (ts.isShorthandPropertyAssignment(property) && property.name.text === "env") {
+        const bound = bindings.get("env");
+        info.env = bound ? { keys: bound.keys } : "opaque";
+      }
+      if (property.name === undefined) continue;
+      const name = configPropertyName(property.name);
+      if (name === undefined) {
+        if (ts.isComputedPropertyName(property.name)) info.env = "ambiguous";
+        continue;
+      }
+      if (name === "env" && !ts.isShorthandPropertyAssignment(property)) {
+        info.env = ts.isPropertyAssignment(property) ? envStateOf(property.initializer) : "opaque";
+      }
+      if ((ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) && ENV_NAME_PATTERN.test(name)) {
+        addKey({ name, line: lineOf(property.name) });
+      }
+    }
+    info.keys = [...keyMap.values()];
+    return info;
+  };
+
+  /** Resolve `X.env` and `X["env"]` to the object `X` that holds the property. */
+  const envAssignmentTarget = (left: ts.Expression): { target: ConfigValue; dynamic: boolean } | undefined => {
+    let base: ts.Expression;
+    let dynamic = false;
+    if (ts.isPropertyAccessExpression(left)) {
+      if (left.name.text !== "env") return undefined;
+      base = left.expression;
+    } else if (ts.isElementAccessExpression(left)) {
+      const key = unwrapConfigExpression(left.argumentExpression);
+      if (ts.isStringLiteral(key) || ts.isNoSubstitutionTemplateLiteral(key)) {
+        if (key.text !== "env") return undefined;
+      } else {
+        dynamic = true;
+      }
+      base = left.expression;
+    } else {
+      return undefined;
+    }
+    if (ts.isIdentifier(base)) {
+      return bindings.has(base.text) ? { target: bindings.get(base.text) ?? null, dynamic } : undefined;
+    }
+    if (isModuleExportsAccess(base)) return { target: currentExports(), dynamic };
+    return undefined;
+  };
+
+  const markAssigned = (left: ts.Expression): void => {
+    const target = unwrapConfigExpression(left);
+    if (ts.isIdentifier(target)) {
+      if (bindings.has(target.text)) bindings.set(target.text, null);
+      return;
+    }
+    if (isModuleExportsAccess(target)) {
+      moduleExports = null;
+      finalExport = null;
+      return;
+    }
+    const envTarget = envAssignmentTarget(target);
+    if (envTarget?.target) envTarget.target.env = "ambiguous";
+  };
+
+  const markMutated = (argument: ts.Expression | undefined): void => {
+    if (argument === undefined) return;
+    const value = resolveValue(argument, false);
+    if (value) value.env = "ambiguous";
+  };
+
+  /** Mark every top-level name and the export that a statement may change. */
+  const taint = (root: ts.Node): void => {
+    const stack: ts.Node[] = [root];
+    while (stack.length > 0) {
+      const node = stack.pop() as ts.Node;
+      if (ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
+        markAssigned(node.left);
+      } else if (ts.isCallExpression(node) && isObjectAssignCall(node)) {
+        markMutated(node.arguments[0]);
+      } else if (ts.isDeleteExpression(node)) {
+        markAssigned(node.expression);
+      }
+      ts.forEachChild(node, (child) => {
+        stack.push(child);
+      });
+    }
+  };
+
+  /** Apply a plain `=` assignment statement; return false for any other form. */
+  const applyAssignment = (expression: ts.Expression): boolean => {
+    const assignment = unwrapConfigExpression(expression);
+    if (!ts.isBinaryExpression(assignment) || assignment.operatorToken.kind !== ts.SyntaxKind.EqualsToken) return false;
+    const left = unwrapConfigExpression(assignment.left);
+    if (ts.isIdentifier(left)) {
+      bindings.set(left.text, resolveValue(assignment.right, true));
+      return true;
+    }
+    if (isModuleExportsAccess(left)) {
+      moduleExports = resolveValue(assignment.right, true);
+      finalExport = moduleExports;
+      return true;
+    }
+    const envTarget = envAssignmentTarget(left);
+    if (envTarget === undefined) return false;
+    if (envTarget.target) {
+      envTarget.target.env = envTarget.dynamic ? "ambiguous" : envStateOf(assignment.right);
+      if (finalExport === undefined && envTarget.target === moduleExports) finalExport = moduleExports;
+    }
+    return true;
+  };
+
+  const bindDeclarations = (list: ts.VariableDeclarationList): void => {
+    const isVar = (list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) === 0;
+    for (const declaration of list.declarations) {
+      if (!ts.isIdentifier(declaration.name)) {
+        for (const name of bindingNames(declaration.name)) bindings.set(name, null);
+        continue;
+      }
+      const name = declaration.name.text;
+      if (declaration.initializer) bindings.set(name, resolveValue(declaration.initializer, true));
+      else if (!(isVar && bindings.has(name))) bindings.set(name, null);
+    }
+  };
+
+  for (const statement of sourceFile.statements) {
+    if (ts.isVariableStatement(statement)) {
+      bindDeclarations(statement.declarationList);
+    } else if (ts.isExportAssignment(statement)) {
+      finalExport = resolveValue(statement.expression, true);
+    } else if (ts.isExpressionStatement(statement)) {
+      if (!applyAssignment(statement.expression)) taint(statement);
+    } else if (
+      ts.isImportDeclaration(statement)
+      || ts.isExportDeclaration(statement)
+      || ts.isFunctionDeclaration(statement)
+      || ts.isClassDeclaration(statement)
+      || ts.isInterfaceDeclaration(statement)
+      || ts.isTypeAliasDeclaration(statement)
+      || ts.isEnumDeclaration(statement)
+      || ts.isModuleDeclaration(statement)
+      || ts.isEmptyStatement(statement)
+    ) {
+      continue;
+    } else {
+      taint(statement);
+    }
+  }
+
+  const config = finalExport ?? null;
+  if (config === null) return undefined;
+  const state = config.env;
+  if (state === undefined || state === "ambiguous" || state === "opaque") return undefined;
+  return state.keys;
+}
+
+/**
+ * Read the env keys of the exported `next.config` object from its TypeScript AST.
+ *
+ * Supported: `export default <expr>`, `export = <expr>`, `module.exports = <expr>`,
+ * and `module.exports.env = ...`, where `<expr>` is an object literal, a top-level
+ * `const`, `let`, or `var` name (the last assignment before the export counts), or
+ * any number of call wrappers whose first argument is such a value, with casts,
+ * `satisfies`, parentheses, and non-null assertions unwrapped. The last `env`
+ * property or spread wins. Keys are identifiers, string keys (escapes decoded),
+ * computed literal keys, and shorthand names; spreads of known objects merge in.
+ *
+ * Unsupported forms give no keys: a function export, `export { x as default }`,
+ * an `env` built by a call, an unresolvable spread after `env`, a conditional or
+ * nested reassignment, an `Object.assign` on the config, a syntax error, and a
+ * file the parser cannot handle without a stack overflow. A wrapper call may
+ * rewrite `env` at run time; the scan does not model that. Other calls that
+ * mutate the config are not tracked.
  *
  * @param text Source text of the config file.
- * @returns Env keys with their source lines, or `undefined` when the file has
- *   no readable config `env` object.
+ * @param filePath Config file path; its extension picks the script kind.
+ * @returns Env keys with their source lines, or `undefined` when no env object is provable.
  */
-function readConfigEnvKeys(text: string): EnvObjectKey[] | undefined {
-  const tokens = tokenizeConfigSource(text);
-  if (tokens === undefined) return undefined;
-  const configOpen = findConfigObjectStart(tokens);
-  if (configOpen === undefined) return undefined;
-  const configClose = findClosingToken(tokens, configOpen);
-  const envEntry = listObjectEntries(tokens, configOpen, configClose).find((entry) => entry.name === "env");
-  if (envEntry === undefined) return undefined;
-  const envOpen = envEntry.index + 2;
-  if (!isPunctToken(tokens[envOpen], "{")) return undefined;
-  const envClose = findClosingToken(tokens, envOpen);
-  const keys: EnvObjectKey[] = [];
-  for (const entry of listObjectEntries(tokens, envOpen, envClose)) {
-    if (!ENV_NAME_PATTERN.test(entry.name)) continue;
-    let line = 1;
-    const offset = tokens[entry.index].start;
-    for (let cursor = text.indexOf("\n"); cursor !== -1 && cursor < offset; cursor = text.indexOf("\n", cursor + 1)) line++;
-    keys.push({ name: entry.name, line });
+function readConfigEnvKeys(text: string, filePath: string): EnvObjectKey[] | undefined {
+  const isTypeScript = /\.[cm]?ts$/.test(filePath);
+  try {
+    const sourceFile = ts.createSourceFile(
+      filePath,
+      text,
+      ts.ScriptTarget.Latest,
+      false,
+      isTypeScript ? ts.ScriptKind.TS : ts.ScriptKind.JS,
+    );
+    const syntaxErrors = (sourceFile as unknown as { parseDiagnostics?: unknown[] }).parseDiagnostics;
+    if (syntaxErrors !== undefined && syntaxErrors.length > 0) return undefined;
+    return evaluateConfigEnv(sourceFile);
+  } catch (error) {
+    if (error instanceof RangeError) return undefined;
+    throw error;
   }
-  return keys;
 }
 
 /**
  * Collect env keys from the `env` property of a `next.config` file.
  *
- * Only real keys of the exported config `env` object count. String values,
- * template values, regex literals, and comments are skipped, so a value such
- * as `'{"alpha":1}'` never names a key. A file nested past the tokenizer
- * limit gives no keys and never throws.
+ * A file that is nested too deep for the parser gives no keys and never throws,
+ * so the graph build goes on. See `readConfigEnvKeys` for the supported forms.
  *
  * @param builder Contract graph builder.
  * @param filePath Absolute path of the config file.
@@ -1046,7 +882,7 @@ function readConfigEnvKeys(text: string): EnvObjectKey[] | undefined {
 function collectNextConfig(builder: ContractGraphBuilder, filePath: string): void {
   const text = readTextFile(filePath);
   if (text === undefined) return;
-  const keys = readConfigEnvKeys(text);
+  const keys = readConfigEnvKeys(text, filePath);
   if (keys === undefined) return;
   const lines = text.split("\n");
   const fileId = addEnvFileNode(builder, filePath, lines.length);

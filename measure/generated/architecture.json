@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T05:04:11.988Z",
+  "generated_at": "2026-12-02T05:08:16.060Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -8,7 +8,7 @@
         "type": "file",
         "path": "contracts.ts",
         "extension": "ts",
-        "size": 47365
+        "size": 43646
       },
       {
         "type": "file",
@@ -524,7 +524,7 @@
         "type": "file",
         "path": "contract-env-scanner-r2.test.ts",
         "extension": "ts",
-        "size": 13816
+        "size": 13805
       },
       {
         "type": "file",
@@ -1790,7 +1790,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 51402
+            "size": 52435
           }
         ]
       },

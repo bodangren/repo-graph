@@ -353,7 +353,7 @@ describe("AT-BAS ratio and tolerance math", () => {
     expect(results.filter((item) => item.status === "ok").length).toBe(4);
   });
 
-  defect("DEFECT AT-BAS-10 a negative baseline is not accepted as a passing gate", () => {
+  it("DEFECT AT-BAS-10 a negative baseline is not accepted as a passing gate", () => {
     const results = compareMetrics(metricsOf(5), baselineFor("deps.p50", -1));
     // A negative baseline gives a negative ratio, which never exceeds the tolerance.
     expect(["no-baseline", "exceeded"]).toContain(statusOf(results, "deps.p50").status);
@@ -598,14 +598,14 @@ describe("AT-SUI percentile and draw", () => {
     }
   }, TIMEOUT);
 
-  defect("DEFECT AT-SUI-7 [Review A B1] the path benchmark draws 20 distinct pairs", async () => {
+  it("DEFECT AT-SUI-7 [Review A B1] the path benchmark draws 20 distinct pairs", async () => {
     const { draw } = await getDrawFixture();
     const distinct = new Set(draw.path.map((pair) => JSON.stringify(pair)));
     // At 510494a: 11 distinct pairs. suite.ts:103 takes 20 names for 20 pairs, and 20 pairs need 40.
     expect(distinct.size).toBe(20);
   }, TIMEOUT);
 
-  defect("DEFECT AT-SUI-8 the path benchmark walks at least one reachable pair", async () => {
+  it("DEFECT AT-SUI-8 the path benchmark walks at least one reachable pair", async () => {
     const { draw, dbPath } = await getDrawFixture();
     const db = new Database(dbPath, { readonly: true });
     try {
@@ -617,7 +617,7 @@ describe("AT-SUI percentile and draw", () => {
     }
   }, TIMEOUT);
 
-  defect("DEFECT AT-SUI-9 a 16-file project still draws more than one callers name", async () => {
+  it("DEFECT AT-SUI-9 a 16-file project still draws more than one callers name", async () => {
     const root = scratch();
     const project = join(root, "project");
     generateProject(project, { files: 16 });
@@ -986,7 +986,7 @@ describe("AT-VRB verb edge cases", () => {
     });
   }, TIMEOUT);
 
-  defect("DEFECT AT-VRB-13 [Review A B2] startupExcludedMs reports a measured, positive startup time", async () => {
+  it("DEFECT AT-VRB-13 [Review A B2] startupExcludedMs reports a measured, positive startup time", async () => {
     await withTmp(async () => {
       const root = scratch();
       const result = await runVerb({ files: 1 }, { root });
@@ -1230,7 +1230,7 @@ describe("AT-PROC real process exit codes", () => {
     expect(leftovers(tmp)).toEqual([]);
   }, TIMEOUT);
 
-  defect("DEFECT AT-PROC-6 a corrupt baseline message names the baseline file", async () => {
+  it("DEFECT AT-PROC-6 a corrupt baseline message names the baseline file", async () => {
     const tmp = scratch();
     const cwd = scratch();
     putBaseline(cwd, '{"metrics": {');

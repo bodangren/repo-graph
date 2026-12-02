@@ -232,9 +232,13 @@ describe("diff verb process", () => {
       const valid = await run("diff", fx.dbPath, REF, "--json");
       expect(valid.code).toBe(0);
       const report = JSON.parse(valid.out) as {
-        files: { path: string; gitStatus: string }[];
+        files: { path: string; gitStatus: string; renamedFrom?: string }[];
       };
-      expect(report.files).toEqual(EXPECTED_DIFF_FILES);
+      expect(report.files.map((f) => ({ path: f.path, gitStatus: f.gitStatus }))).toEqual(EXPECTED_DIFF_FILES);
+      expect(report.files.find((f) => f.path === "src/renamed.ts")?.renamedFrom).toBe("src/old.ts");
+      for (const f of report.files) {
+        if (f.path !== "src/renamed.ts") expect("renamedFrom" in f).toBe(false);
+      }
       const invalid = await run("diff", fx.dbPath, "no-such-ref");
       expect(invalid.code).toBe(2);
       const bogus = await run("diff", fx.dbPath, REF, "--bogus");

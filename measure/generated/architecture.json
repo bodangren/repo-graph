@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T13:47:09.990Z",
+  "generated_at": "2026-12-02T14:49:55.715Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -15,6 +15,12 @@
         "path": "contract-env-scanner-r3.test.ts",
         "extension": "ts",
         "size": 13233
+      },
+      {
+        "type": "file",
+        "path": "benchmark-cli.test.ts",
+        "extension": "ts",
+        "size": 13354
       },
       {
         "type": "file",
@@ -1332,7 +1338,7 @@
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/plan.md",
                 "extension": "md",
-                "size": 5713
+                "size": 6615
               },
               {
                 "type": "file",
@@ -1537,6 +1543,12 @@
                 "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-2bf45cb.json",
                 "extension": "json",
                 "size": 10338
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/mid-red-7b19f0a.log",
+                "extension": "log",
+                "size": 9916
               },
               {
                 "type": "file",

@@ -1,0 +1,85 @@
+## Mid Red — query_performance_benchmarks_20260528, Phase 2 (Red tests for the benchmark modules)
+
+Baseline: HEAD at start was 7b19f0a620fa15a065a38e780bc1288253895cc6 (phase_base_sha = role_base_sha).
+Dirty paths at start: none (git status clean).
+Test commit: fab3066c700e46dd4582d775ae180ea4178e8c10 (six new test files, no production file, no existing file edited).
+Amendments P1, P4, P5, P6 were already in spec.md and plan.md at the start. No amendment needed.
+
+### Red command
+
+TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test benchmark/generator.test.ts benchmark/suite.test.ts benchmark/baseline.test.ts benchmark/report.test.ts benchmark/verb.test.ts graphing-tools/benchmark-cli.test.ts
+Exit 1. 2 pass, 58 fail, 60 tests, 6 files.
+
+### Failing tests (58) by ID
+
+- GEN-1, GEN-2, GEN-3, GEN-4: `Cannot find module './generator'`. GEN-5: ENOENT on benchmark/generator.ts.
+- SUI-1, SUI-2, SUI-4, SUI-5, SUI-6: `Cannot find module './generator'` (the shared fixture loads it first). SUI-3: `Cannot find module './suite'`.
+- BAS-1, BAS-2, BAS-3, BAS-4: `Cannot find module './baseline'`.
+- REP-1, REP-2, REP-3, REP-4: `Cannot find module './report'` (REP-3 and REP-4 reach the generator first).
+- VRB-1 to VRB-8: `Cannot find module './verb'`. VRB-9: the failing-query precondition `calls >= 1` fails (expected >= 1, received 0) because the verb is missing.
+- CLI-1 (5 tests: no flags, --output, --update-baseline, --files 10000, all three in either order): `Unknown subcommand: benchmark`.
+- CLI-2 (16 rows): `Unknown subcommand: benchmark`. `main` throws instead of returning 2. Rows: --bogus, extra, --output last, --output --update-baseline, --files last, --files abc, 0, -5, 2.5, 10abc, 1e3, "", repeated --output, repeated --files, --output=x, --files=5.
+- CLI-4 (2 tests): `help benchmark` prints no `Usage: repo-graph benchmark` line; the Commands block holds no `benchmark` row.
+- CLI-5 (5 tests): README.md, graphing-tools/README.md, and the skill Commands section hold no `repo-graph benchmark` line (received 0 lines); `scripts.benchmark` is undefined; `git check-ignore -q benchmark/results/x.json` exits 1.
+- CLI-6: the first spawn exits 4 (expected 0): `Unknown subcommand: benchmark`.
+- ARC-1: `benchmark/` holds no non-test module (expected the five names).
+
+### Passing guards (2) by ID — by design
+
+- CLI-3: ExitCode deep-equals { Success: 0, NotFound: 1, Ambiguous: 2, Misuse: 3, RuntimeError: 4 }.
+- CLI-7: `git check-ignore -q benchmark/baseline.json` exits 1 (the baseline file stays trackable). Mutation receipt M3 belongs to Phase 3 Green.
+
+### Function names chosen (recorded in each test file header)
+
+- generator.ts: BENCHMARK_SEED, DEFAULT_FILE_COUNT, generateProject(dir, { files?, seed? }).
+- suite.ts: runSuite(projectDir, { dbPath, seed?, queries? }) returning { metrics, startupExcludedMs }; percentile(samples, p). SuiteQueries: deps(db, name), callers(db, name), path(db, from, to), stats(db). The suite leaves the database at dbPath.
+- baseline.ts: BASELINE_TOLERANCE, compareMetrics(current, baseline | undefined, tolerance?) with the 11 names in the order scan, deps, callers, path, stats; writeBaseline(root, metrics, { now? }); readBaseline(root).
+- report.ts: formatTimestamp(date), buildReport(input), writeReport(report, filePath), checkIndexes(dbPath), measureSizeReceipt(dbPath).
+- verb.ts: runBenchmark(args { output?, updateBaseline?, files? }, options { root?, now?, queries? }) returning { exitCode, report, reportPath }. A failed run rejects, or returns exit 4.
+- cli.ts parseArgs gives { subcommand: "benchmark", args: { output, updateBaseline (false when absent), files (undefined when absent) } }.
+
+### Other gates
+
+- Aggregate (strategy section 3): full suite via heavy-run.sh. First run: 902 pass, 59 fail. The 59th failure was graphing-tools/verify-type-coverage.test.ts, an existing test that runs tsc under a 5 s timeout while the host load was above 20. That file passes alone (8 pass, 0 fail). Second full run: exit 1, 903 pass, 58 fail, 961 tests, 55 files. All 58 failures are in the six new files. No other file fails.
+- bun run typecheck: exit 0. bun run typecheck:compat: exit 0. tsc does not include benchmark/ today (tsconfig include is graphing-tools/**/*.ts), so these two runs do not check benchmark/*.test.ts. P7 closes this in Phase 3. A scratch tsconfig outside the repo (extends tsconfig.json, includes the six new test files) gave tsc exit 0.
+- bun run lint: exit 0. The default ESLint config ignores .ts files. Running eslint on the six new files gives exit 0 and one "File ignored because no matching configuration was supplied" warning for each file. There is no lint signal for these files.
+- R5 search 1 (timing tokens): the only hit is benchmark/generator.test.ts:184, the GEN-5 banned-token list (the search skips that file by design; rg ignores the glob for an explicit path). No other file hits. R5 search 2 (timing against a constant): no output.
+- R6: `git diff --name-status --diff-filter=MD 7b19f0a..HEAD -- '*.test.ts'` prints nothing. No existing test file changed or deleted. `benchmark/baseline.json` and `benchmark/results/` do not exist.
+- Satisfiability check: a throwaway implementation of the five modules in a scratch copy of the repo outside the working tree made the 28 tests of the five benchmark/ files pass (28 pass, 0 fail). The scratch copy is removed. It is not committed. The CLI file needs the Phase 3 wiring and was not part of this check.
+- bun run generate ran before the commit that touches measure/.
+
+### Fixture facts
+
+- F-B: generateProject(dir, { files: 36 }) in a temp directory under the scratch TMPDIR (prefix rg-bench-test-). Test roots use the same prefix. Each test file removes its directories in afterEach or afterAll.
+- F-C and F-D: a scanned copy of F-B with DROP INDEX IF EXISTS idx_edges_source_target and VACUUM (F-C), or CREATE INDEX IF NOT EXISTS idx_edges_source_target and VACUUM (F-D).
+- F-E: injected baseline files in a temp root: within (all 11 names 1e12), one-exceeded (scan.durationMs 1e-9), partial (only scan.durationMs 1e12).
+- F-F: new Date("2026-05-28T23:30:30.789Z").
+- A helper module in benchmark/ would break ARC-1 (the exact list of five non-test files). Each test file therefore repeats its small helpers.
+
+## Handoff — Green contract
+
+Phase 3 Task 1 adds the five modules, the wiring in graphing-tools/repo-graph.ts, cli.ts, and contract.ts (P2), and `benchmark/**/*.ts` in tsconfig.json include (P7). Phase 3 Task 2 adds the package script, the ignore rule, the usage text, and the docs.
+- Follow the names above and the pins in test-strategy section 7.1. Do not edit an assertion of a Red test.
+- benchmark/ non-test files must be exactly baseline.ts, generator.ts, report.ts, suite.ts, verb.ts. No benchmark module imports `repo-graph`. Only graphing-tools/repo-graph.ts imports ../benchmark/ (ARC-1).
+- The verb must not derive root from import.meta.dir. Remove the rg-bench-project-* directory in a finally block (VRB-9).
+- A usage error returns 2 from `main` and prints a line that starts with `Usage` to stderr. A missing baseline prints `baseline is missing`.
+- README.md, graphing-tools/README.md, and the skill Commands block each need a column-0 line `repo-graph benchmark ...` that names --output, --update-baseline, and --files. The help Commands block needs a line that starts with two spaces and `benchmark`.
+- Package script: `bun ./graphing-tools/repo-graph.ts benchmark`. Ignore rule: `benchmark/results/` only (CLI-7 keeps benchmark/baseline.json trackable).
+- After Green, run the same Red command and require 60 pass and 0 fail. Then run bun test.
+- Unspecified choices that the Green log must record: invalid baseline JSON, baseline value 0 or negative, unwritable --output path, two runs in the same second, --files above 10000.
+
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 2 — Red tests for the benchmark modules
+baseline_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+role_base_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+phase_base_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+commits: fab3066c700e46dd4582d775ae180ea4178e8c10 test(benchmark): Red tests for the benchmark modules and verb (six test files); measure(plan): record query_performance_benchmarks Phase 2 Red evidence (plan.md, this log, generated architecture.json when its diff is more than generated_at)
+tests_run: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test <six files> (exit 1; 2 pass, 58 fail, 60 tests); full bun test via heavy-run.sh (exit 1; 903 pass, 58 fail, all 58 in the six files; the first run had one extra load timeout in verify-type-coverage.test.ts that passes alone); bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run lint (exit 0); scratch tsc over the six new files (exit 0); R5 searches (generator.test.ts GEN-5 token list only); R6 diff (empty)
+files_changed: benchmark/generator.test.ts; benchmark/suite.test.ts; benchmark/baseline.test.ts; benchmark/report.test.ts; benchmark/verb.test.ts; graphing-tools/benchmark-cli.test.ts; measure/runs/query_performance_benchmarks_20260528/mid-red-7b19f0a.log; measure/tracks/query_performance_benchmarks_20260528/plan.md
+plan_updates: the nine Phase 2 Red sub-bullets are [x] with Evidence fab3066; the Red task line stays [~]; the orchestrator closes the phase
+known_failures: 58 intended Red failures by ID: GEN-1 to GEN-5, SUI-1 to SUI-6, BAS-1 to BAS-4, REP-1 to REP-4, VRB-1 to VRB-9, CLI-1 (5 tests), CLI-2 (16 rows), CLI-4 (2 tests), CLI-5 (5 tests), CLI-6, ARC-1; passing guards: CLI-3, CLI-7
+handoff: Green (Phase 3) adds the five benchmark modules, the verb wiring, the tsconfig include, then the package script, the ignore rule, and the docs; the same Red command must then show 60 pass and 0 fail, followed by the full bun test
+END_MEASURE_AGENT_RESULT

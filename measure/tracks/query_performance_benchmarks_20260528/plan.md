@@ -24,15 +24,15 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 ## Phase 2 — Red tests for the benchmark modules
 
 - [~] Task: Red: write the benchmark module tests
-    - [ ] Add: the generator builds the same project for the same seed and the same file count
-    - [ ] Add: the report writer writes the metrics, the seed, the host, the `indexes` section, and the size receipt
-    - [ ] Add: the verb exits `0` when every metric stays inside the tolerance of an injected baseline file
-    - [ ] Add: the verb exits `1` when a metric is more than `2.0` times the injected baseline value
-    - [ ] Add: the verb exits `2` for a wrong command line
-    - [ ] Add: `--output` writes the report to the given file, and `--update-baseline` writes `benchmark/baseline.json`
-    - [ ] Add: `--files <n>` sets the file count of the run
-    - [ ] Add: a run without a baseline file states that the baseline is missing and exits `0`
-    - [ ] Add: the usage text, `README.md`, `graphing-tools/README.md`, the skill `Commands` block, the package script, and the ignore rule name the verb and its flags
+    - [x] Add: the generator builds the same project for the same seed and the same file count — Evidence: fab3066; tests GEN-1 to GEN-5 fail with a missing module `benchmark/generator`
+    - [x] Add: the report writer writes the metrics, the seed, the host, the `indexes` section, and the size receipt — Evidence: fab3066; tests REP-1 to REP-4 fail with a missing module `benchmark/report`
+    - [x] Add: the verb exits `0` when every metric stays inside the tolerance of an injected baseline file — Evidence: fab3066; tests VRB-1, VRB-4, BAS-1 fail with a missing module `benchmark/verb` or `benchmark/baseline`
+    - [x] Add: the verb exits `1` when a metric is more than `2.0` times the injected baseline value — Evidence: fab3066; tests VRB-2, BAS-1 fail with a missing module
+    - [x] Add: the verb exits `2` for a wrong command line — Evidence: fab3066; tests CLI-2 (16 rows) and CLI-6 fail with `Unknown subcommand: benchmark`
+    - [x] Add: `--output` writes the report to the given file, and `--update-baseline` writes `benchmark/baseline.json` — Evidence: fab3066; tests VRB-5, VRB-7, BAS-4 fail with a missing module
+    - [x] Add: `--files <n>` sets the file count of the run — Evidence: fab3066; tests GEN-3, VRB-8, CLI-1 fail with a missing module or `Unknown subcommand: benchmark`
+    - [x] Add: a run without a baseline file states that the baseline is missing and exits `0` — Evidence: fab3066; tests VRB-3 and CLI-6 fail with a missing module or a nonzero exit
+    - [x] Add: the usage text, `README.md`, `graphing-tools/README.md`, the skill `Commands` block, the package script, and the ignore rule name the verb and its flags — Evidence: fab3066; tests CLI-4, CLI-5, ARC-1 fail; guards CLI-3 and CLI-7 pass; log measure/runs/query_performance_benchmarks_20260528/mid-red-7b19f0a.log
 - [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
 ---

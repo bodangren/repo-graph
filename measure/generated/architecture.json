@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T04:15:18.714Z",
+  "generated_at": "2026-12-02T04:34:15.952Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1404,6 +1404,24 @@
         "children": [
           {
             "type": "directory",
+            "path": "runs/query_performance_benchmarks_20260528",
+            "children": [
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/spec-review-e8000ee.json",
+                "extension": "json",
+                "size": 547
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/spec-review-e8000ee.log",
+                "extension": "log",
+                "size": 302
+              }
+            ]
+          },
+          {
+            "type": "directory",
             "path": "runs/incremental_edge_loss_20261129",
             "children": [
               {
@@ -1706,7 +1724,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 49052
+            "size": 49617
           }
         ]
       },

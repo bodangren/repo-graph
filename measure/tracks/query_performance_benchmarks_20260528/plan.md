@@ -77,11 +77,11 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 
 ## Phase 4 — Coverage, generated docs, doctor, and install
 
-- [~] Task: Verify the coverage of the new modules and refresh the generated docs
-    - [ ] `bun test --coverage`
-    - [ ] Every new module reaches the coverage floor
-    - [ ] `bun run generate`
-    - [ ] `git diff --exit-code measure/generated/`
+- [x] Task: Verify the coverage of the new modules and refresh the generated docs — Evidence: 2814d53
+    - [x] `bun test --coverage` — 1096 pass, 7 skip, 0 fail
+    - [x] Every new module reaches the coverage floor — baseline 100/100, generator 100/100, report 100/100, suite 100/97.98, verb 100/100; floor 80% lines
+    - [x] `bun run generate`
+    - [x] `git diff --exit-code measure/generated/` — diff holds generated_at, the new measure/runs entries, and self-reported sizes; committed in 2814d53
 
 - [ ] Task: Run the doctor script and fix any architectural violation
     - [ ] `bun run doctor`

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T20:44:40.990Z",
+  "generated_at": "2026-12-02T21:58:36.135Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1354,7 +1354,7 @@
         "type": "file",
         "path": "tracks.md",
         "extension": "md",
-        "size": 8632
+        "size": 8604
       },
       {
         "type": "directory",
@@ -1416,19 +1416,25 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/spec.md",
                 "extension": "md",
-                "size": 4275
+                "size": 8596
+              },
+              {
+                "type": "file",
+                "path": "tracks/git_diff_mode_20260716/test-strategy.md",
+                "extension": "md",
+                "size": 53686
               },
               {
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/plan.md",
                 "extension": "md",
-                "size": 3296
+                "size": 5848
               },
               {
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/metadata.json",
                 "extension": "json",
-                "size": 411
+                "size": 663
               }
             ]
           }
@@ -2193,6 +2199,42 @@
                 "size": 846
               }
             ]
+          },
+          {
+            "type": "directory",
+            "path": "runs/git_diff_mode_20260716",
+            "children": [
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/spec-review-4189856.json",
+                "extension": "json",
+                "size": 23062
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/spec-review-4189856.log",
+                "extension": "log",
+                "size": 16427
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/spec-review-24527eb.json",
+                "extension": "json",
+                "size": 16795
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/spec-review-24527eb.log",
+                "extension": "log",
+                "size": 11930
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/strategy-24527eb.log",
+                "extension": "log",
+                "size": 5116
+              }
+            ]
           }
         ]
       },
@@ -2222,7 +2264,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 68383
+            "size": 68632
           }
         ]
       },

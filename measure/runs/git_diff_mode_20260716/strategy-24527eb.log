@@ -1,0 +1,42 @@
+# Strategy log: git_diff_mode_20260716
+
+Role: measure-strategy. Track: git_diff_mode_20260716. Scope: all phases in one document. Phase argument: Phase 1 — Contract & Git-Ref Discovery (D1).
+role_base_sha: 24527eb01fd3b218072813452e2a84c8b78999e3. HEAD matched it at the start (git rev-parse HEAD).
+Read first: measure/index.md, measure/tracks.md, spec.md, plan.md, measure/anti-patterns.md, measure/workflow.md, spec-review-4189856.json, spec-review-24527eb.json, and the strategy of query_performance_benchmarks_20260528.
+Output: measure/tracks/git_diff_mode_20260716/test-strategy.md (20 sections).
+
+## Evidence gathered (read-only)
+
+- Baseline at 24527eb through the heavy wrapper: `bun test` gave 1096 pass, 7 skip, 0 fail, 57 files, 103 s. The skip count must stay 7.
+- A read-only open of a non-SQLite file makes `getProjectRoot` throw `file is not a database`. Only the `import.meta.main` wrapper maps that to exit 4. `main()` rethrows. So CLI-4 uses a real process.
+- The scanner emits param nodes and `param_flow` edges. Call-edge metadata holds no line number (scanner-core.ts:662-665). Unresolved-call placeholder ids hold the call offset (scanner-core.ts:669). That gives a false edge pair after an edit (RA-11, no test).
+- `prepareBoundedProject` skips files that do not exist (update.ts:566-579). `discoverIncrementalClosure` counts relationship owners by file (incremental.ts:94-112). A synthetic fixture with 1001 importers therefore trips the closure budget.
+- `.agents/skills/build-graph/SKILL.md` is tracked although `.agents/` is ignored. DOC-1 can read it.
+- Scratch is not inside a git repository (`git rev-parse` fails there). The non-git test still sets `GIT_CEILING_DIRECTORIES` and asserts the precondition.
+- measure-guard blocked every scratch write (fixture repository, probe script) because no plan task was `[~]`. It also blocked a `sed -i` on the strategy file. plan.md is outside this role, so no task was marked. The fixture counts that need a scan are marked `derived`. Section 7.4 of the strategy makes Red confirm them.
+
+## Decisions (section 5 of the strategy)
+
+RA-1 to RA-11 resolve F8 to F14 and three extra gaps. The PM can reverse these:
+- RA-1: added and removed files are not stale (`--strict` never fails for them) and take no parse-budget slot.
+- RA-5: two budgets. Parse budget 500 gives null `over-budget` and exit 0. Closure budget (2000 files, depth 3, 1000 owners) gives exit 2. The fallback from the orchestrator brief did not apply, because spec.md:47 and spec.md:48 name different budgets.
+- RA-6: `totals` sums only files with non-null counts and has no `skipped` key.
+- RA-10: `--scope` is a literal string prefix, so `src` also matches `src2/`.
+- RA-11: unresolved-call ids give false edge deltas after an edit. The spec says to key edges with `edgeKey`. No test pins the noise.
+
+## Role limits
+
+The role contract allows only test-strategy.md and measure/runs/**. spec.md, plan.md, and metadata.json stay unedited. The edits that these decisions owe are in amendments P1 to P6 (section 18). The untracked spec-review artifacts in this folder stay untracked: they belong to the spec-review role.
+
+MEASURE_AGENT_RESULT
+role: measure-strategy
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 1 — Contract & Git-Ref Discovery (D1) (the strategy covers Phases 1 to 4)
+commits: measure(plan): add git_diff_mode test strategy
+tests_run: none for the deliverable; read-only baseline `bun test` through heavy-run at 24527eb: 1096 pass, 7 skip, 0 fail; read-only probe of a non-SQLite file open; read-only query of graph.db
+files_changed: measure/tracks/git_diff_mode_20260716/test-strategy.md; measure/runs/git_diff_mode_20260716/strategy-24527eb.log; measure/generated/architecture.json
+plan_updates: none (plan.md and spec.md not edited; amendments P1 to P6 are in test-strategy.md section 18)
+known_failures: none
+handoff: Capture phase_base_sha with git rev-parse HEAD after this strategy commit and after the plan commit that applies P1 and P2 (strategy section 4). Do not embed a SHA. P1 marks the plan task "Define diff command contract" [x] with evidence spec.md D2 at 24527eb. Phase 1 RED_TEST_COMMAND, run through TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts". The Red role also creates the helper graphing-tools/diff-fixtures.ts. FX-1 passes at Red by design (fixture control); every other Phase 1 test fails. Phase 1 Green gate: the Red command, then EXISTING_SET (strategy section 2), then FULL (skip count must stay 7), typecheck, typecheck:compat, lint, generate, doctor, receipts RC-1 and RC-2, mutations M1 to M7. Risk classes: Phase 1 medium, Phase 2 medium, Phase 3 medium, Phase 4 low. Security review applies to Phase 1 and in part to Phase 2. UX/API review applies to Phases 1 to 4. Adversarial testing applies to Phases 1 to 3. Browser review applies to none. Show RA-1, RA-5, RA-6, RA-10, and RA-11 to the PM (section 5, column PM). Facts changed: none.
+END_MEASURE_AGENT_RESULT

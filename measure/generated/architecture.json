@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T05:15:53.954Z",
+  "generated_at": "2026-12-02T05:33:46.217Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -8,7 +8,13 @@
         "type": "file",
         "path": "contracts.ts",
         "extension": "ts",
-        "size": 43646
+        "size": 56468
+      },
+      {
+        "type": "file",
+        "path": "contract-env-scanner-r3.test.ts",
+        "extension": "ts",
+        "size": 13233
       },
       {
         "type": "file",
@@ -1746,7 +1752,7 @@
                 "type": "file",
                 "path": "runs/contract_env_scanner_20261202/jr-green-2d2d91b.log",
                 "extension": "log",
-                "size": 7375
+                "size": 7535
               },
               {
                 "type": "file",
@@ -1762,9 +1768,21 @@
               },
               {
                 "type": "file",
+                "path": "runs/contract_env_scanner_20261202/review-a-correctness-1627079.json",
+                "extension": "json",
+                "size": 14408
+              },
+              {
+                "type": "file",
                 "path": "runs/contract_env_scanner_20261202/review-a-correctness-2d2d91b.json",
                 "extension": "json",
                 "size": 14223
+              },
+              {
+                "type": "file",
+                "path": "runs/contract_env_scanner_20261202/review-a-correctness-1627079.log",
+                "extension": "log",
+                "size": 846
               }
             ]
           }
@@ -1796,7 +1814,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 52435
+            "size": 52648
           }
         ]
       },

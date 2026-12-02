@@ -561,30 +561,33 @@ function unwrapConfigExpression(expression: ts.Expression): ts.Expression {
 }
 
 /**
- * Test whether a node is the member path `module.exports`.
+ * Test whether a node is the identifier with the given name.
+ *
+ * @param node Node to test.
+ * @param name Expected identifier text.
+ * @returns True for that identifier.
+ */
+function isIdentifierNamed(node: ts.Node, name: string): boolean {
+  return ts.isIdentifier(node) && node.text === name;
+}
+
+/**
+ * Test whether a node is the member path `module.exports` or `module["exports"]`.
  *
  * @param node Node to test.
  * @returns True for `module.exports`.
  */
-function isModuleExportsAccess(node: ts.Node): boolean {
-  return ts.isPropertyAccessExpression(node)
-    && ts.isIdentifier(node.expression)
-    && node.expression.text === "module"
-    && node.name.text === "exports";
-}
-
-/**
- * Test whether a call is `Object.assign(...)`.
- *
- * @param node Call expression to test.
- * @returns True for `Object.assign`.
- */
-function isObjectAssignCall(node: ts.CallExpression): boolean {
-  const callee = node.expression;
-  return ts.isPropertyAccessExpression(callee)
-    && ts.isIdentifier(callee.expression)
-    && callee.expression.text === "Object"
-    && callee.name.text === "assign";
+function isModuleExportsAccess(node: ts.Node): node is ts.PropertyAccessExpression | ts.ElementAccessExpression {
+  if (ts.isPropertyAccessExpression(node)) {
+    return isIdentifierNamed(node.expression, "module") && node.name.text === "exports";
+  }
+  if (ts.isElementAccessExpression(node)) {
+    const key = node.argumentExpression;
+    return isIdentifierNamed(node.expression, "module")
+      && (ts.isStringLiteral(key) || ts.isNoSubstitutionTemplateLiteral(key))
+      && key.text === "exports";
+  }
+  return false;
 }
 
 /**
@@ -610,12 +613,227 @@ function bindingNames(name: ts.BindingName): string[] {
 }
 
 /**
+ * Test whether a declaration list declares block-scoped names (`let` or `const`).
+ *
+ * @param list Declaration list to test.
+ * @returns True for `let` and `const`.
+ */
+function isBlockScopedList(list: ts.VariableDeclarationList): boolean {
+  return (list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) !== 0;
+}
+
+/**
+ * Test whether a block-like scope declares a name of its own.
+ *
+ * @param block Block whose statements are listed.
+ * @param name Name to look for.
+ * @returns True when the block declares the name with `let`, `const`, `class`, or, in a function body, `var` or `function`.
+ */
+function blockDeclaresName(block: ts.Block, name: string): boolean {
+  const isFunctionBody = block.parent !== undefined && ts.isFunctionLike(block.parent);
+  for (const statement of block.statements) {
+    if (ts.isVariableStatement(statement)) {
+      if (!isBlockScopedList(statement.declarationList) && !isFunctionBody) continue;
+      for (const declaration of statement.declarationList.declarations) {
+        if (bindingNames(declaration.name).includes(name)) return true;
+      }
+    } else if (ts.isClassDeclaration(statement) && statement.name?.text === name) {
+      return true;
+    } else if (isFunctionBody && ts.isFunctionDeclaration(statement) && statement.name?.text === name) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Test whether a reference is bound by a scope below the top level.
+ *
+ * Only a proven inner binding counts: a parameter, a `let` or `const` in an
+ * enclosing block or loop head, a `catch` variable, or a function-body
+ * declaration. Anything else keeps the name bound to the top-level binding.
+ *
+ * @param node Identifier reference.
+ * @param name Name of the reference.
+ * @returns True when an enclosing scope below the top level declares the name.
+ */
+function isShadowedBelowTopLevel(node: ts.Node, name: string): boolean {
+  for (let scope: ts.Node | undefined = node.parent; scope !== undefined && !ts.isSourceFile(scope); scope = scope.parent) {
+    if (ts.isFunctionLike(scope)) {
+      if (scope.parameters.some((parameter) => bindingNames(parameter.name).includes(name))) return true;
+      if (ts.isFunctionExpression(scope) && scope.name?.text === name) return true;
+    } else if (ts.isBlock(scope)) {
+      if (blockDeclaresName(scope, name)) return true;
+    } else if (ts.isForStatement(scope) || ts.isForInStatement(scope) || ts.isForOfStatement(scope)) {
+      const head = scope.initializer;
+      if (head !== undefined && ts.isVariableDeclarationList(head) && isBlockScopedList(head)) {
+        if (head.declarations.some((declaration) => bindingNames(declaration.name).includes(name))) return true;
+      }
+    } else if (ts.isCatchClause(scope) && scope.variableDeclaration) {
+      if (bindingNames(scope.variableDeclaration.name).includes(name)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Test whether an identifier is a value reference, not a name being declared.
+ *
+ * @param node Identifier to test.
+ * @returns True when the identifier reads or writes a binding.
+ */
+function isValueReference(node: ts.Identifier): boolean {
+  const parent = node.parent;
+  if (parent === undefined) return false;
+  if (ts.isShorthandPropertyAssignment(parent)) return true;
+  if (ts.isPropertyAccessExpression(parent) && parent.name === node) return false;
+  if (ts.isBindingElement(parent) && (parent.name === node || parent.propertyName === node)) return false;
+  if ((ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent)) && parent.propertyName !== node) return false;
+  if (ts.isLabeledStatement(parent) || ts.isBreakOrContinueStatement(parent)) return false;
+  const named = parent as { name?: ts.Node };
+  return named.name !== node;
+}
+
+/** Statement and expression kinds that evaluate once, in order, at the top level. */
+function isPureConfigAncestor(node: ts.Node, handled: Set<ts.Node>, wrappers: Set<ts.Node>): boolean {
+  return ts.isVariableStatement(node)
+    || ts.isVariableDeclarationList(node)
+    || ts.isVariableDeclaration(node)
+    || ts.isExportAssignment(node)
+    || ts.isExpressionStatement(node)
+    || ts.isObjectLiteralExpression(node)
+    || ts.isPropertyAssignment(node)
+    || ts.isSpreadAssignment(node)
+    || ts.isShorthandPropertyAssignment(node)
+    || ts.isParenthesizedExpression(node)
+    || ts.isAsExpression(node)
+    || ts.isSatisfiesExpression(node)
+    || ts.isNonNullExpression(node)
+    || ts.isTypeAssertionExpression(node)
+    || (ts.isBinaryExpression(node) && handled.has(node))
+    || (ts.isCallExpression(node) && wrappers.has(node));
+}
+
+/** How a reference to a tracked object is used. */
+type ObjectReferenceUse = "flow" | "target" | "member" | "unsafe";
+
+/**
+ * Classify one reference to a tracked object.
+ *
+ * `flow` is a proven way the object reaches the config: the export, a spread, the
+ * value of an `env` property, the initializer of a top-level declaration, the
+ * right side of a definite top-level assignment, or the first argument of a
+ * transparent wrapper call. `target` is the left side of a definite top-level
+ * assignment (`X = ...`, `X.env = ...`). `member` is any other `X.name` or
+ * `X[key]` use. Every other use may pass the object to code the scan cannot
+ * follow and is `unsafe`. A `flow` or `target` use needs every ancestor up to the
+ * file to be a top-level evaluation step.
+ *
+ * @param reference Identifier or `module.exports` access.
+ * @param handled Definite top-level assignments.
+ * @param wrappers Transparent wrapper calls.
+ * @returns The use of the reference.
+ */
+function classifyObjectReference(reference: ts.Node, handled: Set<ts.Node>, wrappers: Set<ts.Node>): ObjectReferenceUse {
+  let current: ts.Node = reference;
+  while (
+    current.parent !== undefined
+    && (ts.isParenthesizedExpression(current.parent) || ts.isAsExpression(current.parent) || ts.isSatisfiesExpression(current.parent)
+      || ts.isNonNullExpression(current.parent) || ts.isTypeAssertionExpression(current.parent))
+  ) {
+    current = current.parent;
+  }
+  const parent = current.parent;
+  if (parent === undefined) return "unsafe";
+  let use: ObjectReferenceUse = "unsafe";
+  if (ts.isExportAssignment(parent) || ts.isSpreadAssignment(parent)) {
+    use = "flow";
+  } else if (ts.isPropertyAssignment(parent)) {
+    if (parent.initializer === current && configPropertyName(parent.name) === "env") use = "flow";
+  } else if (ts.isShorthandPropertyAssignment(parent)) {
+    if (parent.name.text === "env") use = "flow";
+  } else if (ts.isVariableDeclaration(parent)) {
+    if (parent.initializer === current && ts.isIdentifier(parent.name)) use = "flow";
+  } else if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+    if (handled.has(parent)) use = parent.right === current ? "flow" : "target";
+  } else if (ts.isCallExpression(parent)) {
+    if (parent.arguments[0] === current && wrappers.has(parent)) use = "flow";
+  } else if (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)) {
+    if (parent.expression !== current) return "unsafe";
+    const assignment = parent.parent;
+    const isDefiniteTarget = assignment !== undefined
+      && ts.isBinaryExpression(assignment)
+      && assignment.left === parent
+      && handled.has(assignment);
+    if (!isDefiniteTarget) return "member";
+    use = "target";
+  }
+  if (use === "unsafe") return use;
+  const start = ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent) ? parent.parent : parent;
+  for (let ancestor: ts.Node | undefined = start; ancestor !== undefined && !ts.isSourceFile(ancestor); ancestor = ancestor.parent) {
+    if (!isPureConfigAncestor(ancestor, handled, wrappers)) return "unsafe";
+  }
+  return use;
+}
+
+/**
+ * Test whether a parsed file uses syntax that only TypeScript accepts.
+ *
+ * The JavaScript script kind parses such syntax without a diagnostic, so a
+ * `.js` config that holds it is not a valid JavaScript module.
+ *
+ * @param sourceFile Parsed file.
+ * @returns True when any TypeScript-only node exists.
+ */
+function usesTypeScriptOnlySyntax(sourceFile: ts.SourceFile): boolean {
+  const modifierKinds = new Set<ts.SyntaxKind>([
+    ts.SyntaxKind.DeclareKeyword, ts.SyntaxKind.AbstractKeyword, ts.SyntaxKind.ReadonlyKeyword,
+    ts.SyntaxKind.PublicKeyword, ts.SyntaxKind.PrivateKeyword, ts.SyntaxKind.ProtectedKeyword,
+    ts.SyntaxKind.OverrideKeyword, ts.SyntaxKind.InKeyword, ts.SyntaxKind.OutKeyword,
+  ]);
+  const stack: ts.Node[] = [sourceFile];
+  while (stack.length > 0) {
+    const node = stack.pop() as ts.Node;
+    if (
+      ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node)
+      || ts.isTypeAssertionExpression(node) || ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)
+      || ts.isEnumDeclaration(node) || ts.isModuleDeclaration(node) || ts.isImportEqualsDeclaration(node)
+      || ts.isImportTypeNode(node) || ts.isNamespaceExportDeclaration(node)
+      || (ts.isExportAssignment(node) && node.isExportEquals === true)
+      || (ts.isParameter(node) && node.questionToken !== undefined)
+      || (ts.isHeritageClause(node) && node.token === ts.SyntaxKind.ImplementsKeyword)
+    ) {
+      return true;
+    }
+    const typed = node as { type?: ts.Node; typeParameters?: unknown; typeArguments?: unknown; exclamationToken?: unknown };
+    if (typed.type !== undefined || typed.typeParameters !== undefined || typed.typeArguments !== undefined || typed.exclamationToken !== undefined) {
+      return true;
+    }
+    if (
+      (ts.isImportDeclaration(node) && node.importClause?.isTypeOnly)
+      || (ts.isExportDeclaration(node) && node.isTypeOnly)
+      || ((ts.isImportSpecifier(node) || ts.isExportSpecifier(node)) && node.isTypeOnly)
+    ) {
+      return true;
+    }
+    if (ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some((modifier) => modifierKinds.has(modifier.kind))) return true;
+    ts.forEachChild(node, (child) => {
+      stack.push(child);
+    });
+  }
+  return false;
+}
+
+/**
  * Evaluate the exported config object of a parsed `next.config` file.
  *
  * The walk reads the top-level statements once, in order. It keeps the object
  * each top-level name holds at that point, so a later reassignment, a later
  * property, a later spread, and `module.exports.env = ...` replace earlier
- * values. A form the walk cannot prove gives `undefined`, never a guess.
+ * values. A second pass over the whole file gives up when any reference to a
+ * tracked object is not a proven safe form (a write, a delete, a call that
+ * receives it, a nested assignment, or an alias). A form the walk cannot prove
+ * gives `undefined`, never a guess.
  *
  * @param sourceFile Parsed config file.
  * @returns The config `env` keys, or `undefined` when no env object is provable.
@@ -623,14 +841,53 @@ function bindingNames(name: ts.BindingName): string[] {
 function evaluateConfigEnv(sourceFile: ts.SourceFile): EnvObjectKey[] | undefined {
   const infos = new Map<ts.ObjectLiteralExpression, ConfigObjectInfo>();
   const bindings = new Map<string, ConfigValue>();
+  const objectNames = new Set<string>();
+  const localFunctions = new Set<string>();
+  const handled = new Set<ts.Node>();
+  const wrappers = new Set<ts.Node>();
   let moduleExports: ConfigValue | undefined;
   let finalExport: ConfigValue | undefined;
 
   const lineOf = (node: ts.Node): number => sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
 
+  const bind = (name: string, value: ConfigValue): void => {
+    bindings.set(name, value);
+    if (value) objectNames.add(name);
+  };
+
+  for (const statement of sourceFile.statements) {
+    if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name) {
+      localFunctions.add(statement.name.text);
+    } else if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (!ts.isIdentifier(declaration.name) || !declaration.initializer) continue;
+        const initializer = unwrapConfigExpression(declaration.initializer);
+        if (ts.isFunctionExpression(initializer) || ts.isArrowFunction(initializer) || ts.isClassExpression(initializer)) {
+          localFunctions.add(declaration.name.text);
+        }
+      }
+    }
+    const declared: string[] = [];
+    if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) declared.push(...bindingNames(declaration.name));
+    } else if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name) {
+      declared.push(statement.name.text);
+    } else if (ts.isImportDeclaration(statement) && statement.importClause?.name) {
+      declared.push(statement.importClause.name.text);
+    }
+    if (declared.includes("module") || declared.includes("exports")) return undefined;
+  }
+
   const currentExports = (): ConfigValue => {
     if (moduleExports === undefined) moduleExports = { keys: [], env: undefined };
     return moduleExports;
+  };
+
+  /** A call is a transparent wrapper only when a plain identifier that is not a local function is called. */
+  const isTransparentWrapper = (call: ts.CallExpression): boolean => {
+    let callee = unwrapConfigExpression(call.expression);
+    while (ts.isCallExpression(callee)) callee = unwrapConfigExpression(callee.expression);
+    return ts.isIdentifier(callee) && !localFunctions.has(callee.text);
   };
 
   const envStateOf = (expression: ts.Expression): ConfigEnvState => {
@@ -647,7 +904,8 @@ function evaluateConfigEnv(sourceFile: ts.SourceFile): EnvObjectKey[] | undefine
     let current = unwrapConfigExpression(expression);
     while (allowCalls && ts.isCallExpression(current)) {
       const first = current.arguments[0];
-      if (first === undefined || ts.isSpreadElement(first)) return null;
+      if (first === undefined || ts.isSpreadElement(first) || !isTransparentWrapper(current)) return null;
+      wrappers.add(current);
       current = unwrapConfigExpression(first);
     }
     if (ts.isObjectLiteralExpression(current)) return infoOf(current);
@@ -698,102 +956,59 @@ function evaluateConfigEnv(sourceFile: ts.SourceFile): EnvObjectKey[] | undefine
     return info;
   };
 
-  /** Resolve `X.env` and `X["env"]` to the object `X` that holds the property. */
-  const envAssignmentTarget = (left: ts.Expression): { target: ConfigValue; dynamic: boolean } | undefined => {
+  /** Resolve the exact forms `X.env` and `X["env"]` to the object `X` that holds the property. */
+  const envAssignmentTarget = (left: ts.Expression): ConfigValue | undefined => {
     let base: ts.Expression;
-    let dynamic = false;
     if (ts.isPropertyAccessExpression(left)) {
       if (left.name.text !== "env") return undefined;
       base = left.expression;
     } else if (ts.isElementAccessExpression(left)) {
       const key = unwrapConfigExpression(left.argumentExpression);
-      if (ts.isStringLiteral(key) || ts.isNoSubstitutionTemplateLiteral(key)) {
-        if (key.text !== "env") return undefined;
-      } else {
-        dynamic = true;
-      }
+      if (!(ts.isStringLiteral(key) || ts.isNoSubstitutionTemplateLiteral(key)) || key.text !== "env") return undefined;
       base = left.expression;
     } else {
       return undefined;
     }
-    if (ts.isIdentifier(base)) {
-      return bindings.has(base.text) ? { target: bindings.get(base.text) ?? null, dynamic } : undefined;
-    }
-    if (isModuleExportsAccess(base)) return { target: currentExports(), dynamic };
+    if (ts.isIdentifier(base)) return bindings.has(base.text) ? bindings.get(base.text) ?? null : undefined;
+    if (isModuleExportsAccess(base)) return currentExports();
     return undefined;
   };
 
-  const markAssigned = (left: ts.Expression): void => {
-    const target = unwrapConfigExpression(left);
-    if (ts.isIdentifier(target)) {
-      if (bindings.has(target.text)) bindings.set(target.text, null);
-      return;
-    }
-    if (isModuleExportsAccess(target)) {
-      moduleExports = null;
-      finalExport = null;
-      return;
-    }
-    const envTarget = envAssignmentTarget(target);
-    if (envTarget?.target) envTarget.target.env = "ambiguous";
-  };
-
-  const markMutated = (argument: ts.Expression | undefined): void => {
-    if (argument === undefined) return;
-    const value = resolveValue(argument, false);
-    if (value) value.env = "ambiguous";
-  };
-
-  /** Mark every top-level name and the export that a statement may change. */
-  const taint = (root: ts.Node): void => {
-    const stack: ts.Node[] = [root];
-    while (stack.length > 0) {
-      const node = stack.pop() as ts.Node;
-      if (ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
-        markAssigned(node.left);
-      } else if (ts.isCallExpression(node) && isObjectAssignCall(node)) {
-        markMutated(node.arguments[0]);
-      } else if (ts.isDeleteExpression(node)) {
-        markAssigned(node.expression);
-      }
-      ts.forEachChild(node, (child) => {
-        stack.push(child);
-      });
-    }
-  };
-
-  /** Apply a plain `=` assignment statement; return false for any other form. */
+  /** Apply a definite top-level `=` statement; return false for any other form. */
   const applyAssignment = (expression: ts.Expression): boolean => {
     const assignment = unwrapConfigExpression(expression);
     if (!ts.isBinaryExpression(assignment) || assignment.operatorToken.kind !== ts.SyntaxKind.EqualsToken) return false;
     const left = unwrapConfigExpression(assignment.left);
     if (ts.isIdentifier(left)) {
-      bindings.set(left.text, resolveValue(assignment.right, true));
+      bind(left.text, resolveValue(assignment.right, true));
+      handled.add(assignment);
       return true;
     }
     if (isModuleExportsAccess(left)) {
       moduleExports = resolveValue(assignment.right, true);
       finalExport = moduleExports;
+      handled.add(assignment);
       return true;
     }
-    const envTarget = envAssignmentTarget(left);
-    if (envTarget === undefined) return false;
-    if (envTarget.target) {
-      envTarget.target.env = envTarget.dynamic ? "ambiguous" : envStateOf(assignment.right);
-      if (finalExport === undefined && envTarget.target === moduleExports) finalExport = moduleExports;
+    const target = envAssignmentTarget(left);
+    if (target === undefined) return false;
+    handled.add(assignment);
+    if (target) {
+      target.env = envStateOf(assignment.right);
+      if (finalExport === undefined && target === moduleExports) finalExport = moduleExports;
     }
     return true;
   };
 
   const bindDeclarations = (list: ts.VariableDeclarationList): void => {
-    const isVar = (list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) === 0;
+    const isVar = !isBlockScopedList(list);
     for (const declaration of list.declarations) {
       if (!ts.isIdentifier(declaration.name)) {
         for (const name of bindingNames(declaration.name)) bindings.set(name, null);
         continue;
       }
       const name = declaration.name.text;
-      if (declaration.initializer) bindings.set(name, resolveValue(declaration.initializer, true));
+      if (declaration.initializer) bind(name, resolveValue(declaration.initializer, true));
       else if (!(isVar && bindings.has(name))) bindings.set(name, null);
     }
   };
@@ -804,22 +1019,46 @@ function evaluateConfigEnv(sourceFile: ts.SourceFile): EnvObjectKey[] | undefine
     } else if (ts.isExportAssignment(statement)) {
       finalExport = resolveValue(statement.expression, true);
     } else if (ts.isExpressionStatement(statement)) {
-      if (!applyAssignment(statement.expression)) taint(statement);
-    } else if (
-      ts.isImportDeclaration(statement)
-      || ts.isExportDeclaration(statement)
-      || ts.isFunctionDeclaration(statement)
-      || ts.isClassDeclaration(statement)
-      || ts.isInterfaceDeclaration(statement)
-      || ts.isTypeAliasDeclaration(statement)
-      || ts.isEnumDeclaration(statement)
-      || ts.isModuleDeclaration(statement)
-      || ts.isEmptyStatement(statement)
-    ) {
-      continue;
-    } else {
-      taint(statement);
+      applyAssignment(statement.expression);
     }
+  }
+
+  // Second pass over the whole file. A reference to a tracked object that is
+  // not a proven use may write to it. A member use (`X.name`) is harmless only
+  // when the object never flows toward the config.
+  const flowed = new Set<string>(["module.exports"]);
+  const memberRoots = new Set<string>();
+  const stack: ts.Node[] = [sourceFile];
+  while (stack.length > 0) {
+    const node = stack.pop() as ts.Node;
+    let rootName: string | undefined;
+    if (ts.isIdentifier(node)) {
+      if (isValueReference(node) && !isShadowedBelowTopLevel(node, node.text)) {
+        if (node.text === "exports") return undefined;
+        if (node.text === "module") {
+          const parent = node.parent;
+          if (!(parent !== undefined && isModuleExportsAccess(parent) && parent.expression === node)) return undefined;
+        } else if (objectNames.has(node.text)) {
+          // A name that is called holds a function, not a config object.
+          const calledName = node.parent !== undefined && ts.isCallExpression(node.parent) && node.parent.expression === node;
+          if (!calledName) rootName = node.text;
+        }
+      }
+    } else if (isModuleExportsAccess(node) && !isShadowedBelowTopLevel(node, "module")) {
+      rootName = "module.exports";
+    }
+    if (rootName !== undefined) {
+      const use = classifyObjectReference(node, handled, wrappers);
+      if (use === "unsafe") return undefined;
+      if (use === "flow") flowed.add(rootName);
+      else if (use === "member") memberRoots.add(rootName);
+    }
+    ts.forEachChild(node, (child) => {
+      stack.push(child);
+    });
+  }
+  for (const name of memberRoots) {
+    if (flowed.has(name)) return undefined;
   }
 
   const config = finalExport ?? null;
@@ -832,38 +1071,48 @@ function evaluateConfigEnv(sourceFile: ts.SourceFile): EnvObjectKey[] | undefine
 /**
  * Read the env keys of the exported `next.config` object from its TypeScript AST.
  *
- * Supported: `export default <expr>`, `export = <expr>`, `module.exports = <expr>`,
- * and `module.exports.env = ...`, where `<expr>` is an object literal, a top-level
+ * Supported: `export default <expr>`, `export = <expr>` (TypeScript files),
+ * `module.exports = <expr>` and `module["exports"] = <expr>` as plain top-level
+ * statements, and the definite replacements `X.env = {...}` and
+ * `module.exports.env = {...}`, where `<expr>` is an object literal, a top-level
  * `const`, `let`, or `var` name (the last assignment before the export counts), or
- * any number of call wrappers whose first argument is such a value, with casts,
- * `satisfies`, parentheses, and non-null assertions unwrapped. The last `env`
- * property or spread wins. Keys are identifiers, string keys (escapes decoded),
- * computed literal keys, and shorthand names; spreads of known objects merge in.
+ * a call whose callee is a plain identifier that is not a function declared in the
+ * file, such as `withX({...})` or `withX(options)({...})`, with casts (TypeScript
+ * files), `satisfies`, parentheses, and non-null assertions unwrapped. The last
+ * `env` property or spread wins. Keys are identifiers, string keys (escapes
+ * decoded), computed literal keys, and shorthand names; spreads of known objects
+ * merge in.
  *
- * Unsupported forms give no keys: a function export, `export { x as default }`,
- * an `env` built by a call, an unresolvable spread after `env`, a conditional or
- * nested reassignment, an `Object.assign` on the config, a syntax error, and a
- * file the parser cannot handle without a stack overflow. A wrapper call may
- * rewrite `env` at run time; the scan does not model that. Other calls that
- * mutate the config are not tracked.
+ * Unsupported forms give no keys. The scan is a whitelist: a function export,
+ * `export { x as default }`, an `env` built by a call, a member call such as
+ * `Object.assign`, a wrapper declared in the file, an unresolvable spread after
+ * `env`, a module.exports write inside an expression or a nested statement, any
+ * write, delete, call, alias, or read that touches the config or env object after
+ * its definition, TypeScript-only syntax in a `.js`, `.mjs`, or `.cjs` file, a
+ * syntax error, and a file the parser cannot handle without a stack overflow.
+ * A wrapper call may rewrite `env` at run time; the scan does not model that.
  *
  * @param text Source text of the config file.
  * @param filePath Config file path; its extension picks the script kind.
- * @returns Env keys with their source lines, or `undefined` when no env object is provable.
+ * @returns Env keys with their source lines and the file line count, or
+ *   `undefined` when no env object is provable.
  */
-function readConfigEnvKeys(text: string, filePath: string): EnvObjectKey[] | undefined {
+function readConfigEnvKeys(text: string, filePath: string): { keys: EnvObjectKey[]; lineCount: number } | undefined {
   const isTypeScript = /\.[cm]?ts$/.test(filePath);
   try {
     const sourceFile = ts.createSourceFile(
       filePath,
       text,
       ts.ScriptTarget.Latest,
-      false,
+      true,
       isTypeScript ? ts.ScriptKind.TS : ts.ScriptKind.JS,
     );
     const syntaxErrors = (sourceFile as unknown as { parseDiagnostics?: unknown[] }).parseDiagnostics;
     if (syntaxErrors !== undefined && syntaxErrors.length > 0) return undefined;
-    return evaluateConfigEnv(sourceFile);
+    if (!isTypeScript && usesTypeScriptOnlySyntax(sourceFile)) return undefined;
+    const keys = evaluateConfigEnv(sourceFile);
+    if (keys === undefined) return undefined;
+    return { keys, lineCount: sourceFile.getLineAndCharacterOfPosition(text.length).line + 1 };
   } catch (error) {
     if (error instanceof RangeError) return undefined;
     throw error;
@@ -882,11 +1131,10 @@ function readConfigEnvKeys(text: string, filePath: string): EnvObjectKey[] | und
 function collectNextConfig(builder: ContractGraphBuilder, filePath: string): void {
   const text = readTextFile(filePath);
   if (text === undefined) return;
-  const keys = readConfigEnvKeys(text, filePath);
-  if (keys === undefined) return;
-  const lines = text.split("\n");
-  const fileId = addEnvFileNode(builder, filePath, lines.length);
-  for (const key of keys) {
+  const result = readConfigEnvKeys(text, filePath);
+  if (result === undefined) return;
+  const fileId = addEnvFileNode(builder, filePath, result.lineCount);
+  for (const key of result.keys) {
     addContractEdge(builder, fileId, envContractId(key.name), "provides", filePath, key.line);
   }
 }

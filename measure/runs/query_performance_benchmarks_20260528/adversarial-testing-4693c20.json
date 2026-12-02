@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "role": "adversarial-testing",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "Phase 1 — Contract and Red tests for the index set",
+  "baseline_sha": "4693c200a1b702c07139d8f6989bba2c0b8348e8",
+  "audited_head_sha": "4693c200a1b702c07139d8f6989bba2c0b8348e8",
+  "status": "pass",
+  "summary": "Green r2 resolves F1. The path output is identical across 12 index variants, 3 edge orders, and every scanned pair, and it equals a brute-force oracle. No ordinary-input defect remains. Three Nits remain: a weak r2 test, a latent deps tie order, and an exotic arrow-id ambiguity. All gates and the full suite pass.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F4 [Nit] adversarial-testing: The Green r2 test and the full suite let two tie-rule mutants survive. In a scratch copy of HEAD, `ORDER BY hops, path` changed to `ORDER BY path, hops` passes 3 of 3 r2 tests and 863 of 864 suite tests (the one failure is a git-status guard in a non-git copy). That mutant returns a longer route when its text is lower. `ORDER BY hops, LENGTH(path), path` also passes 3 of 3 r2 tests. The r2 oracle (graphing-tools/index-set-r2.test.ts:105-108) sorts with JS `<` (UTF-16), while SQLite BINARY compares UTF-8 bytes. The two orders differ for U+FF21 against U+1F600. The r2 fixtures use ASCII only. A 37-test file kills all five mutants and covers both gaps. It stays in scratch because measure-guard blocked the write (see evidence). Late finding: send to tech-debt unless the orchestrator commits the scratch file.",
+    "F5 [Nit] adversarial-testing: `deps --downstream` orders tied rows by a non-total key, and the new index changes the plan for it. EXPLAIN QUERY PLAN shows `SEARCH e USING INDEX idx_edges_source_target (source=?)` for deps downstream at depth 1 and in the CTE. The legacy copy uses idx_edges_source. Repro: scan a project, re-insert the `edges` rows in a seeded random order (probe/shuffle_edges.py), copy the DB, drop idx_edges_source_target on the copy, run `deps <file> --downstream --depth 3` on both. Rows tied on (hops, name), for example `function leaf calls` and `function leaf contains`, swap places in text and --json. On a shuffled copy of this repo's graph 10 of 231 commands differ, all deps --downstream --depth 3. Scan, update, and the real migration never produce this row order: 0 differences in 41 + 9 + 231 read commands. With PRAGMA reverse_unordered_selects the same deps verbs differ with the index fixed, so the order is not total today. path, callers, explore, impact, verify, affected, inspect, stats, files, and audit never differ. Late finding: tech-debt (deps/callers `ORDER BY hops, name` and `ORDER BY n.type, n.name` need a total key).",
+    "F6 [Nit] adversarial-testing: A node id that contains the separator ` → ` makes the path text ambiguous. Graph s→a→`b → c`→t and s→`a → b`→c→t gives two routes with the same text and the same hops, so the tie rule cannot choose. The CLI prints `file:s → file:a → file:b → file:c → file:t` with hops 3 and five nodes, and the a→b edge does not exist. A single route through id `x → y` prints two UNKNOWN nodes. The output is identical with and without the index, so the index does not cause it. The split at commands.ts:398 and the INSTR cycle check at commands.ts:385 share the limit. File names with this separator are exotic. Late finding: tech-debt."
+  ],
+  "evidence": [
+    "HEAD verified as 4693c200a1b702c07139d8f6989bba2c0b8348e8 before and after the probes. The role_base_sha equals HEAD. Diff 2bf45cb..HEAD holds one product line (graphing-tools/commands.ts:387 ORDER BY hops, path LIMIT 1), index-set-r2.test.ts, the generated architecture file, and records. graphing-tools/indexes.ts and graphing-tools/schema.ts have a 0-line diff since 2bf45cb.",
+    "F1 resolved by 856e0b7. The scanned diamond (middles a.ts and B.ts) prints entry.ts → B.ts → leaf.ts on the full copy and on the copy without idx_edges_source_target, in text and --json. B.ts has the lowest text because 'B' is 0x42 and 'a' is 0x61.",
+    "Real CLI path probe: 24 comparisons (text and --json, file routes and function routes) on scanned diamond, three-way, fan-out 50, chain depth 3, chain depth 5, and exotic file names (é, 日本, 'A b', a-b, a_b, a.b, Z, z, ÿ, 😀), each on 5 index variants (all, no source-target, no source and no source-target, no typed indexes, no edge index). Stdout, stderr, and exit code are identical in all 24.",
+    "In-process path probe on hand-built graphs: 48 shapes x 3 edge orders (given, reversed, seeded shuffle) x 12 index variants (all; no source-target; no source; neither; no source_type; no target_type; neither typed; no source-target and no source_type; none; only source-target; only source; only source_type). 144 runs: 0 differences in text and JSON, 0 mismatches against a brute-force oracle (fewest hops, then lowest UTF-8 byte text). Shapes: two-way and three-way diamonds, fan-out of 50, ties at depth 2, 3, 5 and 8, ladders with 2^k routes, a self-loop on the source and on a middle node, from equal to to with a self-loop, a cycle with an equal-length alternative, duplicate edges of several types, ids with upper case, punctuation, spaces, accents, CJK, emoji, and prefix ids (a and 'a b'), and an unreachable target.",
+    "All ordered node pairs on 8 real scans (diamond, three-way, same-name, cycle, chain 3, chain 5, exotic names, fan-out 50) on 8 index variants, text and JSON: 12,034 pairs, 649 reachable, 0 differences, 0 oracle mismatches.",
+    "Large real scan of this repo at HEAD, scanned inside heavy-run.sh: 5,438 nodes and 7,036 edges. 231 real-CLI commands (deps, callers, explore, impact, inspect, affected, verify, path, stats, files, audit; text and --json; 8 seeded files and 8 seeded functions) with and without idx_edges_source_target: 0 differences.",
+    "Real migration with the pre-index source (git archive of 5f2c509 in scratch): old scan, project edit, old update, old reads, then the HEAD update creates the index, then HEAD reads. Same-name files with a new import: 41 read commands before equal after. Same-name functions after a callee-only update: 9 commands before equal after. Update re-inserts the edges of one source in sorted order, so rowid order equals index order.",
+    "Other path-printing verbs on the scanned diamond, full copy against legacy copy: affected (text, --json with provenance paths, --depth 3), impact (function, file, --json), explore, verify (--json, --new-sig), 12 commands, 0 differences. Output is substantive: affected JSON 1,044 bytes, impact JSON 26,091 bytes. On the other fixtures the all-verb run shows differences only in deps --downstream --depth 3, and only without idx_edges_source or on rowid-shuffled copies (F5).",
+    "Total-order proof: with PRAGMA reverse_unordered_selects ON against OFF on 4 scanned DBs, path is identical in all 20 probes. deps --depth 3 differs in 7 probes (F5).",
+    "Performance, 20 seeded pairs (10 connected, 10 random, median of 3, large scan, in heavy-run.sh). Total ms: pre-phase (old SQL, no new index) 91.55; old SQL with index 90.06; HEAD 82.96; new SQL without index 91.49. 11 of 20 pairs found. 0 result differences between pre-phase and HEAD. Heavy set of 12 pairs (28,640 to 103,573 walks): 1,797.35; 1,682.10; 1,727.05; 1,831.11 ms; 0 result differences. No threshold applied.",
+    "Worst case for ORDER BY hops, path, each run in its own process. Width 2, depth 20 (524,288 equal routes at hop 20): old SQL 2,709.2 ms without and 2,239.7 ms with the index; new SQL 2,560.6 and 2,338.9 ms. Width 3 depth 12 (177,147 routes): 584.9 and 491.4 ms old; 546.3 and 439.7 ms new. Width 4 depth 10 (262,144 routes): 662.9 and 595.8 ms old; 739.7 and 645.4 ms new. Width 2 depth 12: 9.9, 8.0 ms old; 10.5, 6.0 ms new. For the three large runs the time changes stay within -11% and +12%. The 2,048-route run takes 6 to 10 ms. maxRSS is 48.3 to 48.7 MB in every run, against 46.2 MB after the build. The ORDER BY adds no memory growth, because LIMIT 1 keeps one row.",
+    "Mutation receipts for the 37-test scratch file graphing-tools/index-set-adversarial.test.ts (HEAD tree copy): HEAD 37 pass, 0 fail. Pre-fix ORDER BY hops: 4 pass, 33 fail. path DESC: 4 pass, 33 fail. `ORDER BY path, hops`: 33 pass, 4 fail. COLLATE NOCASE: 28 pass, 9 fail. `LENGTH(path)` key: 32 pass, 5 fail. Source of 2bf45cb: 4 pass, 33 fail. The Green r2 test on the same mutants: path DESC 0 pass 3 fail; NOCASE 1 pass 2 fail; pre-fix 1 pass 2 fail; `ORDER BY path, hops` 3 pass 0 fail; LENGTH key 3 pass 0 fail.",
+    "Procedural block: measure-guard refused the write of graphing-tools/index-set-adversarial.test.ts, because no task is [~] and the only task it names is the Phase 2 Red task, which this role does not own. I did not flip the plan marker and did not bypass the guard. The file is in scratch with sha256 d86faf7064160a204a4d947e3c91c33d9cae955a354475e90609b575d1daed43 (348 lines). It passes typecheck and lint in the HEAD copy. No test commit exists.",
+    "Gates at HEAD: index-set.test.ts plus index-set-r2.test.ts 23 pass, 0 fail, 156 expect calls. bun run typecheck, bun run lint, bun run doctor each exit 0. Full suite via heavy-run.sh exits 0: 864 pass, 0 fail, 7936 expect calls, 48 files, 78.41 s. The counts equal the Green claim and the Review A receipt.",
+    "Earlier nits at HEAD, unchanged. F2: after a same-name index on edges(target, source), createIndexes keeps the columns target,source. F3: createIndexes on an edges table without type throws `no such column: type` and leaves idx_edges_source, idx_edges_source_target, and idx_edges_target. Both repros give the same results as at 2bf45cb. The tech-debt row is at measure/tech-debt.md:48.",
+    "Behavior change disclosed by Green: HEAD prints a different equal-length route than the pre-phase query (old SQL, legacy DB) for 12 of 649 reachable fixture pairs. Examples: diamond a.ts becomes B.ts; chain a-branch becomes B-branch; exotic names 😀.ts becomes 'A b.ts'. The routes have equal hops. README.md:47 and graphing-tools/README.md:67 state no tie rule (Review A N3). The route on the 32 large-scan pairs does not change.",
+    "A4 and A7 framework probes are not applicable: this diff holds no marker-consistency check and no banned-term filter. A5: plan.md and the Green log claims (864/0/7936/48, 23 tests, 59 focused) match live exits.",
+    "Build-graph: a fresh HEAD scan in scratch shows one production caller of runPath, handlePath in graphing-tools/repo-graph.ts. The signature is unchanged. Build-graph checkpoint: no-report-warranted.",
+    "Scratch: /home/daniebo/.cache/repo-graph-scratch/adv-4693c20 (probe/ scripts, scanned/ fixtures, big.db, old-src from 5f2c509, mid-src from 2bf45cb, head-src from HEAD with the scratch test, mut-* mutants). Logs: /tmp/opencode/repo-graph/ (pathdiff.out, pathscan.out, clidiff-big.out, shufdiff-big.out, perf_big.out, perf_big_heavy.out, perf_worst.out, adv4693-full.log, mut-textfirst-full.log). The repo holds only this JSON and its log from this role."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git diff 2bf45cb..HEAD --stat; git diff 2bf45cb..HEAD -- graphing-tools/commands.ts graphing-tools/indexes.ts graphing-tools/schema.ts",
+    "python3 -I probe/scanfx.py $S; bun probe/pathdiff.ts $S/pd; bun probe/pathscan.ts $S/scanned; python3 -I probe/clipath.py $S",
+    "python3 -I probe/clidiff.py $S <fixture|big.db> (VARIANTS, LIMIT_NODES, SAMPLE env); python3 -I probe/shuffle_edges.py <src.db> <dst.db>; bun probe/reverse_scan.ts; bun probe/plans.ts",
+    "python3 -I probe/mkold.py 5f2c509 $S/old-src; python3 -I probe/migrate_wf.py $S samename; python3 -I probe/migrate_wf2.py $S; python3 -I probe/diamond_verbs.py $S",
+    "bash heavy-run.sh -c \"bun graphing-tools/repo-graph.ts scan <repo> $S/big.db\"; bash heavy-run.sh -c \"bun probe/perf_big.ts $S/big.db $S [heavy]\"; bash heavy-run.sh -c \"bun probe/perf_worst.ts <old|new> <w> <d> <0|1> $S/worst.db\" (twelve runs)",
+    "python3 -I probe/mutate.py $S; bun test ./graphing-tools/index-set-adversarial.test.ts in the HEAD copy and each mutant copy; bun test ./graphing-tools/index-set-r2.test.ts in each mutant copy",
+    "TMPDIR=$S/tmp CI=true bun test graphing-tools/index-set.test.ts graphing-tools/index-set-r2.test.ts; bun run typecheck; bun run lint; bun run doctor",
+    "TMPDIR=$S/tmp CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (exit 0, 864 pass)",
+    "bun graphing-tools/repo-graph.ts callers $S/big.db runPath"
+  ],
+  "changed_files": [],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "role_base_sha": "4693c200a1b702c07139d8f6989bba2c0b8348e8",
+  "phase_base_sha": "cf41e89a80eeda4a5e7914dbac55720f57199bf4",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "commands.ts:387 gives identical text and JSON across 12 index variants and 12,034 scanned pairs and equals a brute-force oracle; exotic arrow ids still print a wrong route (F6, not index related)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "index-set-r2.test.ts kills path DESC and NOCASE but passes the ORDER BY path, hops and LENGTH(path) mutants, and the full suite passes 863 tests on the first mutant (F4)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff 2bf45cb..HEAD shows one SQL line in commands.ts, one new test file, the generated architecture file, and records."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "The full suite exits 0 with 864 pass, 0 fail, 7936 expect calls, 48 files, which equals the Green claim; every probe above has a command and a count."
+    }
+  ]
+}

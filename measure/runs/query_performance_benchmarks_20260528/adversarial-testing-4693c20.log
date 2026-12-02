@@ -1,0 +1,24 @@
+Audited HEAD: 4693c200a1b702c07139d8f6989bba2c0b8348e8. Phase base: cf41e89a80eeda4a5e7914dbac55720f57199bf4. Role base: 4693c200a1b702c07139d8f6989bba2c0b8348e8.
+
+F1 from the first run is resolved. The path output is identical across 12 index variants, 3 edge insert orders, and every ordered pair of 8 real scans (12,034 pairs). The output also equals a brute-force oracle: fewest hops, then the lowest UTF-8 byte text. The real CLI gives identical stdout, stderr, and exit code on 24 text and JSON comparisons. A large scan of this repo gives 0 differences on 231 commands of every read verb.
+
+The performance receipt shows no regression. Twenty seeded pairs take 91.55 ms before the phase and 82.96 ms at HEAD. A worst case of 524,288 equal routes at hop 20 keeps maxRSS at 48.4 to 48.7 MB. No threshold applied.
+
+Three Nits remain. F4: the Green r2 test passes two tie-rule mutants, and the full suite passes the `ORDER BY path, hops` mutant. F5: deps --downstream orders tied rows by a non-total key, and the index changes its plan. Only a rowid-shuffled copy shows a difference. F6: ids that contain the separator make the path text ambiguous, with or without the index. F2 and F3 from the first run are unchanged.
+
+A 37-test scratch file kills all five mutants and passes at HEAD. Measure-guard blocked the write into graphing-tools/, so no test commit exists. The file is at /home/daniebo/.cache/repo-graph-scratch/adv-4693c20/head-src/graphing-tools/index-set-adversarial.test.ts.
+
+Gates at HEAD: index-set pair 23 pass; typecheck, lint, doctor exit 0; full suite via heavy-run.sh 864 pass, 0 fail, 7936 expect calls, 48 files.
+
+MEASURE_AGENT_RESULT
+role: adversarial-testing
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 1 — Contract and Red tests for the index set
+commits: none
+tests_run: index-set + index-set-r2 (23 pass, 156 expect calls); typecheck, lint, doctor (exit 0); full suite via heavy-run.sh (864 pass, 0 fail, 7936 expect calls, 48 files, exit 0); path probes (144 hand-built runs, 12,034 scanned pairs, 24 real-CLI comparisons, 231 large-scan commands: 0 index-dependent differences); performance and worst-case receipts (exit 0); scratch adversarial file (37 pass at HEAD, 5 of 5 mutants killed)
+files_changed: result JSON and log only
+plan_updates: none
+known_failures: none blocking. Nits F4 (r2 test misses two tie-rule mutants), F5 (deps --downstream tie order is not total), F6 (arrow-separator ids). The adversarial test file stays in scratch because measure-guard blocked the repo write.
+handoff: No blocking finding; retry_recommendation none. Send F4, F5, and F6 to tech-debt as late findings. To keep the test gain, copy the scratch file (sha256 d86faf70...) to graphing-tools/index-set-adversarial.test.ts and commit it by exact pathspec; it passes at HEAD, typecheck, and lint. A tests-only commit leaves the product unchanged.
+END_MEASURE_AGENT_RESULT

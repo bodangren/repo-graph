@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "Phase 1 — Contract and Red tests for the index set",
+  "baseline_sha": "4693c200a1b702c07139d8f6989bba2c0b8348e8",
+  "role_base_sha": "4693c200a1b702c07139d8f6989bba2c0b8348e8",
+  "phase_base_sha": "cf41e89a80eeda4a5e7914dbac55720f57199bf4",
+  "audited_head_sha": "4693c200a1b702c07139d8f6989bba2c0b8348e8",
+  "status": "pass",
+  "summary": "The r2 fix for adversarial F1 is correct and minimal. One SQL line changes to ORDER BY hops, path. The new test fails on the 2bf45cb query and kills two ordering mutations. All gates and the full suite pass. Four nits remain, and none of them blocks.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/opus#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Nit] review-a: The Red receipt in jr-green-2bf45cb.log does not match the committed test. The log states 19 assertions, with 'expected a.ts and received B.ts'. The committed test on the 2bf45cb query gives 1 pass, 2 fail, 21 expect calls. Expected is B.ts ('B' 0x42 < 'a' 0x61). The failing assertion is the legacy-vs-indexed parity at index-set-r2.test.ts:149. The substantive claim holds: two of three variants fail before the fix. This review records an independent receipt.",
+    "N2 [Nit] review-a: plan.md:14 renames the completed Green task to 'stabilize the path index tie behavior'. The sub-bullets at plan.md:15-18 still describe only the index line and the original commit subject. No sub-bullet records the ORDER BY change or index-set-r2.test.ts. The r2 SHA 856e0b7 resolves and holds that work.",
+    "N3 [Nit] review-a: No document states the tie rule (the lowest ID-chain text among shortest routes). README.md:47, graphing-tools/README.md:67 and the runPath JSDoc at commands.ts:330 say only 'shortest'. They stay true. The total order holds when node IDs do not contain ' → '. IDs embed file paths. This limitation existed before the fix, and the split at commands.ts:398 and the INSTR cycle check at commands.ts:385 share it.",
+    "N4 [Nit] review-a: index-set-r2.test.ts:90 types nodes.id as number. The column is TEXT (schema.ts:131). The helper compares joined strings, so the result stays correct."
+  ],
+  "evidence": [
+    "HEAD = 4693c200a1b702c07139d8f6989bba2c0b8348e8 = role_base_sha = audited_head_sha. The working tree holds only untracked measure/runs outputs of this review and the parallel adversarial role.",
+    "Scope: git show --stat 856e0b7 lists commands.ts (1 line changed), index-set-r2.test.ts (new), and the regenerated measure/generated/architecture.json. The only product change is commands.ts:387 'ORDER BY hops LIMIT 1' -> 'ORDER BY hops, path LIMIT 1'. No other query changed. git diff 2bf45cb 4693c20 holds no other graphing-tools source change. indexes.ts and index-set.test.ts are unchanged since the earlier Review A pass.",
+    "Pattern fit: affected.ts:259 already uses 'ORDER BY depth, path' for the same tie problem. commands.ts:112, :140 and :272 order by 'hops, name' and are already total for their output. runPath has one production caller, repo-graph.ts:557, and its signature is unchanged.",
+    "Red on old code: scratch git-archive copy of 4693c20 with commands.ts from 2bf45cb. bun test graphing-tools/index-set-r2.test.ts exits 1: 1 pass, 2 fail, 21 expect calls. The upper/lower and depth-three variants fail at :149: legacy DB a.ts/aa.ts vs indexed B.ts/bb.ts. The three-way variant passes on that planner.",
+    "Mutation 'ORDER BY hops, path DESC': 0 pass, 3 fail, at :148. Mutation 'ORDER BY hops, path COLLATE NOCASE': 1 pass, 2 fail, at :148. The exact expected-path assertion distinguishes the BINARY lowest-text rule from other orders. The test is not a tautology. stableExpectedPath (:86-124) derives the route with an independent JS BFS over the edges table and does not call the production query.",
+    "Collation: nodes.id and edges.source/target are TEXT with no COLLATE (schema.ts:131,147-148). The concatenated path therefore uses BINARY, which is memcmp of UTF-8 bytes. The fixture IDs are ASCII, so the JS UTF-16 comparison in the helper equals the SQLite order. The order is deterministic across SQLite versions. Duplicate edges between the same nodes give identical text, which gives identical output.",
+    "Cross-engine probe: diamond fixture entry -> {a.ts, B.ts, b2.ts} -> leaf.ts. Scan with a bun-compiled HEAD binary, then copy and drop idx_edges_source_target. The production CTE through Python sqlite 3.46.1 returns 'entry → B.ts → leaf' on both DBs. The compiled binary and bun run (sqlite 3.53.0) path verbs print the same route on both DBs, each exit 0.",
+    "Gates at HEAD: index-set-r2 + index-set 23 pass, 0 fail, 156 expect calls. commands/query/paths tests 59 pass, 0 fail, 143 expect calls. typecheck, typecheck:compat, lint and doctor each exit 0.",
+    "Full suite via heavy-run.sh exits 0: 864 pass, 0 fail, 7936 expect calls, 48 files, 84.52 s. This matches the Green claim of 864/0/7936. The r2 claim of 3 pass and 27 assertions and the focused 59/143 claim also match.",
+    "Plan records: plan.md:14 cites 40df749 and 856e0b7d0880e657e23b9e7d2108ae64abc64f33. Both resolve. Commit 856e0b7 has the subject 'fix(path): stable tie order for equal-length paths'. tech-debt.md:48 records adversarial F2 and F3. No plan line claims a count that does not match a live exit (A5).",
+    "Framework checks A3/A4: this phase changed no orchestration script, contract test or registry. The r2 test asserts exact path lists and does not count digits.",
+    "Build-graph: repo graph.db dates from Nov 30, so it is stale. This report-only role cannot rebuild it in the repo, so caller impact used grep. graphing-tools shows one production caller and the commands.test.ts uses. Build-graph checkpoint: no-report-warranted.",
+    "Scratch: /home/daniebo/.cache/repo-graph-scratch/review-a-4693c20.0KPV (wt = HEAD archive, wt-old = HEAD with the old or mutated commands.ts, rg-bin, diamond fixture). No change to the repo working tree beyond this JSON and its log."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git show --stat 856e0b7; git show 856e0b7 -- graphing-tools/commands.ts; git show 4693c20 -- measure/tracks measure/tech-debt.md; git diff 2bf45cb 4693c20 --stat",
+    "git archive 4693c20 | tar -x -C $S (wt, wt-old); git archive 2bf45cb graphing-tools/commands.ts | tar -x -C $S/wt-old",
+    "cd $S/wt-old && NODE_PATH=<repo>/node_modules TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/index-set-r2.test.ts (exit 1: 1 pass, 2 fail, 21 expect)",
+    "bun -e rewrite of the ORDER BY in $S/wt-old to 'hops, path DESC' (0 pass, 3 fail) and to 'hops, path COLLATE NOCASE' (1 pass, 2 fail)",
+    "cd $S/wt && NODE_PATH=... bun build --compile ./graphing-tools/repo-graph.ts --outfile $S/rg-bin; rg-bin scan diamond; python3 -I copy + DROP INDEX + CTE on both DBs; rg-bin path and bun graphing-tools/repo-graph.ts path on both DBs",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/index-set-r2.test.ts graphing-tools/index-set.test.ts (exit 0)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/commands.test.ts graphing-tools/query.test.ts graphing-tools/paths.test.ts (exit 0)",
+    "bun run typecheck; bun run typecheck:compat; bun run lint; bun run doctor (each exit 0)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (exit 0)",
+    "grep ORDER BY (hops|depth) graphing-tools/*.ts; grep runPath graphing-tools"
+  ],
+  "changed_files": [
+    "graphing-tools/commands.ts",
+    "graphing-tools/index-set-r2.test.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/query_performance_benchmarks_20260528/adversarial-testing-2bf45cb.json",
+    "measure/runs/query_performance_benchmarks_20260528/adversarial-testing-2bf45cb.log",
+    "measure/runs/query_performance_benchmarks_20260528/jr-green-2bf45cb.log",
+    "measure/runs/query_performance_benchmarks_20260528/review-a-correctness-2bf45cb.json",
+    "measure/runs/query_performance_benchmarks_20260528/review-a-correctness-2bf45cb.log",
+    "measure/tech-debt.md",
+    "measure/tracks/query_performance_benchmarks_20260528/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "commands.ts:387 gives the same route on indexed and legacy DBs under sqlite 3.46.1, 3.53.0 and the compiled binary; full suite 864 pass, 0 fail."},
+    {"axis": "test_meaning", "score": 4, "evidence": "index-set-r2.test.ts fails 2 of 3 on the 2bf45cb query and kills the DESC and NOCASE mutations; the three-way variant does not separate the planners."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git show --stat 856e0b7 shows one changed SQL line, one new test and the regenerated architecture file."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "Green gate counts match live runs, but the jr-green-2bf45cb.log Red receipt (19 assertions, reversed direction) does not match the committed test (21)."}
+  ]
+}

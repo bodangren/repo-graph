@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T11:46:50.998Z",
+  "generated_at": "2026-12-02T12:30:49.812Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1468,6 +1468,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-4693c20.log",
+                "extension": "log",
+                "size": 1135
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-2bf45cb.log",
                 "extension": "log",
                 "size": 943
@@ -1510,15 +1516,33 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-4693c20.json",
+                "extension": "json",
+                "size": 14004
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-2bf45cb.json",
                 "extension": "json",
                 "size": 10338
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-4693c20.json",
+                "extension": "json",
+                "size": 9378
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/spec-review-e8000ee.json",
                 "extension": "json",
                 "size": 13241
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-4693c20.log",
+                "extension": "log",
+                "size": 2925
               },
               {
                 "type": "file",
@@ -1916,7 +1940,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 56688
+            "size": 56909
           }
         ]
       },

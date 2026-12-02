@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-a
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 1 — Contract and Red tests for the index set
+commits: none
+tests_run: index-set-r2 + index-set 23 pass, 0 fail; commands/query/paths 59 pass, 0 fail; heavy-run full suite 864 pass, 0 fail, 7936 expect; typecheck, typecheck:compat, lint, doctor exit 0; r2 test on the 2bf45cb query 1 pass, 2 fail (expected); DESC mutation 0 pass, 3 fail; NOCASE mutation 1 pass, 2 fail; cross-engine diamond probe identical on sqlite 3.46.1, 3.53.0 and the compiled binary
+files_changed: measure/runs/query_performance_benchmarks_20260528/review-a-correctness-4693c20.json and .log only
+plan_updates: none; plan.md:14 evidence SHAs 40df749 and 856e0b7 resolve
+known_failures: none; N1-N4 are nits (Green log Red receipt detail, plan sub-bullets lack the r2 change, undocumented tie rule, test id type)
+handoff: PASS at 4693c200a1b702c07139d8f6989bba2c0b8348e8. Adversarial F1 is fixed by one ORDER BY line with a meaningful failing-first test. No retry is necessary. The nits are optional record and doc cleanups.
+END_MEASURE_AGENT_RESULT

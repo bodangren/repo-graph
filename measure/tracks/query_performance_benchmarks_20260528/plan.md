@@ -77,7 +77,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 
 ## Phase 4 — Coverage, generated docs, doctor, and install
 
-- [ ] Task: Verify the coverage of the new modules and refresh the generated docs
+- [~] Task: Verify the coverage of the new modules and refresh the generated docs
     - [ ] `bun test --coverage`
     - [ ] Every new module reaches the coverage floor
     - [ ] `bun run generate`

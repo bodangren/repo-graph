@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T05:08:16.060Z",
+  "generated_at": "2026-12-02T05:15:53.954Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1356,7 +1356,7 @@
                 "type": "file",
                 "path": "tracks/contract_env_scanner_20261202/plan.md",
                 "extension": "md",
-                "size": 628
+                "size": 657
               },
               {
                 "type": "file",
@@ -1396,7 +1396,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 13486
+        "size": 12578
       },
       {
         "type": "file",
@@ -1741,6 +1741,12 @@
                 "path": "runs/contract_env_scanner_20261202/mid-red-e8000ee.log",
                 "extension": "log",
                 "size": 14995
+              },
+              {
+                "type": "file",
+                "path": "runs/contract_env_scanner_20261202/jr-green-2d2d91b.log",
+                "extension": "log",
+                "size": 7375
               },
               {
                 "type": "file",

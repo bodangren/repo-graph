@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: complete
+track: contract_env_scanner_20261202
+phase: Phase 1
+commits: none
+tests_run: Red 33 pass; focused 203 pass; typecheck, typecheck:compat, lint, doctor exit 0; heavy-run full suite 756 pass, 0 fail, 44 files; independent extraction and graph fixtures fail F1-F5
+files_changed: result JSON and log
+plan_updates: none
+known_failures: F1 regex and division lexical errors; F2 wrong export resolution; F3 replaced env properties; F4 CRLF continuation hides key; F5 missing ordinary keys; three nonblocking findings
+handoff: Route F1-F5 to Green with retry_implementation. The JSON gives exact fixtures, returned providers, and downstream orphan results. All configured gates pass.
+END_MEASURE_AGENT_RESULT

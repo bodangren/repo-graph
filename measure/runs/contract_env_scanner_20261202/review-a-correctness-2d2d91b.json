@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "role": "measure-review-a-correctness",
+  "track": "contract_env_scanner_20261202",
+  "phase": "Phase 1",
+  "baseline_sha": "2d2d91becc34b6fc165ec03ea7a4c052dca1636f",
+  "role_base_sha": "2d2d91becc34b6fc165ec03ea7a4c052dca1636f",
+  "phase_base_sha": "e8000ee1891b509367db8b66078cd3d1ef718e9f",
+  "audited_head_sha": "2d2d91becc34b6fc165ec03ea7a4c052dca1636f",
+  "status": "fail",
+  "summary": "All configured gates pass, but independent fixtures reproduce phantom providers and missed keys in valid configurations. The scanner does not satisfy the static contract.",
+  "blocking_findings": [
+    "F1 [Blocker] review-a: High (F8 residual). graphing-tools/contracts.ts:666-670,746-752,768-781 misclassifies regex literals and division. The fixture `export default {env:{A: 12 / /x, GHOST: 1/.source.length + \"\", REAL:\"\"}}` emits env:GHOST. The regex does not contain an env property. `let n=12; export default {env:{A: n++ / 2 + \"\", B: 3 / 4 + \"\",C:\"\"}}` emits A and C but omits B. `export default {webpack(){if (true) /}/.test(\"x\");},env:{REAL:\"\"}}` omits REAL. A regex with a quote or backtick after the control condition inside a template interpolation also hides REAL. Use syntax-aware lexical context. Add exact provider assertions for these cases.",
+    "F2 [Blocker] review-a: High (F11 residual). graphing-tools/contracts.ts:818-865,879-907 accepts a prefix of an expression as the exported config. `module.exports={env:{GHOST:\"\"}}; module.exports={env:{REAL:\"\"}}` emits only GHOST. `const other={module:{exports:{}}}; other.module.exports={env:{GHOST:\"\"}}; module.exports={env:{REAL:\"\"}}` also emits only GHOST. `let config\\nconst decoy={env:{GHOST:\"\"}}\\nconfig={env:{REAL:\"\"}}\\nexport default config` emits GHOST. `const cfg={env:{REAL:\"\"}}; export default cfg.env` emits REAL even though the exported object has no env property. Resolve the actual export, or emit no keys when the export cannot be resolved. Do not take a different declaration or an incomplete expression as the exported config.",
+    "F3 [Blocker] review-a: High (F11 residual). graphing-tools/contracts.ts:968-1023 uses the first env entry, even when a subsequent property replaces it. `module.exports={env:{GHOST:\"\"},env:{REAL:\"\"}}` emits GHOST instead of REAL. `const base={env:{REAL:\"\"}}; export default {env:{GHOST:\"\"},...base}` emits GHOST after the spread replaces that env object. `module.exports={env:{GHOST:\"\"}}; module.exports.env={REAL:\"\"}` also emits GHOST. Resolve definite replacements and reject ambiguous replacements. No stale provider may remain.",
+    "F4 [Blocker] review-a: High. graphing-tools/contracts.ts:600-609,734-738 mishandles escaped CRLF inside a string. The valid CRLF fixture has A on line 3, B on line 4 with a continued string, and C on line 6. It emits A and B but omits C. A normal CRLF fixture and a string continued with LF both pass. Handle both line ending forms and test the provider source lines.",
+    "F5 [Blocker] review-a: High (ordinary property names). graphing-tools/contracts.ts:544-545,734-738,950-953,994-996 omits valid env keys. `const A=\"\",B=\"\"; module.exports={env:{A,B,C:\"\"}}` emits only C. `export default {env:{\"A\\u0042\":\"\", \"C\\x44\":\"\", E:\"\"}}` emits only E instead of AB, CD and E. A no-break space before REAL omits REAL. A quoted escaped env property name also hides its object. Preserve exact identifier names and decoded static string keys. Recognize shorthand entries as keys. Do not emit dynamic names."
+  ],
+  "nonblocking_findings": [
+    "F6 [Nit] review-a: graphing-tools/contracts.ts:1025-1030 counts lines from the file start for every entry. The 2,088,913 byte fixture with 12,000 distinct keys took 1669, 1729, 1028 and 988 ms. The 2,097,184 byte comment-heavy fixture with one key took 1-4 ms. The 2,100,913 byte fixture with 16,000 keys took 2812 and 3216 ms. The 2,137,808 byte token-dense fixture with one key took 74 and 66 ms. The scanner is not linear in the number of lines and keys. Count source lines monotonically or record line offsets in the tokenizer.",
+    "F7 [Nit] review-a: The documented one-wrapper limit at contracts.ts:811-813 and 860-863 emits no keys for a double wrapper. Member-call wrappers, function exports, module.exports.env alone, parenthesized objects and generic wrappers also produce no keys. These fixtures produce no phantom providers. Document the unsupported forms as a static extraction limit.",
+    "F8 [Nit] review-a: graphing-tools/contract-env-scanner.test.ts:481-485 filters env:A before asserting the result is empty. The test would accept a provider from an over-limit malformed file. The independent 20,000-opening fixture returned exactly zero providers and the graph build completed. Make the test require the exact empty set."
+  ],
+  "evidence": [
+    "HEAD at start and after focused verification: 2d2d91becc34b6fc165ec03ea7a4c052dca1636f. The phase range is e8000ee1891b509367db8b66078cd3d1ef718e9f..2d2d91becc34b6fc165ec03ea7a4c052dca1636f. The unrelated query benchmark commit 11873c9 changes its own spec, plan, metadata, records and registry entry. Audit scope is c78a05c and bac36b7, plus this track's plan evidence.",
+    "The light card has metadata.json and plan.md but no spec.md or test-strategy.md. Plan lines 5-6 cite the Red c78a05c and Green bac36b7 commits. The Red file is unchanged since Red. The Red log records 26 expected failures and seven passes. Green log records 33 pass and eight focused files with 170 pass. Independent Red and focused tests confirm those counts. Red remains [~] pending the phase gate.",
+    "All independent files are under /home/daniebo/.cache/repo-graph-scratch/env-review-755tLb/. The fixture folders in the findings contain next.config.js, .mjs or .ts files. No config code executes. The ts-morph parser reports zero syntax diagnostics for all listed wrong-provider fixtures, including the escaped CRLF and regex cases.",
+    "F1 fixture folders: regex-after-division emits A, GHOST, REAL; postfix-div-regex emits A, C; regex-after-control, regex-after-block, regex-after-else emit no keys. interp-regex-backtick and interp-regex-quote emit A only. The regex-class-flags fixture emits A, B, C, including `/[/]/gi`. Ordinary division after parentheses, brackets, object member access, numbers and identifiers emits A-F. Nested templates, comments and object literals in an interpolation preserve A, B, C.",
+    "F2 fixture folders: two-exports, member-module, ASI-uninitialized and ASI-reassign emit only GHOST. comparison-export emits no keys despite the real assignment. nonobject-expression emits REAL. Ordinary ASI after an initialized declaration passes. The direct object export, direct call wrapper, default identifier, `satisfies`, `as`, and type annotation forms all emit A.",
+    "F3 fixture folders: duplicate-env, spread-overwrite, env-overwrite emit only GHOST. A nested env before and after the real env in images, webpack, headers and experimental emits only A. An env method and an arrow function env value emit no keys. Getter and method names inside the env object are skipped, as are numeric, dynamic computed and spread entries. Trailing commas and bare or quoted literal keys pass.",
+    "F4 fixture escape-crlf has a string with an escaped quote and comment-like text on line 3 and a string with backslash-CRLF on line 4. It emits A:3 and B:4 only. Expected C:6 is absent. windows-normal emits A:3, B:4. lf-continued-string emits A:3, B:5.",
+    "F5 fixture folders: shorthand emits C only; escaped-key emits E only; quoted-esc-env emits no keys; unicode-whitespace emits B only. escaped-key-line-cont emits REAL only and omits ABCD. All these names have the valid env-name shape.",
+    "Independent scanProject and persistGraph fixtures confirm downstream orphan output. For two-exports, ASI-reassign, member-module and duplicate-env, matched=0, unset contains env:REAL, unread contains env:GHOST. For interp-regex-backtick and interp-regex-quote, matched=0, unset contains env:REAL and unread contains env:A. For regex-after-division, unread includes env:GHOST and matched=1. For postfix-div-regex, matched=1 and unset includes env:B. For escape-crlf, matched=1 and unset includes env:C.",
+    "The independent valid CommonJS .js variants two-exports-js, member-module-js and env-overwrite-js each provide only GHOST and report REAL unset. The corrected member-module-js initializes other.module.exports. The shorthand-js variant emits C only. The ESM .mjs variants regex-after-division-string and postfix-div-string use string-valued env expressions and reproduce the phantom GHOST and missed B respectively. All six have zero parser diagnostics.",
+    "F12 direct extraction of the 20,000-opening malformed file returns zero provider edges. The independent scanProject fixture completes, persists the read function and reports no matching env provider. No exception occurs.",
+    "Graph database predates this phase. The graph query identifies extractProjectGraph as the extractEnvFileContracts caller. The callers of extractProjectGraph are scanProject and scanProjectBatches. Source confirms graphing-tools/scanner-core.ts:942,1052 and batched-scan.ts:375. No exported declaration changed. Current-source fixture tests exercise the actual graph contract.",
+    "No framework orchestration script or framework contract test changed. The registry edit is on another track. Current plan markers name real commits and do not claim phase completion. No marker or deliverable-presence assertion changed. Counts are exact integer comparisons, not bare-digit matches.",
+    "The first full-suite wrapper invocation reached the 120-second tool timeout. The retry with a 600-second timeout passed: 756 tests, 0 failures, 7688 expect calls, 44 files, 71.28 seconds of test execution. The focused tests, typecheck, typecheck:compat, lint and doctor all exit 0.",
+    "The utility defects are in the track under review. Route them to Green through this artifact. External issue filing is outside the report-only write scope.",
+    "The closed-template boundary fixtures depth-closed-9999 and depth-closed-10000 emit A and B. Depth-closed-10001 and depth-closed-20000 emit no providers. Each finishes in 1-5 ms.",
+    "The Green [x] marker is evidence of an implementation commit, not a phase gate. The independent F1-F5 failures contradict the behavioral completion claim. Retain the track in progress.",
+    "Final HEAD verification: 2d2d91becc34b6fc165ec03ea7a4c052dca1636f. No tracked code, plan or generated document was edited during this audit."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git diff --stat e8000ee1891b509367db8b66078cd3d1ef718e9f..2d2d91b; git diff e8000ee..2d2d91b -- graphing-tools/contracts.ts; git show --stat c78a05c; git show --stat bac36b7; git diff --check e8000ee..2d2d91b; git diff --exit-code c78a05c..2d2d91b -- graphing-tools/contract-env-scanner.test.ts",
+    "repo-graph callers ./graph.db extractEnvFileContracts; repo-graph inspect ./graph.db extractEnvFileContracts; repo-graph callers ./graph.db extractProjectGraph; repo-graph deps ./graph.db extractEnvFileContracts --downstream",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/contract-env-scanner.test.ts \u2014 33 pass, 0 fail, 58 expect calls",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/contract-env-scanner.test.ts graphing-tools/contract.test.ts graphing-tools/contract-layer.test.ts graphing-tools/contract-remediation.test.ts graphing-tools/contract-remediation-r2.test.ts graphing-tools/contract-remediation-r3.test.ts graphing-tools/audit.test.ts graphing-tools/update.test.ts graphing-tools/config.test.ts \u2014 203 pass, 0 fail, 566 expect calls",
+    "bun run typecheck; bun run typecheck:compat; bun run lint; bun run doctor \u2014 each exits 0",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\" \u2014 first attempt reached tool timeout; retry 756 pass, 0 fail, 7688 expect calls, 44 files, exit 0 (71.28s)",
+    "bun -e \u2014 real extractEnvFileContracts on independently written config files; provider target and metadata line assertions above",
+    "bun -e \u2014 ts-morph createSourceFile parse diagnostic check; scanProject, persistGraph, computeContractOrphans on the fixture roots; 2 MB scanner timings"
+  ],
+  "changed_files": [
+    "graphing-tools/contract-env-scanner.test.ts",
+    "graphing-tools/contracts.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/contract_env_scanner_20261202/jr-green-11873c9.log",
+    "measure/runs/contract_env_scanner_20261202/mid-red-e8000ee.log",
+    "measure/runs/query_performance_benchmarks_20260528/spec-review-e8000ee.json",
+    "measure/runs/query_performance_benchmarks_20260528/spec-review-e8000ee.log",
+    "measure/tracks.md",
+    "measure/tracks/contract_env_scanner_20261202/plan.md",
+    "measure/tracks/query_performance_benchmarks_20260528/metadata.json",
+    "measure/tracks/query_performance_benchmarks_20260528/plan.md",
+    "measure/tracks/query_performance_benchmarks_20260528/spec.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 2,
+      "evidence": "The regex-after-division and two-exports fixtures emit phantom env:GHOST providers at HEAD."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "The 33 Red tests pass, but contract-env-scanner.test.ts:481-485 permits one key from a file beyond the depth limit."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "The c78a05c and bac36b7 commits change only the planned scanner, its tests and generated records."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "The 756-test full suite and independent provider and orphan fixtures establish the configured gate results and remaining defects."
+    }
+  ]
+}

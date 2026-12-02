@@ -1,0 +1,104 @@
+# Jr Green log — contract_env_scanner remediation round 1 (r3 fix evidence)
+
+Role: measure-jr-green (claude-agent/sonnet#high). Track: contract_env_scanner_20261202 (light card).
+Phase: Phase 1. Task: Green. Round: remediation 1 of 2 after Review A at 2d2d91b.
+
+## SHA validation
+
+- phase_base_sha: e8000ee1891b509367db8b66078cd3d1ef718e9f. Resolves; ancestor of HEAD.
+- role_base_sha: 2d2d91becc34b6fc165ec03ea7a4c052dca1636f (`git rev-parse HEAD` at start).
+  Another session committed 8ce0092 (query_performance_benchmarks) after the fix commit began; it
+  touches no path of this card.
+
+## Dispositions
+
+F1=FIX; F2=FIX; F3=FIX; F4=FIX; F5=FIX; F6=FIX (free in the new design); F7=FIX (JSDoc and
+one tech-debt row); F8=DECLINE (the Red file is immutable for Green; tech-debt row).
+
+## Design (orchestrator decision: stop hand-lexing)
+
+The hand-written tokenizer, regex heuristic, and expression resolver were deleted (about 540 lines).
+`readConfigEnvKeys` now parses with `ts.createSourceFile` (the `ts` export of ts-morph, already a
+dependency; no new dependency) with ScriptKind TS for `.ts/.mts/.cts` and JS otherwise. A file with a
+parse diagnostic gives no keys. `evaluateConfigEnv` walks the top-level statements once, in order:
+
+- Names bind to the object each top-level `const/let/var` or `name = ...` holds at that point (the last
+  definite value before use). `var x;` keeps its old value; destructuring binds unknown.
+- The export is `export default`, `export =`, or `module.exports =`; the last one wins. Parentheses, `as`,
+  `satisfies`, `!`, and `<T>` casts unwrap. Call wrappers (any depth) resolve through their first argument.
+- Object literals are evaluated eagerly (ConfigObjectInfo): the last `env` property wins, a spread of a
+  known object merges its keys and its env, an unresolvable spread or non-literal computed key makes the env
+  ambiguous until a later `env` property replaces it.
+- `X.env = ...`, `X["env"] = ...`, and `module.exports.env = ...` replace the env of the named object.
+  Any other assignment to a tracked name or to `module.exports` inside a nested statement, an
+  `Object.assign` on a tracked object, and `delete X.env` mark it ambiguous or unknown.
+- Env keys: identifier, string (escapes decoded by the parser), computed literal, numeric (never an env
+  name), and shorthand keys. Methods, accessors, dynamic keys, and unresolvable spreads give no name.
+- Source lines come from `sourceFile.getLineAndCharacterOfPosition` (linear line starts, CRLF safe).
+- F12: the parse and the walk run inside try/catch for RangeError and return no keys. The taint walk is
+  iterative. No pre-scan was needed: 20,000 nested interpolation openings give a parse diagnostic or a
+  caught RangeError, and the r2 test runs the case twice with an exact empty result.
+
+Exported function names, signatures, and output shape are unchanged. No exported symbol changed.
+
+## Tests first
+
+New Green-owned file graphing-tools/contract-env-scanner-r2.test.ts: 43 tests with exact `id@line`
+assertions for every reproduction of F1 to F5 (fixtures copied from the review JSON), the F4 CRLF
+lines, the F6 receipt, ambiguity and unsupported-form rules, and the F12 cases (twice).
+How the failure on 2d2d91b was verified: the file was written first and run against the unmodified
+graphing-tools/contracts.ts (HEAD 2d2d91b): 13 pass, 30 fail (the 13 passes are guards of behavior that
+already held). After the fix: 43 pass, 0 fail.
+
+## Commands and results
+
+- `bun test graphing-tools/contract-env-scanner.test.ts` (Red, byte-identical to c78a05c: `git diff --quiet
+  c78a05c -- <file>` exit 0): 33 pass, 0 fail.
+- `bun test graphing-tools/contract-env-scanner.test.ts graphing-tools/contract-env-scanner-r2.test.ts`:
+  76 pass, 0 fail.
+- Focused (contract, contract-layer, contract-remediation, -r2, -r3, audit, update, config): 170 pass, 0 fail.
+- `bun run typecheck`, `bun run typecheck:compat`, `bun run lint`: exit 0.
+- `bun run generate` ran. Full suite via heavy-run.sh: 799 pass, 0 fail, 45 files, 7736 expect() calls.
+- F6 receipt (r2 test, 2,064,034 bytes, 16,000 keys): 61 to 81 ms across runs (bound 1500 ms). Review A
+  measured 2812 to 3216 ms for a similar file at 2d2d91b; the first run of the r2 file against 2d2d91b
+  measured 3100 ms for a 1,904,034 byte file.
+- Compiled build: `bun build --compile ./graphing-tools/repo-graph.ts --outfile
+  $TMPDIR/r2-build/repo-graph` (scratch, not bin/): 55 modules bundled, binary built. A smoke scan of a
+  project with `{...base, env:{REAL:""}} satisfies object` (nested decoy env in base) gave provides env:REAL
+  and no GHOST. The ts import bundles.
+- `bun run doctor`: run after the final commit.
+
+## Lesson
+
+Bun treats a statement `declare(x)` as an ambient declaration and drops it. A helper named `declare` never
+ran. It is named `bindDeclarations` now. A helper named `staticPropertyName` already existed at
+contracts.ts:213 (typecheck found the duplicate); the new one is `configPropertyName`.
+
+## Plan and tech-debt
+
+- Green line: `Fix evidence r3: a6c3b05` appended. Red line stays `[~]`.
+- tech-debt.md: wc -l before 49, after 47. Removed the five resolved rows (F8 residual, F10, F11, F12, F13
+  of gortex_ideas_20261129); added one Resolved summary row, F7 (open, Low), and F8 (open, Low).
+
+## Files
+
+Changed: graphing-tools/contracts.ts, measure/generated/architecture.json, measure/tech-debt.md,
+measure/tracks/contract_env_scanner_20261202/plan.md, this log.
+Added: graphing-tools/contract-env-scanner-r2.test.ts, the two Review A files
+(measure/runs/contract_env_scanner_20261202/review-a-correctness-2d2d91b.json and .log).
+
+MEASURE_AGENT_RESULT
+role: measure-jr-green
+status: complete
+track: contract_env_scanner_20261202
+phase: Phase 1
+role_base_sha: 2d2d91becc34b6fc165ec03ea7a4c052dca1636f
+phase_base_sha: e8000ee1891b509367db8b66078cd3d1ef718e9f
+commits: a6c3b05 fix(contracts): read next.config env from the TypeScript AST; measure(plan): record contract_env_scanner review A result and Green r3 evidence
+tests_run: Red file 33 pass 0 fail; Red + r2 76 pass 0 fail; focused 8 files 170 pass 0 fail; typecheck, typecheck:compat, lint exit 0; full suite 799 pass 0 fail 45 files; compiled build bundles; doctor after final commit
+files_changed: graphing-tools/contracts.ts; graphing-tools/contract-env-scanner-r2.test.ts; measure/generated/architecture.json; measure/tech-debt.md; measure/tracks/contract_env_scanner_20261202/plan.md; measure/runs/contract_env_scanner_20261202/jr-green-2d2d91b.log; measure/runs/contract_env_scanner_20261202/review-a-correctness-2d2d91b.json; measure/runs/contract_env_scanner_20261202/review-a-correctness-2d2d91b.log
+plan_updates: Green line carries Fix evidence r3 a6c3b05; Red line stays [~]
+known_failures: F7 (unsupported config forms, open, Low) and F8 (immutable Red test filters env:A, open, Low) are recorded in tech-debt.md
+handoff: Review the AST scan in graphing-tools/contracts.ts (evaluateConfigEnv, readConfigEnvKeys) against F1 to F5 with fresh fixtures. Known limits: a function export, export { x as default }, a call-built env, a config mutated by a call other than Object.assign, and a wrapper that rewrites env give no keys; a syntax error gives no keys.
+dispositions: F1=FIX; F2=FIX; F3=FIX; F4=FIX; F5=FIX; F6=FIX; F7=FIX(documented); F8=DECLINE(the Red file is immutable for Green; tech-debt row recorded)
+END_MEASURE_AGENT_RESULT

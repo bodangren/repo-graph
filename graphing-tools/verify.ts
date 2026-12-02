@@ -8,6 +8,7 @@ import { getMetadata, getProjectRoot, getStaleFiles } from "./meta";
 import { buildFreshnessBlock } from "./impact";
 import { toRelativePath } from "./paths";
 import { SCHEMA_VERSION } from "./schema";
+import { resolveGitRef, runGit } from "./git";
 import {
   ExitCode,
   IMPACT_TRAVERSAL_EDGE_TYPES,
@@ -735,37 +736,6 @@ function evaluateGuards(
     const violated = whenFiles.length > 0 && denied.size > 0 && hasBoundaryEdge(db, whenFiles, denied);
     return { id: rule.id, kind: rule.kind, pass: !violated, detail: violated ? "A changed file has a denied edge." : "No denied edge exists." };
   });
-}
-
-// ── Git helpers ────────────────────────────────────────────────────────────
-
-function runGit(args: string[], cwd: string): string | undefined {
-  try {
-    return execFileSync("git", args, {
-      cwd,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-      maxBuffer: 64 * 1024 * 1024,
-    });
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Resolve a user-supplied git ref to one commit sha. The ref must be one
- * revision: ranges, a leading dash, and anything that is not a commit give an
- * error. The caller uses the sha for every later git read, so all reads see
- * the same revision.
- */
-function resolveGitRef(ref: string, cwd: string): { sha: string } | { error: string } {
-  if (ref === "" || ref.startsWith("-") || ref.includes("..") || /\s/.test(ref)) {
-    return { error: `The git ref is not valid: ${ref}. Use one revision, not a range.` };
-  }
-  const out = runGit(["rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`], cwd);
-  const sha = out?.trim() ?? "";
-  if (!/^[0-9a-f]{40,64}$/.test(sha)) return { error: `The git ref does not name a commit: ${ref}.` };
-  return { sha };
 }
 
 type GitText = { state: "text"; text: string } | { state: "absent" } | { state: "error" };

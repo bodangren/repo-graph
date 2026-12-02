@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "closeout",
+  "baseline_sha": "db62600ba106b9395b163b00ba423c3db3506f37",
+  "audited_head_sha": "db62600ba106b9395b163b00ba423c3db3506f37",
+  "status": "pass",
+  "summary": "The track closed with the lightest gates under the PM waiver of 2026-12-03 03:30. All 14 plan tasks carry commit SHA evidence, and no [~], [ ] or [b] task remains. Phase acceptance passed at 3199404 for Phase 1 and at 6f1904a for Phase 3. Adversarial testing at 6f1904a found no blocking defect. The PM waived the review round and the final-acceptance round, so no final-acceptance artifact exists. The closeout gate uses its documented waiver path: metadata.json holds lane: light. The track moved to measure/archive/, the board entry moved to Archived with the closing commit sha, the generated facts were refreshed, and the full suite passes at 1096 pass, 7 skip, 0 fail.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "PM waiver of 2026-12-03 03:30: no final-acceptance round ran, so no measure/runs/query_performance_benchmarks_20260528/final-acceptance-*.json exists. The gate waiver path (metadata.json lane: light) is recorded in the metadata and the archive commit message.",
+    "PM waiver of 2026-12-03 03:30: no new review round ran. The last review artifacts are review-a-correctness-6f1904a.json, review-b-security-6f1904a.json and review-c-ux-api-6f1904a.json, all bound to 6f1904a.",
+    "The phase acceptance artifacts bind to 3199404 and 6f1904a, not to the pre-closeout head db62600. The PM waiver accepts the closure on those artifacts.",
+    "Open nonblocking findings stay in the tech-debt.md rows of 2026-12-02. Review B item R1 keeps a Medium severity."
+  ],
+  "evidence": [
+    "measure/runs/query_performance_benchmarks_20260528/phase-acceptance-3199404.json — status pass, audited_head_sha 31994046800f9ded5249d80ab8025a2ca46a61c0",
+    "measure/runs/query_performance_benchmarks_20260528/phase-acceptance-6f1904a.json — status pass, audited_head_sha 6f1904a1dab0bbff2dfd6b59732476db17bf6b35",
+    "measure/runs/query_performance_benchmarks_20260528/adversarial-testing-6f1904a.json — status pass, no blocking defect at 6f1904a",
+    "measure/archive/query_performance_benchmarks_20260528/plan.md — 65 [x] lines, 0 [~], 0 [ ], 0 [b]; 14 top-level tasks each with commit SHA evidence",
+    "measure/archive/query_performance_benchmarks_20260528/metadata.json — status done, lane light, completed 2026-12-03",
+    "measure/archive/query_performance_benchmarks_20260528/automation-supervisor-closeout-manifest.json — the closeout manifest",
+    "measure/archive/query_performance_benchmarks_20260528/verify-notes.md — the manual verification receipts for all four phases"
+  ],
+  "commands": [
+    "git rev-parse HEAD — exit 0, db62600ba106b9395b163b00ba423c3db3506f37",
+    "git status --short — exit 0, empty before the closeout",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && CI=true bun test\" — exit 0, 1096 pass, 7 skip, 0 fail, 23522 expect() calls across 57 files",
+    "bun run generate — exit 0",
+    "bun run doctor — exit 0 on the clean tree after the archive commit",
+    "GENERATED_CHECK_COMMAND='git diff --exit-code measure/generated/' python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo . --track query_performance_benchmarks_20260528 --runner /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh — exit 0, PASS: closeout checks passed",
+    "grep -r 'measure/tracks/query_performance_benchmarks_20260528/' — exit 1, no live test or script reference; the hits are historical measure/runs artifacts"
+  ],
+  "changed_files": [
+    "measure/tracks/query_performance_benchmarks_20260528/ — moved to measure/archive/query_performance_benchmarks_20260528/",
+    "measure/archive/query_performance_benchmarks_20260528/metadata.json — status done, lane light, completed date, waiver record",
+    "measure/archive/query_performance_benchmarks_20260528/plan.md — the Phase 1 evidence path now names the archive folder",
+    "measure/archive/query_performance_benchmarks_20260528/automation-supervisor-closeout-manifest.json — new",
+    "measure/tracks.md — the entry moved to Archived with the closing commit sha; git_diff_mode_20260716 moved ahead of graph_visualization_export_20260528 and ci_cd_integration_20260528",
+    "measure/lessons-learned.md — one lesson on the generated-facts gate",
+    "measure/generated/ — regenerated after the archive move and after the board edit",
+    "measure/runs/query_performance_benchmarks_20260528/closeout-db62600.json — this result",
+    "measure/runs/query_performance_benchmarks_20260528/closeout-db62600.log — the role log with the result block"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "medium"
+}

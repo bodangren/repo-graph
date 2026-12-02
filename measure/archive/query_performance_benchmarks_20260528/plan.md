@@ -17,7 +17,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
     - [x] Run the Phase 1 test file; confirm all of it passes
     - [x] Run `bun test`
     - [x] Commit: `perf(schema): Add the path index for the path query`
-- [x] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md) — Evidence: measure/tracks/query_performance_benchmarks_20260528/verify-notes.md, f87dd2c
+- [x] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md) — Evidence: measure/archive/query_performance_benchmarks_20260528/verify-notes.md, f87dd2c
 
 ---
 

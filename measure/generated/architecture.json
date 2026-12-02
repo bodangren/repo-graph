@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T20:15:34.553Z",
+  "generated_at": "2026-12-02T20:44:14.527Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -684,6 +684,42 @@
           },
           {
             "type": "directory",
+            "path": "archive/query_performance_benchmarks_20260528",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/query_performance_benchmarks_20260528/spec.md",
+                "extension": "md",
+                "size": 11081
+              },
+              {
+                "type": "file",
+                "path": "archive/query_performance_benchmarks_20260528/test-strategy.md",
+                "extension": "md",
+                "size": 38491
+              },
+              {
+                "type": "file",
+                "path": "archive/query_performance_benchmarks_20260528/plan.md",
+                "extension": "md",
+                "size": 9061
+              },
+              {
+                "type": "file",
+                "path": "archive/query_performance_benchmarks_20260528/metadata.json",
+                "extension": "json",
+                "size": 1868
+              },
+              {
+                "type": "file",
+                "path": "archive/query_performance_benchmarks_20260528/verify-notes.md",
+                "extension": "md",
+                "size": 6820
+              }
+            ]
+          },
+          {
+            "type": "directory",
             "path": "archive/convenience_20260524",
             "children": [
               {
@@ -1320,42 +1356,6 @@
         "children": [
           {
             "type": "directory",
-            "path": "tracks/query_performance_benchmarks_20260528",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/query_performance_benchmarks_20260528/spec.md",
-                "extension": "md",
-                "size": 11081
-              },
-              {
-                "type": "file",
-                "path": "tracks/query_performance_benchmarks_20260528/test-strategy.md",
-                "extension": "md",
-                "size": 38491
-              },
-              {
-                "type": "file",
-                "path": "tracks/query_performance_benchmarks_20260528/plan.md",
-                "extension": "md",
-                "size": 8532
-              },
-              {
-                "type": "file",
-                "path": "tracks/query_performance_benchmarks_20260528/metadata.json",
-                "extension": "json",
-                "size": 1005
-              },
-              {
-                "type": "file",
-                "path": "tracks/query_performance_benchmarks_20260528/verify-notes.md",
-                "extension": "md",
-                "size": 4928
-              }
-            ]
-          },
-          {
-            "type": "directory",
             "path": "tracks/ci_cd_integration_20260528",
             "children": [
               {
@@ -1618,6 +1618,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/closeout-db62600.log",
+                "extension": "log",
+                "size": 3697
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/jr-green-510494a.log",
                 "extension": "log",
                 "size": 4254
@@ -1798,6 +1804,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/closeout-db62600.json",
+                "extension": "json",
+                "size": 5157
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/spec-review-e8000ee.log",
                 "extension": "log",
                 "size": 9257
@@ -1825,6 +1837,12 @@
                 "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-6f1904a.log",
                 "extension": "log",
                 "size": 3460
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/closeout-test-gate-summary.log",
+                "extension": "log",
+                "size": 345
               }
             ]
           },
@@ -2198,7 +2216,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 59016
+            "size": 68153
           }
         ]
       },
@@ -2206,7 +2224,7 @@
         "type": "file",
         "path": "lessons-learned.md",
         "extension": "md",
-        "size": 4749
+        "size": 5138
       },
       {
         "type": "file",

@@ -1,0 +1,41 @@
+Closeout role log for track query_performance_benchmarks_20260528.
+
+Pre-closeout state:
+- HEAD db62600ba106b9395b163b00ba423c3db3506f37, branch master, worktree clean.
+- measure/tracks/query_performance_benchmarks_20260528/plan.md holds 65 [x] lines, 0 [~], 0 [ ], 0 [b]. Each of the 14 top-level tasks carries commit SHA evidence.
+- The phase acceptance artifacts bind to 3199404 (Phase 1) and 6f1904a (Phase 3). The PM waiver of 2026-12-03 03:30 accepts the closure on those artifacts.
+
+PM waiver of 2026-12-03 03:30:
+- All four phases are done.
+- The PM waived a new review round and the final-acceptance round. No final-acceptance artifact exists.
+- The closeout gate uses its documented waiver path: metadata.json holds lane: light.
+
+Actions:
+1. Fixed the one stale path in plan.md (the Phase 1 evidence line now names the archive folder).
+2. Moved the track with git mv from measure/tracks/ to measure/archive/.
+3. Set metadata.json to status done, added the completed date, the lane value, and the waiver record.
+4. Added the archived entry to the Archived Tracks section of measure/tracks.md with the closing commit sha and status done. Moved git_diff_mode_20260716 ahead of graph_visualization_export_20260528 and ci_cd_integration_20260528 in the Upcoming Tracks section. The two tracks stay planned and unchanged.
+5. Ran bun run generate, then bun run doctor (exit 0 on the clean tree).
+6. Ran the full suite through heavy-run.sh after the move (A9 check).
+7. Wrote automation-supervisor-closeout-manifest.json in the archive folder.
+8. Grepped for the fixed path measure/tracks/query_performance_benchmarks_20260528/. The hits are historical measure/runs artifacts and one plan.md evidence line. No live test or script reference exists. The suite passes after the move.
+9. Deleted no run artifact. The orchestrator named none.
+
+Gate results:
+- bun test (heavy-run.sh): exit 0. 1096 pass, 7 skip, 0 fail, 23522 expect() calls across 57 files.
+- bun run generate: exit 0.
+- bun run doctor: exit 0 on the clean tree.
+- closeout gate: PASS.
+
+MEASURE_AGENT_RESULT
+role: closeout
+status: complete
+track: query_performance_benchmarks_20260528
+phase: closeout
+commits: db62600 (pre-closeout baseline); the archive commit and the board commit are listed in measure/archive/query_performance_benchmarks_20260528/automation-supervisor-closeout-manifest.json
+tests_run: bun test via /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh — exit 0, 1096 pass, 7 skip, 0 fail, 23522 expect() calls across 57 files; bun run generate — exit 0; bun run doctor — exit 0; measure_interphase_checks.py closeout — exit 0, PASS
+files_changed: measure/archive/query_performance_benchmarks_20260528/ (metadata.json, plan.md, automation-supervisor-closeout-manifest.json); measure/tracks.md; measure/lessons-learned.md; measure/generated/; measure/runs/query_performance_benchmarks_20260528/closeout-db62600.json; measure/runs/query_performance_benchmarks_20260528/closeout-db62600.log
+plan_updates: no task changed state. All 14 tasks were already [x] with SHA evidence. The only plan edit is the Phase 1 evidence path, which now names measure/archive/query_performance_benchmarks_20260528/verify-notes.md.
+known_failures: none. The gated defect tests stay skipped by design. The open nonblocking findings sit in the tech-debt.md rows of 2026-12-02.
+handoff: The track is archived and the board is true. The PM waiver of 2026-12-03 03:30 is recorded in metadata.json and in the archive commit message. No final-acceptance artifact exists. The audit subagent can re-run the closeout gate with GENERATED_CHECK_COMMAND set and the heavy-run wrapper to confirm A9 is clear.
+END_MEASURE_AGENT_RESULT

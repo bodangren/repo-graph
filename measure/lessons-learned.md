@@ -13,6 +13,8 @@
 
 - (2026-06-24, agent_explore_freshness_impact_20260622) **Path-anchored globs beat bare-word filters for test classifiers.** An `affected` classifier that grep'd English words like "test" misclassifies helpers. Path-anchored globs (`*.test.ts`, `__tests__/**`, `e2e/**`) plus a fixture that proves non-misclassification satisfy anti-pattern A7 and lock the contract.
 
+- (2026-12-03, query_performance_benchmarks_20260528) **Commit the generated files before the doctor gate.** `measure/generate.sh` writes `generated_at` on every run, so `git diff --exit-code measure/generated/` cannot exit 0 after a fresh `bun run generate`. The doctor gate passes only on a clean tree. Judge the refresh by the moved paths and the recorded sizes, not by an empty diff.
+
 ## Patterns That Worked Well
 
 - (2026-07-22, scanner_memory_scalability_20260722) **Bound compiler worlds before micro-optimizing traversal.** Indexed symbol lookup removed superlinear work but still missed the real-monorepo gate. Deepest-tsconfig ownership, syntax-only 32-file Projects, AST-free global resolution, and atomic path-based persistence cut peak RSS by 50.7%. Stage-level stderr telemetry and two normalized full scans made the performance result auditable without changing stdout.

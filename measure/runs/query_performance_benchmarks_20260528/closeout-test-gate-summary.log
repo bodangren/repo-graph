@@ -1,0 +1,10 @@
+Closeout test gate summary (after the archive move).
+
+Command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && CI=true bun test"
+Exit: 0
+
+ 1096 pass
+ 7 skip
+ 0 fail
+ 23522 expect() calls
+Ran 1103 tests across 57 files. [210.82s]

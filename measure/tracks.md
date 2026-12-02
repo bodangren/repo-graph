@@ -73,6 +73,11 @@ This file tracks all major tracks for the project.
 - [x] **Track: Fix next.config env scanner (contract_env_scanner_20261202)**
   *Link: [./archive/contract_env_scanner_20261202/](./archive/contract_env_scanner_20261202/)* — closed 2026-12-02, not independently accepted: gortex F8, F10, F11, F12 fixed (Review A r1 to r3); F17 to F21 in tech-debt.md
 
+- [x] **Track: Query Performance Optimization & Benchmarks**
+  *Link: [./archive/query_performance_benchmarks_20260528/](./archive/query_performance_benchmarks_20260528/)*
+  *Query Performance Optimization & Benchmarks — one missing path index, a benchmark suite, and a benchmark verb for large codebases*
+  *Closed 2026-12-03 with commit `72dd3ab`. Status: done. Scope: the missing path index on `edges(source, target)`, a benchmark suite with a seeded generator, and a `repo-graph benchmark` verb with a baseline tolerance gate. The query cache stayed out of scope. Acceptance: phase acceptance passed at 3199404 for Phase 1 and at 6f1904a for Phase 3. Adversarial testing at 6f1904a found no blocking defect. The PM waived the review round and the final-acceptance round on 2026-12-03, so no final-acceptance artifact exists. Phase 2 Red and Phase 4 closed with receipts in plan.md and verify-notes.md. Open nonblocking findings stay in the tech-debt.md rows of 2026-12-02.*
+
 ## Superseded Tracks
 
 - [x] **Track: Binary & Scanner Unification** — *superseded before implementation on 2026-07-15*
@@ -81,9 +86,7 @@ This file tracks all major tracks for the project.
 
 ## In Progress
 
-- [~] **Track: Query Performance Optimization & Benchmarks**
-  *Link: [./tracks/query_performance_benchmarks_20260528/](./tracks/query_performance_benchmarks_20260528/)* — Add the missing path index on `edges(source, target)`, a benchmark suite with a seeded generator, and a `repo-graph benchmark` verb with a baseline tolerance gate. The query cache is out of scope.
-  *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion and verification.*
+_No track is in progress._
 
 ## Upcoming Tracks
 
@@ -94,6 +97,10 @@ _Status (verified 2026-07-22): the critical correctness and scanner-memory relea
   *Status: complete → 12 FRs, 37/37 top-level tasks | Priority: CRITICAL | Implementation: `9a1a602` | Supersedes: `binary_scanner_unification_20260627`*
   *Scope: deterministic full/incremental scans, ordinary call edges, sound impact/affected traversal, live freshness/FTS, accurate integrity audit, structured JSDoc + `audit --docs`, comprehensive compiled-path tests, TS7/TS6 type gates, canonical help/skill, and verified executable/skill installation.*
 
+- [ ] **Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius**
+  *Link: [./tracks/git_diff_mode_20260716/](./tracks/git_diff_mode_20260716/)* — Add `repo-graph diff <db> <git-ref>`: classify added/removed/modified files against git history, report per-node and per-edge deltas, and compute blast radius via impact traversal with a staleness guard. Implements feature request #6.
+  *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion (sound `affected`/`impact` traversal and incremental update comparison).*
+
 - [ ] **Track: Graph Visualization Export (DOT & HTML)**
   *Link: [./tracks/graph_visualization_export_20260528/](./tracks/graph_visualization_export_20260528/)* — Export the knowledge graph to Graphviz DOT format and an interactive HTML page with D3.js or Cytoscape.js.
   *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion; visualization must consume its direction-preserving relationships.*
@@ -101,8 +108,4 @@ _Status (verified 2026-07-22): the critical correctness and scanner-memory relea
 - [ ] **Track: CI/CD Integration — GitHub Action**
   *Link: [./tracks/ci_cd_integration_20260528/](./tracks/ci_cd_integration_20260528/)* — Create a GitHub Action that runs `repo-graph scan` on PRs, generates a dependency impact report, and comments the report on the PR.
   *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion and its idempotent scan/update, traversal, type-check, and artifact gates.*
-
-- [ ] **Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius**
-  *Link: [./tracks/git_diff_mode_20260716/](./tracks/git_diff_mode_20260716/)* — Add `repo-graph diff <db> <git-ref>`: classify added/removed/modified files against git history, report per-node and per-edge deltas, and compute blast radius via impact traversal with a staleness guard. Implements feature request #6.
-  *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion (sound `affected`/`impact` traversal and incremental update comparison).*
 

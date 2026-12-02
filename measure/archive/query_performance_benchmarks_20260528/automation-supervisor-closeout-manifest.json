@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "track_id": "query_performance_benchmarks_20260528",
+  "closeout_date": "2026-12-03",
+  "baseline_sha": "db62600ba106b9395b163b00ba423c3db3506f37",
+  "archive_sha": "72dd3ab5a2ba15dd7dd342df19479dddd6c50cf5",
+  "closeout_sha": "72dd3ab5a2ba15dd7dd342df19479dddd6c50cf5",
+  "lane": "light",
+  "preconditions": {
+    "bun_test": "pass — 1096 pass, 7 skip, 0 fail, 23522 expect() calls across 57 files",
+    "bun_test_command": "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && CI=true bun test\" (exit 0)",
+    "bun_run_lint": "clean — bun run doctor runs ESLint with the boundary rules",
+    "bun_run_doctor": "pass (exit 0) on the clean tree after the archive commit",
+    "bun_run_generate": "pass (exit 0) — the diff holds generated_at, the moved archive paths, the new measure/runs entries, and self-reported sizes",
+    "git_status_short": "clean"
+  },
+  "phase_acceptance": {
+    "phase_1": "pass — measure/runs/query_performance_benchmarks_20260528/phase-acceptance-3199404.json, audited_head_sha 31994046800f9ded5249d80ab8025a2ca46a61c0",
+    "phase_3": "pass — measure/runs/query_performance_benchmarks_20260528/phase-acceptance-6f1904a.json, audited_head_sha 6f1904a1dab0bbff2dfd6b59732476db17bf6b35",
+    "phase_2_red": "closed with receipts — measure/runs/query_performance_benchmarks_20260528/mid-red-7b19f0a.log and plan.md",
+    "phase_4": "closed with receipts — measure/archive/query_performance_benchmarks_20260528/verify-notes.md and plan.md"
+  },
+  "final_acceptance": {
+    "status": "waived",
+    "file": null,
+    "evidence": "The PM decision of 2026-12-03 03:30 waived a new review round and the final-acceptance round. No final-acceptance artifact exists. The closeout gate uses its documented waiver path: metadata.json holds lane: light, so the gate prints INFO: light lane, no final acceptance."
+  },
+  "adversarial_testing": {
+    "status": "pass",
+    "file": "measure/runs/query_performance_benchmarks_20260528/adversarial-testing-6f1904a.json",
+    "audited_head_sha": "6f1904a1dab0bbff2dfd6b59732476db17bf6b35",
+    "evidence": "No blocking defect at 6f1904a. The normal run pins the fixes, and the full suite gives 1096 pass, 7 skip, 0 fail in 3 runs."
+  },
+  "interphase_checks": {
+    "closeout_pre": "expected failures — the track was still in measure/tracks/ and metadata.json status was pending",
+    "closeout_post": "pass — PASS: closeout checks passed"
+  },
+  "commits": [
+    "72dd3ab — measure(closeout): archive track query_performance_benchmarks_20260528 (the closing commit)",
+    "db62600 — measure(plan): remove duplicate open sub-items in query_performance_benchmarks Phase 4 (the pre-closeout baseline)",
+    "ad40d43 — measure(verify): record query_performance_benchmarks Phase 4 manual verification",
+    "fadbf6d — measure(plan): mark query_performance_benchmarks install task complete",
+    "83a3ec5 — measure(plan): mark query_performance_benchmarks doctor task complete",
+    "2814d53 — measure(generated): refresh generated docs for query_performance_benchmarks Phase 4",
+    "6f1904a — measure(plan): record query_performance_benchmarks Green remediation r3 evidence",
+    "a43d375 — test(benchmark): pin the fixed defects in the normal suite",
+    "3b71046 — perf(benchmark): Add the benchmark suite and the benchmark verb",
+    "fab3066 — test(benchmark): Red tests for the benchmark modules and verb",
+    "be315c4 — measure(checkpoint): Checkpoint end of Phase 1 query_performance_benchmarks",
+    "3199404 — measure(plan): record query_performance_benchmarks adversarial nits"
+  ],
+  "retained_evidence": [
+    "measure/archive/query_performance_benchmarks_20260528/plan.md",
+    "measure/archive/query_performance_benchmarks_20260528/spec.md",
+    "measure/archive/query_performance_benchmarks_20260528/test-strategy.md",
+    "measure/archive/query_performance_benchmarks_20260528/verify-notes.md",
+    "measure/archive/query_performance_benchmarks_20260528/metadata.json",
+    "measure/archive/query_performance_benchmarks_20260528/automation-supervisor-closeout-manifest.json",
+    "measure/runs/query_performance_benchmarks_20260528/phase-acceptance-3199404.json",
+    "measure/runs/query_performance_benchmarks_20260528/phase-acceptance-6f1904a.json",
+    "measure/runs/query_performance_benchmarks_20260528/adversarial-testing-6f1904a.json",
+    "measure/runs/query_performance_benchmarks_20260528/review-a-correctness-6f1904a.json",
+    "measure/runs/query_performance_benchmarks_20260528/review-b-security-6f1904a.json",
+    "measure/runs/query_performance_benchmarks_20260528/review-c-ux-api-6f1904a.json",
+    "measure/runs/query_performance_benchmarks_20260528/closeout-db62600.json",
+    "measure/runs/query_performance_benchmarks_20260528/closeout-db62600.log",
+    "measure/runs/query_performance_benchmarks_20260528/closeout-test-gate-summary.log"
+  ],
+  "artifact_cleanup": "None. The orchestrator named no run artifact for deletion. The folder measure/runs/query_performance_benchmarks_20260528/ holds 592 KiB across 61 files and stays as the acceptance evidence. The final acceptance and closeout evidence is preserved.",
+  "anti_pattern_checks": {
+    "A5_false_claim_text": "clean — the plan counts match the measured run: 1096 pass, 7 skip, 0 fail across 57 files",
+    "A6_registry_overstatement": "clean — the board entry names the phase acceptance heads, the adversarial result, and the open tech-debt rows",
+    "A8_supervisor_regex": "not modified — centrally managed file",
+    "A9_archived_track_refs": "clean — no live test or script names measure/tracks/query_performance_benchmarks_20260528/. The hits are historical measure/runs artifacts and one plan.md evidence line, which now names the archive folder",
+    "A10_generated_facts_drift": "clean — bun run doctor exits 0 on the clean tree"
+  },
+  "deviations": [
+    "The PM waiver of 2026-12-03 03:30 replaced the review round and the final-acceptance round. No final-acceptance artifact exists, so the closeout gate uses its documented lane: light waiver path.",
+    "The phase acceptance artifacts bind to 3199404 and 6f1904a, not to the pre-closeout head db62600. The PM waiver accepts the closure on those artifacts.",
+    "The board entry cites the closing commit 72dd3ab. The board update landed in the commit after it, because a commit cannot carry its own sha.",
+    "The board order changed: git_diff_mode_20260716 now sits ahead of graph_visualization_export_20260528 and ci_cd_integration_20260528. The two tracks stay planned and unchanged."
+  ],
+  "lessons_learned": [
+    "measure/generate.sh writes generated_at on every run, so git diff --exit-code measure/generated/ cannot exit 0 after a fresh bun run generate. The doctor gate passes only on a clean tree. This note is now in measure/lessons-learned.md."
+  ],
+  "notes": "The heavy-run wrapper of this machine is /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh. The repo holds no scripts/jobs/ folder. The scratch directory /home/daniebo/.cache/repo-graph-scratch/ held the gate output. The audit subagent can re-run the closeout gate with GENERATED_CHECK_COMMAND set and the same wrapper."
+}

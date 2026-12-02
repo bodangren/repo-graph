@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: complete
+track: contract_env_scanner_20261202
+phase: Phase 1
+commits: none
+tests_run: Red 33 pass; r2 43 pass; focused 246 pass; typecheck, typecheck:compat, lint, doctor exit 0; wrapped full suite 799 pass; independent direct and graph fixtures fail F9-F13; compiled depth scans pass; before/after repo scans preserve all original contract rows
+files_changed: result JSON and log
+plan_updates: none
+known_failures: F9 arbitrary call phantom; F10 stale export after assignment; F11 stale mutated env keys; F12 scope-insensitive taint; F13 TS syntax accepted in JS; three nonblocking findings
+handoff: Route F9-F13 to Green with retry_implementation. The earlier exact F1-F5 fixtures pass. The JSON gives exact new inputs and provider ids with source lines.
+END_MEASURE_AGENT_RESULT

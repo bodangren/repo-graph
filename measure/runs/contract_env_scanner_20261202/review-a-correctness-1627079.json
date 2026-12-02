@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "role": "measure-review-a-correctness",
+  "track": "contract_env_scanner_20261202",
+  "phase": "Phase 1",
+  "baseline_sha": "1627079bd20a2bee8d2e9ed1dd88cae3c37cee47",
+  "role_base_sha": "1627079bd20a2bee8d2e9ed1dd88cae3c37cee47",
+  "phase_base_sha": "e8000ee1891b509367db8b66078cd3d1ef718e9f",
+  "audited_head_sha": "a77b0e9fb74f16bbdb00779892aad2cca32d07c8",
+  "status": "fail",
+  "summary": "The AST fixes the original lexical reproductions and all configured gates pass. New tests of the changed resolver still emit stale or phantom contracts.",
+  "blocking_findings": [
+    "F9 [Blocker] review-a: High. contracts.ts:646-656 treats every call as a transparent first-argument wrapper. `module.exports = Object.assign(\n {env:{GHOST:\"\"}},\n {env:{REAL:\"\"}}\n);` emits env:GHOST@2 instead of env:REAL@3. `module.exports = JSON.stringify({env:{GHOST:\"\"}});` emits env:GHOST@1 despite exporting a string. Both returned no keys before a6c3b05. A locally defined wrapper that returns a different config also emits its input GHOST. Resolve a known replacement or return no keys for an unprovable call. Do not treat every call as a wrapper.",
+    "F10 [Blocker] review-a: High. contracts.ts:570-573,726-739,766-807 misses definite export replacements and misses the documented taint of nested assignments. `module.exports={env:{GHOST:\"\"}};\nconst config = module.exports = {env:{REAL:\"\"}};` emits env:GHOST@1 instead of env:REAL@2. Replacing the second line with `module[\"exports\"]={env:{REAL:\"\"}};` gives the same wrong output. Recognize or invalidate the export for definite and ambiguous replacements in expression contexts.",
+    "F11 [Blocker] review-a: High. contracts.ts:636-642,680-683,702-745,779-785 preserves stale env key arrays after direct mutations. `module.exports={env:{GHOST:\"\"}};\ndelete module.exports.env.GHOST;\nmodule.exports.env.REAL=\"\";` emits env:GHOST@1 instead of env:REAL@3. `const env={GHOST:\"\"};\ndelete env.GHOST;\nenv.REAL=\"\";\nmodule.exports={env};` also emits env:GHOST@1. A direct key addition to a named env object omits the new key. Resolve the definite mutations or invalidate the env object. Do not retain a deleted provider.",
+    "F12 [Blocker] review-a: High. contracts.ts:719-739,748-762 ignores lexical scope during the taint walk. `const cfg={env:{REAL:\"\"}};\nif(true){let cfg={};cfg.env={GHOST:\"\"}}\nmodule.exports=cfg;` emits no keys, even though the top-level cfg is unchanged. The old scanner emitted env:REAL@1. Do not taint a top-level binding for a mutation of a distinct local binding.",
+    "F13 [Blocker] review-a: High. contracts.ts:854-866 accepts TypeScript-only syntax in next.config.js despite the documented rejection of syntax errors. `const cfg: Config=({env:{\nREAL:\"\"}} as Config)!; export default cfg` emits env:REAL@2 in both extraction paths. The JS parser reports zero parse diagnostics for this invalid JS syntax and the old scanner emitted no keys. Reject TypeScript-only syntax for JS script kinds or explicitly return no keys for these forms."
+  ],
+  "nonblocking_findings": [
+    "F14 [Nit] review-a: contracts.ts:629,887-890 uses the TypeScript line map for provider edges but still counts file lines using LF. A BOM plus four CR-delimited lines emits env:REAL@3 and a file node with lineEnd=1. The old scanner also counted the file as one line. Use the same line map for both.",
+    "F15 [Nit] review-a: contracts.ts:916-918 does not discover next.config.cjs or next.config.mts. Both old and new code emit no keys. The exported contract explicitly lists js, mjs and ts; leave additional file forms to a separate scope.",
+    "F16 [Nit] review-a: The existing ts-morph Project constructor raises RangeError when a malformed next.config.ts with 20,000 or 200,000 template openings belongs to the main TS project. Direct extractEnvFileContracts returns zero providers. Both a6c3b05^ and a6c3b05 fail before scanProject runs. This is outside the changed resolver; route the scanner-level limitation to tech debt."
+  ],
+  "evidence": [
+    "The supplied phase and record SHAs resolve to e8000ee1891b509367db8b66078cd3d1ef718e9f and 1627079bd20a2bee8d2e9ed1dd88cae3c37cee47. Actual HEAD a77b0e9fb74f16bbdb00779892aad2cca32d07c8 differs only in the permitted Green log file. The exact phase diff through the record SHA and the log-only delta were inspected.",
+    "Light card: no spec.md or test-strategy.md exists. The plan cites c78a05c, bac36b7 and a6c3b05. The Red file is byte-identical to c78a05c. The new r2 test and source are in a6c3b05. The registry edit is on a different track; no framework gate or orchestration script changed.",
+    "F1 withdrawn: previous regex-after-division, postfix, control, block, else, interpolation backtick and quote fixtures return the exact ids and lines. Fresh multiline interpolations return A@2 and REAL@3 in direct extraction and scanProject.",
+    "F2 withdrawn: the exact routed reproductions pass: two exports, member-module, ASI reassignment and decoy, comparison export, non-object export and uninitialized bindings all return the expected sets. New F9 and F10 describe distinct changed-line defects.",
+    "F3 withdrawn: the exact routed reproductions pass: duplicate env, spread overwrite, spread before env and module.exports.env replacement all return REAL. F11 describes additional mutations of the env object itself.",
+    "F4 withdrawn: CRLF continued string returns A@3, B@4 and C@6. LF continued string and normal CRLF also pass. Fresh BOM with LF, CRLF and CR returns REAL@3 in both extraction paths.",
+    "F5 withdrawn: shorthand, decoded Unicode and hex escapes, escaped env property, nonbreaking whitespace and escaped line continuation all return exact ids and lines. Numeric names are skipped. Getter and method env replacements return no keys.",
+    "F6 withdrawn: independent 2,084,915-byte input with 16,000 keys returns the exact sorted ids and lines three times in 77.9, 29.2 and 25.8 ms. RSS before and after the first run was 156,270,592 and 218,726,400 bytes. The 20,971,556-byte comment-heavy config returns REAL in 183.7 ms, with RSS 262,717,440 to 265,424,896 bytes. These are process snapshots, not peak-memory bounds.",
+    "F7 withdrawn: single and nested wrappers, parentheses, as, satisfies and non-null assertions emit REAL on the expected line. The source documents unsupported forms. The wrapper-call overreach is F9.",
+    "F8: declined in Green log; separate r2 test asserts the exact empty set twice. Original Red remains immutable, and the tech-debt row records the remaining weak Red assertion.",
+    "Independent fixtures are in /home/daniebo/.cache/repo-graph-scratch/review-r2-1627079. Both real extractEnvFileContracts and scanProject are used. Each exact provider check includes id and source line. F9-F13 outputs were observed in both paths. The fixtures use invented empty values only.",
+    "A harmless trailing parse error in syntax-tail gives zero providers, as documented. The old scanner produced REAL@1. Equivalent valid input still emits REAL. Two mixed ESM/CJS forms give the last syntactic export, REAL@1. Mixed forms have no portable execution semantics. No new supported extension is claimed.",
+    "20,000 and 200,000 malformed interpolation openings each return exactly zero providers twice in process and twice in the compiled binary. All four compiled scans exit 0 and report 3 nodes, 2 edges and 0 provider edges; 326-368 ms per scan. A scratch compile bundles 55 modules.",
+    "Graph queries on the pre-phase graph identify extractProjectGraph as the extractEnvFileContracts caller, and scanProject and scanProjectBatches as extractProjectGraph callers. No exported name or signature changed. Source-level fixtures exercise the actual current contract.",
+    "Independent Red file: 33 pass, 0 fail. R2 file: 43 pass, 0 fail. Focused ten files: 246 pass, 0 fail, 614 expect calls. Typecheck, typecheck:compat, lint and doctor each exit 0. Full suite via heavy-run: 799 pass, 0 fail, 7736 expect calls, 45 files, 88.24 seconds.",
+    "Current plan does not declare the phase complete. Green log test counts match the independent executions. No A3 or A4 assertion changed in the framework, and no pinned false-pass claim appears in this track plan. The Green implementation marker cites its actual commit; behavioral acceptance remains incomplete.",
+    "All seven valid F9-F12 fixture files have zero parser diagnostics. The TS-only JS fixture also has zero parse diagnostics. Before the remediation, that specific TS-only JS fixture returned no providers. A valid trailing statement preserves env:REAL@1.",
+    "Additional TS depth fixtures include next.config.ts in tsconfig.json. Both sizes return no keys in direct extraction but fail in new Project before graph construction. The same error occurs against a6c3b05^; the changed contract reader does not cause it.",
+    "Wrapped full repo scans from git archives of a6c3b05^ and a6c3b05 completed: 5,124 nodes and 6,671 edges before; 5,187 nodes and 6,730 edges after. SQLite comparison normalized archive roots: both contract nodes are identical; all four original contract edges are identical. The only added edge is the new r2 test file consuming env:REPO_GRAPH_SCRATCH_DIR at line 18. No production contract changed.",
+    "Final HEAD is a77b0e9fb74f16bbdb00779892aad2cca32d07c8. The role base is 1627079bd20a2bee8d2e9ed1dd88cae3c37cee47. The single intervening commit modifies only the permitted Green disposition log. The audit binds the actual HEAD and disregards the log-only delta for code scope. The phase diff check and working-tree code diff check exit 0.",
+    "Report-only checkpoint: the utility defects are the explicit subject of this local review. Route them through Green. No external issue submission is warranted in this report-only role."
+  ],
+  "commands": [
+    "git rev-parse HEAD 1627079 a6c3b05 e8000ee; git diff --name-only 1627079 HEAD; git diff e8000ee..1627079 -- graphing-tools/contracts.ts; git diff --check e8000ee..1627079; git diff --quiet c78a05c HEAD -- graphing-tools/contract-env-scanner.test.ts",
+    "repo-graph callers ./graph.db extractEnvFileContracts; repo-graph callers ./graph.db extractProjectGraph; repo-graph inspect ./graph.db extractEnvFileContracts; repo-graph deps ./graph.db extractEnvFileContracts --downstream",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/contract-env-scanner.test.ts; bun test graphing-tools/contract-env-scanner-r2.test.ts",
+    "bun test graphing-tools/contract-env-scanner.test.ts graphing-tools/contract-env-scanner-r2.test.ts graphing-tools/contract.test.ts graphing-tools/contract-layer.test.ts graphing-tools/contract-remediation.test.ts graphing-tools/contract-remediation-r2.test.ts graphing-tools/contract-remediation-r3.test.ts graphing-tools/audit.test.ts graphing-tools/update.test.ts graphing-tools/config.test.ts",
+    "bun run typecheck; bun run typecheck:compat; bun run lint; bun run doctor",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\"",
+    "bun -e: independently generated and reran exact provider and scanProject fixtures, compared historical scanner for changed behavior, measured large-file elapsed time and RSS",
+    "bun build --compile ./graphing-tools/repo-graph.ts --outfile /home/daniebo/.cache/repo-graph-scratch/review-r2-1627079/repo-graph; compiled binary scan and query for both depth sizes twice",
+    "git archive -o <scratch>/before.tar a6c3b05^; git archive -o <scratch>/after.tar a6c3b05; bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun <scratch>/before/graphing-tools/repo-graph.ts scan <scratch>/before <scratch>/before.db && bun <scratch>/after/graphing-tools/repo-graph.ts scan <scratch>/after <scratch>/after.db\"; python3 SQLite multiset comparison of all contract nodes and provides/consumes rows, normalized root paths"
+  ],
+  "changed_files": [
+    "graphing-tools/contract-env-scanner-r2.test.ts",
+    "graphing-tools/contract-env-scanner.test.ts",
+    "graphing-tools/contracts.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/contract_env_scanner_20261202/jr-green-11873c9.log",
+    "measure/runs/contract_env_scanner_20261202/jr-green-2d2d91b.log",
+    "measure/runs/contract_env_scanner_20261202/mid-red-e8000ee.log",
+    "measure/runs/contract_env_scanner_20261202/review-a-correctness-2d2d91b.json",
+    "measure/runs/contract_env_scanner_20261202/review-a-correctness-2d2d91b.log",
+    "measure/runs/query_performance_benchmarks_20260528/spec-review-11873c9.json",
+    "measure/runs/query_performance_benchmarks_20260528/spec-review-11873c9.log",
+    "measure/runs/query_performance_benchmarks_20260528/spec-review-e8000ee.json",
+    "measure/runs/query_performance_benchmarks_20260528/spec-review-e8000ee.log",
+    "measure/runs/query_performance_benchmarks_20260528/strategy-2d2d91b.log",
+    "measure/tech-debt.md",
+    "measure/tracks.md",
+    "measure/tracks/contract_env_scanner_20261202/plan.md",
+    "measure/tracks/query_performance_benchmarks_20260528/metadata.json",
+    "measure/tracks/query_performance_benchmarks_20260528/plan.md",
+    "measure/tracks/query_performance_benchmarks_20260528/spec.md",
+    "measure/tracks/query_performance_benchmarks_20260528/test-strategy.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 2,
+      "evidence": "The assign-wrapper and nested-env-delete fixtures emit stale env:GHOST providers from the changed resolver."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "The 43 remediation tests assert exact providers for the routed cases, but omit the nested mutation and arbitrary call cases."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "Commit a6c3b05 changes the planned scanner, its tests and generated facts only."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "The full 799-test suite and exact independent direct and graph provider checks document the gate and wrong outputs."
+    }
+  ]
+}

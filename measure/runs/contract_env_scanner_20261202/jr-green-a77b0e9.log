@@ -1,0 +1,96 @@
+# Jr Green log — contract_env_scanner remediation round 2 (r4 fix evidence)
+
+Role: measure-jr-green (claude-agent/sonnet#high). Track: contract_env_scanner_20261202 (light card).
+Phase: Phase 1. Task: Green. Round: remediation 2 of 2 (last) after Review A round 2 at a6c3b05.
+
+## SHA validation
+
+- phase_base_sha: e8000ee1891b509367db8b66078cd3d1ef718e9f. Resolves; ancestor of HEAD.
+- role_base_sha: a77b0e9fb74f16bbdb00779892aad2cca32d07c8 (`git rev-parse HEAD` at start; no other
+  session committed in between).
+- Review A round 2 audited 1627079; a77b0e9 differs from it only in the Green log file.
+
+## Dispositions
+
+F9, F10, F11, F12, F13, F14 = FIX. F15 and F16 are not routed: both are tech-debt rows.
+
+## Design (conservative whitelist)
+
+Tests first: graphing-tools/contract-env-scanner-r3.test.ts, 42 tests with exact `id@line` or empty-list
+assertions for F9 to F14 (fixtures from the review JSON plus positive controls). Run against the unchanged
+source at a77b0e9: 16 pass (positive controls), 26 fail. After the fix: 42 pass, 0 fail.
+
+`evaluateConfigEnv` in graphing-tools/contracts.ts keeps the ordered top-level evaluation of r3 and adds a
+second pass over the whole file:
+
+- F9: a call is a transparent wrapper only when its callee is a plain identifier, or a call chain that ends
+  in one (`withX(opts)(config)`), the identifier is not a function or class declared in the file, and the
+  config is the first argument. Member callees (`Object.assign`, `JSON.stringify`, `_.merge`) never wrap.
+  A name that is called later is treated as a function, not a config (`const withA = require("a")({..})`).
+- F10: `module.exports` and `module["exports"]` count as the same path. Only a plain top-level statement
+  `module.exports = X;` is a definite export. A write in a declaration, a call argument, or a nested
+  statement gives no keys. Any `exports` reference and any other `module` use gives no keys.
+- F11: every reference to a tracked object (a top-level name that holds an object, or `module.exports`)
+  must be a proven flow (export, spread, `env` value, top-level declaration initializer, definite
+  assignment, first argument of a wrapper), a definite target (`X = ...`, `X.env = ...`), or a member use
+  of an object that never flows toward the config. A write, delete, defineProperty, helper call, alias read
+  of a flowing object, or any other use gives no keys. Definite replacements still work.
+- F12: scope check (`isShadowedBelowTopLevel`): parameters, `let`/`const`/`class` in an enclosing block or
+  loop head, `catch` variables, and function-body declarations shadow a top-level name. An unproven
+  shadow counts as the top-level name (the safe direction).
+- F13: for `.js`, `.mjs`, and `.cjs` an AST walk rejects TypeScript-only syntax: type annotations, type
+  parameters and arguments, `as`, `satisfies`, `!`, `<T>x`, interface, type alias, enum, namespace,
+  `declare` and other TS modifiers, optional parameters, `implements`, type-only imports and exports,
+  `export =`. `.ts`, `.mts`, `.cts` keep them.
+- F14: the file node `lineEnd` comes from `getLineAndCharacterOfPosition(text.length)`, the same line map
+  as the provider lines (BOM, CR, CRLF).
+
+The parse uses `setParentNodes` true (scope checks need parents). The walks are iterative.
+
+## r2 conflict check
+
+No r2 test conflicts with the conservative rule. The r2 file is byte-identical to a6c3b05 and passes
+43 of 43. One r2 test (`other.module.exports = ...` decoy) needed the flow rule: a write to a member of
+an object that never flows toward the config stays harmless. The Red file is byte-identical to c78a05c.
+
+## Commands and results
+
+- Red file: 33 pass, 0 fail. r2: 43 pass, 0 fail. r3: 42 pass, 0 fail. The three files: 118 pass.
+- Focused (contract, contract-layer, contract-remediation, -r2, -r3, audit, update, config): 170 pass, 0 fail.
+- `bun run typecheck`, `bun run typecheck:compat`, `bun run lint`: exit 0.
+- `bun run generate` ran. Full suite via heavy-run.sh: 841 pass, 0 fail, 46 files, 7780 expect() calls.
+- F6 receipt (r2 test, 2,064,034 bytes, 16,000 keys): 88 to 135 ms across runs.
+- Compiled build into scratch (`$TMPDIR/r4-build/repo-graph`, not bin/): 55 modules bundled. A smoke scan of
+  `export default withX({ ...base, env: { REAL: "" } }) satisfies object` with a nested decoy env in
+  `base` gave provides env:REAL and no GHOST.
+- `bun run doctor`: run after the final commit.
+
+## Tech debt
+
+wc -l before 47, after 49 (max 50). Added F16 (scanProject Project constructor RangeError on a malformed
+next.config.ts, existing limit) and F15 (cjs and mts files not discovered). F7 row widened to the whitelist
+limits (an ordinary config that reads or passes its own object may lose keys). The Resolved summary row now
+names Review A F1-F14 and r3 test file.
+
+## Files
+
+Changed: graphing-tools/contracts.ts, measure/generated/architecture.json, measure/tech-debt.md,
+measure/tracks/contract_env_scanner_20261202/plan.md, this log.
+Added: graphing-tools/contract-env-scanner-r3.test.ts, the two Review A files
+(measure/runs/contract_env_scanner_20261202/review-a-correctness-1627079.json and .log).
+
+MEASURE_AGENT_RESULT
+role: measure-jr-green
+status: complete
+track: contract_env_scanner_20261202
+phase: Phase 1
+role_base_sha: a77b0e9fb74f16bbdb00779892aad2cca32d07c8
+phase_base_sha: e8000ee1891b509367db8b66078cd3d1ef718e9f
+commits: 30774fb fix(contracts): conservative export, wrapper and mutation rules for the next.config env scan; measure(plan): record contract_env_scanner review A r2 result and Green r4 evidence
+tests_run: Red file 33 pass 0 fail; r2 43 pass 0 fail; r3 42 pass 0 fail; focused 8 files 170 pass 0 fail; typecheck, typecheck:compat, lint exit 0; full suite 841 pass 0 fail 46 files; compiled build bundles and smoke scan passes; doctor after final commit
+files_changed: graphing-tools/contracts.ts; graphing-tools/contract-env-scanner-r3.test.ts; measure/generated/architecture.json; measure/tech-debt.md; measure/tracks/contract_env_scanner_20261202/plan.md; measure/runs/contract_env_scanner_20261202/jr-green-a77b0e9.log; measure/runs/contract_env_scanner_20261202/review-a-correctness-1627079.json; measure/runs/contract_env_scanner_20261202/review-a-correctness-1627079.log
+plan_updates: Green line carries Fix evidence r4 30774fb; Red line stays [~]
+known_failures: F15 (next.config.cjs and next.config.mts not discovered) and F16 (scanProject Project constructor RangeError on a malformed next.config.ts, existing limit) are open Low rows in tech-debt.md. F7 stays open: the whitelist gives no keys for an ordinary config that reads, writes, or passes its own config object, and for wrappers declared in the file. F8 stays open: the immutable Red test filters env:A.
+handoff: Review the whitelist in graphing-tools/contracts.ts (evaluateConfigEnv, classifyObjectReference, isShadowedBelowTopLevel, usesTypeScriptOnlySyntax, readConfigEnvKeys) with fresh fixtures for F9 to F14. This is the last remediation round; open items go to tech-debt and the card closes with them noted.
+dispositions: F9=FIX; F10=FIX; F11=FIX; F12=FIX; F13=FIX; F14=FIX
+END_MEASURE_AGENT_RESULT

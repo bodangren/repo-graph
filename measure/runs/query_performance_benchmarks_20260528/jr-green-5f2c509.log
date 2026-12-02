@@ -1,0 +1,92 @@
+# Jr Green log — query_performance_benchmarks_20260528, Phase 1 (index set)
+
+Role: measure-jr-green (minimax-cn-coding-plan/MiniMax-M3.1-Flash). Track: query_performance_benchmarks_20260528.
+Phase: Phase 1 — Contract and Red tests for the index set. Task: Green: add the path index line to `createIndexes`.
+
+## SHA validation
+
+- phase_base_sha: cf41e89a80eeda4a5e7914dbac55720f57199bf4. It resolves and is an ancestor of HEAD.
+- role_base_sha: 5f2c5091c18b068e9919a2696327db9f1d3a16bc (`git rev-parse HEAD` at start).
+- The Red commit 836d62a and the plan commits 31283ce, 657d034, 5f2c509 sit inside `phase_base_sha..HEAD`.
+- The Red test file is byte-identical to its committed version. `git diff --quiet HEAD -- graphing-tools/index-set.test.ts` exits 0.
+- Dirty paths at start: none. `git status --short` printed nothing.
+
+## The change
+
+One statement was added to `createIndexes` in `graphing-tools/indexes.ts`:
+
+    CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target);
+
+The seven existing lines of the same `db.exec` block changed their padding only. The new index name holds 23 characters. The `ON` keyword now starts at column 56 on all eight lines, so the block keeps the aligned style it had before.
+
+No other production file changed. The JSDoc of `createIndexes` names no index, so it stays as it is.
+
+The index matches a real query. `graphing-tools/commands.ts:369-388` selects `source, target` from `edges` for the anchor `WHERE source = ?`. The recursive step joins `e.source = p.target_id`. The composite index serves both reads.
+
+## Red command before and after
+
+- Before, at HEAD 5f2c509: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/index-set.test.ts`. Exit 1, 13 pass, 7 fail, 20 tests. The failures were IDX-1, IDX-2, IDX-3, IDX-4, IDX-5, IDX-6, IDX-8.
+- After, at HEAD 40df749: the same command. Exit 0, 20 pass, 0 fail, 129 expect() calls.
+
+IDX-4 and IDX-5 needed no code change beyond the one statement. The `update` verb reaches `createIndexes` through `persistSnapshotAtomically` and `persistGraphFromFiles` (`graphing-tools/persistence.ts:147` and `:856`). The full-scan fallback of `runUpdate` reaches the same helper. No extra production change was made.
+
+## Size receipt (IDX-8)
+
+The receipt ran on the fixed fixture F-A (`graphing-tools/fixtures/sample-project`) with the IDX-8 recipe.
+
+- beforeBytes: 159744
+- afterBytes: 172032
+- growthBytes: 12288
+- ratio: 1.0769230769230769
+- limit: 1.3. The ratio stays inside the limit.
+- growth: 7.69 percent
+- The manual DDL `CREATE INDEX idx_edges_source_target ON edges(source, target)` gave 172032 bytes, the same as the helper.
+- Rows: edges 22, reach 6. Both preconditions hold.
+
+## Mutation receipts (test-strategy section 8)
+
+- M1 (Task 1): added `createIndexes(db)` to `handleDeps` in `graphing-tools/repo-graph.ts`. The IDX-7 `deps` row failed because the SHA-256 changed. The file was reverted with `git checkout -- graphing-tools/repo-graph.ts`. `git diff` printed nothing and the file hash matched the backup.
+- M2 (Task 1): added `CREATE INDEX IF NOT EXISTS idx_nodes_package_id ON nodes(package_id)` to `createIndexes`. IDX-3 failed because the index list held 14 names. The file was restored from a copy of the Green version. `git diff` held only the one added statement.
+- M3 belongs to Phase 3 Task 3. It does not apply to this phase.
+
+## Gates
+
+| Command | Result |
+|---|---|
+| `TMPDIR=... CI=true bun test graphing-tools/index-set.test.ts` | exit 0; 20 pass, 0 fail, 129 expect() calls |
+| `bun run typecheck` | exit 0 |
+| `bun run typecheck:compat` | exit 0 |
+| `bun run lint` | exit 0 |
+| `bun run generate` | exit 0; `measure/generated/architecture.json` updated (timestamp, size of `indexes.ts`) |
+| `bun run doctor` | exit 0 after the implementation commit. It failed before that commit because `measure/generated/` was still dirty. |
+| full suite via `heavy-run.sh` | exit 0; 861 pass, 0 fail, 7909 expect() calls, 47 files, 84.17 s |
+| R5 search 1 | no output |
+| R5 search 2 | no output |
+| R6 `git diff --name-status --diff-filter=MD cf41e89..HEAD -- '*.test.ts'` | no output |
+| R6 `test ! -e benchmark/baseline.json`, `test ! -d benchmark/results` | both hold |
+
+The Red log counted 854 pass and 7 fail. The suite holds the same 861 tests, and every test is green now.
+
+## Files
+
+- Changed: `graphing-tools/indexes.ts`, `measure/generated/architecture.json`.
+- Added: this log.
+
+## Plan
+
+The Phase 1 Green task line reads `- [x] Task: Green: add the path index line to `createIndexes` — Evidence: 40df749`. The Red task line and the manual verification line stay as they are.
+
+MEASURE_AGENT_RESULT
+role: measure-jr-green
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 1 — Contract and Red tests for the index set
+role_base_sha: 5f2c5091c18b068e9919a2696327db9f1d3a16bc
+phase_base_sha: cf41e89a80eeda4a5e7914dbac55720f57199bf4
+commits: 40df749 perf(schema): Add the path index for the path query (graphing-tools/indexes.ts, measure/generated/architecture.json); measure(plan): record query_performance_benchmarks Phase 1 Green evidence (plan.md, this log)
+tests_run: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/index-set.test.ts (exit 0; 20 pass, 0 fail, 129 expect() calls; before the change: exit 1, 13 pass, 7 fail); bun test via heavy-run.sh (exit 0; 861 pass, 0 fail, 7909 expect() calls, 47 files); bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run lint (exit 0); bun run generate (exit 0); bun run doctor (exit 0 after the implementation commit); R5 both searches no output; R6 no modified or deleted test file, no benchmark/baseline.json, no benchmark/results
+files_changed: graphing-tools/indexes.ts; measure/generated/architecture.json; measure/tracks/query_performance_benchmarks_20260528/plan.md; measure/runs/query_performance_benchmarks_20260528/jr-green-5f2c509.log
+plan_updates: the Phase 1 Green task line carries the Evidence field with the implementation sha 40df749; the Red task line stays [~] with its own evidence; the manual verification line stays [ ]
+known_failures: none
+handoff: The Green task of Phase 1 is complete. The one statement CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target) sits in createIndexes in graphing-tools/indexes.ts; the other seven lines of that block changed padding only, so the ON keyword starts at column 56 on all eight lines. The size receipt is beforeBytes 159744, afterBytes 172032, ratio 1.0769230769230769, growth 7.69 percent, inside the 1.3 limit. Mutation receipts M1 and M2 both proved their test and were reverted; M3 belongs to Phase 3 Task 3. The next role can read the plan task line and the commit 40df749. The manual verification task of Phase 1 stays open for the owner.
+END_MEASURE_AGENT_RESULT

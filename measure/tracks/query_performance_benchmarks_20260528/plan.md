@@ -11,11 +11,11 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
     - [ ] Add: an existing database gains `idx_edges_source_target` after the `update` verb runs
     - [ ] Add: a read verb leaves the index list and the database bytes unchanged
     - [ ] Add: the size receipt holds the database bytes before and after the new index on the fixed fixture
-- [ ] Task: Green: add the path index line to `createIndexes`
-    - [ ] Add: `CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target)` to `graphing-tools/indexes.ts`
-    - [ ] Run the Phase 1 test file; confirm all of it passes
-    - [ ] Run `bun test`
-    - [ ] Commit: `perf(schema): Add the path index for the path query`
+- [x] Task: Green: add the path index line to `createIndexes` — Evidence: 40df749
+    - [x] Add: `CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target)` to `graphing-tools/indexes.ts`
+    - [x] Run the Phase 1 test file; confirm all of it passes
+    - [x] Run `bun test`
+    - [x] Commit: `perf(schema): Add the path index for the path query`
 - [ ] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
 ---

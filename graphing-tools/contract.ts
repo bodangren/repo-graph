@@ -8,7 +8,7 @@
 // ── Subcommands ────────────────────────────────────────────────────────────
 
 /** Supported repo-graph subcommands. */
-export type Subcommand = "init" | "scan" | "update" | "query" | "search" | "deps" | "callers" | "path" | "stats" | "files" | "help" | "version" | "inspect" | "audit" | "config" | "explore" | "affected" | "impact" | "verify" | "install-hooks" | "benchmark";
+export type Subcommand = "init" | "scan" | "update" | "query" | "search" | "deps" | "callers" | "path" | "stats" | "files" | "help" | "version" | "inspect" | "audit" | "config" | "explore" | "affected" | "impact" | "verify" | "install-hooks" | "benchmark" | "diff";
 
 // ── Per-subcommand argument shapes ─────────────────────────────────────────
 
@@ -178,9 +178,20 @@ export interface BenchmarkCommandArgs {
   files?: number;
 }
 
+/** Arguments for git-based changed-file discovery. */
+export interface DiffCommandArgs {
+  dbPath: string;
+  ref: string;
+  committed: boolean;
+  json: boolean;
+  depth?: number;
+  scope?: string;
+  strict: boolean;
+}
+
 // ── Union of all possible parsed argument sets ─────────────────────────────
 
-type ParsedArgsHints = Partial<Omit<InitArgs & ScanArgs & UpdateArgs & InstallHooksArgs & QueryArgs & DepsArgs & CallersArgs & PathArgs & StatsArgs & FilesArgs & SearchArgs & HelpArgs & InspectArgs & AuditArgs & ExploreArgs & AffectedArgs & ImpactArgs & VerifyCommandArgs & BenchmarkCommandArgs, "files">> & { files?: string[] | number };
+type ParsedArgsHints = Partial<Omit<InitArgs & ScanArgs & UpdateArgs & InstallHooksArgs & QueryArgs & DepsArgs & CallersArgs & PathArgs & StatsArgs & FilesArgs & SearchArgs & HelpArgs & InspectArgs & AuditArgs & ExploreArgs & AffectedArgs & ImpactArgs & VerifyCommandArgs & BenchmarkCommandArgs & DiffCommandArgs, "files">> & { files?: string[] | number };
 type ParsedArgsFor<T> = T & ParsedArgsHints;
 
 /** Discriminated union produced by CLI argument parsing. */
@@ -204,6 +215,7 @@ export type ParsedArgs =
   | { subcommand: "impact"; args: ParsedArgsFor<ImpactArgs> }
   | { subcommand: "verify"; args: ParsedArgsFor<VerifyCommandArgs> }
   | { subcommand: "benchmark"; args: ParsedArgsFor<BenchmarkCommandArgs> }
+  | { subcommand: "diff"; args: ParsedArgsFor<DiffCommandArgs> }
   | { subcommand: "install-hooks"; args: ParsedArgsFor<InstallHooksArgs> }
   | { subcommand: "config"; args: ParsedArgsFor<{}> };
 

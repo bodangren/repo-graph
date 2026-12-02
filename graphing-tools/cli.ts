@@ -1,4 +1,4 @@
-import type { BenchmarkCommandArgs, ParsedArgs, Subcommand, VerifyCommandArgs } from "./contract";
+import type { BenchmarkCommandArgs, DiffCommandArgs, ParsedArgs, Subcommand, VerifyCommandArgs } from "./contract";
 
 function parseFlags(args: string[]): {
   flags: string[];
@@ -74,6 +74,10 @@ export const VERIFY_USAGE =
 /** Usage line of the benchmark verb. */
 export const BENCHMARK_USAGE = "Usage: repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]";
 
+/** Usage line of the diff verb. */
+export const DIFF_USAGE =
+  "Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]";
+
 /**
  * Parse benchmark flags strictly.
  *
@@ -112,6 +116,57 @@ export function parseBenchmarkArgs(rest: string[]): BenchmarkCommandArgs {
   }
   if (positional.length > 0) throw usageError(`unexpected argument ${positional[0]}`);
   return { output, updateBaseline, files };
+}
+
+/**
+ * Parse diff arguments strictly.
+ *
+ * @param rest Arguments after the `diff` subcommand.
+ * @returns Validated diff arguments.
+ * @throws Error whose message starts with `Usage`.
+ */
+export function parseDiffArgs(rest: string[]): DiffCommandArgs {
+  const usageError = (problem: string): Error => new Error(`Usage error: ${problem}. ${DIFF_USAGE}`);
+  const positional: string[] = [];
+  const seen = new Set<string>();
+  let committed = false;
+  let json = false;
+  let strict = false;
+  let depth: number | undefined;
+  let scope: string | undefined;
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i]!;
+    if (arg === "--committed" || arg === "--json" || arg === "-j" || arg === "--strict") {
+      const key = arg === "-j" ? "--json" : arg;
+      if (seen.has(key)) throw usageError(`${key} was given more than once`);
+      seen.add(key);
+      if (key === "--committed") committed = true;
+      else if (key === "--strict") strict = true;
+      else json = true;
+    } else if (arg === "--depth" || arg === "-d" || arg === "--scope") {
+      const key = arg === "-d" ? "--depth" : arg;
+      if (seen.has(key)) throw usageError(`${key} was given more than once`);
+      seen.add(key);
+      const value = rest[i + 1];
+      if (value === undefined || value.startsWith("-")) throw usageError(`${key} needs a value`);
+      i++;
+      if (key === "--depth") {
+        if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+          throw usageError("--depth needs a whole number of 1 or more");
+        }
+        depth = Number(value);
+      } else {
+        scope = value;
+      }
+    } else if (arg.startsWith("-") && arg.length > 1) {
+      throw usageError(arg.includes("=") ? `${arg.split("=")[0]} does not take --flag=value; write --flag value` : `unknown option ${arg}`);
+    } else {
+      positional.push(arg);
+    }
+  }
+  if (positional.length < 2) throw usageError("a database and a git ref are required");
+  if (positional.length > 2) throw usageError(`unexpected argument ${positional[2]}`);
+  return { dbPath: positional[0]!, ref: positional[1]!, committed, json, depth, scope, strict };
 }
 
 /**
@@ -309,6 +364,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
       return { subcommand: "verify", args: parseVerifyArgs(args.slice(1)) };
     case "benchmark":
       return { subcommand: "benchmark", args: parseBenchmarkArgs(args.slice(1)) };
+    case "diff":
+      return { subcommand: "diff", args: parseDiffArgs(args.slice(1)) };
     case "help": {
       return { subcommand: "help", args: { subcommand: args[1] as Subcommand | undefined } };
     }

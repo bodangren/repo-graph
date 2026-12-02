@@ -17,11 +17,12 @@ import { runExplore } from "./explore";
 import { runAffected } from "./affected";
 import { runImpact } from "./impact";
 import { runVerify, VerifyExit } from "./verify";
+import { runDiff } from "./diff";
 import { runBenchmark } from "../benchmark/verb";
-import { BENCHMARK_USAGE } from "./cli";
+import { BENCHMARK_USAGE, DIFF_USAGE } from "./cli";
 import { setMeta, getProjectRoot } from "./meta";
 import { installHooks } from "./hooks";
-import { ExitCode, type BenchmarkCommandArgs, type BuildGraphConfig, type CustomEdgeDef } from "./contract";
+import { ExitCode, type BenchmarkCommandArgs, type BuildGraphConfig, type CustomEdgeDef, type DiffCommandArgs } from "./contract";
 import { loadConfig, applyCustomEdges } from "./config";
 import { discoverIncludeFiles } from "./include";
 import {
@@ -52,6 +53,15 @@ function printHelp(subcommand?: string): void {
     console.log("  --output <file>       Write the JSON report to this path.");
     console.log("  --update-baseline     Replace benchmark/baseline.json with the current metrics.");
     console.log("  --files <n>           Generate n source files (default: 500).");
+  } else if (subcommand === "diff") {
+    console.log(DIFF_USAGE);
+    console.log("  Discover changed TypeScript files from a git ref. The graph is the last scanned baseline.");
+    console.log("  --committed           Compare the ref with HEAD instead of the working tree.");
+    console.log("  --json                Emit the report as JSON.");
+    console.log("  --depth N             Set dependent traversal depth.");
+    console.log("  --scope <dir>         Limit dependent paths by prefix.");
+    console.log("  --strict              Exit 1 when a changed file is stale.");
+    console.log("  This command does not rebuild the graph at <git-ref>.");
   } else if (subcommand === "scan") {
     console.log("Usage: repo-graph scan <project-dir> <output.db> [--config <path>] [--include <glob>]");
     console.log("  Scan a TypeScript project and build a knowledge graph database.");
@@ -182,6 +192,7 @@ function printHelp(subcommand?: string): void {
     console.log("  affected <db> [file...] [--stdin]     Downstream impact from changed files");
     console.log("  impact   <db> <node-or-file> [--json] Bidirectional blast radius of a symbol");
     console.log("  verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards");
+    console.log("  diff     <db> <git-ref>                Discover changed TypeScript files from git");
     console.log("  benchmark [--output <file>]          Run benchmark suite and compare baseline");
     console.log("  version                               Print the executable version");
     console.log("  help     [command]                    Show help for a command");
@@ -711,6 +722,28 @@ async function handleVerify(
 }
 
 /**
+ * Run the diff verb with a read-only database handle.
+ *
+ * @param args Parsed git-ref discovery options.
+ * @returns The diff exit code.
+ */
+async function handleDiff(args: DiffCommandArgs): Promise<number> {
+  if (!existsSync(args.dbPath)) {
+    console.error(`Database not found: ${args.dbPath}`);
+    return ExitCode.Ambiguous;
+  }
+  const db = new Database(args.dbPath, { readonly: true });
+  try {
+    const result = runDiff(db, args);
+    if (result.error) console.error(result.error);
+    else if (result.output) console.log(result.output);
+    return result.exitCode;
+  } finally {
+    db.close();
+  }
+}
+
+/**
  * Run the benchmark verb from parsed command arguments.
  *
  * @param args Parsed benchmark options.
@@ -759,6 +792,10 @@ export async function main(argv: string[]): Promise<number> {
       return VerifyExit.usage;
     }
     if (argv[2] === "benchmark" && err instanceof Error && err.message.startsWith("Usage")) {
+      console.error(err.message);
+      return ExitCode.Ambiguous;
+    }
+    if (argv[2] === "diff" && err instanceof Error && err.message.startsWith("Usage")) {
       console.error(err.message);
       return ExitCode.Ambiguous;
     }
@@ -816,6 +853,8 @@ export async function main(argv: string[]): Promise<number> {
     case "benchmark": {
       return await handleBenchmark(parsed.args);
     }
+    case "diff":
+      return await handleDiff(parsed.args);
     case "help":
       printHelp(parsed.args.subcommand);
       break;

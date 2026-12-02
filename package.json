@@ -10,6 +10,7 @@
     "doctor": "./measure/doctor.sh",
     "generate": "./measure/generate.sh",
     "build": "bun build --compile ./graphing-tools/repo-graph.ts --outfile ./bin/repo-graph",
+    "benchmark": "bun ./graphing-tools/repo-graph.ts benchmark",
     "typecheck": "tsc --noEmit",
     "typecheck:compat": "tsc6 --noEmit",
     "test": "bun test",

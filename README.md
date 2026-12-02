@@ -52,6 +52,14 @@ repo-graph stats graph.db
 
 Other verbs: `repo-graph explore <db> <query>` for agent graph search, `repo-graph affected <db> [file...]` for changed-file downstream impact, `repo-graph impact <db> <node-or-file>` for symbol blast radius, and `repo-graph install-hooks [--path <git-dir>]` for git hook setup.
 
+Run the synthetic benchmark suite and compare its metrics with the local baseline:
+
+```bash
+repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
+```
+
+`--output` selects a report path. `--update-baseline` replaces `benchmark/baseline.json`. `--files` sets the source file count; the default is `500`.
+
 ### Verify (exported-symbol change check)
 
 Check one exported symbol before a commit. The verb resolves a function, class, interface, or type alias. It lists callers to depth 3 from the reach table, or from BFS when the table is missing. It classifies the change as `additive`, `breaking`, or `none`. It reports direct callers in files that are not in `--changed` or `--diff`. It then evaluates the guard rules. The verb never writes to the database.

@@ -66,6 +66,14 @@ repo-graph search <db> <keyword>
 
 Other verbs: `repo-graph deps <db> <node> [--downstream]`, `repo-graph callers <db> <function>`, `repo-graph path <db> <from> <to>`, `repo-graph stats <db>`, `repo-graph files <db> [pattern]`, `repo-graph inspect <db> <name>`, and `repo-graph install-hooks [--path <git-dir>]`.
 
+Run the synthetic benchmarks and compare their metrics with the local baseline:
+
+```bash
+repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
+```
+
+`--output` selects a report path. `--update-baseline` replaces `benchmark/baseline.json`. `--files` sets the source file count; the default is `500`.
+
 ### Explore (agent graph query)
 
 Single high-signal graph query for Measure agents. Returns matches, relationships, source snippets, and freshness metadata in one call:

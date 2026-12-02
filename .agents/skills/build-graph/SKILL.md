@@ -59,6 +59,7 @@ repo-graph affected <db> [file ...] [--stdin] [--json] [--depth N] [--tests-only
 repo-graph impact <db> <node-or-file> [--json] [--depth N] [--edge-type T]
 repo-graph audit <db> [--json] [--docs] [--include-internal]
 repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
+repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
 ```
 
 `--json` is the machine-readable form. Exit codes are 0 success, 1 not

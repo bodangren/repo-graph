@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "role": "adversarial-testing",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "Phase 1 — Contract and Red tests for the index set",
+  "baseline_sha": "2bf45cbbf0da0c5f608fb4f858d0c5beb9a1e6cd",
+  "audited_head_sha": "2bf45cbbf0da0c5f608fb4f858d0c5beb9a1e6cd",
+  "status": "fail",
+  "summary": "The new index changes the selected path for two equal-length routes on a normal scanned project. All four local gates and the full suite pass. One ordinary regression blocks acceptance.",
+  "blocking_findings": [
+    "F1 [Blocker] adversarial-testing: The new covering index changes path output for an ordinary diamond dependency graph. Scan entry.ts importing a.ts and B.ts; both import leaf.ts. On a copy with only idx_edges_source_target dropped, `path <db> entry.ts leaf.ts --json` returns entry.ts → a.ts → leaf.ts. With the index, it returns entry.ts → B.ts → leaf.ts. Both exit 0 with hops=2. graphing-tools/commands.ts:369-388 orders by hops only, so the planner selects a different tie. The brief requires identical output and order. Route to Green for an explicit stable tie order and a real scan regression test."
+  ],
+  "nonblocking_findings": [
+    "F2 [Nit] adversarial-testing: On a legacy copy, create `idx_edges_source_target ON edges(target, source)`. Both init and incremental update exit 0 and preserve the reversed columns. graphing-tools/indexes.ts:16 uses IF NOT EXISTS and does not validate shape. This needs a name collision or manually modified database. The report check is not implemented in Phase 1. Consider checking ordered columns in the future report or a migration diagnostic.",
+    "F3 [Nit] adversarial-testing: Calling createIndexes outside a transaction on an incomplete edges table with source and target but no type throws `no such column: type` after it adds the new index. SQLite leaves the new index present. Real update on this malformed copy exits 4 with unchanged bytes; scan rebuilds it. The direct helper case is recoverable and outside the supported schema."
+  ],
+  "evidence": [
+    "HEAD verified as 2bf45cbb before and after probes. Phase diff from cf41e89 contains the one new DDL statement, tests, and phase records. git diff --check exits 0. The strategy requires this gate. Prior Review A and Phase Acceptance artifacts were read.",
+    "Graph query against the fresh acceptance scratch graph returns all five production createIndexes callers: handleInit, persistGraphFromFiles, persistPartialGraph, persistSnapshotFromFilesAtomically, scanAndPersistAtomically. No signature or caller changes.",
+    "Diamond repro: scratch tsconfig target ES2020, module ESNext, moduleResolution bundler, include [\"*.ts\"]. entry.ts: `import { a } from \"./a\"; import { b } from \"./B\"; export function entry(){ return a()+b(); }`. a.ts: `import { leaf } from \"./leaf\"; export function a(){ return leaf(); }`. B.ts: same import, `export function b(){ return leaf(); }`. leaf.ts: `export function leaf(){ return 1; }`. Scan exits 0 with 8 nodes and 12 edges. Copy scanned DB, drop only idx_edges_source_target. Run path entry.ts leaf.ts --json on both. The legacy DB returns middle node a.ts; indexed DB returns B.ts. Row IDs for entry.ts import edges are 5 (a.ts) and 6 (B.ts). EXPLAIN changes both source lookups from idx_edges_source to COVERING INDEX idx_edges_source_target. Both paths remain valid shortest paths, but exact output differs. The old compiled binary reproduces the same index-dependent output.",
+    "A second CLI read of both diamond copies returns the same respective routes and leaves each file hash unchanged. Both routes exist in stored edges.",
+    "Sample project: 20 fixed-seed (20260528) pairs, 10 drawn from actual edges and 10 from distinct node IDs. The real path CLI returns 10 found, 10 not found. Exit, stdout, stderr match on all 20 pairs; both SHA-256 hashes stay equal. The sample fixture does not cover a diamond tie.",
+    "Wrong index definition: after drop/create ON edges(target,source), init exits 0 and update --json exits 0 with mode=incremental. Both retain PRAGMA index_info [(0,2,target),(1,1,source)] and integrity_check=ok. IDX-4 checks only names, not migration shape.",
+    "Locked legacy DB (external BEGIN IMMEDIATE), chmod 0444 file, and chmod 0555 directory: update exits 4, with `database is locked` or `attempt to write a readonly database`. Each original hash stays equal, index stays absent, integrity_check=ok, and no sidecars remain after release. Run as uid 1001.",
+    "Empty, corrupt, missing edges.type and missing edges.source update each exits 4 with a concise error, no stack, and unchanged bytes. Errors are `no such table: nodes`, `file is not a database`, `no such column: edges.type`, `no such column: source`. Real scan on each destination then exits 0 and creates correct index, with integrity_check=ok. Missing reach table update exits 0 in incremental mode and restores the correct index; scan also succeeds.",
+    "Two real concurrent update processes on one legacy DB: one exits 0 (incremental), one exits 4 (database is locked). Final integrity_check=ok; ordered columns source,target; no duplicate-index error or sidecars.",
+    "Zero-row real DB: run createSchema, BEGIN, call createIndexes twice, verify columns, ROLLBACK; index absent. Run db.transaction with two calls; correct columns persist and integrity_check=ok. Direct malformed helper missing source or target throws without new index. Missing type throws after new index creation (F3).",
+    "Downgrade uses the pre-index compiled binary from the prior Review A receipt (built from 5f2c509 indexes.ts). Its own init exits 0 with no new index. On current indexed fixture, its path auth.ts utils.ts --json exits 0 and SHA-256 stays equal. On diamond, old binary reads both copies but chooses a different tie when index exists.",
+    "IDX-1 to IDX-8 use real DBs and real main; no mock DB or fake harness. IDX-8 checks compaction, nonzero rows, integer bytes, and manual DDL equality. IDX-4 does not assert ordered shape or mode; IDX-7 proves immutability but not path content parity. The prior Red and mutation receipts establish the main missing-index and extra-index failures. No new marker-consistency or banned-term filter exists in this product diff; A4 and A7 framework fixture probes are not applicable to this implementation. A5 plan claims checked against live full and targeted exits.",
+    "Gate receipts: index-set 20 pass, 0 fail, 129 expect calls; typecheck, lint and doctor each exit 0. Full suite via heavy-run.sh exits 0: 861 pass, 0 fail, 7909 expect calls, 47 files, 97.98s. Logs: /tmp/opencode/repo-graph/adv-gates.log and adv-full.log.",
+    "Build-graph checkpoint: no-report-warranted for a separate utility issue; the implementation findings are already routed in this repo-graph track. The graph query itself worked.",
+    "Heavy-run large scratch table: 2,000,000 rows, 100,000 distinct source/target pairs, 20 different edge types per pair. After VACUUM, beforeBytes=286023680, afterBytes=334237696, ratio=1.1685665186882428 (16.8567% growth). createIndexes took 655.667991 ms. No timing threshold. Integrity check=ok, correct ordered columns, exit 0. This is a synthetic boundary receipt; the spec default 500-file R1 remains later.",
+    "The pre-index binary also returns identical stats, query edge count, and path output on both copies of the sample fixture. All six CLI calls exit 0 and both DB hashes stay equal.",
+    "Scratch fixtures: /home/daniebo/.cache/repo-graph-scratch/adversarial-2bf45cb-twsx. The only new worktree files from this role are this JSON and its log. No test or product commit changed HEAD. The failing repro stays in scratch."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git diff cf41e89..HEAD; git diff --check cf41e89..HEAD",
+    "repo-graph callers /home/daniebo/.cache/repo-graph-scratch/accept-graph-Zf72fH/graph.db createIndexes --depth 1",
+    "bun graphing-tools/repo-graph.ts scan \"$S/diamond\" \"$S/diamond.db\"; copy DB; DROP INDEX idx_edges_source_target; bun graphing-tools/repo-graph.ts path \"$S/diamond-legacy.db\" entry.ts leaf.ts --json; repeat on diamond.db; EXPLAIN QUERY PLAN on commands.ts CTE",
+    "Python sqlite3 + subprocess probes: fixture scan; wrong definition; locked/chmod update; empty/corrupt/missing schema update and scan; concurrent update; 20 seeded path pairs; SHA-256 and integrity_check; prior compiled binary init and path",
+    "bun -e direct createSchema/createIndexes on zero-row scratch DB, two calls in BEGIN/ROLLBACK and transaction commit, malformed column cases",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/index-set.test.ts; bun run typecheck; bun run lint; bun run doctor",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c <bun -e createSchema, createIndexes, DROP INDEX, INSERT 2000000 rows via recursive CTE, VACUUM, measure createIndexes, VACUUM, integrity_check> (exit 0)"
+  ],
+  "changed_files": [],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "openai/gpt-6.2-sol#high",
+  "role_base_sha": "2bf45cbbf0da0c5f608fb4f858d0c5beb9a1e6cd",
+  "phase_base_sha": "cf41e89a80eeda4a5e7914dbac55720f57199bf4",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 3,
+      "evidence": "The scanned diamond path changes its middle node after index creation; ordinary migration and read-only probes pass."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "IDX-1 to IDX-8 pass and prior mutation receipts fail, but IDX-7 checks no returned path content."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff cf41e89..HEAD shows only the planned product DDL and tests, plus phase records."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "The full suite exits 0 and the real CLI diamond repro isolates the only difference to one index."
+    }
+  ]
+}

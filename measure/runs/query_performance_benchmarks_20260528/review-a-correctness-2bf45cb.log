@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-a
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 1 — Contract and Red tests for the index set
+commits: none
+tests_run: index-set 20 pass, 0 fail; focused 157 pass, 0 fail; heavy-run full suite 861 pass, 0 fail; typecheck, typecheck:compat, lint, doctor exit 0; pre-index scratch fixture 13 pass, 7 expected failures; R5/R6 pass
+files_changed: measure/runs/query_performance_benchmarks_20260528/review-a-correctness-2bf45cb.json and .log only
+plan_updates: none; Phase 1 tasks and sub-bullets are complete with resolving evidence
+known_failures: none blocking; F1 and F2 are recorded test gaps in tech-debt.md; F3 fixed
+handoff: PASS at 2bf45cbbf0da0c5f608fb4f858d0c5beb9a1e6cd. The prior product evidence remains valid by exact blob identity. No retry needed. The verification record states the generated timestamp exception and the light-gate decision.
+END_MEASURE_AGENT_RESULT

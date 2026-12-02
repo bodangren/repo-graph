@@ -1,0 +1,20 @@
+Audited HEAD: 2bf45cbbf0da0c5f608fb4f858d0c5beb9a1e6cd. Phase base: cf41e89a80eeda4a5e7914dbac55720f57199bf4. Role base: 2bf45cbbf0da0c5f608fb4f858d0c5beb9a1e6cd.
+
+The sample fixture passes 20 seeded path comparisons. A scanned diamond fails exact path parity: the legacy route uses a.ts, and the index changes the route to B.ts. Both routes are valid with two hops. The real CLI returns different JSON. The read calls do not modify the files. The failure is in the planner-dependent tie order.
+
+Two additional findings concern malformed databases. The reversed-name index persists on init/update. A direct helper call on edges without type can leave the new index after an error. Update itself preserves the malformed database bytes and scan repairs it. Locked and read-only update errors preserve the original files. Two concurrent writers produce one success and one clean SQLITE_BUSY error. The prior compiled binary opens both copies.
+
+Heavy receipt: 2,000,000 edges, 100,000 pairs, 20 types per pair; createIndexes 655.667991 ms, size 286023680 to 334237696 bytes, ratio 1.1685665186882428, integrity ok. Exit 0. No timing threshold.
+
+MEASURE_AGENT_RESULT
+role: adversarial-testing
+status: blocked
+track: query_performance_benchmarks_20260528
+phase: Phase 1 — Contract and Red tests for the index set
+commits: none
+tests_run: index-set (20 pass); typecheck, lint, doctor (exit 0); full suite via heavy-run.sh (861 pass, exit 0); large-table receipt (exit 0); sample path parity (20 pairs pass); diamond path parity (fail); malformed, lock, read-only, concurrent, transaction, and downgrade probes (see JSON).
+files_changed: result JSON and log only
+plan_updates: none
+known_failures: F1 exact path output changes on equal-length routes; F2 wrong index shape persists; F3 malformed direct helper can leave a partial index set.
+handoff: Route F1 to Green. Preserve the path output across the index migration and add a real scan regression test. F2 and F3 are recoverable edge cases. The failing repro stays in scratch. Repeat the adversarial gate after any product fix.
+END_MEASURE_AGENT_RESULT

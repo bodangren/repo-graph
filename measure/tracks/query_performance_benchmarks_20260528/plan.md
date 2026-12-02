@@ -11,7 +11,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
     - [x] Add: an existing database gains `idx_edges_source_target` after the `update` verb runs
     - [x] Add: a read verb leaves the index list and the database bytes unchanged
     - [x] Add: the size receipt holds the database bytes before and after the new index on the fixed fixture
-- [x] Task: Green: add the path index line to `createIndexes` — Evidence: 40df749
+- [x] Task: Green: stabilize the path index tie behavior — Original index evidence: 40df749 — Fix evidence r2: 856e0b7d0880e657e23b9e7d2108ae64abc64f33
     - [x] Add: `CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target)` to `graphing-tools/indexes.ts`
     - [x] Run the Phase 1 test file; confirm all of it passes
     - [x] Run `bun test`

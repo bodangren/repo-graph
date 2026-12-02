@@ -1,0 +1,49 @@
+Green remediation round 1 — Query Performance Optimization & Benchmarks, Phase 1
+
+Immutable phase_base_sha: cf41e89a80eeda4a5e7914dbac55720f57199bf4
+role_base_sha: 2bf45cbbf0da0c5f608fb4f858d0c5beb9a1e6cd
+Final Green HEAD: 856e0b7d0880e657e23b9e7d2108ae64abc64f33
+
+The adversarial report at 2bf45cb exposed a planner-dependent tie in the path CTE. The query ordered only by hops. The path index changed the selected middle node in a scanned diamond. I added `ORDER BY hops, path LIMIT 1`. The stable tie rule selects the lowest path ID-chain text among equal-length routes.
+
+The new `graphing-tools/index-set-r2.test.ts` test scans three invented fixtures. The fixtures cover upper-case/lower-case names, a three-way tie, and a tie at depth three. Each case checks the exact JSON path, exact text path, and identical output with and without `idx_edges_source_target`. The test computes the expected path using the stated ID-chain text rule.
+
+Before the production change, `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/index-set-r2.test.ts` exited 1: 1 pass, 2 fail, 19 assertions. The upper/lower case expected `a.ts` and received `B.ts`. The depth-three case expected the `a.ts` branch and received the `B.ts` branch. The three-way fixture passed on that planner. This confirms two failing variants out of three.
+
+After the change:
+- `bun test graphing-tools/index-set-r2.test.ts`: 3 pass, 0 fail, 27 assertions.
+- `bun test graphing-tools/index-set.test.ts`: 20 pass, 0 fail, 129 assertions.
+- Focused path/commands/query tests: 59 pass, 0 fail, 143 assertions.
+- Full suite through `heavy-run.sh`: 864 pass, 0 fail, 7936 assertions, 48 files.
+- `bun run typecheck`, `bun run typecheck:compat`, `bun run lint`, `bun run generate`, and final `bun run doctor`: exit 0.
+
+The first doctor attempt found stale generated output because the latest source and role files were not yet staged. After generation and staging `measure/generated/architecture.json`, doctor passed. The final generated file is part of the implementation commit.
+
+The READMEs describe the path verb as returning a shortest dependency path. They do not describe tie behavior, so no documentation change was needed. Other `ORDER BY hops` matches are traversal outputs ordered by name or use a different result contract. The path CTE is the only same-shape query that needs the explicit total order.
+
+F2 and F3 remain low-severity malformed-database cases. One tech-debt row records both findings. The initial `wc -l measure/tech-debt.md` result was 49; the new row brings it to 50.
+
+Implementation commit: `856e0b7d0880e657e23b9e7d2108ae64abc64f33` (`fix(path): stable tie order for equal-length paths`).
+
+MEASURE_AGENT_RESULT
+role: green
+status: pass
+track: query_performance_benchmarks_20260528
+phase: Phase 1 — Contract and Red tests for the index set
+phase_base_sha: cf41e89a80eeda4a5e7914dbac55720f57199bf4
+role_base_sha: 2bf45cbbf0da0c5f608fb4f858d0c5beb9a1e6cd
+implementation_commit: 856e0b7d0880e657e23b9e7d2108ae64abc64f33
+final_green_head: implementation HEAD 856e0b7d0880e657e23b9e7d2108ae64abc64f33; the separate plan-evidence commit follows this record.
+targeted_red_command_before_fix: `bun test graphing-tools/index-set-r2.test.ts` — 1 pass, 2 fail, 19 assertions; upper/lower and depth-three ties chose different paths than the stable ID-chain order.
+targeted_red_command_after_fix: `bun test graphing-tools/index-set-r2.test.ts` — 3 pass, 0 fail, 27 assertions.
+existing_red_command: `bun test graphing-tools/index-set.test.ts` — 20 pass, 0 fail, 129 assertions.
+focused_command: `bun test graphing-tools/commands.test.ts graphing-tools/query.test.ts graphing-tools/paths.test.ts` — 59 pass, 0 fail, 143 assertions.
+green_gate: `bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun test"` — 864 pass, 0 fail, 7936 assertions, 48 files.
+other_gates: typecheck, typecheck:compat, lint, generate, doctor — all exit 0.
+new_files: graphing-tools/index-set-r2.test.ts; measure/runs/query_performance_benchmarks_20260528/jr-green-2bf45cb.log; four committed Review A and adversarial role outputs.
+tasks_flipped_to_x: Phase 1 Green path tie behavior — Evidence: 856e0b7d0880e657e23b9e7d2108ae64abc64f33.
+tasks_flipped_to_b: none.
+known_failures: Adversarial F2 and F3 remain documented in one tech-debt row. They concern unsupported malformed-schema cases.
+dispositions: F1=FIX; F2=DECLINE; F3=DECLINE
+handoff: Re-run the adversarial gate against the final Green HEAD. The stable route rule intentionally changes the printed path for equal-length ties whose prior planner choice differed. Review the new test and confirm the exact path order.
+END_MEASURE_AGENT_RESULT

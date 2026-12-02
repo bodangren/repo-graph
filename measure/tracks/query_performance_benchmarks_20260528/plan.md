@@ -33,7 +33,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
     - [x] Add: `--files <n>` sets the file count of the run — Evidence: fab3066; tests GEN-3, VRB-8, CLI-1 fail with a missing module or `Unknown subcommand: benchmark`
     - [x] Add: a run without a baseline file states that the baseline is missing and exits `0` — Evidence: fab3066; tests VRB-3 and CLI-6 fail with a missing module or a nonzero exit
     - [x] Add: the usage text, `README.md`, `graphing-tools/README.md`, the skill `Commands` block, the package script, and the ignore rule name the verb and its flags — Evidence: fab3066; tests CLI-4, CLI-5, ARC-1 fail; guards CLI-3 and CLI-7 pass; log measure/runs/query_performance_benchmarks_20260528/mid-red-7b19f0a.log
-- [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md) — Evidence: verify-notes.md
 
 ---
 
@@ -60,7 +60,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
     - [x] Add: the verb to `README.md` and `graphing-tools/README.md` — Evidence: 568d681
     - [x] Add: the verb to the `Commands` block of `.agents/skills/build-graph/SKILL.md` — Evidence: 568d681
 
-- [ ] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md) — Evidence: verify-notes.md
 
 ---
 

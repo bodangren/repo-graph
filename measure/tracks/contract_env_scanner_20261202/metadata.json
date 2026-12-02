@@ -1,12 +1,14 @@
 {
   "track_id": "contract_env_scanner_20261202",
   "type": "bug",
-  "status": "in-progress",
+  "status": "done",
   "lane": "light",
   "created_at": "2026-12-02T00:00:00Z",
   "updated_at": "2026-12-02",
+  "completed_at": "2026-12-02",
   "description": "Fix the next.config env scanner in graphing-tools/contracts.ts for F8, F10, F11, and F12.",
   "estimated_tasks": 2,
-  "actual_tasks": null,
-  "deviation_notes": ""
+  "actual_tasks": 2,
+  "deviation_notes": "Phase 1 status: closed 2026-12-02. F8, F10, F11, F12 of gortex_ideas_20261129 fixed (scanner reads the next.config env from the TypeScript AST; Review A r1 2d2d91b, r2 1627079, r3 200e60b withdrew F1 to F14). Round limit reached; F17 to F21 stay in tech-debt.md. Not independently accepted by a Review A pass.",
+  "closure": "Phase 1 status: closed 2026-12-02. F8, F10, F11, F12 of gortex_ideas_20261129 fixed (scanner reads the next.config env from the TypeScript AST; Review A r1 2d2d91b, r2 1627079, r3 200e60b withdrew F1 to F14). Round limit reached; F17 to F21 stay in tech-debt.md. Not independently accepted by a Review A pass."
 }

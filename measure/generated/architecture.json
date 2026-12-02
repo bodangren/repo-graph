@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T10:37:36.943Z",
+  "generated_at": "2026-12-02T11:42:59.372Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -45,6 +45,12 @@
         "path": "audit.test.ts",
         "extension": "ts",
         "size": 28691
+      },
+      {
+        "type": "file",
+        "path": "index-set-r2.test.ts",
+        "extension": "ts",
+        "size": 6580
       },
       {
         "type": "file",
@@ -602,7 +608,7 @@
         "type": "file",
         "path": "commands.ts",
         "extension": "ts",
-        "size": 28280
+        "size": 28286
       },
       {
         "type": "file",
@@ -1320,7 +1326,7 @@
                 "type": "file",
                 "path": "tracks/query_performance_benchmarks_20260528/plan.md",
                 "extension": "md",
-                "size": 5346
+                "size": 5356
               },
               {
                 "type": "file",
@@ -1462,6 +1468,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-2bf45cb.log",
+                "extension": "log",
+                "size": 943
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/jr-green-5f2c509.log",
                 "extension": "log",
                 "size": 6845
@@ -1474,6 +1486,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-2bf45cb.log",
+                "extension": "log",
+                "size": 2101
+              },
+              {
+                "type": "file",
                 "path": "runs/query_performance_benchmarks_20260528/phase-acceptance-d8b85d4.log",
                 "extension": "log",
                 "size": 1939
@@ -1483,6 +1501,12 @@
                 "path": "runs/query_performance_benchmarks_20260528/spec-review-11873c9.json",
                 "extension": "json",
                 "size": 11508
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/adversarial-testing-2bf45cb.json",
+                "extension": "json",
+                "size": 10338
               },
               {
                 "type": "file",
@@ -1507,6 +1531,12 @@
                 "path": "runs/query_performance_benchmarks_20260528/strategy-2d2d91b.log",
                 "extension": "log",
                 "size": 3972
+              },
+              {
+                "type": "file",
+                "path": "runs/query_performance_benchmarks_20260528/review-a-correctness-2bf45cb.json",
+                "extension": "json",
+                "size": 9154
               }
             ]
           },

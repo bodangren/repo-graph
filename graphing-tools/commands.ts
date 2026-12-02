@@ -384,7 +384,7 @@ export function runPath(
       WHERE p.hops < 20
         AND INSTR(' → ' || p.path || ' → ', ' → ' || e.target || ' → ') = 0
     )
-    SELECT path, hops FROM path_cte WHERE target_id = ? ORDER BY hops LIMIT 1
+    SELECT path, hops FROM path_cte WHERE target_id = ? ORDER BY hops, path LIMIT 1
   `).all(fromNode.id, toNode.id) as Array<{ path: string; hops: number }>;
 
   if (rows.length === 0) {

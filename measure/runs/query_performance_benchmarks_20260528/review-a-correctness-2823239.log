@@ -1,0 +1,56 @@
+Review A r2 (correctness). Track query_performance_benchmarks_20260528. Phase 3 — Green.
+phase_base_sha 7b19f0a620fa15a065a38e780bc1288253895cc6
+role_base_sha = audited_head_sha = HEAD 2823239a5d6dc2bde08d6812f4fbe6a28c550a97
+Route: claude-agent/opus#high
+
+Verdict: PASS. B1 and B2 are fixed. No output is wrong.
+
+Checks:
+1. B1: the real-query probe gives 20 distinct pairs on the default seed (files 500, 36, 20).
+   Each pair has a route (runPath exit 0, 20 of 20). The draw is the same in two runs.
+   Seed 7 gives a different set. Fewer than 20 files give min(20, files) pairs in a cycle.
+   A fixed fallback branch remains at suite.ts:116-119. The verb cannot reach it (N7).
+2. B2: CLI runs report startupExcludedMs from 262 to 455 ms, finite and above 0.
+3. Exit codes: missing 0, within 0, regression 1, usage 2, corrupt 4, null 4,
+   negative 4, 1e999 4. Wrong shapes keep exit 0 with no-baseline (Red-pinned).
+4. Metric definitions and report keys did not change. report.ts is not in the diff.
+5. Adoption: only header edits (imports, one comment, REPO). The source sha256 matches.
+   Ten DEFECT tests skip by default.
+6. Gates: typecheck 0, typecheck:compat 0, doctor 0. Focused 150 pass 10 skip 0 fail.
+   Defect run 96 pass 4 fail (DECLINEd scope). Full suite via heavy-run.sh exit 0:
+   1141 pass, 20 skip, 0 fail (the untracked measure/runs copy adds 90 tests).
+
+Mutations (scratch git-archive copy):
+- M6 tolerance > to >=: killed in the default run.
+- M1, M2, M7, M8 (revert B1 or B2): survive the default run; killed only with
+  RG_ADVERSARIAL_DEFECTS=1.
+- M3 negative baseline accepted: killed only by AT-BAS-10 in the defect run.
+- M4 null-file check dropped, M5 value check dropped: survive both runs.
+
+Nonblocking: N1-N5 unchanged from r1. N6 the fixed defect tests stay gated and the
+readBaseline checks have no test. N7 fallback branch and plan overstatement.
+N8 all path pairs share one intra-module route. N9 240 names drawn, 200 used.
+N10 an adoption comment edit has no meaning.
+
+Repo state: no benchmark/results, no benchmark/baseline.json. Scratch:
+/home/daniebo/.cache/repo-graph-scratch/review-a-2823239.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: pass
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+baseline_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+role_base_sha: 2823239a5d6dc2bde08d6812f4fbe6a28c550a97
+phase_base_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+audited_head_sha: 2823239a5d6dc2bde08d6812f4fbe6a28c550a97
+result_path: measure/runs/query_performance_benchmarks_20260528/review-a-correctness-2823239.json
+summary: B1 and B2 are fixed. With the real queries, the path benchmark times 20 distinct seeded pairs, and each pair has a route. startupExcludedMs is 262 to 455 ms in CLI runs. Exit codes 0, 1, 2 and 4 hold, and the report keys did not change.
+blocking_findings: none
+nonblocking_findings: N1-N5 unchanged from r1; N6 the six fixed DEFECT tests stay gated and the readBaseline null and value checks (baseline.ts:112,119) have no test; N7 suite.ts:116-119 keeps a fixed fallback that the verb cannot reach, and the plan says "no fixed fallback"; N8 all path pairs share one 5-hop route inside one module; N9 suite.ts:109 draws 240 names and uses 200; N10 benchmark-adversarial.test.ts:37-39 comment has no meaning after the adoption edit
+retry_recommendation: none
+confidence: high
+gates: typecheck 0; typecheck:compat 0; doctor 0; focused 150 pass 10 skip 0 fail 4288 expect; defect run 96 pass 4 fail (AT-GEN-8, AT-VRB-14, AT-VRB-15, AT-CLI-3, declined scope); full suite via heavy-run.sh exit 0, 1141 pass 20 skip 0 fail 16376 expect
+mutations: M6 killed in the default run; M1, M2, M3, M7, M8 killed only with RG_ADVERSARIAL_DEFECTS=1; M4, M5 survive both runs
+handoff: No blocker. Optional follow-up for N6: remove the gate from AT-BAS-10, AT-SUI-7, AT-SUI-8, AT-SUI-9, AT-VRB-13, AT-PROC-6, and add readBaseline tests for a null file, a negative value and a 1e999 value.
+END_MEASURE_AGENT_RESULT

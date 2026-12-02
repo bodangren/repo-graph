@@ -1,0 +1,43 @@
+adversarial-testing r3 log
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+phase_base_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+role_base_sha = audited_head_sha: 6f1904a1dab0bbff2dfd6b59732476db17bf6b35 (verified at start and end)
+route: claude-agent/sonnet#xhigh
+
+Audited HEAD: 6f1904a1dab0bbff2dfd6b59732476db17bf6b35. No blocking defect. The normal run now pins the fixes that the r2 gate left unpinned. Product code did not change since 2823239. Green r3 changed tests, bunfig.toml, and plan.md only.
+
+== What I checked ==
+1. Un-gated tests: AT-BAS-10, AT-SUI-7, AT-SUI-8, AT-SUI-9, AT-VRB-13, AT-PROC-6 use it() now. Four defect() calls remain in the r1 file and three in the r2 file.
+2. Mutation run, 19 product mutants, normal tests only (no gate variable), scratch copies of HEAD:
+   unmutated copy: E 60 pass; R1 96 pass 4 skip; R2 39 pass 3 skip = 195 pass, 7 skip.
+   E (existing tests) kills 2: S10, S11.
+   R1 (r1 file, six tests live) kills 9: S1, S3, S4, S5, S7, S8, B1, B5, V2.
+   R2 (adopted r2 file) kills 19 of 19.
+   Survivors of the normal tests: none. At 2823239 the normal run killed 2 of 19.
+3. Gated defect runs: r1 file 96 pass 4 fail (AT-GEN-8, AT-VRB-14, AT-VRB-15, AT-CLI-3). r2 file 39 pass 3 fail (R2-DUP-1, R2-DUP-2, R2-ERR-1). Both sets are exactly the known failures.
+4. Normal full suite via heavy-run.sh, own TMPDIR per run: 1096 pass, 7 skip, 0 fail in 3 runs (154 s, 116 s, 198 s), exit 0, 57 files.
+5. bunfig.toml: with it, 1103 tests in 57 files. Without it (scratch copy plus the 2 evidence copies), 1245 tests in 59 files. The difference is 142 tests in the 2 files under measure/runs. junit case lists: 0 cases only with bunfig, 284 only without it, all 284 in the 2 evidence files, 0 elsewhere. find shows 57 repo test files outside node_modules and 2 under measure/runs. No repo test is hidden.
+6. Claim check (A5): the plan.md r3 line cites 195/7/0 focused, 96/4 and 39/3 defect runs, 1096/7/0 full suite, and typecheck. All reproduced. tsc --noEmit exits 0. typecheck:compat and doctor not run by me.
+7. Repo state: HEAD unchanged. Only untracked files under measure/runs. No benchmark/results and no benchmark/baseline.json.
+
+== Nonblocking ==
+F1 [Nit] Headers of both adopted files keep stale run commands that point at the ignored measure/runs path, and the adoption sentence reads "replace the prefix ./ with ./". Route: tech-debt.
+F2 [Info] bunfig.toml ignores all of measure/runs/**. A future test placed there would not run. Design as planned.
+F3 [Info] r2 findings F2 to F7 stay open and unchanged (tech-debt, spec owner for the gate noise). They do not block.
+
+== Scratch ==
+/home/daniebo/.cache/repo-graph-scratch/adv-6f1904a
+
+MEASURE_AGENT_RESULT
+role: adversarial-testing
+status: pass
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+commits: none
+tests_run: normal focused benchmark/ + benchmark-cli.test.ts (195 pass, 7 skip, 0 fail); RG_ADVERSARIAL_DEFECTS=1 on the r1 file (96 pass, 4 fail = AT-GEN-8, AT-VRB-14, AT-VRB-15, AT-CLI-3); RG_ADVERSARIAL_R2_DEFECTS=1 on the r2 file (39 pass, 3 fail = R2-DUP-1, R2-DUP-2, R2-ERR-1); full suite via heavy-run.sh, 3 runs (1096 pass, 7 skip, 0 fail each, 57 files); mutation run of 19 product mutants against the normal tests (19 of 19 killed, 0 survivors); bunfig comparison (1103 tests in 57 files with, 1245 tests in 59 files without, difference is the 2 evidence files only); tsc --noEmit (exit 0)
+files_changed: measure/runs/query_performance_benchmarks_20260528/adversarial-testing-6f1904a.json and adversarial-testing-6f1904a.log (untracked, no tracked file changed)
+plan_updates: none
+known_failures: none in a normal run. Gated defect runs fail only the 4 known r1 tests and the 3 known r2 tests.
+handoff: Accept the phase for this gate. No blocking finding. The normal run kills 19 of 19 mutants. Send F1 (stale test headers) and F3 (open r2 findings F2 to F7, unchanged) to tech-debt as late findings. F2 needs no route. Any implementation commit invalidates this result and requires a rerun of this gate.
+END_MEASURE_AGENT_RESULT

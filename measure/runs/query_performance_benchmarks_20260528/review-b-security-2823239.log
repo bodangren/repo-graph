@@ -1,0 +1,49 @@
+review-b r2 (security, validation, data risk)
+track: query_performance_benchmarks_20260528, phase: Phase 3 — Green
+phase_base_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+role_base_sha = audited_head_sha: 2823239a5d6dc2bde08d6812f4fbe6a28c550a97
+route: claude-agent/sonnet#xhigh
+
+verdict: pass (no blocking finding)
+
+Baseline validation (34 probe cases, bun repo-graph.ts benchmark --files 12):
+  exit 4, file named, no report, no temp leftover:
+    null, empty file, malformed JSON, 1e999, -1e999, deps.p50 -1, stats -0.001,
+    path.p99 -5, baseline path is a directory (EISDIR)
+  exit 0, within-tolerance, 11 no-baseline rows (accepted residual R1):
+    {}, [], 42, 'str', true, metrics {} / null / 'x' / [] / 5,
+    section 5 / [] / 'abc', value 'x' / null / true / '1', samples -5 only,
+    __proto__ and constructor keys (no pollution)
+  exit 0, within-tolerance, 0 no-baseline rows: 1e308 on all 11 metrics
+  exit 1 (loud): -0, 5e-324, deps.p95 = 0
+
+Pair draw and startup timing:
+  --files 1,2,3,5,12,21,100: no undefined name, samples 100/100/20, all 20 path calls
+  found a path, startupExcludedMs finite and 0 or more.
+  360000 names: regex + Set 351 ms, 240 draws 6 ms. No new SQL, process, or file write.
+
+Tests:
+  bun test benchmark graphing-tools/benchmark-cli.test.ts: 240 pass, 20 skip, 0 fail, 7892 expect, 33.67 s
+  RG_ADVERSARIAL_DEFECTS=1 ... -t DEFECT: 6 pass, 4 fail (AT-GEN-8, AT-VRB-14, AT-VRB-15, AT-CLI-3)
+
+Nonblocking: R1 (residual of F1, accepted, tech-debt), R2 (SyntaxError relabel of a read error),
+  F2, F3, F4, F6 unchanged since r1, F5 partly fixed.
+CONTEST items in the brief: none.
+A2: not applicable. A6: plan.md says 'in part'; the record matches the probes.
+Repo state: only untracked measure/runs files; no benchmark/results; no benchmark/baseline.json.
+Scratch: own directory removed; other roles' rg-bench-* directories left in place.
+
+Full detail: review-b-security-2823239.json
+
+MEASURE_AGENT_RESULT
+role: review-b
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+commits: none
+tests_run: focused set (bun test benchmark graphing-tools/benchmark-cli.test.ts) 240 pass, 20 skip, 0 fail, 7892 expect; defect-gated run (RG_ADVERSARIAL_DEFECTS=1, -t DEFECT) 6 pass, 4 fail; probes of 34 baseline cases and 7 --files sizes; one 360000-name draw micro-benchmark; no heavy job
+files_changed: measure/runs/query_performance_benchmarks_20260528/review-b-security-2823239.json and .log only
+plan_updates: none
+known_failures: none blocking; R1 Minor (wrong-shape and wrong-typed baselines still exit 0 with 11 no-baseline rows, accepted residual pinned by VRB-4, BAS-2 and AT-VRB-9, tech-debt); R2 Nit (read error relabelled SyntaxError at baseline.ts:108); F2, F3, F4, F6 Nit unchanged since r1; F5 Nit partly fixed (AT-VRB-14 and AT-CLI-3 still fail under the defect gate)
+handoff: PASS at 2823239a5d6dc2bde08d6812f4fbe6a28c550a97 with security_applicability applicable. phase_base_sha 7b19f0a620fa15a065a38e780bc1288253895cc6, role_base_sha and audited_head_sha both 2823239a5d6dc2bde08d6812f4fbe6a28c550a97. The F1 fix holds: null, negative and non-finite baseline values exit 4 and name the file. The pair draw and the startup timing add no input-driven path, SQL or resource risk. A2 not applicable. A6 clear: plan.md says F1 fixed in part. No retry is necessary. If this re-review is round 3 or later, send R1 and R2 to measure/tech-debt.md. The orchestrator decides whether F2 (committed symlink writes through) is blocking; Review B keeps it nonblocking.
+END_MEASURE_AGENT_RESULT

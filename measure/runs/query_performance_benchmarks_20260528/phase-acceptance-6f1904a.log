@@ -1,0 +1,24 @@
+Audited HEAD: 6f1904a1dab0bbff2dfd6b59732476db17bf6b35. Phase base: 7b19f0a620fa15a065a38e780bc1288253895cc6. Role base equals audited HEAD.
+
+Phase 3 passes. F1 is withdrawn. Review A, Review B, Review C and adversarial testing all pass at the exact audited HEAD. Each result has the supplied phase base. The review-a, review-b and review-c role gates also exit 0. No test-only SHA exception is necessary. Browser review does not apply.
+
+The independent command receipts are from the prior acceptance attempt at this same immutable HEAD. The full suite through heavy-run.sh gives 1096 pass, 7 skip, 0 fail, 23522 expect calls, 57 files, 138.03 s. The focused run gives 195 pass, 7 skip, 0 fail, 15038 expect calls, 8 files, 48.48 s. Typecheck, typecheck:compat and doctor each exit 0. The counts match the plan. The current reviews also reproduce the gated defect counts. The seven skips are the explicitly declined defects.
+
+R1: package script exits 0, missing baseline reported, 500 files, all metrics, beforeBytes 22597632, afterBytes 24608768, ratio 1.0889976436469095, real time 2.332 s, totalDurationMs 2062.6051350000002. R2: 10000 files, exit 0, ratio 1.0903217779989514, real time 42.884 s, totalDurationMs 41797.384793000005. R3: exit 2. R5: only the GEN-5 token list matches the timing-token search. No timing threshold matches. R6: no pre-existing test changed or was deleted.
+
+Fresh checks confirm the same HEAD, a clean tracked worktree, no benchmark baseline or results directory, and an empty git diff --check. The six Red files remain identical to fab3066. Phase 2 has 11 of 11 checked boxes. Phase 3 has 30 of 30 checked boxes. All cited SHAs resolve. The mechanical verification tasks cite 6590a1a and claim no human confirmation.
+
+The nonblocking findings remain in the JSON. They include the generated fixture TS2365, the plan hierarchy correction, and the recorded role route deviations. The orchestrator owns the debt and checkpoint records. The phase-acceptance role gate exits 0.
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+commits: none
+tests_run: reused immutable-HEAD receipts: focused 195 pass, 7 skip, 0 fail; full suite 1096 pass, 7 skip, 0 fail; typecheck, typecheck:compat, doctor exit 0 each; R1/R2 exit 0; R3 exit 2; R5/R6 pass; fresh Review A/B/C role gates pass and all four current prerequisite artifacts pass
+files_changed: phase-acceptance-6f1904a.json and phase-acceptance-6f1904a.log only
+plan_updates: none
+known_failures: none blocking; seven previously declined defects skipped by design; F2-F5 nonblocking
+handoff: Accept Phase 3 at 6f1904a. Record the residual findings and route deviations, then continue to Phase 4. Do not claim the skipped defects are resolved.
+END_MEASURE_AGENT_RESULT

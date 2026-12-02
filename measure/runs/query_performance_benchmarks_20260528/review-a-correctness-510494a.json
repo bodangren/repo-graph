@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "Phase 3 — Green",
+  "baseline_sha": "7b19f0a620fa15a065a38e780bc1288253895cc6",
+  "role_base_sha": "510494a1d6715076bc0e5a226ac535be98df555a",
+  "phase_base_sha": "7b19f0a620fa15a065a38e780bc1288253895cc6",
+  "audited_head_sha": "510494a1d6715076bc0e5a226ac535be98df555a",
+  "status": "fail",
+  "summary": "The verb wiring, the exit codes, the baseline gate, the report writer, and the docs are correct. All gates pass, and the full suite gives 961 pass and 0 fail. Eight mutations each fail a test. Two report values are wrong: the path metric repeats one pair for 10 of its 20 samples, and startupExcludedMs is always 0. The Red tests do not detect either defect.",
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "claude-agent/opus#high",
+  "blocking_findings": [
+    "B1 [Blocking] review-a: The path benchmark does not use 20 drawn pairs (spec Q3 table: '20 source and target pairs drawn from the seeded graph'). suite.ts:103 takes 20 names (picked.slice(200, 220)), and suite.ts:119-120 consume two names for each sample. Samples 11 to 20 fall back to the same pair (picked[0], picked[1]). Probe with stub queries: the 500-file default run gives 20 path samples with 11 distinct pairs; the 36-file fixture gives 9 distinct pairs. Thus p50, p95 and p99 of 'path' measure one warm repeated query for half of the samples. Fix: draw 20 pairs of two names each from the seeded pool, for example a second seededSample of min(40, names.length) names, and do not fall back to a fixed pair. Add a Green test that asserts 20 distinct pairs on the default seed, because SUI-4 and SUI-5 assert only the count 20.",
+    "B2 [Blocking] review-a: startupExcludedMs is the constant 0 (suite.ts:134). Spec Q3 says 'The report names the excluded part as startupExcludedMs'. The process startup (Bun boot, module load, ts-morph import) occurs before runBenchmark and is not 0 ms, so the report states a false value. SUI-6 checks only 'finite and >= 0', so the test cannot detect the constant. Fix: record the startup part in the process clock, for example performance.now() at the entry of runBenchmark (verb.ts:28), which is the time from process start to the first measured step, and pass it into the report."
+  ],
+  "nonblocking_findings": [
+    "N1 [Tech-debt] review-a: The indexes section in a verb run always gives missing []. verb.ts:37 inspects the freshly generated database, and persistSnapshotFromFilesAtomically already runs createIndexes on it. The behavior matches spec Q1 ('the inspected database'), but the section never reports on a database that a user built. REP-3 proves the check on F-C and F-D, so the function is correct.",
+    "N2 [Nit] review-a: report.ts:60 writes the literal seed 20260528 and does not import BENCHMARK_SEED from generator.ts. The verb always uses BENCHMARK_SEED (verb.ts:33-34), so the output is correct today. A second copy of the constant can drift.",
+    "N3 [Nit] review-a: The help Commands row at repo-graph.ts:185 names only '--output'. The usage line of 'help benchmark', both READMEs and the skill name all three flags, and CLI-4 passes.",
+    "N4 [Nit] review-a: A baseline value of 0 gives ratio Infinity (baseline.ts:62). JSON.stringify writes Infinity as null, so the report comparison shows status 'exceeded' with ratio null. The Green log records this choice. The exit code (1) is correct.",
+    "N5 [Nit] review-a: contract.ts:183 widens the shared hint key 'files' to 'string[] | number' for every verb, because BenchmarkCommandArgs.files (number) conflicts with AffectedArgs.files (string[]). typecheck and typecheck:compat pass, and ParsedArgsFor<AffectedArgs> still resolves to string[]. A distinct parsed name such as 'fileCount' avoids the union, but the strategy pins the name 'files' (section 7.1)."
+  ],
+  "evidence": [
+    "HEAD = 510494a1d6715076bc0e5a226ac535be98df555a = role_base_sha = audited_head_sha (git rev-parse HEAD). The working tree holds only untracked measure/runs outputs of the parallel review roles and this review.",
+    "Scope: git diff --stat 7b19f0a..510494a lists 25 files. Product: five benchmark modules, cli.ts, contract.ts, repo-graph.ts, package.json, tsconfig.json, .gitignore, two READMEs, the skill. Tests: six new Red test files. No existing test file changed (R6 holds).",
+    "Wiring follows the verify pattern: contract.ts adds 'benchmark' to Subcommand, BenchmarkCommandArgs, and a ParsedArgs member. cli.ts adds BENCHMARK_USAGE, parseBenchmarkArgs, and case 'benchmark'. repo-graph.ts adds the import, handleBenchmark, the case in main, the usage branch that returns ExitCode.Ambiguous (2), and the printHelp branch. The ExitCode map is unchanged (CLI-3 passes).",
+    "Write targets: verb.ts writes the report to <root>/benchmark/results/<UTC stamp>.json or resolve(root, --output). baseline.ts writes only <root>/benchmark/baseline.json. The project and size-receipt temp directories use mkdtemp under tmpdir() and each has an rmSync in a finally block (verb.ts, report.ts). root comes from process.cwd() in handleBenchmark; no path uses import.meta.dir.",
+    "Exit paths: a parse error returns 2 from main. An invalid baseline JSON or a write failure throws to the import.meta.main catch, which exits 4 (repo-graph.ts:836-840). --update-baseline writes the baseline, skips the comparison and returns 0. A missing baseline prints 'baseline is missing' and returns 0.",
+    "Gates at HEAD: bun run typecheck exit 0; bun run typecheck:compat exit 0; bun run doctor exit 0 ('Doctor passed'). tsconfig.json now includes benchmark/**/*.ts with no new type error.",
+    "Focused: TMPDIR=<scratch> CI=true bun test benchmark/ graphing-tools/benchmark-cli.test.ts gives 60 pass, 0 fail, 684 expect calls. This matches the plan.md:53 claim and jr-green-5586d4e.log.",
+    "Full suite via heavy-run.sh exits 0: 961 pass, 0 fail, 9168 expect calls, 55 files, 91.40 s. This matches the Green log and verify-notes.md Phase 3 claims (A5 holds). After the run, benchmark/ holds no results directory and no baseline.json.",
+    "Mutations in a git-archive scratch copy, each killed: baseline.ts '>' to '>=' (BAS: 3 pass, 1 fail); verb.ts ignore args.files (VRB-8 fails); verb.ts drop the project rmSync (VRB-9 fails); report.ts drop createIndexes in the size receipt (REP-4 fails); report.ts empty REQUIRED_INDEXES (REP-3 fails); report.ts shift the timestamp by 2 h (REP-1 fails); repo-graph.ts usage exit 3 instead of 2 (CLI-2: 16 fail); suite.ts unseeded draw (SUI-4 fails).",
+    "B1 probe: runSuite with stub queries on generated projects. files=36: 100 distinct deps names, 100 distinct callers names, 20 path samples, 9 distinct pairs. files=500: 100, 100, 20 samples, 11 distinct pairs; samples 11 and 12 are both 'normalize306->helper429' (picked[0]->picked[1]).",
+    "B2: suite.ts:134 returns 'startupExcludedMs: 0' for every run; no code measures the startup part.",
+    "Help: 'benchmark --help' prints the BENCHMARK_USAGE line first and exits 0; the generic help lists the benchmark row (repo-graph.ts:185).",
+    "Framework checks A3/A4: this phase changed no orchestration script, contract test or registry. Benchmark tests assert labeled keys (samples, fileCount, beforeBytes) and exact key lists. ARC-1 asserts the exact module list, which stops a vacuous pass.",
+    "Build-graph: caller impact used the diff and grep, because this report-only role cannot rebuild graph.db in the repo. runDeps, runCallers, runPath, runStats and createIndexes keep their signatures; the benchmark modules are new callers only. Build-graph checkpoint: no-report-warranted.",
+    "Scratch: /home/daniebo/.cache/repo-graph-scratch/review-a-510494a (wt = git archive of 510494a with a node_modules link). The repo working tree has no change beyond this JSON and its log."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git diff --stat 7b19f0a..510494a; git diff 7b19f0a..510494a -- graphing-tools/cli.ts graphing-tools/contract.ts graphing-tools/repo-graph.ts package.json tsconfig.json .gitignore README.md graphing-tools/README.md .agents/skills/build-graph/SKILL.md",
+    "bun run typecheck; bun run typecheck:compat; bun run doctor (each exit 0)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test benchmark/ graphing-tools/benchmark-cli.test.ts (exit 0: 60 pass, 0 fail, 684 expect)",
+    "git archive 510494a | tar -x -C <scratch>/wt; per-mutation perl -0pi edit, bun test -t <ID>, restore from git archive",
+    "cd <scratch>/wt && bun -e '<generateProject + runSuite with recording stub queries for files 36 and 500>'",
+    "bun <scratch>/wt/graphing-tools/repo-graph.ts benchmark --help (exit 0); bun <scratch>/wt/graphing-tools/repo-graph.ts help | grep benchmark",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (exit 0: 961 pass, 0 fail, 9168 expect)"
+  ],
+  "changed_files": [
+    ".agents/skills/build-graph/SKILL.md",
+    ".gitignore",
+    "README.md",
+    "benchmark/baseline.test.ts",
+    "benchmark/baseline.ts",
+    "benchmark/generator.test.ts",
+    "benchmark/generator.ts",
+    "benchmark/report.test.ts",
+    "benchmark/report.ts",
+    "benchmark/suite.test.ts",
+    "benchmark/suite.ts",
+    "benchmark/verb.test.ts",
+    "benchmark/verb.ts",
+    "graphing-tools/README.md",
+    "graphing-tools/benchmark-cli.test.ts",
+    "graphing-tools/cli.ts",
+    "graphing-tools/contract.ts",
+    "graphing-tools/repo-graph.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/query_performance_benchmarks_20260528/jr-green-5586d4e.log",
+    "measure/runs/query_performance_benchmarks_20260528/mid-red-7b19f0a.log",
+    "measure/tracks/query_performance_benchmarks_20260528/plan.md",
+    "measure/tracks/query_performance_benchmarks_20260528/verify-notes.md",
+    "package.json",
+    "tsconfig.json"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [
+    "Spec Q3 benchmark table: 'path' uses 11 distinct pairs, not 20 (B1).",
+    "Spec Q3 measurement: startupExcludedMs does not name the excluded startup part (B2)."
+  ],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {"axis": "correctness", "score": 3, "evidence": "Exit codes, baseline gate and report paths are correct, but suite.ts:119-120 repeat one path pair for 10 of 20 samples and suite.ts:134 reports startupExcludedMs 0."},
+    {"axis": "test_meaning", "score": 4, "evidence": "Eight scratch mutations each fail a named test (BAS-1, VRB-8, VRB-9, REP-1, REP-3, REP-4, CLI-2, SUI-4); SUI-4/SUI-5 and SUI-6 do not detect B1 and B2."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff --stat 7b19f0a..510494a holds only the planned modules, the wiring of plan.md:51, the tsconfig include, the docs, the script and the ignore rule."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "The Green claims 60/0/684 and 961/0/9168 match live runs in this review, and the log records R1-R3, R5, R6 and the unspecified-behavior choices."}
+  ]
+}

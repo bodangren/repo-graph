@@ -1,0 +1,66 @@
+Green remediation r2 log. Track query_performance_benchmarks_20260528. Phase 3.
+Role base 510494a1d6715076bc0e5a226ac535be98df555a. Phase base
+7b19f0a620fa15a065a38e780bc1288253895cc6 (the handoff string lacks "bc";
+the full sha above is the true object). Red commit fab3066 sits inside
+phase_base..HEAD. Final HEAD 2823239a5d6dc2bde08d6812f4fbe6a28c550a97.
+
+Pre-fix proof: with RG_ADVERSARIAL_DEFECTS=1 the source adversarial file
+gave 0 pass and 10 fail. All 10 defect tests failed at HEAD.
+
+Fix commit d36fea9 (benchmark/suite.ts, benchmark/baseline.ts,
+benchmark/verb.ts):
+- The path benchmark draws 20 reachable seeded pairs. It collects the file
+  indices that hold both evaluate and value nodes, takes a seeded sample of
+  up to 20 indices, and times (evaluate, value) pairs. Small pools cycle
+  through the drawn names with modulo indexing. No fixed fallback pair
+  remains. The draw stays deterministic for a given seed.
+- startupExcludedMs carries the process entry reading. runBenchmark passes
+  its entry performance.now value into runSuite. A direct runSuite call
+  uses its own entry reading. The metric math is unchanged.
+- The baseline read names the file. A parse error keeps the SyntaxError
+  class and prefixes the path. A null file throws. A finite check rejects
+  negative and non-finite metric values with the path in the error.
+  compareMetrics maps a negative baseline value to no-baseline. Partial
+  baselines and wrong-typed values keep the pinned no-baseline behavior.
+
+Adopt commit 9574cdb: benchmark/benchmark-adversarial.test.ts is the
+source file with sha256 ce7fa2945419e575d8c0a4fa514fe642879c009989022
+eddce316a5032dbffbd plus only the three header edits (relative imports,
+REPO from import.meta.dir). No test body changed.
+
+Gates (TMPDIR=/home/daniebo/.cache/repo-graph-scratch, CI=true):
+- Phase 2 Red command on 6 files: 60 pass, 0 fail, 684 expect calls.
+- Focused gate with the adopted file (7 files): 150 pass, 10 skip,
+  0 fail, 4288 expect calls.
+- Defect run on the adopted file: 96 pass, 4 fail. The 6 fixed defect
+  tests are AT-BAS-10, AT-SUI-7, AT-SUI-8, AT-SUI-9, AT-VRB-13, AT-PROC-6.
+  The 4 remaining failures are AT-GEN-8, AT-VRB-14, AT-VRB-15, AT-CLI-3.
+  Each sits in DECLINEd scope (no code change per the brief).
+- bun run typecheck exit 0. bun run typecheck:compat exit 0.
+- bash measure/doctor.sh passes (lint plus generated-docs check).
+- repo-graph update ran a full rescan (graph.db is git-ignored).
+- The repo holds no benchmark/results and no benchmark/baseline.json.
+
+Plan evidence commit 2823239: the remediation task is [x] with the fix
+and test SHAs and the gate counts. No [b] task exists on this round.
+
+MEASURE_AGENT_RESULT
+status: pass
+tasks_done: Green remediation r2 (plan 2823239): B1, B2, Review B F1
+  (scoped), F3, adversarial adoption; all [x] with SHA evidence
+tasks_blocked: none
+dispositions: B1=FIX; B2=FIX; adv-F3=FIX; B-F1=FIX; A-N1=DECLINE; A-N2=DECLINE; A-N3=DECLINE; A-N4=DECLINE; A-N5=DECLINE; B-F2=DECLINE; B-F3=DECLINE; B-F4=DECLINE; B-F5=DECLINE; B-F6=DECLINE; adv-F4=DECLINE; adv-F5=DECLINE; adv-F6=DECLINE; adv-F7=DECLINE; adv-F8=DECLINE; adv-F9=DECLINE; adv-F10=DECLINE; adv-F11=DECLINE; adv-F12=DECLINE; C-N1=DECLINE; C-N2=DECLINE; C-N3=DECLINE; C-N4=DECLINE; C-N5=DECLINE; C-N6=DECLINE
+handoff: Fix SHAs d36fea9 (suite, baseline, verb) and 9574cdb
+  (adopted benchmark/benchmark-adversarial.test.ts, 1242 lines, header-only
+  edits from sha256 ce7fa294). Plan evidence SHA 2823239. Gates: focused
+  150 pass 10 skip 0 fail; defect run 96 pass 4 fail with the 4 failures in
+  DECLINEd scope (AT-GEN-8, AT-VRB-14, AT-VRB-15, AT-CLI-3); typecheck,
+  typecheck:compat, and doctor pass. No Red test changed. The Review B F1
+  scope keeps exit 0 with no-baseline for partial baselines and wrong-typed
+  shapes because Red VRB-4 and BAS-2 and adopted live AT-VRB-9 pin that
+  behavior; only null, negative, and non-finite values now fail with exit
+  4. The reachable path pair rule is (evaluate_i, value_i) for seeded i.
+  The phase_base_sha in the handoff lacks "bc" (38 chars, invalid); the
+  true base is 7b19f0a620fa15a065a38e780bc1288253895cc6. Final Green HEAD
+  is 2823239a5d6dc2bde08d6812f4fbe6a28c550a97. No task waits on a human.
+END_MEASURE_AGENT_RESULT

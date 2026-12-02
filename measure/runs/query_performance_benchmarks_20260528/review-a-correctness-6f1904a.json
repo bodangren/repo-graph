@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "Phase 3 — Green",
+  "baseline_sha": "7b19f0a620fa15a065a38e780bc1288253895cc6",
+  "role_base_sha": "6f1904a1dab0bbff2dfd6b59732476db17bf6b35",
+  "phase_base_sha": "7b19f0a620fa15a065a38e780bc1288253895cc6",
+  "audited_head_sha": "6f1904a1dab0bbff2dfd6b59732476db17bf6b35",
+  "status": "pass",
+  "summary": "N6 is closed. The six un-gated tests have unchanged bodies and pass in the normal suite. Each of 12 scratch mutations of the B1, B2 and readBaseline fixes now fails the normal focused run. The adopted r2 file differs from its evidence copy only in the header, imports and REPO, and keeps its 3 defect tests gated. bunfig.toml hides only the 2 untracked evidence copies: the full suite collects all 57 tracked test files and exits 0. No production code changed in r3.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/opus#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Tech-debt] review-a: Unchanged from r1. report.ts is not in the 2823239..6f1904a diff.",
+    "N2 [Nit] review-a: Unchanged from r1. report.ts:60 keeps the literal seed 20260528.",
+    "N3 [Nit] review-a: Unchanged from r1. repo-graph.ts is not in the r3 diff.",
+    "N4 [Nit] review-a: Unchanged from r1. A zero baseline still gives ratio Infinity (baseline.ts:62).",
+    "N5 [Nit] review-a: Unchanged from r1. contract.ts is not in the r3 diff.",
+    "N7 [Nit] review-a: Unchanged from r2. suite.ts:116-119 keeps a fixed fallback, and plan.md:70 still says 'no fixed fallback'.",
+    "N8 [Nit] review-a: Unchanged from r2. All path pairs share one 5-hop route inside one module.",
+    "N9 [Nit] review-a: Unchanged from r2. suite.ts:109 draws 240 names and uses 200.",
+    "N10 [Nit] review-a: Extended in r3. benchmark-adversarial-r2.test.ts:30-33 has the same empty adoption comment ('replace the prefix `./` with `./`'). Both adopted headers (benchmark-adversarial.test.ts:28-29, benchmark-adversarial-r2.test.ts:25-26) give a run command on the measure/runs path. bunfig.toml now ignores that path, so this command gives 'did not match any test files' and exit 1. benchmark-adversarial.test.ts:33-35 says every 'DEFECT ...' test is gated, but six DEFECT tests now always run.",
+    "N11 [Nit] review-a: plan.md:66 puts the r3 task line between the r2 task line (plan.md:65) and the r2 sub-items. The r2 sub-items 'Fix B1', 'Fix B2', 'Fix Review B F1', 'Fix F3' and the r1 adoption (plan.md:70-74) now show as children of the r3 task. Move plan.md:66-69 below plan.md:74."
+  ],
+  "evidence": [
+    "N6 withdrawn: closed by a43d375. The six tests run in the normal suite, and all 12 scratch mutations of the B1, B2 and readBaseline fixes fail the normal focused run (see the mutation evidence).",
+    "HEAD = 6f1904a1dab0bbff2dfd6b59732476db17bf6b35 = role_base_sha = audited_head_sha (git rev-parse HEAD). git status shows only untracked measure/runs files.",
+    "Scope: git diff --stat 2823239..6f1904a lists only benchmark/benchmark-adversarial-r2.test.ts (+523), benchmark/benchmark-adversarial.test.ts (12 lines), bunfig.toml (+2) and plan.md (+4). No production file changed.",
+    "Check 1: the diff of benchmark-adversarial.test.ts changes only 'defect(' to 'it(' on 6 lines (AT-BAS-10 :356, AT-SUI-7 :601, AT-SUI-8 :608, AT-SUI-9 :620, AT-VRB-13 :989, AT-PROC-6 :1233). No test body changed. 'bun test benchmark/benchmark-adversarial.test.ts -t \"AT-BAS-10|AT-PROC-6|AT-SUI-7|AT-SUI-8|AT-SUI-9|AT-VRB-13\"' with no env flag gives 6 pass, 0 fail, 94 filtered out, 0 skip.",
+    "Check 2 (scratch git-archive copy with its own bun install; the unmutated copy M0 fails only CLI-5 and CLI-7 because it is not a git repository). Normal run, no defect env flag. M1 B1 full revert (old picked.slice(200,220) pairs): 13 new fails incl. R2-DRAW-1/2/3/5, AT-SUI-7, AT-SUI-8. M1b one fixed pair: 11 new fails incl. AT-SUI-7. M7 reversed pairs: 12 new fails incl. AT-SUI-8. M2 suite startupExcludedMs 0: R2-START-1, R2-START-2, AT-VRB-13 and the R2-DRAW-1 cases fail. M8 verb passes 0: R2-START-1, R2-START-2, AT-VRB-13 fail. M3 compareMetrics accepts a negative: R2-BASE-8, AT-BAS-10 fail. M4 drop the null-file check: R2-BASE-5 fails. M5 drop the value check: 6 R2-BASE-2 cases and R2-BASE-6 fail. M5a drop only 'value < 0': 4 R2-BASE-2 cases and R2-BASE-6 fail. M5b drop only the finite check: R2-BASE-2 1e309 and R2-BASE-6 fail. M9 readBaseline full revert: 9 new fails incl. R2-BASE-5 and AT-PROC-6. M10 drop the file name from the parse error: R2-BASE-5 and AT-PROC-6 fail. No mutant survives.",
+    "Check 3: diff of measure/runs/.../adversarial-tests/benchmark-adversarial-r2.test.ts and benchmark/benchmark-adversarial-r2.test.ts shows only lines 8-12 (absolute imports to './baseline', './generator', './suite', './verb', '../graphing-tools/commands'), lines 31-32 (comment) and line 40 (REPO = join(import.meta.dir, '..')). The evidence copy sha256 is b5e124d8a2bf24edc3126b391a6cef2684554187974ea089d5247073d9b80a35, as jr-green-2823239.log:14 states. The 3 defect tests R2-DUP-1, R2-DUP-2, R2-ERR-1 use 'defect' = it.skip unless RG_ADVERSARIAL_R2_DEFECTS=1 (lines 42-43, 497, 505, 515).",
+    "Check 4: git ls-files lists 57 test files, none under measure/runs. On disk there are 59; the 2 extra are the untracked evidence copies under measure/runs/.../adversarial-tests/. The full suite runs 1103 tests across 57 files. Arithmetic check: r2 clean count 1051 pass 10 skip in 56 files, plus 6 un-gated (+6 pass, -6 skip), plus the r2 file (39 pass, 3 skip) gives 1096 pass, 7 skip in 57 files. This matches. 'bun test graphing-tools/' still collects 50 files.",
+    "Check 5: bun run typecheck exit 0; bun run typecheck:compat exit 0; bun run doctor exit 0 ('Doctor passed').",
+    "Full suite via heavy-run.sh: exit 0, 1096 pass, 7 skip, 0 fail, 23522 expect calls, 1103 tests across 57 files, 177.74 s. This matches plan.md:66.",
+    "Focused: TMPDIR=<scratch> CI=true bun test benchmark/ graphing-tools/benchmark-cli.test.ts gives 195 pass, 7 skip, 0 fail, 202 tests in 8 files. This matches plan.md:66.",
+    "Defect runs: RG_ADVERSARIAL_DEFECTS=1 on benchmark-adversarial.test.ts gives 96 pass, 4 fail (AT-GEN-8, AT-VRB-14, AT-VRB-15, AT-CLI-3, the DECLINEd scope). RG_ADVERSARIAL_R2_DEFECTS=1 on benchmark-adversarial-r2.test.ts gives 39 pass, 3 fail (R2-DUP-1, R2-DUP-2, R2-ERR-1). Both match plan.md:66.",
+    "A3/A4/A5: r3 changed no orchestration script, contract test or registry. Every count claim in plan.md:66 matches a live run.",
+    "Build-graph: r3 changed no exported production symbol, so no caller blast radius applies. Build-graph checkpoint: no-report-warranted.",
+    "Repo state after the review: benchmark/ holds no results directory and no baseline.json. Scratch: /home/daniebo/.cache/repo-graph-scratch/review-a-6f1904a. The mutation script is measure/runs/query_performance_benchmarks_20260528/review-a-6f1904a-tools/mutate.ts."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git diff --stat 2823239..6f1904a; git diff 2823239..6f1904a -- benchmark/benchmark-adversarial.test.ts bunfig.toml measure/",
+    "diff measure/runs/.../adversarial-tests/benchmark-adversarial-r2.test.ts benchmark/benchmark-adversarial-r2.test.ts; sha256sum of both",
+    "bun test benchmark/benchmark-adversarial.test.ts -t \"AT-BAS-10|AT-PROC-6|AT-SUI-7|AT-SUI-8|AT-SUI-9|AT-VRB-13\" (6 pass, 0 skip)",
+    "TMPDIR=<scratch> CI=true bun test benchmark/ graphing-tools/benchmark-cli.test.ts (195 pass, 7 skip, 0 fail)",
+    "git archive HEAD into <scratch>/wt; bun install --frozen-lockfile; bun measure/runs/.../review-a-6f1904a-tools/mutate.ts M0..M10 (normal run per mutant, file restored after each)",
+    "git ls-files | grep test files (57, 0 under measure/runs); find on disk (59)",
+    "bun test ./measure/runs/.../benchmark-adversarial-r2.test.ts (did not match any test files, exit 1)",
+    "bun run typecheck; bun run typecheck:compat; bun run doctor (each exit 0)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (exit 0: 1096 pass, 7 skip, 0 fail, 57 files)",
+    "RG_ADVERSARIAL_DEFECTS=1 bun test benchmark/benchmark-adversarial.test.ts (96 pass, 4 fail); RG_ADVERSARIAL_R2_DEFECTS=1 bun test benchmark/benchmark-adversarial-r2.test.ts (39 pass, 3 fail)"
+  ],
+  "changed_files": [
+    "benchmark/benchmark-adversarial-r2.test.ts",
+    "benchmark/benchmark-adversarial.test.ts",
+    "bunfig.toml",
+    "measure/tracks/query_performance_benchmarks_20260528/plan.md"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "r3 changed no production file (git diff --stat 2823239..6f1904a), and the full suite via heavy-run.sh exits 0 with 1096 pass, 7 skip, 0 fail in 57 files."},
+    {"axis": "test_meaning", "score": 5, "evidence": "All 12 scratch mutations (M1-M10, incl. M4 and M5 that survived at r2) fail the normal focused run with no defect env flag."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "The diff holds only the 6 'defect(' to 'it(' changes, the header-only r2 adoption, bunfig.toml and plan.md:66-69."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "Every count in plan.md:66 matches a live run, but plan.md:66 nests the r2 sub-items under the r3 task (N11)."}
+  ]
+}

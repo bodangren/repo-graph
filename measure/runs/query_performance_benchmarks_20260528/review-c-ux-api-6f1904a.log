@@ -1,0 +1,53 @@
+Review C r3 (CLI/API/UX contract) log
+HEAD = audited_head_sha = role_base_sha = 6f1904a1dab0bbff2dfd6b59732476db17bf6b35
+phase_base_sha = 7b19f0a620fa15a065a38e780bc1288253895cc6
+Scope: delta 2823239..6f1904a (re-bind round). Prior r2 result: PASS at 2823239.
+Verdict: PASS. Blocking findings: none. Nonblocking findings: N1-N8, carried from r2 unchanged.
+
+Check 1 (scope): git diff --stat 2823239 6f1904a lists four files:
+  benchmark/benchmark-adversarial-r2.test.ts (523 insertions, new)
+  benchmark/benchmark-adversarial.test.ts (12 lines: six defect( calls become it( calls)
+  bunfig.toml (2 lines, new)
+  measure/tracks/query_performance_benchmarks_20260528/plan.md (4 lines)
+  No file under graphing-tools, no non-test benchmark/*.ts file, no README.md, .agents or package.json changed.
+
+Check 2 (bunfig.toml): the file holds '[test]' and 'pathIgnorePatterns = ["measure/runs/**"]'. It has no run, install or preload key.
+  Live, cwd and TMPDIR under /home/daniebo/.cache/repo-graph-scratch/review-c-6f1904a:
+  bun graphing-tools/repo-graph.ts benchmark --files 12 --output out-12.json      exit 0, stdout 'baseline is missing'
+  same with --update-baseline --output out-update.json                           exit 0, benchmark/baseline.json written under the scratch cwd
+  same with --output out-cmp.json                                                 exit 0, state within-tolerance, 11 comparisons all ok
+  benchmark --files 0                                                             exit 2, 'Usage error: --files needs a whole number of 1 or more. ...'
+  No run gave exit 4. The report keys are unchanged: metrics, seed, fileCount, host, bunVersion, date, baseline, startupExcludedMs, totalDurationMs, indexes, sizeReceipt.
+  startupExcludedMs 351.4 ms, totalDurationMs 741.5 ms in the compare run.
+  The compiled binary was not built. The [test] section applies to 'bun test' only.
+
+Check 3 (help): 'help benchmark' and 'benchmark --help' print the same five lines and exit 0. They list --output <file>, --update-baseline and --files <n> (default: 500). The text is identical to r2.
+  The top-level help line 24 still shows only [--output <file>] (N3).
+
+Tests: TMPDIR=$S/tmp CI=true bun test benchmark/ graphing-tools/benchmark-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts graphing-tools/repo-graph.test.ts
+  321 pass, 7 skip, 0 fail, 11 files, 53.6 s. bun run typecheck exit 0.
+
+Repo state at the end: only untracked measure/runs outputs. No benchmark/results or benchmark/baseline.json in the repo. No rg-bench entry in /tmp. The scratch TMPDIR holds only node-compile-cache.
+
+Findings carried forward unchanged (all nonblocking):
+  N1 exit-code contract (exit 0, 1, 2, 4) is in no help text and no doc.
+  N2 silent success; bare '<metric> exceeded' lines on regression.
+  N3 top-level help row for benchmark is misaligned and lists one flag.
+  N4 default report path and cwd-relative baseline paths are undocumented.
+  N5 baseline read runs after the whole suite; baseline replaced before a failed report write.
+  N6 unrounded floats; zero baseline gives ratio null in JSON.
+  N7 VRB-9 can fail under a shared TMPDIR (passed in r3 under an own TMPDIR).
+  N8 a null or string metric value inside the baseline reads as no-baseline and exits 0.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+commits: none
+tests_run: TMPDIR=<own scratch> CI=true bun test benchmark/ graphing-tools/benchmark-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts graphing-tools/repo-graph.test.ts gave 321 pass, 7 skip, 0 fail in 11 files; bun run typecheck exit 0; live CLI with --files 12: missing exit 0, --update-baseline exit 0, compare exit 0, --files 0 exit 2; help benchmark and benchmark --help exit 0 with --output, --update-baseline and --files listed
+files_changed: measure/runs/query_performance_benchmarks_20260528/review-c-ux-api-6f1904a.json and .log only
+plan_updates: none
+known_failures: none blocking; N1-N8 are nonblocking and unchanged from r2 (N1-N4 docs and help gaps; N5 late baseline read and early baseline replace; N6 unrounded floats and null ratio for a zero baseline; N7 VRB-9 fails in some runs under a shared TMPDIR; N8 a null or string metric value inside the baseline reads as no-baseline and exits 0)
+handoff: PASS at 6f1904a1dab0bbff2dfd6b59732476db17bf6b35. The diff since 2823239 holds tests, bunfig.toml and plan.md only. No CLI, product, help or doc file changed. bunfig.toml sets a [test] path filter only, and the live benchmark runs gave exit 0 and exit 2 as in r2. The verb help still lists --output, --update-baseline and --files. No output is wrong. No retry is necessary. Optional follow-ups: give each parallel gate run its own TMPDIR or make VRB-9 count only its own project directories (N7); read the baseline before the suite runs (N5).
+END_MEASURE_AGENT_RESULT

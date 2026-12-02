@@ -1,0 +1,61 @@
+Review B r3 (security, validation, data risk) at 6f1904a1dab0bbff2dfd6b59732476db17bf6b35
+Track: query_performance_benchmarks_20260528. Phase: Phase 3 — Green. Re-bind round after r2 (PASS at 2823239).
+phase_base_sha 7b19f0a620fa15a065a38e780bc1288253895cc6. role_base_sha = audited_head_sha = HEAD (verified at start and at end).
+security_applicability: applicable (benchmark/verb.ts, baseline.ts and report.ts read and write files from a cwd path and a CLI --output).
+
+Check 1, no product change: PASS
+  git diff --stat 2823239 6f1904a: 4 files only
+    benchmark/benchmark-adversarial-r2.test.ts (+523, new), benchmark/benchmark-adversarial.test.ts (12 lines),
+    bunfig.toml (+2, new), plan.md (+4)
+  git diff --stat -- benchmark/{baseline,generator,report,suite,verb}.ts graphing-tools: empty.
+  The diff of benchmark-adversarial.test.ts holds only defect( to it( gate changes for six tests.
+
+Check 2, new tests and bunfig.toml: no security risk
+  bunfig.toml: [test] pathIgnorePatterns = ["measure/runs/**"]. It changes test discovery only.
+    The only test files under measure/ are the two evidence copies. No product test is hidden.
+  benchmark-adversarial-r2.test.ts: scratch = mkdtempSync(join(tmpdir(), "rg-adv2-")), removed in afterAll.
+    Writes only inside scratch roots. One Bun.spawn with fixed args, no shell, no network.
+    R2-BASE-6 sets process.env.TMPDIR and restores it in finally. No /tmp literal.
+  Adoption diff against the evidence copy: imports, two comment lines and REPO only. No test body changed.
+
+Check 3, tests (own TMPDIR under /home/daniebo/.cache/repo-graph-scratch, no redirection):
+  bun test benchmark graphing-tools/benchmark-cli.test.ts: 195 pass, 7 skip, 0 fail, 15038 expect, 52.08 s. TMPDIR empty after.
+  RG_ADVERSARIAL_DEFECTS=1 bun test benchmark/benchmark-adversarial.test.ts: 96 pass, 4 fail
+    (AT-GEN-8, AT-VRB-14, AT-VRB-15, AT-CLI-3: the known r1 residuals)
+  RG_ADVERSARIAL_R2_DEFECTS=1 bun test benchmark/benchmark-adversarial-r2.test.ts: 39 pass, 3 fail
+    (R2-DUP-1, R2-DUP-2, R2-ERR-1: the known r2 residuals)
+  All three counts match plan.md:66. A6: the record does not outrun the code.
+  benchmark/results and benchmark/baseline.json do not exist after the runs.
+
+Findings (all nonblocking; r2 findings carried forward and marked unchanged):
+  R1 Minor tech-debt: wrong-shape baseline gives exit 0 with 11 no-baseline rows (accepted residual, pinned by tests).
+  R2 Nit: readBaseline relabels a read error as a SyntaxError (baseline.ts:108).
+  F2 Nit: writeBaseline and writeReport follow a symlink at the final path.
+  F3 Nit: --files has no upper bound.
+  F4 Nit: no signal handler removes the temp project.
+  F5 Nit: partly fixed; AT-VRB-14 and AT-CLI-3 stay open.
+  F6 Nit: ratio is Infinity (null in JSON) for a zero baseline.
+  N1 Nit, new: plan.md:70-74 puts the r2 sub-bullets under the r3 task line (66). Facts are right; the indent misleads.
+     Late finding: goes to measure/tech-debt.md.
+  R2-DUP-1 and R2-DUP-2 (in the r2 adversarial file) need a hand-made project. The verb always uses a generated project,
+     so no CLI run reaches them. Not a security finding.
+CONTEST items in the brief: none.
+A2: not applicable. A6: clear.
+
+Repo state: only untracked files under measure/runs. My three scratch directories are removed.
+No file outside measure/runs changed. plan.md was not edited.
+
+Full detail: review-b-security-6f1904a.json
+
+MEASURE_AGENT_RESULT
+role: review-b
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+commits: none
+tests_run: focused set (bun test benchmark graphing-tools/benchmark-cli.test.ts) 195 pass, 7 skip, 0 fail, 15038 expect; r1 defect run (RG_ADVERSARIAL_DEFECTS=1) 96 pass, 4 fail; r2 defect run (RG_ADVERSARIAL_R2_DEFECTS=1) 39 pass, 3 fail; no heavy job
+files_changed: measure/runs/query_performance_benchmarks_20260528/review-b-security-6f1904a.json and .log only
+plan_updates: none
+known_failures: none blocking; R1 Minor (wrong-shape baseline exits 0 with 11 no-baseline rows, accepted residual, tech-debt); R2, F2, F3, F4, F5, F6 Nit unchanged since r2; N1 Nit new (plan.md:70-74 sub-bullets sit under the r3 task, late finding to measure/tech-debt.md)
+handoff: PASS at 6f1904a1dab0bbff2dfd6b59732476db17bf6b35 with security_applicability applicable. phase_base_sha 7b19f0a620fa15a065a38e780bc1288253895cc6, role_base_sha and audited_head_sha both 6f1904a1dab0bbff2dfd6b59732476db17bf6b35. No product code changed since 2823239, so the r2 audit still holds. The new test file and bunfig.toml add no security risk. The focused run gave 195 pass, 7 skip, 0 fail, and both defect runs match plan.md:66. No retry is necessary. Send R1, R2 and N1 to measure/tech-debt.md. The orchestrator decides whether F2 (committed symlink writes through) is blocking; Review B keeps it nonblocking.
+END_MEASURE_AGENT_RESULT

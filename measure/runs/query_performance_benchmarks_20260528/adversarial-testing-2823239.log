@@ -1,0 +1,46 @@
+adversarial-testing r2 log
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+phase_base_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+role_base_sha = audited_head_sha: 2823239a5d6dc2bde08d6812f4fbe6a28c550a97 (verified at start and end)
+route: claude-agent/sonnet#xhigh
+result: PASS (no blocking finding; 7 nonblocking findings; retry_recommendation none)
+
+== Confirmed fixes under attack ==
+F1 distinct pairs: p1-draw.ts, real queries. Counts 1,2,3,5,10,19,20,21,40,120,500. Seeds undefined,0,1,7,12345,2^32-1,2^32,-1,NaN,1.5.
+  Every run: 20 path calls, min(20, files) distinct pairs, each pair (evaluate_i, value_i) with the same i below files.
+F3 found routes: every path call exit 0. deps 0 of 100 not found. callers 7..35 of 100 not found (names without a caller; same as r1).
+F2 startup: real process, 1/2/3/10/25 files: 231.2 / 249.5 / 253.6 / 252.2 / 238.8 ms. Six more runs 215..243 ms. Finite and above 0.
+Determinism: same call sequence in one process; same sha256 (1fd8a9316780a67a, 220 calls) in two processes; stable report parts equal over 3 CLI runs at 25 and 500 files.
+
+== New code probes ==
+Baseline values (35) and shapes (28): no throw except the documented ones; no prototype pollution; negative, non-finite, null file throw with the metric and file named.
+  -0 / 0 / 1e-400 -> baseline 0 -> Infinity -> exceeded. 1e308 -> ok. 5e-324 -> exceeded. strings, nested arrays -> no-baseline for that metric.
+Pair rule on hand-made projects: padded digits, shared names -> wrong or ambiguous pairs (F2, nonblocking; the generator never makes them).
+I/O error on a directory named baseline.json -> SyntaxError, code lost (F3, nit).
+compareMetrics direct call: NaN baseline -> ok, ratio NaN; Infinity -> ok, ratio 0 (F4, nit).
+Gate noise: 12 real runs at 500 files, 2 exit 1 (path.p99, deps.p95), host load 8..12 (F6, info).
+
+== Test runs ==
+adopted file benchmark/benchmark-adversarial.test.ts: 90 pass, 10 skip, 0 fail.
+adopted file with RG_ADVERSARIAL_DEFECTS=1: 96 pass, 4 fail = AT-GEN-8, AT-VRB-14, AT-VRB-15, AT-CLI-3 (the 4 known).
+r2 file benchmark-adversarial-r2.test.ts: 39 pass, 3 skip, 0 fail. With RG_ADVERSARIAL_R2_DEFECTS=1: 39 pass, 3 fail (R2-DUP-1, R2-DUP-2, R2-ERR-1).
+r2 file sha256: b5e124d8a2bf24edc3126b391a6cef2684554187974ea089d5247073d9b80a35 (523 lines, 42 tests)
+bun test benchmark/ graphing-tools/benchmark-cli.test.ts: 150 pass, 10 skip, 0 fail (plan.md claim true).
+tsc --noEmit on the r2 file (scratch tsconfig): exit 0.
+Full suite via heavy-run.sh:
+  run 1 (before r2 file): 1141 pass, 20 skip, 0 fail, 177.58 s, exit 0
+  run 2 (with r2 file):   1180 pass, 23 skip, 0 fail, 180.62 s, exit 0
+  run 3 (with r2 file):   1180 pass, 23 skip, 0 fail, 117.58 s, exit 0
+  No failing test name in any run.
+
+== Mutation run (19 product mutants, scratch copy of HEAD) ==
+Set A existing + adopted live: kills 2 (S10, S11).
+Set C adopted file, defect gate on: kills 9 more (S1, S3, S4, S5, S7, S8, B1, B5, V2).
+Survivors of A and C: S2, S6, S12, B2, B3, B4, B7, V1.
+Set B r2 file: kills 19 of 19.
+(CLI-5 and CLI-7 fail in the scratch copy for every run: no .git directory there. Not counted.)
+
+== Repo state ==
+No tracked file changed. No benchmark/results, no benchmark/baseline.json. Only untracked files under measure/runs/.
+Scratch: /home/daniebo/.cache/repo-graph-scratch/adv-2823239

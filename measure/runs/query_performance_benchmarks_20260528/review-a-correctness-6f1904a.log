@@ -1,0 +1,39 @@
+Review A r3 (correctness and test meaning), query_performance_benchmarks_20260528, Phase 3 — Green.
+HEAD 6f1904a1dab0bbff2dfd6b59732476db17bf6b35 = audited_head_sha. Delta 2823239..6f1904a: tests, bunfig.toml, plan.md only.
+
+Check 1: the six un-gated tests change only 'defect(' to 'it('. They run and pass in a normal run (6 pass, 0 skip).
+Check 2: 12 scratch mutations of the B1, B2 and readBaseline fixes. Each fails the normal focused run:
+- M1 B1 full revert, M1b one fixed pair, M7 reversed pairs: R2-DRAW-*, AT-SUI-7, AT-SUI-8 fail.
+- M2 suite startup 0, M8 verb startup 0: R2-START-1, R2-START-2, AT-VRB-13 fail.
+- M3 negative accepted in compareMetrics: R2-BASE-8, AT-BAS-10 fail.
+- M4 null-file check dropped: R2-BASE-5 fails. M5, M5a, M5b value checks dropped: R2-BASE-2, R2-BASE-6 fail.
+- M9 readBaseline full revert, M10 file name dropped: R2-BASE-5, AT-PROC-6 fail.
+N6 is closed.
+Check 3: the r2 adoption differs from the evidence copy (sha256 b5e124d8...) only in imports, one comment and REPO. Its 3 defect tests stay gated.
+Check 4: bunfig.toml hides only the 2 untracked evidence copies. The full suite collects all 57 tracked test files.
+Check 5: typecheck 0, typecheck:compat 0, doctor 0. Full suite via heavy-run.sh exit 0: 1096 pass, 7 skip, 0 fail, 57 files.
+Defect runs: r1 96 pass 4 fail (DECLINEd scope); r2 39 pass 3 fail (R2-DUP-1, R2-DUP-2, R2-ERR-1).
+
+Nonblocking: N1-N5, N7-N9 unchanged. N10 extended: the adopted headers name a run path that bunfig.toml now ignores, the r2 adoption comment has no meaning, and the gate comment says every DEFECT test is gated. N11: plan.md:66-69 nests the r2 sub-items under the r3 task.
+
+Repo state: no benchmark/results, no benchmark/baseline.json. Scratch: /home/daniebo/.cache/repo-graph-scratch/review-a-6f1904a.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: pass
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+baseline_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+role_base_sha: 6f1904a1dab0bbff2dfd6b59732476db17bf6b35
+phase_base_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+audited_head_sha: 6f1904a1dab0bbff2dfd6b59732476db17bf6b35
+result_path: measure/runs/query_performance_benchmarks_20260528/review-a-correctness-6f1904a.json
+summary: N6 is closed. The six un-gated tests have unchanged bodies and pass in the normal suite. Each of 12 mutations of the B1, B2 and readBaseline fixes fails the normal run. The r2 adoption is header-only with 3 gated defects. bunfig.toml hides no tracked test, and the full suite exits 0.
+blocking_findings: none
+nonblocking_findings: N1-N5 unchanged from r1; N7-N9 unchanged from r2; N10 extended: adopted headers name a measure/runs run path that bunfig.toml now ignores, benchmark-adversarial-r2.test.ts:30-33 comment has no meaning, benchmark-adversarial.test.ts:33-35 says every DEFECT test is gated; N11 plan.md:66-69 nests the r2 sub-items (plan.md:70-74) under the r3 task
+retry_recommendation: none
+confidence: high
+gates: typecheck 0; typecheck:compat 0; doctor 0; focused 195 pass 7 skip 0 fail; r1 defect run 96 pass 4 fail (declined scope); r2 defect run 39 pass 3 fail; full suite via heavy-run.sh exit 0, 1096 pass 7 skip 0 fail, 57 files
+mutations: M1, M1b, M7, M2, M8, M3, M4, M5, M5a, M5b, M9, M10 each killed in the normal run with no defect env flag; no survivor
+handoff: No blocker. Optional follow-up: fix the N10 header comments and move plan.md:66-69 below plan.md:74 (N11).
+END_MEASURE_AGENT_RESULT

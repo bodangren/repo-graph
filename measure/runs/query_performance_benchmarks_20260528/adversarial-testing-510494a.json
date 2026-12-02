@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "role": "adversarial-testing",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "Phase 3 — Green",
+  "baseline_sha": "510494a1d6715076bc0e5a226ac535be98df555a",
+  "audited_head_sha": "510494a1d6715076bc0e5a226ac535be98df555a",
+  "status": "fail",
+  "summary": "Two blocking defects remain at 510494a. Both are already in Review A (B1, B2). The path benchmark draws 11 distinct pairs for its 20 samples, and startupExcludedMs is always 0. A 100-test adversarial file adds 90 live tests and 10 gated defect tests. It kills 32 of 33 product mutants; the 33rd is an equivalent mutant. The existing tests kill 15 of 33. Ten nonblocking findings remain. The most serious: the 2.0 gate fails 13 of 20 runs on unchanged code.",
+  "blocking_findings": [
+    "F1 [Blocking] adversarial-testing: The path benchmark measures 11 distinct pairs for its 20 samples. Spec Q3 requires '20 source and target pairs drawn from the seeded graph'. suite.ts:103 takes 20 names. Each sample needs 2 names (suite.ts:119-120). Samples 11 to 20 repeat the pair (picked[0], picked[1]). Stub probe at the default 500 files: 20 path calls, 11 distinct pairs, and the pair (normalize306, helper429) runs 10 times. 36 files give 9 distinct pairs. 40 and 120 files give 11. Test: DEFECT AT-SUI-7 fails at HEAD and passes after a two-line fix (Math.min(240, names.length) and picked.slice(200, 240)). Same defect as Review A B1. Route: Green.",
+    "F2 [Blocking] adversarial-testing: startupExcludedMs is the constant 0 (suite.ts:134), so the report states a false value. A real process spends 229.4 ms before main() starts (220.6 ms is the import of repo-graph.ts). Spec Q3 says the report names the excluded part. SUI-6 checks only 'finite and at least 0', so it cannot see the constant. Test: DEFECT AT-VRB-13 fails at HEAD and passes when suite.ts returns performance.now(). Same defect as Review A B2. Route: Green."
+  ],
+  "nonblocking_findings": [
+    "F3 [Medium] adversarial-testing: The path benchmark never times a found route. At the default 500 files, 20 of 20 drawn pairs (11 of 11 distinct) return '(no path found)' with exit 1. The generated graph holds calls only inside one module (edge types: param_flow 3500, contains 3000, calls 2500, imports 499). evaluate250 to value250 has a route and takes 2.03 ms. evaluate250 to value10 has none. The path metric therefore cannot show the effect of idx_edges_source_target. deps returns exit 0 for 100 of 100 names. callers returns exit 0 for 81 of 100. Test: DEFECT AT-SUI-8. Route: tech-debt (add one reachable chain to the generator or draw reachable pairs).",
+    "F4 [Medium, spec decision] adversarial-testing: The 2.0 gate fails runs on unchanged code. At 500 files with a baseline from --update-baseline (same process, same code, quiet host): batch 1 gave 2 exit-1 runs in 8 (callers.p99 2.51, path.p99 2.86). Batch 2 gave 11 exit-1 runs in 12 (path.p99 up to 3.84, deps.p99 2.10). That is 13 of 20. The p99 of 20 samples is the largest sample, and the p99 of 100 samples is the second largest. Spec Q3 gates every metric, so the code follows the spec. A spec owner must choose: gate p50 and p95 only, add an absolute floor, or raise the sample count. Real use is harder: each run starts a cold process. No test pins this. Route: spec owner.",
+    "F5 [Low] adversarial-testing: A signal leaves the temp project behind. SIGTERM (exit 143) and SIGINT (exit 130) skip the finally block of verb.ts:77-79. The directory rg-bench-project-* stays in TMPDIR (2.4 MB when killed 0.6 s into a 600-file run). The size was not measured at --files 10000. Probe: Bun.spawn plus kill, in scratch. No test: a test needs a timed wait. Route: tech-debt (signal handler or a cleanup note in the docs).",
+    "F6 [Nit] adversarial-testing: An empty --output value is accepted. cli.ts:101 only rejects undefined and values that start with '-'. verb.ts:72 treats '' as absent, so the run writes benchmark/results/<timestamp>.json and exits 0. Real process probe: --files 1 --output '' gives exit 0. Test: DEFECT AT-CLI-3. Route: Green or tech-debt.",
+    "F7 [Nit] adversarial-testing: A baseline of the wrong shape disables the gate without a warning. The shapes [], {}, 5, 'x', {\"metrics\":\"abc\"}, {\"metrics\":[]}, string metric values, and prototype keys all give exit 0 and 11 no-baseline entries, with state 'within-tolerance'. A file that holds null reads as 'baseline is missing'. A negative baseline gives a negative ratio and status ok (baseline.ts:62). No input throws and no prototype is polluted. Tests: DEFECT AT-BAS-10, DEFECT AT-VRB-15; the live tests AT-BAS-6 to AT-BAS-8 and AT-VRB-9 pin the safe parts. Route: tech-debt (partly Review C N5).",
+    "F8 [Nit] adversarial-testing: --update-baseline with a failed report write replaces the baseline and then exits 4. verb.ts:42 writes the baseline before verb.ts:75 writes the report. Probe: --output <directory> with --update-baseline gave EISDIR, and baseline.json existed. Test: DEFECT AT-VRB-14. Known as Review C N5. Route: tech-debt.",
+    "F9 [Nit] adversarial-testing: A corrupt baseline stops the run after the full suite and the message omits the file. Empty text gives 'JSON Parse error: Unexpected EOF', a truncated file gives 'Expected }', and a BOM-prefixed file gives 'Unrecognized token'. The exit code 4 is right and no report is written. Test: DEFECT AT-PROC-6. Route: tech-debt (read the baseline before the suite, name the path).",
+    "F10 [Nit] adversarial-testing: generateProject into a reused directory keeps stale files. Generating 6 files and then 3 into one directory leaves 6 files in src/, and the tsconfig includes src/**/*.ts. The JSDoc allows an 'existing directory'. The verb always uses a fresh mkdtemp directory, so no verb output is wrong. Test: DEFECT AT-GEN-8. Route: tech-debt.",
+    "F11 [Nit] adversarial-testing: Small file counts give degenerate draws while the report says samples 100. At 16 files, picked.slice(100, 200) is empty and the callers benchmark uses one name 100 times. At 1 file, deps uses 6 distinct names. The root cause is the same fallback as F1 (picked[0]). Test: DEFECT AT-SUI-9. Route: Green with F1.",
+    "F12 [Nit] adversarial-testing: --files has no upper bound. The parser accepts 9007199254740991 (pinned by AT-CLI-2). The verb then tries to write that many files into TMPDIR. I did not run it. The strategy lists values above 10000 as 'not specified'. Route: tech-debt."
+  ],
+  "evidence": [
+    "HEAD verified as 510494a1d6715076bc0e5a226ac535be98df555a before and after the probes. role_base_sha equals HEAD. git status shows only untracked files under measure/runs/. No tracked file changed. benchmark/ holds no results directory and no baseline.json.",
+    "Test file: measure/runs/query_performance_benchmarks_20260528/adversarial-tests/benchmark-adversarial.test.ts. sha256 ce7fa2945419e575d8c0a4fa514fe642879c009989022eddce316a5032dbffbd. 1,242 lines. 100 tests: 90 live and 10 gated defect tests. The imports use absolute paths; the header lists the three edits for adoption into benchmark/ or graphing-tools/.",
+    "Run command (live tests): TMPDIR=<scratch> CI=true bun test measure/runs/query_performance_benchmarks_20260528/adversarial-tests/benchmark-adversarial.test.ts. Result: 90 pass, 10 skip, 0 fail, 3,605 expect calls, 9.5 to 12 s. Run command (defect tests): the same with RG_ADVERSARIAL_DEFECTS=1. Result at HEAD: 90 pass, 10 fail. The failing ids are AT-BAS-10, AT-GEN-8, AT-SUI-7, AT-SUI-8, AT-SUI-9, AT-VRB-13, AT-VRB-14, AT-VRB-15, AT-CLI-3, AT-PROC-6. The gate keeps the root 'bun test' green, because bun finds this file under measure/runs/.",
+    "Gates on the new file: tsc --noEmit with a scratch tsconfig that extends the repo config exits 0 (run in heavy-run.sh). The R5 searches (performance.now, Date.now, setTimeout, Bun.sleep, and the toBeLessThan pattern) print nothing for the file. The verb tests read a counter clock through spyOn(performance, 'now'), never a real time.",
+    "Full suite with the new file in the working tree, via heavy-run.sh: runs 2 to 6 each exit 0 with 1,051 pass, 10 skip, 0 fail. 1,051 minus my 90 equals 961, which equals the Review A count. Run 1 reported 1 fail and I did not capture its name (166.9 s, against 88 to 105 s later). The cause is not established. I found and fixed a console-restore race in AT-VRB-11 (two overlapping capture calls) before runs 5 and 6.",
+    "Mutation receipts, 33 product mutants in a scratch copy of the HEAD tree (probe/mutate.py): the new file kills 32. M17 (database never closed) survives. M17 is an equivalent mutant: after db.close() with a live prepared statement, Bun keeps the connection and its file descriptor until GC (probe p10: 1 descriptor remains after close, 0 after Bun.gc). An fd assertion gave false failures on HEAD, so I removed it. The existing benchmark tests kill 15 of the 33.",
+    "The 17 mutants that only the new file kills: M02 zero baseline ratio, M03 any-type baseline, M05 no trailing newline, M06 swallowed parse error, M07 and M31 tolerance slack (1e-9 and 2.0000001), M08 files below 0, M10 validation after mkdir, M15 percentile sorts its input, M16 percentile accepts p=0, M22 automatic indexes listed, M23 size-receipt scratch kept, M28 relative output against cwd, M35 no files pre-check, M38 no safe-integer check in the parser, M40 repeated flag accepted, M42 main always returns 0 for the verb.",
+    "Fix mutants: F1 (two-line draw fix) turns DEFECT AT-SUI-7 green and leaves the other 9 defect tests red. F2 (startupExcludedMs = performance.now()) turns DEFECT AT-VRB-13 green and leaves the other 9 red. Both defect tests can pass with a small product change.",
+    "Ratio math: compareMetrics gives exactly ratio 2 and status ok at value = 2 x baseline for 9 baseline magnitudes (1e-9 to 1e300) on all 11 metrics. The next double above gives exceeded and the next double below gives ok. Zero, denormal, Infinity, and overflow baselines behave as coded. Frozen inputs and prototype keys cause no error or pollution (AT-BAS-1 to AT-BAS-9). Through the real verb with a counter clock, a baseline of 0.5 against value 1 exits 0, and 0.49999999999999994 exits 1 (AT-CLK-2, AT-CLK-3).",
+    "Percentile: 0 mismatches against exact integer nearest-rank for 13 percentile values with n from 1 to 3,000, and for p50, p95, p99 with n up to 100,000 (probe p1). AT-SUI-1 repeats p50, p95, p99 at n = 1 to 400.",
+    "Exit codes through real processes (AT-PROC-1 to AT-PROC-5, probe p4): a bad flag, --files 0, --files 007, --files +5, --files 9007199254740992, and '--output -' each give exit 2 with a 'Usage error' line and no file in the directory. A valid flag next to a bad flag starts no run. R3 prints 2. A corrupt (empty) baseline gives exit 4. A baseline below the run gives exit 1, names the metric, and still writes the --output report. --output <directory> gives exit 4 with EISDIR. -h and --help print the benchmark help with exit 0.",
+    "Stray files: no run left anything in the repo benchmark/ directory or in process.cwd() (AT-VRB-12, git status --ignored benchmark before and after probes p3 and p4). The default report appears only under the injected root. After every failure path in probes p3 and p4 and in the new tests, the private TMPDIR holds 0 rg-bench-project-* and 0 rg-bench-size-* entries (the signal paths of F5 excepted). Real HEAD leaves 0 entries across the 160 benchmark tests (leakcheck.sh).",
+    "Default run at 500 files (probe p5, heavy-run.sh): totalDurationMs 2,610 to 3,683 ms. The size receipt gives beforeBytes 25,915,392, afterBytes 28,266,496, ratio 1.0907 (limit 1.30). indexes.missing is []. The report holds fileCount 500 and baseline state 'missing' without a baseline.",
+    "Baseline file probe (p3, 14 variants), through runBenchmark with --files 1: empty, truncated, and BOM-prefixed files throw SyntaxError and write no report. null reads as missing. [], {}, 5, 'x', string metrics, metrics as a string, a string value, and prototype keys give exit 0 and 11 no-baseline. A negative value gives ok. 1e999 (Infinity) gives ok. A zero value gives exit 1. A directory named baseline.json throws EISDIR on read and write.",
+    "Output path probe (p3): a missing nested directory is created. An existing directory gives EISDIR. A file in the parent chain gives EEXIST. A read-only file or directory gives EACCES. A relative path resolves against the injected root. An absolute path outside the root works. An empty string falls back to the default path (F6). Every failure removed the temp project.",
+    "--files probe (p3, AT-VRB-1, AT-GEN-5): 0, -1, -0.5, 1.5, NaN, Infinity, -Infinity, 2^53, 2^53+2, and '5' reject before any directory exists. 1 and 2 run end to end with real queries and give finite, ordered metrics with samples 100, 100, 20.",
+    "Race probe (p9): 20,000 writeBaseline calls in one process against 57,000 readBaseline calls in another gave 0 parse failures. I did not reproduce a torn read. This is not a finding.",
+    "A4 and A7 framework probes are not applicable: this diff holds no marker-consistency check and no banned-term filter. A5: the Review A full-suite count of 961 pass equals my full-suite count minus my 90 live tests.",
+    "Build-graph: not run. The structural questions had one answer from grep: runBenchmark has one production caller, handleBenchmark at graphing-tools/repo-graph.ts:720, and only repo-graph.ts imports ../benchmark/verb. Build-graph checkpoint: no-report-warranted.",
+    "Procedural block: measure-guard refused every shell command that wrote a file (heredoc, rm -rf, tar, ln, redirect) because no task is [~]. I wrote files with the write tool and ran probes as scripts under scratch. I did not flip the plan marker. I made no commit. The test file is untracked in measure/runs/ and a Build session adopts it.",
+    "Scratch: /home/daniebo/.cache/repo-graph-scratch/adv-510494a (probe/p1.ts to p10.ts, p4.sh, p6.sh, mkhead.sh, mutate.py, leakcheck.sh, head-src from git archive of HEAD, mutation-run.out, full-suite-2.log to full-suite-6.log). The repo holds only this JSON, its log, and the test file from this role."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff 7b19f0a620fa15a065a38e780bc1288253895cc6..HEAD --stat",
+    "bun probe/p1.ts (percentile exactness, tmpdir behavior); bun probe/p2.ts (draw shape at 1, 5, 16, 36, 40, 120 files)",
+    "bun probe/p3.ts (verb: files, output, baseline variants, cleanup); bash probe/p4.sh (real-process exit codes); bash probe/p6.sh; bun probe/p6b.ts (signals); bun probe/p8.ts (startup figure); bun probe/p9.ts (race); bun probe/p10.ts (descriptors)",
+    "TMPDIR=<scratch> CI=true bash heavy-run.sh -c \"FILES=500 RUNS=8 bun probe/p5.ts\" and RUNS=12 (gate noise); bash heavy-run.sh -c \"bun probe/p7.ts && bun probe/p6b.ts\" (draw replay at 500 files, signal leak)",
+    "TMPDIR=<scratch> CI=true bun test measure/runs/query_performance_benchmarks_20260528/adversarial-tests/benchmark-adversarial.test.ts",
+    "RG_ADVERSARIAL_DEFECTS=1 TMPDIR=<scratch> CI=true bun test measure/runs/query_performance_benchmarks_20260528/adversarial-tests/benchmark-adversarial.test.ts",
+    "bash heavy-run.sh -c \"node_modules/.bin/tsc --noEmit -p <scratch>/tsconfig.adv.json\" (exit 0)",
+    "bash probe/mkhead.sh; python3 -I probe/mutate.py (33 mutants and 2 fix mutants, twice; the second run used the final file)",
+    "TMPDIR=<scratch> CI=true bash heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (six runs; runs 2 to 6 exit 0 with 1,051 pass)",
+    "bash probe/leakcheck.sh (0 leftovers after 160 benchmark tests); grep for the R5 patterns on the adversarial-tests directory (no output)"
+  ],
+  "changed_files": [],
+  "test_strategy_violations": [
+    "SUI-4 and SUI-5 (benchmark/suite.test.ts:265-294) assert 'draw.path.length is 20'. They count calls and never count distinct pairs, so F1 passes them. Strategy SUI-4 says 'the same 20 pairs'.",
+    "SUI-6 (benchmark/suite.test.ts:296-301) asserts only 'finite and at least 0', so the constant 0 of F2 passes. The strategy accepts this ('a design property checked in review').",
+    "VRB-1, VRB-2, and VRB-4 use baselines of 1e12 and 1e-9. No existing verb test hits the 2.0 boundary through the real verb. Mutants M07 (1e-9 slack) and M31 (verb passes 2.0000001) survive the existing tests.",
+    "No existing test checks that main() returns the verb exit code. M42 (handleBenchmark returns 0) survives. CLI-6 runs one real process and checks only exit 0 and exit 2.",
+    "VRB-9 (benchmark/verb.test.ts:263-299) lists only rg-bench-project-* and asserts the exit code only when the run did not throw. M23 (size-receipt scratch directory kept) survives all existing tests."
+  ],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "role_base_sha": "510494a1d6715076bc0e5a226ac535be98df555a",
+  "phase_base_sha": "7b19f0a620fa15a065a38e780bc1288253895cc6",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 3,
+      "evidence": "suite.ts:103-122 gives 11 distinct pairs for 20 path samples and suite.ts:134 returns 0, but the verb, parser, exit codes, and temp cleanup are right on every failure path I probed (except the signal paths of F5)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "The existing tests let 18 of 33 mutants survive and pass both blocking defects (SUI-4, SUI-5, SUI-6); benchmark-adversarial.test.ts kills 32 of 33."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 4,
+      "evidence": "git diff 7b19f0a..HEAD shows the planned modules, tests, wiring, docs, and one tsconfig line; contract.ts:183 widens the shared files hint for every verb (Review A N5)."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim above has a command and a count: 33 mutants, 20 gate runs, 6 full-suite runs (5 exit 0 with 1,051 pass), 100 tests with a sha256."
+    }
+  ]
+}

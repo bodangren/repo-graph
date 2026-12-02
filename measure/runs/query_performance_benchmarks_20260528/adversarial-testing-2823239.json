@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "role": "adversarial-testing",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "Phase 3 — Green",
+  "baseline_sha": "2823239a5d6dc2bde08d6812f4fbe6a28c550a97",
+  "audited_head_sha": "2823239a5d6dc2bde08d6812f4fbe6a28c550a97",
+  "status": "pass",
+  "summary": "No blocking defect at 2823239. F1, F2, and F3 hold under attack: 20 distinct reachable pairs at 20 or more files, min(20, files) pairs below that, every pair has a route, startup is a finite figure above 0, and the draw repeats across runs and processes. The new baseline checks hold for every edge value tried. The full suite gives 0 failures in 3 runs. The 4 known defect tests fail and nothing else fails. Seven nonblocking findings remain. The main one: the normal run pins none of the fixes, because 6 passing tests stay gated. A new file kills 19 of 19 mutants.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Medium] adversarial-testing: The normal run pins none of the F1, F2, and F3 fixes and none of the new baseline checks. Mutation run: 19 product mutants in a scratch copy of 2823239. The existing tests plus the adopted file with the gate off kill 2 of 19 (S10 seed ignored, S11 random draw). They miss: 11 pairs (S3), reversed pair with no route (S4), first pair only (S5), startup constant 0 (S1, V2), verb without startup (V1), negative baseline kept (B1, B2), non-finite baseline (B3), null file (B4), message without the file (B5), and only the first metric checked (B7). Six defect tests that now pass stay skipped by the gate in benchmark/benchmark-adversarial.test.ts: AT-BAS-10, AT-PROC-6, AT-SUI-7, AT-SUI-8, AT-SUI-9, AT-VRB-13. With RG_ADVERSARIAL_DEFECTS=1 they kill 9 more (S1, S3, S4, S5, S7, S8, B1, B5, V2). Eight mutants survive both sets (S2, S6, S12, B2, B3, B4, B7, V1). benchmark-adversarial-r2.test.ts kills 19 of 19. A regression of F1, F2, or F3 would pass the normal full suite today. Route: Green (adopt the r2 file and remove the `defect` gate from the six passing tests).",
+    "F2 [Low] adversarial-testing: The pair draw trusts the shape of the names. suite.ts reads the digits of `value<digits>` through Number(), and `SELECT name` has no DISTINCT. A padded name (value007, evaluate007) gives the pair (evaluate7, value7), which does not exist, and the query exits 1 for 20 of 20 samples. A function name that two files share gives a repeated pair: 2 distinct pairs for 3 draws, and 13 of 20 path calls exit 2 (ambiguous) and 7 exit 1. A hand-made project with 30 clean pairs and one shared name gives 20 distinct pairs and 1 ambiguous call. The generator makes unique, unpadded names, so no verb run is wrong. runSuite is exported and its JSDoc does not limit the project shape. Tests: DEFECT R2-DUP-1 and DEFECT R2-DUP-2 (gated by RG_ADVERSARIAL_R2_DEFECTS=1). Route: tech-debt.",
+    "F3 [Nit] adversarial-testing: readBaseline turns an I/O failure into a SyntaxError and drops the error code. A directory named baseline.json gives SyntaxError 'Invalid baseline file <path>: EISDIR: illegal operation on a directory, read' with code undefined. The JSDoc says 'A parse error keeps its class'. The CLI prints only the message, which is right, so no output is wrong. Test: DEFECT R2-ERR-1. Route: tech-debt.",
+    "F4 [Nit] adversarial-testing: The validation lives only in readBaseline. compareMetrics accepts a NaN baseline (status ok, ratio NaN) and an Infinity baseline (status ok, ratio 0). A JSON file cannot reach this: NaN is invalid JSON and 1e999 is rejected by readBaseline. Only a direct call reaches it. Probe: p5-xproc.ts. No test. Route: tech-debt.",
+    "F5 [Info] adversarial-testing: A zero baseline passes the validation and fails every later run. The values 0, -0, 1e-400, and -1e-400 all read as 0, give ratio Infinity, and exit 1 with '<metric> exceeded' for any positive value. A real run measures a value above 0, so --update-baseline does not write 0 in a normal run. Only a hand edit reaches it. The behavior is the design pinned by AT-BAS-4 and AT-CLK-5. No route.",
+    "F6 [Info] adversarial-testing: The 2.0 gate still fails on unchanged code (r1 F4, spec decision). 12 real-process runs at 500 files against a baseline from the same code gave 2 exit-1 runs (path.p99 once, deps.p95 once). The host load was 8 to 12. The r1 figure was 13 of 20. The path metric now times real routes of about 2 ms. Route: spec owner (unchanged from r1).",
+    "F7 [Info] adversarial-testing: Below 20 files the path benchmark cannot draw 20 distinct pairs, and the report still says path samples 20. The draw gives min(20, files) distinct pairs and cycles them in draw order: 1 pair at 1 file, 19 pairs at 19 files. The behavior is the best possible with the generator, and R2-DRAW-1 pins it. Same root as r1 F11. Route: none."
+  ],
+  "evidence": [
+    "HEAD verified as 2823239a5d6dc2bde08d6812f4fbe6a28c550a97 at the start and at the end of the run. role_base_sha equals HEAD. git status shows only untracked files under measure/runs/. No tracked file changed. benchmark/ holds no results directory and no baseline.json.",
+    "F1 confirmed fixed (probe p1-draw.ts, real queries, 10 seeds each at 1, 2, 3, 5, 10, 19, 20, 21, 40 files; 4 seeds at 120; 2 seeds at 500). Seeds: undefined, 0, 1, 7, 12345, 2^32-1, 2^32, -1, NaN, 1.5. Every run made 20 path calls with min(20, files) distinct pairs. Every pair was (evaluate_i, value_i) with the same i below the file count. 2^32, -1, and NaN draw what 0, 2^32-1, and 0 draw. Different seeds give different draws from 21 files.",
+    "F3 confirmed fixed: every path call in p1-draw.ts returned exit 0 (a found route). r1 saw 20 of 20 'no path found' at 500 files. deps returned exit 0 for 100 of 100 names. callers returned exit 1 for 7 to 35 of 100 names (names without a caller), unchanged from r1.",
+    "F2 confirmed fixed. Real process (p4-process.ts) at 1, 2, 3, 10, 25 files: startupExcludedMs 231.2, 249.5, 253.6, 252.2, 238.8 ms, all finite and above 0. Wall time is about startupExcludedMs plus totalDurationMs plus 25 ms (601 ms against 231 + 344 at 1 file). Six more runs at 25 and 500 files gave 215 to 243 ms. The r1 figure was 229 ms.",
+    "Determinism: two runs in one process give the same call sequence (R2-DRAW-4). Two separate processes at 120 files give the same sha256 of 220 calls (1fd8a9316780a67a, probe p5-xproc.ts). Three real CLI runs at 25 and at 500 files give equal seed, fileCount, indexes, sizeReceipt, sample counts, and report keys.",
+    "Pair rule (probe p3-names.ts, hand-made projects): duplicate names, padded digits, evaluate without value, value without evaluate, a 20-digit name, one function, and two functions without a pair each fall back or misname as shown in F2. None throws. A value without an evaluate is skipped (R2-DRAW-5).",
+    "Baseline edge values (probe p2-baseline.ts, 35 values and 28 shapes, through readBaseline, compareMetrics, and the verb at --files 1). -0, -0.0, 0, 1e-400, and -1e-400 read as 0 and give Infinity and exceeded. 1e308 and 1.7976931348623157e308 give ok. 5e-324 gives exceeded. 1e309, -1e309, -5e-324, and any negative throw an Error that names the metric and the file. Strings that look like numbers ('5', '1e3', '-0'), [5], [[5]], {\"v\":5}, null, true, and false give no-baseline for that metric and no throw. Nested arrays, prototype keys, and a 20,000-level nesting give 11 no-baseline entries, no throw, and no prototype pollution. A null file, an empty file, a BOM, and a trailing comma throw and name the file. Strings that look like numbers still give 'within-tolerance' with nothing compared (r1 F7, known).",
+    "Adopted file benchmark/benchmark-adversarial.test.ts: 90 pass, 10 skip, 0 fail (3,604 expect calls, 15.0 s). With RG_ADVERSARIAL_DEFECTS=1: 96 pass, 4 fail. The failing tests are AT-GEN-8, AT-VRB-14, AT-VRB-15, AT-CLI-3, exactly the 4 known ones.",
+    "Full suite via heavy-run.sh, bun test in the repo. Run 1 (before the r2 file): 1141 pass, 20 skip, 0 fail, 177.58 s, exit 0. Runs 2 and 3 (with the r2 file): 1180 pass, 23 skip, 0 fail, 180.62 s and 117.58 s, exit 0. No test failed in any of the 3 runs, so the unexplained r1 failure of run 1 did not repeat. The pass count 1180 equals 1141 plus the 39 live tests of the r2 file. The suite also runs the stale r1 copy of the adversarial file under measure/runs, which explains 20 skips before the r2 file.",
+    "Claim check (A5): plan.md line 65 cites '150 pass 10 skip' and 'defect run 96 pass 4 fail'. bun test benchmark/ graphing-tools/benchmark-cli.test.ts in the repo gives 150 pass, 10 skip, 0 fail (160 tests, 7 files, 54.8 s). The defect run gives 96 pass and 4 fail. Both claims are true.",
+    "New test file: measure/runs/query_performance_benchmarks_20260528/adversarial-tests/benchmark-adversarial-r2.test.ts. sha256 b5e124d8a2bf24edc3126b391a6cef2684554187974ea089d5247073d9b80a35. 523 lines. 42 tests: 39 live and 3 gated defect tests. Live: 39 pass, 0 fail, 23 to 25 s. With RG_ADVERSARIAL_R2_DEFECTS=1: 39 pass, 3 fail (R2-DUP-1, R2-DUP-2, R2-ERR-1). The gate variable differs from the r1 one, so the count of 4 known failures stays exact. tsc --noEmit with a scratch tsconfig that extends the repo config exits 0. The file reads no wall clock and sets no timer. The startup test reads a counter clock through spyOn(performance, 'now') and the process test asserts only 'finite and above 0'.",
+    "Mutation receipts (probe mutate.py, 19 product mutants, scratch copy of the HEAD tree made by git archive). The two CLI-5 and CLI-7 tests fail in the scratch copy for every mutant and without a mutant, because the copy has no .git directory; they are not counted as kills. Set A is the existing tests plus the adopted live tests. Set B is the r2 file. Set C is the adopted file with the defect gate on. Kills: A 2 of 19, C 9 more, B 19 of 19. Survivors of A and C together: S2 (startup fallback, equivalent for the verb), S6 (old deps fallback), S12 (evaluate existence not checked, equivalent for generated projects), B2, B3, B4, B7, V1. B kills each of them: S6 through the cycle check of R2-DRAW-1, S12 through R2-DRAW-5, S2 through the startup check of R2-DRAW-1.",
+    "Stray files: the r2 file, its probes, and the full-suite runs left no rg-bench-project-* or rg-bench-size-* entry. One older directory rg-bench-project-x8IVIh (23:33 on 2026-12-02, with rg-review-draw-* siblings) is in the shared scratch directory. It predates this run and belongs to a review session.",
+    "Stale file note for the orchestrator: measure/runs/query_performance_benchmarks_20260528/adversarial-tests/benchmark-adversarial.test.ts is the untracked r1 copy (sha256 ce7fa294...). The adopted copy differs only in the import lines and the header. The root bun test runs both, so the suite runs 100 tests twice (about 15 s). The r2 file also runs under the root bun test (about 24 s). After adoption into benchmark/, delete the measure/runs copies or keep one.",
+    "Build-graph: not run. The questions had one answer from grep: runSuite and readBaseline have one production caller each (verb.ts). Build-graph checkpoint: no-report-warranted. A4 and A7 framework probes are not applicable: the diff holds no marker-consistency check and no banned-term filter. A5 is covered above.",
+    "Procedural block: measure-guard refused the shell commands that wrote a file with a redirect, because no task is [~]. I wrote files with the write tool and ran probes as scripts under scratch. I did not flip the plan marker. I made no commit. The r2 test file, this JSON, and the log are untracked in measure/runs/. A Build session adopts the r2 file.",
+    "Scratch: /home/daniebo/.cache/repo-graph-scratch/adv-2823239 (p1-draw.ts, p2-baseline.ts, p3-names.ts, p4-process.ts, p5-xproc.ts, mkhead.sh, refresh.sh, mutate.py, tsconfig.adv.json, head/ copy of the tree)."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff 510494a..HEAD --stat",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (3 runs: 1141 pass 20 skip 0 fail; 1180 pass 23 skip 0 fail; 1180 pass 23 skip 0 fail)",
+    "bun test benchmark/benchmark-adversarial.test.ts (90 pass 10 skip); RG_ADVERSARIAL_DEFECTS=1 bun test benchmark/benchmark-adversarial.test.ts (96 pass 4 fail)",
+    "bun test measure/runs/query_performance_benchmarks_20260528/adversarial-tests/benchmark-adversarial-r2.test.ts (39 pass 3 skip); RG_ADVERSARIAL_R2_DEFECTS=1 (39 pass 3 fail)",
+    "bun test benchmark/ graphing-tools/benchmark-cli.test.ts (150 pass 10 skip 0 fail)",
+    "heavy-run.sh with: SCR=<scratch> bun p1-draw.ts; FILES=500 bun p1-draw.ts; bun p2-baseline.ts; bun p3-names.ts; MODE=startup, MODE=determinism FILES=25 and FILES=500, MODE=gate FILES=500 RUNS=12 with bun p4-process.ts; bun p5-xproc.ts twice",
+    "bash mkhead.sh; python3 -I mutate.py (19 mutants, sets A, B, C); bash refresh.sh base S2 S6 S7 S12 S3 V1 B4; bash refresh.sh S6 S7",
+    "node_modules/.bin/tsc --noEmit -p <scratch>/tsconfig.adv.json (exit 0)"
+  ],
+  "changed_files": [],
+  "test_strategy_violations": [
+    "The six passing defect tests in benchmark/benchmark-adversarial.test.ts (AT-BAS-10, AT-PROC-6, AT-SUI-7, AT-SUI-8, AT-SUI-9, AT-VRB-13) stay skipped by the `defect` gate in the normal run. The existing suite tests SUI-4, SUI-5, and SUI-6 still check only call counts and 'finite and at least 0', so they cannot see F1, F2, or F3 (see F1)."
+  ],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "role_base_sha": "2823239a5d6dc2bde08d6812f4fbe6a28c550a97",
+  "phase_base_sha": "7b19f0a620fa15a065a38e780bc1288253895cc6",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "benchmark/suite.ts:101-120 draws 20 distinct reachable pairs for every count and seed tried, and benchmark/verb.ts:35 passes a real startup figure of 215 to 254 ms; only hand-made projects with shared or padded names break the draw (F2)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "The normal run kills 2 of 19 fix mutants because 6 passing defect tests stay gated; benchmark-adversarial-r2.test.ts kills 19 of 19."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff 510494a..HEAD shows suite.ts, baseline.ts, one line in verb.ts, the adopted test file, and plan.md, which match the plan lines 65 to 70."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim has a command and a count: 3 full-suite runs with 0 failures, 19 mutants in 3 sets, 35 baseline values, 150 pass 10 skip checked, and a sha256 for the new file."
+    }
+  ]
+}

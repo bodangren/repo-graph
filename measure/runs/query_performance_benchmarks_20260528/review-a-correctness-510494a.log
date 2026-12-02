@@ -1,0 +1,19 @@
+MEASURE_AGENT_RESULT
+role: review-a
+status: fail
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+baseline_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+role_base_sha: 510494a1d6715076bc0e5a226ac535be98df555a
+phase_base_sha: 7b19f0a620fa15a065a38e780bc1288253895cc6
+audited_head_sha: 510494a1d6715076bc0e5a226ac535be98df555a
+result_path: measure/runs/query_performance_benchmarks_20260528/review-a-correctness-510494a.json
+summary: The wiring, exit codes, baseline gate, report writer and docs are correct. Gates pass, and the full suite gives 961 pass and 0 fail. Two report values are wrong (B1 path pairs, B2 startupExcludedMs).
+blocking_findings: B1 suite.ts:103,119-120 the path benchmark repeats picked[0]->picked[1] for samples 11-20 (11 distinct pairs at 500 files, not 20); B2 suite.ts:134 startupExcludedMs is the constant 0
+nonblocking_findings: N1 indexes section is always empty in a verb run (verb.ts:37); N2 report.ts:60 literal seed; N3 help row at repo-graph.ts:185 names only --output; N4 zero baseline gives ratio null in JSON; N5 contract.ts:183 widens the hint key files
+retry_recommendation: retry_implementation
+confidence: high
+gates: typecheck 0; typecheck:compat 0; doctor 0; focused 60 pass 0 fail 684 expect; full suite via heavy-run.sh 961 pass 0 fail 9168 expect
+mutations: 8 of 8 killed (BAS-1, VRB-8, VRB-9, REP-1, REP-3, REP-4, CLI-2, SUI-4)
+handoff: Route B1 and B2 to Green. B1: draw 20 seeded pairs with no fixed fallback, and add a test for 20 distinct pairs. B2: set startupExcludedMs from performance.now() at the entry of runBenchmark. The Red tests stay unchanged.
+END_MEASURE_AGENT_RESULT

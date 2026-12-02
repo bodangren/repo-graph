@@ -1,0 +1,49 @@
+Review C r2 (CLI/API/UX contract) log
+HEAD = audited_head_sha = role_base_sha = 2823239a5d6dc2bde08d6812f4fbe6a28c550a97
+phase_base_sha = 7b19f0a620fa15a065a38e780bc1288253895cc6
+Scope: delta 510494a..2823239 (benchmark/baseline.ts, suite.ts, verb.ts, adopted adversarial test, plan.md).
+Verdict: PASS. Blocking findings: none. Nonblocking findings: N1-N8 (N1-N6 carried from r1, N7-N8 new).
+
+Live CLI (TMPDIR=/home/daniebo/.cache/repo-graph-scratch, --files 36):
+  none           exit=0 stdout 'baseline is missing'
+  good           exit=0 (empty output)
+  big (x100)     exit=0
+  small (x0.01)  exit=1, 11 stderr lines '<metric> exceeded'
+  zero           exit=1, 'stats.durationMs exceeded', ratio null in the report
+  negative       exit=4 'Invalid baseline value for deps.p50 in <path>: expected a finite number of 0 or more'
+  negative2      exit=4 same form for stats.durationMs
+  nullfile       exit=4 'Invalid baseline file <path>: expected an object that holds a metrics object'
+  corrupt        exit=4 'Invalid baseline file <path>: JSON Parse error: Expected '}''
+  nullvalue      exit=0 (path.p95 null reads as no-baseline)
+  empty ({})     exit=0 (11 no-baseline entries)
+  string         exit=0 (scan.durationMs 'fast' reads as no-baseline)
+  bad usage x7   exit=2 each; --help exit=0; --files 1 exit=0
+
+Report: keys unchanged; 11 comparisons in fixed order; masked reports equal.
+startupExcludedMs: 362.9, 354.8, 364.2, 340.3 ms (positive, measured).
+Path rows: 20 of 20 calls found a route at 1, 2, 12 and 36 files (distinct pairs 1, 2, 12, 20).
+Docs and help: unchanged since 510494a and still match.
+
+Tests (no redirection):
+  10 files: 276 pass 0 fail (2 runs); 275 pass 1 fail (2 runs, VRB-9 under shared TMPDIR, see N7)
+  benchmark/ + benchmark-cli: 150 pass 0 fail (3 runs)
+  cli/contract/repo-graph: 126 pass 0 fail (2 runs)
+  typecheck: exit 0 (2 runs)
+
+Repo state: no benchmark/results, no benchmark/baseline.json, no rg-bench entry in /tmp.
+Helper scripts: measure/runs/query_performance_benchmarks_20260528/review-c-2823239-tools/
+Scratch: /home/daniebo/.cache/repo-graph-scratch/review-c-2823239
+Full detail: review-c-ux-api-2823239.json
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+commits: none
+tests_run: 276 pass, 10 skip, 0 fail in two runs of ten files (benchmark verb, report, suite, baseline, generator, adversarial, benchmark-cli, cli, contract, repo-graph); two other runs of the same list gave 275 pass, 1 fail (VRB-9 under a shared TMPDIR, N7); benchmark/ plus benchmark-cli 150 pass 0 fail in three runs; cli, contract and repo-graph 126 pass 0 fail in two runs; typecheck exit 0 twice; live CLI with --files 36: no baseline exit 0, within tolerance exit 0, baseline times 0.01 exit 1, zero baseline exit 1, negative value exit 4, null baseline file exit 4, corrupt baseline exit 4, seven bad command lines exit 2, help exit 0; path rows 20 of 20 found at 1, 2, 12 and 36 files
+files_changed: measure/runs/query_performance_benchmarks_20260528/review-c-ux-api-2823239.json and .log, and three helper scripts in measure/runs/query_performance_benchmarks_20260528/review-c-2823239-tools/ only
+plan_updates: none
+known_failures: none blocking; N1-N8 are nonblocking (N1-N4 and the open parts of N5 and N6 carried from r1: exit codes absent from help and docs, silent success and bare regression lines, top-level help row misaligned, default report path and cwd-relative paths undocumented, late baseline error with no report and baseline replaced before a failed report write, unrounded floats and null ratio for a zero baseline; N7: VRB-9 fails in some runs under a shared TMPDIR; N8: a null or string metric value inside the baseline reads as no-baseline and exits 0)
+handoff: PASS at 2823239a5d6dc2bde08d6812f4fbe6a28c550a97. Exit codes 0, 1, 2 and 4 match the contract. An invalid baseline exits 4 and names the file. The report keys and text are unchanged. startupExcludedMs is a measured positive number. The path rows time found routes. The docs and help still match. No output is wrong. No retry is necessary. Optional follow-ups: give each parallel gate run its own TMPDIR or make VRB-9 count only its own project directories (N7); read the baseline before the suite runs (N5).
+END_MEASURE_AGENT_RESULT

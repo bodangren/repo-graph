@@ -1,0 +1,24 @@
+Audited HEAD: 510494a1d6715076bc0e5a226ac535be98df555a. Phase base: 7b19f0a620fa15a065a38e780bc1288253895cc6. Role base: 510494a1d6715076bc0e5a226ac535be98df555a.
+
+Two blocking defects remain. Both match Review A. F1: the path benchmark draws 11 distinct pairs for 20 samples (suite.ts:103, 119-120). The default 500-file run repeats one pair 10 times. F2: startupExcludedMs is always 0 (suite.ts:134), and a real process spends 229 ms before main() starts. Each defect has a gated test that fails at HEAD and passes on a small fix.
+
+The verb is otherwise correct on every path I probed. Exit codes are right in real processes: 2 for a bad command line (R3), 4 for a corrupt baseline or an unwritable output, 1 for a regression, 0 otherwise. The 2.0 boundary is exact, both in compareMetrics and through the real verb with a counter clock. The percentile equals exact integer arithmetic. The verb leaves no stray file in the repo and no temp directory after a failure, except after SIGINT or SIGTERM (F5).
+
+Ten nonblocking findings remain. The two largest: the path benchmark never times a found route, because 20 of 20 drawn pairs have no path (F3), and the 2.0 gate failed 13 of 20 runs on unchanged code, driven by p99 of 20 samples (F4). F4 needs a spec decision.
+
+New tests: benchmark-adversarial.test.ts holds 100 tests (90 live, 10 gated defect tests), sha256 ce7fa294...dbffbd. The live set passes: 90 pass, 0 fail. With RG_ADVERSARIAL_DEFECTS=1, the 10 defect tests fail at HEAD. The file kills 32 of 33 product mutants. The 33rd (database never closed) is an equivalent mutant. The existing tests kill 15 of 33. The full suite with the file present exits 0 in 5 of 6 runs (1,051 pass); run 1 had one failure whose name I did not capture, and its cause is not established.
+
+No test commit exists. Measure-guard blocked repo writes outside measure/runs/, and no task is [~].
+
+MEASURE_AGENT_RESULT
+role: adversarial-testing
+status: fail
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+commits: none
+tests_run: benchmark-adversarial.test.ts live (90 pass, 10 skip, 0 fail, 3,605 expect calls); same with RG_ADVERSARIAL_DEFECTS=1 (90 pass, 10 fail at HEAD, as designed); tsc with scratch tsconfig (exit 0); R5 searches (no output); full suite via heavy-run.sh with the file present (6 runs: runs 2 to 6 exit 0, 1,051 pass, 10 skip, 0 fail; run 1 had 1 fail, name not captured); mutation run (33 mutants plus 2 fix mutants, twice: new file kills 32 of 33, existing tests kill 15 of 33); real-process exit-code probes; 500-file gate-noise batches (20 runs, 13 exit 1); draw replay at 500 files (20 of 20 pairs unreachable); signal-leak probe.
+files_changed: result JSON, log, and measure/runs/query_performance_benchmarks_20260528/adversarial-tests/benchmark-adversarial.test.ts (untracked; sha256 ce7fa2945419e575d8c0a4fa514fe642879c009989022eddce316a5032dbffbd)
+plan_updates: none
+known_failures: Blocking F1 (path benchmark: 11 distinct pairs for 20 samples; Review A B1) and F2 (startupExcludedMs is the constant 0; Review A B2). Nonblocking F3 to F12 are in the JSON. One unexplained single failure in full-suite run 1.
+handoff: Route F1 and F2 to Green. The fix for F1 is two lines in suite.ts (draw 40 names for 20 pairs: Math.min(240, names.length) and picked.slice(200, 240)); F11 shares its root cause. The fix for F2 is to record performance.now() at the entry of runBenchmark and pass it as startupExcludedMs. After Green commits, remove the gate from DEFECT AT-SUI-7 and DEFECT AT-VRB-13, and rerun this adversarial gate. A Build session adopts the test file: copy it into benchmark/ or graphing-tools/, apply the three edits in its header, and commit it by exact pathspec; the live set passes at HEAD and typechecks. Send F4 (gate noise) to the spec owner: gate p50 and p95 only, add an absolute floor, or raise the sample count. Send F3, F5 to F10, and F12 to tech-debt as late findings. Any implementation commit invalidates this result.
+END_MEASURE_AGENT_RESULT

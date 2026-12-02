@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "Phase 3 — Green",
+  "baseline_sha": "6f1904a1dab0bbff2dfd6b59732476db17bf6b35",
+  "role_base_sha": "6f1904a1dab0bbff2dfd6b59732476db17bf6b35",
+  "phase_base_sha": "7b19f0a620fa15a065a38e780bc1288253895cc6",
+  "audited_head_sha": "6f1904a1dab0bbff2dfd6b59732476db17bf6b35",
+  "status": "pass",
+  "summary": "The r3 re-bind keeps the CLI contract. The diff 2823239..6f1904a touches only tests, bunfig.toml and plan.md. No CLI, product, help or doc file changed. bunfig.toml holds only a [test] section, so it affects only 'bun test'. A live 'benchmark --files 12' run gave exit 0, exit 0 and exit 0 for the missing, update and compare cases, and exit 2 for '--files 0'. The report keys are unchanged. The verb help still lists --output, --update-baseline and --files. No output is wrong. The eight nonblocking findings N1 to N8 from r2 stay open and unchanged.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Doc] review-c: Unchanged at 6f1904a (carried from r1 N1). The exit-code contract of the verb is in spec Q4 but in no help text and no doc. 'repo-graph help benchmark' lists no exit codes. The verb also uses exit 4 for an invalid baseline. No doc names that case. .agents/skills/build-graph/SKILL.md:64-66 still states '--json' and '3 misuse' for the CLI, and the benchmark verb has neither.",
+    "N2 [UX] review-c: Unchanged at 6f1904a (carried from r1 N2). A within-tolerance run and an --update-baseline run print nothing and exit 0. The default report path is never printed. A regression prints one bare '<metric> exceeded' line per metric. A baseline cut to 1/100 gave 11 such lines with no value, baseline or ratio in r2. Spec Q3 requires only the 'baseline is missing' line, so the behavior is within spec. The r3 live runs confirmed the silent within-tolerance run (compare exit 0, no output).",
+    "N3 [Help] review-c: Unchanged at 6f1904a (carried from r1 N3). The benchmark row in the top-level Commands list (repo-graph.ts:185) starts its description one column left of the other rows and lists only [--output <file>] of the three flags. Live: 'repo-graph help' line 24 reads '  benchmark [--output <file>]          Run benchmark suite and compare baseline'. graphing-tools/repo-graph.ts did not change in the r3 diff.",
+    "N4 [Doc] review-c: Unchanged at 6f1904a (carried from r1 N4). README.md, graphing-tools/README.md and --help do not state the default report path. They do not state that benchmark/baseline.json and benchmark/results/ are relative to the current directory. handleBenchmark passes process.cwd() as the root (repo-graph.ts:719-722). The r3 live run confirmed it: --update-baseline wrote benchmark/baseline.json under the current directory.",
+    "N5 [Error] review-c: Unchanged at 6f1904a (carried from r1 N5, fixed in part by r2). Fixed in r2: a corrupt baseline, a null baseline file and a negative metric value exit 4 and the message names the file (baseline.ts:100-125). Still open: readBaseline runs at verb.ts:45, after the whole suite. A bad baseline therefore costs the full run, writes no report and loses the measured metrics. With --update-baseline, verb.ts:42 replaces the baseline before verb.ts:75 writes the report, so a failed report write still leaves the baseline replaced. The r3 diff does not touch verb.ts, so this was not re-run live.",
+    "N6 [Report] review-c: Unchanged at 6f1904a (carried from r1 N6, fixed in part by r2). Fixed in r2: startupExcludedMs is a measured positive number (351.4 ms in the r3 live compare run). Still open: metric values are unrounded floats, for example 0.1863189999999122 (r3 live report). A baseline value of 0 with a larger current value gives ratio Infinity (baseline.ts:62). JSON writes it as null next to status 'exceeded' and exit 1. A zero baseline is still accepted because the validator allows 0.",
+    "N7 [Test] review-c: Unchanged at 6f1904a (new in r2). VRB-9 (benchmark/verb.test.ts:263-299) lists rg-bench-project-* entries of the shared tmpdir() before and after the run and expects equal lists (leakedProjects, verb.test.ts:160). The likely cause is another process that runs the benchmark with the same TMPDIR. The cause is not proven. In r2, 2 of 4 full runs of the 10 test files failed with 'VRB-9 ... leaves no temp project behind' while another role ran with a shared TMPDIR. verb.test.ts is not in the r3 diff. In r3, one run of 11 test files under its own TMPDIR gave 321 pass, 7 skip, 0 fail. Gate runs should give each parallel role its own TMPDIR. The verb itself did not leak in r3: the scratch TMPDIR and /tmp held no rg-bench-project-* entry after the live runs.",
+    "N8 [Error] review-c: Unchanged at 6f1904a (new in r2). The exit 4 check covers a null file and a negative or non-finite number. A null value or a string value inside the metrics object still reads as no-baseline and exits 0 (r2 live: path.p95 null gave exit 0; scan.durationMs 'fast' gave exit 0). A '{}' baseline gives 11 no-baseline entries and exit 0. benchmark-adversarial.test.ts AT-BAS-5 and AT-VRB-9 fix this wrong-shape behavior as intended, and plan.md says 'Fix Review B F1 in part'. The r3 diff does not change baseline.ts."
+  ],
+  "evidence": [
+    "HEAD = 6f1904a1dab0bbff2dfd6b59732476db17bf6b35 = role_base_sha = audited_head_sha (git rev-parse HEAD). phase_base_sha is 7b19f0a620fa15a065a38e780bc1288253895cc6. git status shows only untracked measure/runs files.",
+    "Check 1, scope: git diff --stat 2823239 6f1904a lists 4 files: benchmark/benchmark-adversarial-r2.test.ts (523 insertions, new), benchmark/benchmark-adversarial.test.ts (12 lines), bunfig.toml (2 lines, new) and measure/tracks/query_performance_benchmarks_20260528/plan.md (4 lines). git diff --name-only 2823239 6f1904a -- graphing-tools benchmark/*.ts README.md .agents package.json, with the test files filtered out, lists nothing. No CLI, product, help text, doc or package file changed. The adversarial test diff only turns six 'defect(' calls into 'it(' calls: AT-BAS-10, AT-SUI-7, AT-SUI-8, AT-SUI-9, AT-VRB-13 and AT-PROC-6.",
+    "Check 2, bunfig.toml: the whole file is '[test]' and 'pathIgnorePatterns = [\"measure/runs/**\"]'. It has no [run], [install] or preload key. It sets a test path filter only. Live run, cwd and TMPDIR under /home/daniebo/.cache/repo-graph-scratch/review-c-6f1904a: 'bun graphing-tools/repo-graph.ts benchmark --files 12 --output out-12.json' gave stdout 'baseline is missing' and exit 0. '--files 12 --update-baseline --output out-update.json' gave exit 0 and wrote cwd/benchmark/baseline.json. '--files 12 --output out-cmp.json' gave exit 0 with baseline state 'within-tolerance' and 11 comparisons, all 'ok'. '--files 0' gave 'Usage error: --files needs a whole number of 1 or more. Usage: ...' and exit 2. No run gave exit 4. No exit 2 came from a valid command line. The compiled binary was not built in this review. The [test] section applies to 'bun test' only, so a compiled build is also unaffected by code reading.",
+    "Report contract at 6f1904a: keys in order metrics, seed, fileCount, host, bunVersion, date, baseline, startupExcludedMs, totalDurationMs, indexes, sizeReceipt, identical for the missing and the compare report and identical to r2. seed 20260528, fileCount 12, indexes.missing [] in the compare report. The 11 comparisons keep the r2 order scan, deps p50/p95/p99, callers p50/p95/p99, path p50/p95/p99, stats. startupExcludedMs 351.4 ms and totalDurationMs 741.5 ms in the compare run.",
+    "Check 3, help: 'repo-graph help benchmark' and 'repo-graph benchmark --help' print the same five lines and exit 0: 'Usage: repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]', the one-line description, '--output <file>       Write the JSON report to this path.', '--update-baseline     Replace benchmark/baseline.json with the current metrics.' and '--files <n>           Generate n source files (default: 500).'. The text is identical to r2. The top-level help line 24 still shows only '[--output <file>]' (N3).",
+    "Docs versus behavior: README.md, graphing-tools/README.md and .agents/skills/build-graph/SKILL.md did not change in the r3 diff. They still state the three flags and the default of 500. The help text still matches them.",
+    "Tests, no redirection: TMPDIR=/home/daniebo/.cache/repo-graph-scratch/review-c-6f1904a/tmp CI=true bun test benchmark/ graphing-tools/benchmark-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts graphing-tools/repo-graph.test.ts gave 321 pass, 7 skip, 0 fail across 11 files (53.6 s). The 11 files include the new benchmark-adversarial-r2.test.ts and the pinned tests. bun run typecheck exited 0.",
+    "Repo state at the end: git status shows only untracked measure/runs outputs. benchmark/results and benchmark/baseline.json do not exist in the repo. /tmp holds no rg-bench entry. The scratch TMPDIR holds only node-compile-cache from tsc. The one benchmark/baseline.json that this review made is under the scratch cwd review-c-6f1904a/cwd and stays there.",
+    "Tool limits: no shell redirection, no cp and no node file writes were used. The scratch cwd and TMPDIR were made with mkdir. Run state and output files went to the scratch directory through the --output flag. No helper script was needed in r3.",
+    "Build-graph: the repo graph.db was not rebuilt by this report-only role. The r3 diff changes no exported symbol. Grep and live runs served. Build-graph checkpoint: no-report-warranted.",
+    "No CONTEST item was routed to this role, so no earlier finding was withdrawn or kept. N1 to N8 carry forward unchanged."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff --stat 2823239 6f1904a; git diff 2823239 6f1904a -- bunfig.toml measure/tracks/query_performance_benchmarks_20260528/plan.md benchmark/benchmark-adversarial.test.ts; git diff --name-only 2823239 6f1904a -- graphing-tools benchmark/*.ts README.md .agents package.json (test files filtered, no output)",
+    "cat bunfig.toml; git ls-files --error-unmatch bunfig.toml",
+    "cd $S/cwd; TMPDIR=$S/tmp bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts benchmark --files 12 --output $S/out-12.json (exit 0, 'baseline is missing'); same with --update-baseline --output $S/out-update.json (exit 0); same with --output $S/out-cmp.json (exit 0); benchmark --files 0 (exit 2)",
+    "TMPDIR=$S/tmp bun graphing-tools/repo-graph.ts help benchmark; benchmark --help (each exit 0, five lines, three flags); help | grep -n -i benchmark (line 24)",
+    "bun -e (read only) compared the key order of out-12.json and out-cmp.json and printed seed, fileCount, startupExcludedMs, totalDurationMs, baseline state and indexes.missing",
+    "TMPDIR=$S/tmp CI=true bun test benchmark/ graphing-tools/benchmark-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts graphing-tools/repo-graph.test.ts (321 pass, 7 skip, 0 fail)",
+    "TMPDIR=$S/tmp bun run typecheck (exit 0)",
+    "ls benchmark; ls /tmp | grep -c rg-bench; ls $S/tmp (no repo benchmark/results, no baseline.json, no rg-bench entry)"
+  ],
+  "changed_files": [
+    "measure/runs/query_performance_benchmarks_20260528/review-c-ux-api-6f1904a.json",
+    "measure/runs/query_performance_benchmarks_20260528/review-c-ux-api-6f1904a.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {"axis": "correctness", "score": 4, "evidence": "Live 'benchmark --files 12' gave exit 0 for the missing, update and compare cases and exit 2 for '--files 0'; a null metric value still exits 0 (N8)."},
+    {"axis": "test_meaning", "score": 4, "evidence": "321 pass, 7 skip, 0 fail across 11 files under an own TMPDIR, and r3 pins six defects as normal tests (benchmark-adversarial.test.ts diff), but VRB-9 (verb.test.ts:263-299) can fail under a shared TMPDIR (N7)."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff --stat 2823239 6f1904a lists only two test files, bunfig.toml (a [test] section) and plan.md; no CLI, product or doc file changed."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "Every live case shows its exit code and output (help, missing, update, compare, usage); the compiled binary and the exit 1 and exit 4 cases were not re-run in r3 because no product code changed."}
+  ]
+}

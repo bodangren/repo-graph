@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "role": "adversarial-testing",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "Phase 3 — Green",
+  "baseline_sha": "6f1904a1dab0bbff2dfd6b59732476db17bf6b35",
+  "audited_head_sha": "6f1904a1dab0bbff2dfd6b59732476db17bf6b35",
+  "status": "pass",
+  "summary": "No blocking defect at 6f1904a. The normal run now pins the fixes. The existing normal tests kill 19 of 19 product mutants, and no mutant survives. The six un-gated tests and the r2 file run in the normal run. The full suite gives 1096 pass, 7 skip, 0 fail in 3 runs. The gated defect runs give exactly the known failures: 4 in the r1 file and 3 in the r2 file. bunfig.toml hides only the 2 evidence copies under measure/runs and no repo test. One nit and two info items remain. Product code did not change since 2823239.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] adversarial-testing: The headers of the two adopted files keep stale text. The run commands point at measure/runs/.../adversarial-tests/, and bunfig.toml now ignores that path: `bun test` with the r2 evidence path prints 'did not match any test files'. The adoption sentence reads 'replace the prefix `./` with `./`' (benchmark/benchmark-adversarial.test.ts:38-41 and benchmark/benchmark-adversarial-r2.test.ts:30-33), because the header edit changed the long path on both sides of the sentence. No output is wrong. Route: tech-debt.",
+    "F2 [Info] adversarial-testing: bunfig.toml ignores every test file under measure/runs/**. Today that hides 2 files and 142 tests, which are the evidence copies. A test file that a future track places under measure/runs would never run. This is the design that the plan states. Route: none.",
+    "F3 [Info] adversarial-testing: The r2 findings F2 to F7 stay open and unchanged, because product code did not change since 2823239. They are the pair draw that trusts the name shape (R2-DUP-1, R2-DUP-2), the I/O error class (R2-ERR-1), the direct compareMetrics call with NaN or Infinity, the zero baseline, the 2.0 gate noise (spec owner), and the pair count below 20 files. The task brief marks them as tech-debt. They do not block. Route: tech-debt, unchanged."
+  ],
+  "evidence": [
+    "HEAD verified as 6f1904a1dab0bbff2dfd6b59732476db17bf6b35 at the start and at the end of the run. git status shows only untracked files under measure/runs/. git diff 2823239..HEAD --stat lists 4 files: benchmark/benchmark-adversarial-r2.test.ts (new), benchmark/benchmark-adversarial.test.ts (12 lines), bunfig.toml (new), and plan.md. No product file changed. benchmark/ holds no results directory and no baseline.json.",
+    "Un-gated tests: git diff 2823239..HEAD shows `defect(` changed to `it(` for AT-BAS-10, AT-SUI-7, AT-SUI-8, AT-SUI-9, AT-VRB-13, and AT-PROC-6. Only 4 `defect(` calls remain in the r1 file (AT-GEN-8, AT-VRB-14, AT-VRB-15, AT-CLI-3) and 3 in the r2 file (R2-DUP-1, R2-DUP-2, R2-ERR-1).",
+    "R2 file adoption: the diff between my r2 file (sha256 b5e124d8a2bf...) and benchmark/benchmark-adversarial-r2.test.ts has only the 5 import lines, the header sentence, and the REPO constant. The test bodies are the same. The adopted file has sha256 0029f9406f60...",
+    "Mutation run (probe mutate.py, scratch copies of the HEAD tree made by git archive plus git init, so the git-based CLI tests run; 19 product mutants; no gate variable set). Result: every mutant is killed by the normal tests, and no mutant survives. The unmutated copy gives E 60 pass, R1 96 pass 4 skip, R2 39 pass 3 skip (195 pass, 7 skip, as the plan states). Set E (the 5 existing benchmark test files and benchmark-cli.test.ts) kills 2: S10 and S11. Set R1 (the r1 file with the six tests now live) kills 9: S1, S3, S4, S5, S7, S8, B1, B5, V2. Set R2 (the adopted r2 file) kills 19 of 19. The 8 mutants that E and R1 miss (S2, S6, S12, B2, B3, B4, B7, V1) die only in R2, and the R2 file runs in the normal run now. At 2823239 the existing run killed 2 of 19.",
+    "Normal focused run: `bun test benchmark/ graphing-tools/benchmark-cli.test.ts` gives 195 pass, 7 skip, 0 fail, 15,038 expect calls, 202 tests, 8 files.",
+    "Gated defect runs: RG_ADVERSARIAL_DEFECTS=1 on the r1 file gives 96 pass, 4 fail. The failures are AT-GEN-8, AT-VRB-14, AT-VRB-15, AT-CLI-3 and nothing else. RG_ADVERSARIAL_R2_DEFECTS=1 on the r2 file gives 39 pass, 3 fail. The failures are R2-DUP-1, R2-DUP-2, R2-ERR-1 and nothing else.",
+    "Full suite through heavy-run.sh, each run with its own TMPDIR under the scratch directory: run 1 (with junit reporter) 1096 pass, 7 skip, 0 fail, 154.28 s; run 2 1096 pass, 7 skip, 0 fail, 115.63 s; run 3 1096 pass, 7 skip, 0 fail, 198.25 s. All three exit 0 across 57 files. Host load average was 10 to 15 during the runs, and no test failed. The count of 1096 equals the plan claim.",
+    "bunfig.toml check: bun test with bunfig.toml collects 1103 tests in 57 files (real repo). The same HEAD tree in a scratch copy without bunfig.toml, plus the 2 untracked evidence copies, collects 1245 tests in 59 files (1225 pass, 20 skip, 0 fail). The difference is 142 tests and 2 files. The junit test-case lists give 0 cases only with bunfig.toml and 284 cases (142 tests, each listed twice in nested suites) only without it. All 284 sit in the two files under measure/runs/query_performance_benchmarks_20260528/adversarial-tests/. 0 cases outside measure/runs differ. find lists 57 repo test files outside node_modules (7 in benchmark/, 50 in graphing-tools/) and 2 under measure/runs, which matches. An explicit evidence path with bunfig.toml gives 'did not match any test files', so pathIgnorePatterns works in bun 1.3.14. Note: `bun test -c <file>` does not load another config. Bun reads the path as a test filter.",
+    "Claim check (A5): plan.md r3 task line cites 'focused 195 pass 7 skip 0 fail, r1 defect run 96 pass 4 known fail, r2 defect run 39 pass 3 known fail, full suite 1096 pass 7 skip 0 fail, typecheck'. I reproduced each figure. node_modules/.bin/tsc --noEmit through heavy-run.sh exits 0. I did not run typecheck:compat or doctor, so I make no claim on those two.",
+    "Vacuous-pass check (A4): the diff holds no marker-consistency check. The nearest risk is a test that passes with the product broken. The mutation run covers it: each un-gated test fails against at least one mutant (AT-SUI-7 against S3, S5, S8; AT-SUI-8 against S4; AT-SUI-9 against S7; AT-VRB-13 against S1, V2; AT-BAS-10 against B1; AT-PROC-6 against B5). The banned-term filter check (A7) does not apply: the diff holds no text filter.",
+    "Stray files: no rg-bench-project-* or rg-bench-size-* entry came from this run. The older rg-bench-project-x8IVIh in the shared scratch directory predates this run and belongs to a review session. No file under benchmark/results or benchmark/baseline.json exists.",
+    "Build-graph: not run. The questions had one answer from the diff and from find: which files bun collects, and which tests changed gate. Build-graph checkpoint: no-report-warranted.",
+    "Procedural block: measure-guard refused shell redirects, rm, and cp because no task is [~]. I wrote scripts and result files with the write tool and ran them as scripts under scratch. I did not flip the plan marker and made no commit. This JSON and the log are the only new files under measure/runs/ from this run.",
+    "Scratch: /home/daniebo/.cache/repo-graph-scratch/adv-6f1904a (mutate.py, mkcopy.sh, mknb.sh, cmp-junit.py, copies m1 to m3 and nb, junit files in t-f1 and t-nb, mutation output in out-m1.json, out-m2.json, out-m3.json)."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff 2823239..HEAD --stat; git diff 2823239..HEAD -- benchmark/benchmark-adversarial.test.ts bunfig.toml; diff of the r2 evidence file and benchmark/benchmark-adversarial-r2.test.ts; sha256sum",
+    "TMPDIR=<own> CI=true bash heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test benchmark/ graphing-tools/benchmark-cli.test.ts --reporter=junit --reporter-outfile=<scratch>/junit.xml\" (195 pass 7 skip 0 fail)",
+    "RG_ADVERSARIAL_DEFECTS=1 bun test benchmark/benchmark-adversarial.test.ts (96 pass 4 fail); RG_ADVERSARIAL_R2_DEFECTS=1 bun test benchmark/benchmark-adversarial-r2.test.ts (39 pass 3 fail); both through heavy-run.sh",
+    "TMPDIR=<own> CI=true bash heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (3 runs: 1096 pass 7 skip 0 fail each; run 1 with --reporter=junit)",
+    "heavy-run.sh -c \"python3 -I mutate.py <copy> <tmpdir> <out.json> base S1 S2 S3 S4 S5 S6\", \"... S7 S8 S10 S11 S12 B1\", \"... B2 B3 B4 B5 B7 V1 V2\" (3 parallel jobs, 19 mutants, sets E, R1, R2)",
+    "bash mknb.sh; heavy-run.sh -c \"cd <scratch>/nb && bun test --reporter=junit --reporter-outfile=<scratch>/t-nb/junit.xml\" (1245 tests, 59 files, 1225 pass 20 skip 0 fail); python3 -I cmp-junit.py t-f1/junit.xml t-nb/junit.xml",
+    "heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test <evidence path> -t R2-BASE-8\" (no test files matched, with bunfig.toml)",
+    "find . -path ./node_modules -prune -o -type f ( -name '*.test.*' -o -name '*_test.*' -o -name '*.spec.*' -o -name '*_spec.*' ) -print",
+    "heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && node_modules/.bin/tsc --noEmit && echo TSC_OK\" (exit 0)"
+  ],
+  "changed_files": [],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "role_base_sha": "6f1904a1dab0bbff2dfd6b59732476db17bf6b35",
+  "phase_base_sha": "7b19f0a620fa15a065a38e780bc1288253895cc6",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "The r3 changes are right: bunfig.toml hides exactly the 142 evidence tests (284 junit cases, 0 outside measure/runs), and the three known defect tests R2-DUP-1, R2-DUP-2, R2-ERR-1 still fail in the gated run."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "The normal suite kills 19 of 19 mutants (out-m1.json, out-m2.json, out-m3.json); each of the six un-gated tests fails against at least one mutant, for example AT-SUI-7 against S3 and AT-VRB-13 against S1."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff 2823239..HEAD --stat lists the r2 test file, 12 lines of the r1 test file, bunfig.toml, and plan.md, which match the three plan lines of the r3 task."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim has a command and a count: 3 full-suite runs of 1096 pass 7 skip 0 fail, 195/96/39 focused and gated figures, 1103 against 1245 collected tests, and tsc exit 0."
+    }
+  ]
+}

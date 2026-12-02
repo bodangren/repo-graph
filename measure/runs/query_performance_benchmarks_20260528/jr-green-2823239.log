@@ -1,0 +1,70 @@
+Green remediation r3 log (tests only). Track
+query_performance_benchmarks_20260528. Phase 3.
+Role base 2823239a5d6dc2bde08d6812f4fbe6a28c550a97 (verified HEAD at
+start). Phase base 7b19f0a620fa15a065a38e780bc1288253895cc6.
+Final HEAD 6f1904a1dab0bbff2dfd6b59732476db17bf6b35.
+
+Change (no product code):
+- benchmark/benchmark-adversarial.test.ts: removed the defect gate
+  (defect to it) from exactly six tests: AT-BAS-10, AT-PROC-6, AT-SUI-7,
+  AT-SUI-8, AT-SUI-9, AT-VRB-13. Kept gated: AT-GEN-8, AT-VRB-14,
+  AT-VRB-15, AT-CLI-3. No test body changed (6 lines changed).
+- benchmark/benchmark-adversarial-r2.test.ts: adopted from
+  measure/runs/.../adversarial-tests/benchmark-adversarial-r2.test.ts
+  with sha256 b5e124d8a2bf24edc3126b391a6cef2684554187974ea089d
+  5247073d9b80a35 plus only the header edits (relative imports, REPO
+  from import.meta.dir). Its 3 defect tests stay gated behind
+  RG_ADVERSARIAL_R2_DEFECTS=1. No test body changed.
+- bunfig.toml: [test] pathIgnorePatterns = ["measure/runs/**"].
+  A scratch probe proved this key works on bun 1.3.14. The only
+  *.test.ts files under measure/ are the two evidence copies.
+
+Collection before and after (TMPDIR under
+/home/daniebo/.cache/repo-graph-scratch/, CI=true, heavy-run.sh):
+- Before (evidence copies collected): 1225 pass, 20 skip, 0 fail,
+  1245 tests, 59 files.
+- After (bunfig exclusion): 1096 pass, 7 skip, 0 fail, 1103 tests,
+  57 files.
+- Delta is exactly the two evidence copies (r1: 90 pass 10 skip;
+  r2: 39 pass 3 skip). No repo test was lost.
+
+Gates (each run has its own TMPDIR):
+- Focused bun test benchmark graphing-tools/benchmark-cli.test.ts:
+  195 pass, 7 skip, 0 fail, 202 tests, 8 files.
+- RG_ADVERSARIAL_DEFECTS=1 on the adopted r1 file: 96 pass, 4 fail.
+  The failures are exactly the known DECLINEd set: AT-GEN-8,
+  AT-VRB-14, AT-VRB-15, AT-CLI-3.
+- RG_ADVERSARIAL_R2_DEFECTS=1 on the adopted r2 file: 39 pass,
+  3 fail. The failures are exactly the known set: R2-DUP-1,
+  R2-DUP-2, R2-ERR-1.
+- bun run typecheck exit 0. bun run typecheck:compat exit 0.
+- bash measure/doctor.sh passes.
+- Full suite via heavy-run.sh: 1096 pass, 7 skip, 0 fail.
+- The repo holds no benchmark/results and no benchmark/baseline.json.
+
+Note: one early full run showed 230 failures because the per-run
+TMPDIR subdirectory did not exist yet. I created each TMPDIR before
+its run. All later runs use existing directories.
+
+Commits: test commit a43d375020e256e44c30be3f7dd61d819993b946;
+plan evidence 6f1904a1dab0bbff2dfd6b59732476db17bf6b35. The r3
+plan task is [x] with the test SHA. No [b] task exists.
+
+MEASURE_AGENT_RESULT
+status: pass
+tasks_done: Green remediation r3 (plan 6f1904a): ungated the six
+  fixed defect tests, adopted the r2 file, excluded the measure/runs
+  evidence copies from discovery; all [x] with SHA evidence
+tasks_blocked: none
+dispositions: adv-F1=FIX; rA-N6=FIX; rA-N7=DECLINE; rA-N8=DECLINE; rA-N9=DECLINE; rA-N10=DECLINE; adv-F2=DECLINE; adv-F3=DECLINE; adv-F4=DECLINE; adv-F5=DECLINE; adv-F6=DECLINE; adv-F7=DECLINE
+handoff: Test SHAs a43d375 (ungate 6 tests, adopt r2 file, bunfig
+  exclusion) and plan 6f1904a. Gates: focused 195 pass 7 skip 0
+  fail; r1 defect run 96 pass with exactly the 4 known failures;
+  r2 defect run 39 pass with exactly the 3 known failures;
+  typecheck, typecheck:compat, and doctor pass; full suite 1096
+  pass 7 skip 0 fail. The suite before the exclusion gave 1225
+  pass 20 skip 0 fail; the delta is only the two evidence copies.
+  No Red test changed and no product code changed. Review A N6 is
+  fixed by this task. Final Green HEAD is
+  6f1904a1dab0bbff2dfd6b59732476db17bf6b35. No task waits on a human.
+END_MEASURE_AGENT_RESULT

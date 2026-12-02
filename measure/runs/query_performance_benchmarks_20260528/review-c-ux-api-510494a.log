@@ -1,0 +1,12 @@
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: query_performance_benchmarks_20260528
+phase: Phase 3 — Green
+commits: none
+tests_run: 171 pass, 0 fail, 539 expect in six files (benchmark verb, report, benchmark-cli, cli, contract, repo-graph); typecheck exit 0; live CLI: help exit 0, 15 bad command lines exit 2, no baseline exit 0, update-baseline exit 0, within tolerance exit 0, doctored baseline exit 1; bun run benchmark exit 0; compiled binary help, run and bad flag give 0, 0, 2; two --files 24 runs give equal reports after timing mask
+files_changed: measure/runs/query_performance_benchmarks_20260528/review-c-ux-api-510494a.json and .log only
+plan_updates: none
+known_failures: none blocking; N1-N6 are nonblocking (exit codes absent from help and SKILL.md, silent success and terse regression lines, top-level help row misaligned, default report path and cwd-relative paths undocumented, raw exit 4 errors with baseline replaced before a failed report write, startupExcludedMs constant 0)
+handoff: PASS at 510494a1d6715076bc0e5a226ac535be98df555a. Exit codes 0, 1 and 2, the registry, the parser, the dispatch, the help text and the three docs match the spec and the verify verb. No output is wrong. No retry is necessary. Optional follow-ups for Green or the doc owner: add exit codes to the benchmark help and to the SKILL.md exit-code paragraph (N1), print the report path and the exceeded values (N2), and write the baseline after the report (N5).
+END_MEASURE_AGENT_RESULT

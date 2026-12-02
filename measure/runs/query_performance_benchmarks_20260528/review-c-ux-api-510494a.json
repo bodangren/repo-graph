@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "query_performance_benchmarks_20260528",
+  "phase": "Phase 3 — Green",
+  "baseline_sha": "510494a1d6715076bc0e5a226ac535be98df555a",
+  "role_base_sha": "510494a1d6715076bc0e5a226ac535be98df555a",
+  "phase_base_sha": "7b19f0a620fa15a065a38e780bc1288253895cc6",
+  "audited_head_sha": "510494a1d6715076bc0e5a226ac535be98df555a",
+  "status": "pass",
+  "summary": "The benchmark verb matches the spec contract. Exit codes 0, 1 and 2 are correct on the live CLI, on bun and on a compiled binary. The registry, the parser, the dispatch and the help branch agree. Fifteen bad command lines all exit 2 with the verify error style. The three docs match the flags and the default of 500. Reports are deterministic apart from timings. Six nonblocking findings remain: silent success, a terse regression message, and doc gaps. No output is wrong.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Doc] review-c: The exit-code contract of the verb (0 ran or baseline missing, 1 metric over 2.0 times the baseline, 2 bad command line) is in spec Q4 but in no help text and no doc. 'repo-graph help verify' states its exit codes. 'repo-graph help benchmark' (repo-graph.ts:49-54) does not. .agents/skills/build-graph/SKILL.md:64-66 says '--json is the machine-readable form' and '3 misuse'. The benchmark verb has no --json ('benchmark --json' exits 2, unknown option) and uses 2 for misuse. The paragraph names the verify reuse of 0, 1 and 2 and omits the benchmark reuse. An agent that reads only the skill expects the wrong code.",
+    "N2 [UX] review-c: Success is silent. A run within tolerance and a run with --update-baseline print nothing and exit 0. With the default output the verb never prints the report path benchmark/results/<timestamp>.json. On a regression stderr shows one bare line per metric, for example 'deps.p50 exceeded', with no value, baseline, ratio or tolerance. The user must find and open the JSON report to see how far a metric moved. Spec Q3 requires only the 'baseline is missing' statement, so the behavior is within spec.",
+    "N3 [Help] review-c: The row in the top-level Commands list (repo-graph.ts:185) starts its description one column left of every other row (column 40, others column 41). The row lists only [--output <file>] while the usage line has three flags. The verify row also lists only a part of its flags, so the shortening matches the pattern.",
+    "N4 [Doc] review-c: README.md:55-61, graphing-tools/README.md:69-75 and --help do not state the default report path. They do not state that benchmark/baseline.json and benchmark/results/ are relative to the current directory. handleBenchmark passes process.cwd() as the root (repo-graph.ts:713-716). A compiled-binary run from another project directory creates a benchmark/ directory there (confirmed with a bun-compiled binary). The documented use runs from the repository root, where the paths are right.",
+    "N5 [Error] review-c: Runtime failures give raw text and exit 4, which spec Q4 does not list. A corrupt baseline.json prints 'JSON Parse error: Expected }' and does not name the file. An --output path that is a directory prints a raw EISDIR error only after the full suite has run. With --update-baseline, verb.ts:42 replaces the baseline before verb.ts:75 writes the report. A failed report write therefore exits 4 and leaves the baseline replaced (confirmed live: baseline went from {} to real metrics, exit 4). A baseline file that holds 'null' reads as missing, and one that holds '{}' gives 11 no-baseline entries and exit 0.",
+    "N6 [Report] review-c: startupExcludedMs is the constant 0 (suite.ts:134). The field names the excluded part and never carries a measured value. Metric values are unrounded floats, for example 517.4377830000001. A baseline value of 0 with a larger current value gives ratio Infinity (baseline.ts:62), which JSON.stringify writes as null next to status 'exceeded'."
+  ],
+  "evidence": [
+    "HEAD = 510494a1d6715076bc0e5a226ac535be98df555a = role_base_sha = audited_head_sha (git rev-parse HEAD). phase_base_sha is 7b19f0a620fa15a065a38e780bc1288253895cc6. git status at start showed a clean tree. At the end it shows only untracked measure/runs outputs of the parallel review roles. benchmark/results and benchmark/baseline.json do not exist in the repo.",
+    "Contract registry: contract.ts adds 'benchmark' to the Subcommand union, adds BenchmarkCommandArgs {output?, updateBaseline, files?} and adds the ParsedArgs member. ParsedArgsHints omits 'files' and re-adds 'files?: string[] | number' so affected keeps string[]. typecheck exits 0. cli.ts adds BENCHMARK_USAGE, parseBenchmarkArgs and the 'benchmark' case in parseArgs. repo-graph.ts adds the help branch, the Commands row, handleBenchmark, the usage catch and the dispatch case. The registry, parser, dispatch and help agree.",
+    "Usage text and --help: 'benchmark --help' and 'help benchmark' print the same five lines on stdout and exit 0. 'benchmark --bogus --help' prints help and exits 0, as for every verb (cli.ts:207). 'help' and '--help' list the verb. Usage line: 'Usage: repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]'. It matches verify-notes.md:47 and the docs.",
+    "Bad usage, 15 cases, each exit 2 on the live CLI: --bogus, -x, --json, --files (no value), --files 0, abc, 1.5, -3, 99999999999999999999, --files given twice, --output (no value), --output --files, --update-baseline twice, an extra positional, --files=5 and --output=x.json. Each prints 'Usage error: <reason>. Usage: ...' on stderr. The style, 'does not take --flag=value; write --flag value' and 'needs a value' wording, and exit 2 match the verify verb (cli.ts parseVerifyArgs). The compiled binary exits 2 for --bogus.",
+    "Exit 0: 'benchmark --files 36' without a baseline prints 'baseline is missing' on stdout, exits 0 and writes benchmark/results/<UTC timestamp>.json (colon-free). With a baseline within tolerance it exits 0. --update-baseline writes baseline.json with host, date and metrics, exits 0 and sets baseline.state 'updated' with empty comparisons. Exit 1: a baseline with deps, callers, path and stats values cut to 1/10 and 1/100 gives 9 stderr lines '<metric> exceeded' and exit 1. The report has state 'exceeded', tolerance 2, and 11 comparisons in the fixed METRIC_PATHS order with ratio and status each.",
+    "Docs versus behavior: README.md:55-61 and graphing-tools/README.md:69-75 state that --output selects a report path, --update-baseline replaces benchmark/baseline.json, and --files sets the source file count with default 500. All three match the live behavior and the help text. The SKILL.md Commands block (line 62) lists the same usage line. benchmark-cli.test.ts CLI-5 asserts the three flags in all three docs. The README line 295 and SKILL.md line 313 'benchmark' entries describe the update-result field and do not relate to the verb.",
+    "Report contract: keys in order metrics, seed (20260528), fileCount, host, bunVersion, date, baseline, startupExcludedMs, totalDurationMs, indexes, sizeReceipt. They hold every field that spec Q3 lists. Two runs with --files 24 give an equal report once timings and date are masked. The key order, the comparison order, sizeReceipt (1208320 to 1310720 bytes, ratio 1.0847) and the sorted indexes list are identical. The indexes section lists idx_edges_source_target as present and missing as [].",
+    "Edge flows: --files 1 exits 0 with all five metrics. 'bun run benchmark --files 12 --output <scratch>' exits 0 and prints 'baseline is missing' (package.json script runs bun ./graphing-tools/repo-graph.ts benchmark). A bun-compiled binary runs help, a --files 12 run and a bad flag with the same results. runBenchmark throws a 'Usage:' error for a bad files value (verb.ts:29). The CLI never reaches it, because the parser rejects the same values first. A direct caller would get exit 3 from the top-level handler.",
+    "Tests run without redirection: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test benchmark/verb.test.ts benchmark/report.test.ts graphing-tools/benchmark-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts graphing-tools/repo-graph.test.ts gives 171 pass, 0 fail, 539 expect calls (exit 0). bun run typecheck exits 0. No heavy job ran. benchmark-cli.test.ts covers parser defaults, 10 usage-error rows with exit 2, the unchanged ExitCode map, help, the three docs, the package script, the .gitignore rule and a real-process run. verb.test.ts covers exit 0 and exit 1 with an injected baseline.",
+    "Scratch: /home/daniebo/.cache/repo-graph-scratch/review-c-510494a (cwd with its own benchmark/ directory, report JSON files, rg-bin). The first run had TMPDIR unset, so the verb made and removed its temporary project under the default temp directory. /tmp holds no rg-bench-* entry. Three rg-bench-* directories remain in the scratch root. They may come from parallel roles and were left alone. A shell call with output redirection was blocked by the guard and the policy, so no call used it.",
+    "Build-graph: the repo graph.db is older than 24 hours. This report-only role did not rebuild it. The new verb has one production caller (repo-graph.ts main) and no exported-symbol change, so grep and the live runs served. Build-graph checkpoint: no-report-warranted."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff 7b19f0a HEAD -- graphing-tools/cli.ts graphing-tools/contract.ts graphing-tools/repo-graph.ts README.md graphing-tools/README.md .agents/skills/build-graph/SKILL.md package.json tsconfig.json .gitignore",
+    "read benchmark/verb.ts, report.ts, baseline.ts, suite.ts (lines 118-139), generator.ts; read spec.md and verify-notes.md",
+    "bun graphing-tools/repo-graph.ts benchmark --help; help benchmark; help; --help (all exit 0)",
+    "bun graphing-tools/repo-graph.ts benchmark <15 bad argument sets> (each exit 2)",
+    "cd $S/cwd; TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun <repo>/graphing-tools/repo-graph.ts benchmark --files 36 [--update-baseline] [--output <file>] (no baseline, update, within tolerance, doctored baseline exit 1, corrupt, null and empty baseline, directory output)",
+    "two runs with --files 24 compared with bun -e after masking timings and date",
+    "TMPDIR=... bun run benchmark --files 12 --output $S/bunrun.json (exit 0)",
+    "TMPDIR=... bun build --compile ./graphing-tools/repo-graph.ts --outfile $S/rg-bin; rg-bin benchmark --help, --files 12 --output, --bogus (exit 0, 0, 2)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test benchmark/verb.test.ts benchmark/report.test.ts graphing-tools/benchmark-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts graphing-tools/repo-graph.test.ts (171 pass, 0 fail)",
+    "bun run typecheck (exit 0)"
+  ],
+  "changed_files": [
+    "measure/runs/query_performance_benchmarks_20260528/review-c-ux-api-510494a.json",
+    "measure/runs/query_performance_benchmarks_20260528/review-c-ux-api-510494a.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {"axis": "correctness", "score": 4, "evidence": "Live CLI gives exit 0, 1 and 2 as spec Q4 states (doctored baseline gave exit 1 with 9 'exceeded' lines); error paths exit 4 and leave the baseline replaced (verb.ts:42 before :75)."},
+    {"axis": "test_meaning", "score": 4, "evidence": "benchmark-cli.test.ts CLI-2 asserts exit 2 for 10 usage rows and CLI-5 asserts the docs; 171 pass in six files; exit 1 is tested only through runBenchmark with an injected baseline, not through main."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff 7b19f0a HEAD touches the verb wiring, the three docs, package.json, tsconfig include and the .gitignore rule; no unrelated source change."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "verify-notes.md:47-49 records help, a --files 36 run and --bogus exit 2; the exit 1 regression path has no receipt there (this review ran it live)."}
+  ]
+}

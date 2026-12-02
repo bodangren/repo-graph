@@ -1,0 +1,80 @@
+# Jr Green log — contract_env_scanner Phase 1 Green
+
+Role: measure-jr-green (claude-agent/sonnet#high). Track: contract_env_scanner_20261202
+(light card). Phase: Phase 1. Task: Green.
+
+## SHA validation
+
+- phase_base_sha: e8000ee1891b509367db8b66078cd3d1ef718e9f. It resolves and is an
+  ancestor of HEAD.
+- role_base_sha: 11873c96b6f24e81d2185e985102974cd42beaad. It resolves and equals
+  HEAD at start.
+- The Red commit c78a05c is inside phase_base_sha..HEAD.
+
+## Leftover work decision
+
+A previous Green session (deepseek, quota error) left uncommitted edits in
+graphing-tools/contracts.ts (+321/-102) and a plan.md `[~]` flip of the Green line.
+Decision: KEEP and finish. The leftover held a correct iterative tokenizer
+(`tokenizeConfigSource`, explicit template-frame stack, regex/comment/string
+classification, `MAX_TEMPLATE_NESTING`) and the exported-config resolver
+(`findConfigObjectStart`, `resolveConfigExpression`, `resolveConfigIdentifier`).
+It was unfinished: `collectNextConfig` still called the removed `buildCodeMask` and
+`findEnvObject`, so all 33 tests failed with ReferenceError. Green wrote the missing
+part: `findClosingToken`, `propertyKeyName`, `listObjectEntries`, `readConfigEnvKeys`,
+and a new `collectNextConfig`. The dead `skipWhitespace`, `readEntryKey`, and
+`readEnvObjectKeys` were removed.
+
+## Design
+
+- One iterative pass. No recursion on input depth. Nesting past 10,000 template
+  frames returns no tokens, so the file gives no env keys and the graph build goes on.
+- The exported config object is the object of `export default {...}`,
+  `module.exports = {...}`, an identifier bound to a top-level `const`, `let`, or
+  `var` object literal, or one call wrapper `withX({...})`.
+- The `env` property is read at depth 1 of that object only (bare or quoted key,
+  comments before the colon allowed). Env keys are read at depth 1 of the env object.
+  Spread, methods, and nested entries are ignored.
+- The file node is created only when a config `env` object exists, as before.
+- Exported function names, signatures, and output shape are unchanged.
+
+## Commands
+
+- Red command before work: `bun test graphing-tools/contract-env-scanner.test.ts` —
+  33 fail (ReferenceError from the unfinished leftover).
+- Green command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun test graphing-tools/contract-env-scanner.test.ts`
+  — 33 pass, 0 fail, 58 expect() calls.
+- Focused: contract, contract-layer, contract-remediation, -r2, -r3, audit, update,
+  config tests — 170 pass, 0 fail, 508 expect() calls.
+- `bun run typecheck` exit 0. `bun run typecheck:compat` exit 0. `bun run lint` exit 0.
+- `bun run generate` ran. Full suite via heavy-run.sh: 756 pass, 0 fail, 44 files.
+- `bun run doctor` is run after the final commit (it checks that generated docs are committed).
+
+## Tasks
+
+- Green task: `[x]` — Evidence: bac36b7. The Red task line stays `[~]`.
+- No task is `[b]`.
+
+## Files
+
+- Changed: graphing-tools/contracts.ts, measure/generated/architecture.json,
+  measure/tracks/contract_env_scanner_20261202/plan.md, this log.
+- No new source file. The Red test file is unchanged.
+- architecture.json also lists two untracked files of another session
+  (measure/runs/query_performance_benchmarks_20260528/spec-review-11873c9.*) because
+  the generator scans the folder. Those files were not staged.
+
+MEASURE_AGENT_RESULT
+role: measure-jr-green
+status: complete
+track: contract_env_scanner_20261202
+phase: Phase 1
+role_base_sha: 11873c96b6f24e81d2185e985102974cd42beaad
+phase_base_sha: e8000ee1891b509367db8b66078cd3d1ef718e9f
+commits: bac36b7 fix(contracts): scan next.config env with one iterative tokenizer pass; measure(plan): record contract_env_scanner Green evidence
+tests_run: contract-env-scanner.test.ts 33 pass 0 fail; focused 8 files 170 pass 0 fail; typecheck, typecheck:compat, lint exit 0; full suite 756 pass 0 fail; doctor after final commit
+files_changed: graphing-tools/contracts.ts; measure/generated/architecture.json; measure/tracks/contract_env_scanner_20261202/plan.md; measure/runs/contract_env_scanner_20261202/jr-green-11873c9.log
+plan_updates: Green task [x] with Evidence bac36b7; Red task stays [~]
+known_failures: none
+handoff: Review F8, F10, F11, F12 fixes in graphing-tools/contracts.ts (tokenizeConfigSource, findConfigObjectStart, readConfigEnvKeys). Known limits: a call wrapper must hold the object literal directly; nesting past 10,000 template frames gives no keys.
+END_MEASURE_AGENT_RESULT

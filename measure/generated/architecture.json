@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T06:00:11.500Z",
+  "generated_at": "2026-12-02T06:31:07.001Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1832,7 +1832,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 53908
+            "size": 53911
           }
         ]
       },

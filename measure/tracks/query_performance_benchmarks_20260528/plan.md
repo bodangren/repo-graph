@@ -6,7 +6,7 @@ Each task follows TDD. The Red task of a phase runs before the code change of th
 
 ## Phase 1 — Contract and Red tests for the index set
 
-- [ ] Task: Red: write the index-set tests
+- [~] Task: Red: write the index-set tests
     - [ ] Add: a fresh database holds `idx_edges_source_target` and holds no other new index
     - [ ] Add: an existing database gains `idx_edges_source_target` after the `update` verb runs
     - [ ] Add: a read verb leaves the index list and the database bytes unchanged

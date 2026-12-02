@@ -79,7 +79,7 @@ This file tracks all major tracks for the project.
 ## In Progress
 
 - [~] **Track: Query Performance Optimization & Benchmarks**
-  *Link: [./tracks/query_performance_benchmarks_20260528/](./tracks/query_performance_benchmarks_20260528/)* — Add composite SQLite indexes, query result caching, and a benchmark suite targeting sub-100ms dependency lookups on monorepos.
+  *Link: [./tracks/query_performance_benchmarks_20260528/](./tracks/query_performance_benchmarks_20260528/)* — Add the missing path index on `edges(source, target)`, a benchmark suite with a seeded generator, and a `repo-graph benchmark` verb with a baseline tolerance gate. The query cache is out of scope.
   *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion and verification.*
 
 - [~] **Track: Fix next.config env scanner (contract_env_scanner_20261202)** — light card: the next.config env scanner in graphing-tools/contracts.ts gives phantom keys from regex literals and comments inside template interpolations (F8), misses quoted keys and keys after comments (F10), treats the first unmasked `env: {` as the config env property (F11), and raises RangeError on 20,000 nested template interpolation openings (F12). Evidence: measure/tech-debt.md rows F8, F10, F11, F12 of gortex_ideas_20261129.

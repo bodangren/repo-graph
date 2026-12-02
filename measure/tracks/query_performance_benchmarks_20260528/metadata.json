@@ -4,8 +4,8 @@
   "status": "pending",
   "created_at": "2026-05-28T00:00:00Z",
   "updated_at": "2026-05-28T00:00:00Z",
-  "description": "Query Performance Optimization & Benchmarks — composite indexes, query caching, and benchmark suite for large codebases",
-  "estimated_tasks": 14,
+  "description": "Query Performance Optimization & Benchmarks — one missing path index, a benchmark suite, and a benchmark verb for large codebases",
+  "estimated_tasks": 12,
   "actual_tasks": null,
   "deviation_notes": ""
 }

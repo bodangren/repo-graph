@@ -1,0 +1,67 @@
+# Green remediation r3 — git_diff_mode_20260716 — Phase 3
+
+Role: Measure Jr Green.
+Track: git_diff_mode_20260716.
+Phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4).
+
+- Immutable `phase_base_sha`: `d51896d712b8eb36ff1b3151e366d6f1e231b2ad`.
+- `role_base_sha`: `52bdc192f2029f18058a039ab059d86d1300a444`.
+- Initial HEAD matched the role baseline.
+- Tracked files were clean at the start. Review evidence was already untracked and remains untouched.
+- Red tests were not edited.
+
+## Remediation
+
+- D4 now uses the D2 classification. It does not call `isFileStale` a second time.
+- `scan-current` files get the null-count warning and do not fail `--strict`.
+- `unsafe-path` files get no D4 warning. The existing unsafe-path warning remains.
+- Real-count files are stale. They get stale warnings and fail `--strict`.
+- `over-budget` files keep their prior stale warning and strict behavior.
+- The D4 loop does not read unsafe paths.
+- Blast-radius traversal computes reach-table readiness once per diff run. The per-file output stays unchanged.
+
+## Verification
+
+- Red rerun through the heavy wrapper: exit 1; 20 pass, 4 fail, 24 tests. The four failures were T7 to T10.
+- Phase 3 targeted tests through the heavy wrapper: exit 0; 24 pass, 0 fail, 593 expect calls.
+- Phase 1 and 2 tests: exit 0; 67 pass, 0 fail, 9,176 expect calls.
+- `EXISTING_SET`: exit 0; 309 pass, 0 fail, 10 files, 983 expect calls.
+- `bun run typecheck`: exit 0.
+- `bun run typecheck:compat`: exit 0.
+- `bun run lint`: exit 0.
+- Full suite through the heavy wrapper: exit 0; 1,187 pass, 7 skip, 0 fail, 33,294 expect calls.
+- `bun run generate`: exit 0.
+- `bun run doctor`: exit 0 after generated facts were committed.
+- Structural graph update: `repo-graph update ./graph.db graphing-tools/affected.ts graphing-tools/diff.ts`; exit 0.
+
+## Commits and plan
+
+- Implementation and generated facts: `1a46fc6e3e88e43ade14c040fedd9613ab2f6aa6`.
+- Plan evidence and generated facts: `7ea8ac1b6abd499e6402c54d46ce94184a959681`.
+- Manual-verification task SHA evidence and refreshed generated facts: `df3e7360b24890d0a35e8bd38599a543860f2863`.
+- Tests D4 cites Red r3 commit `08147af`.
+- The Green task cites implementation commit `1a46fc6e3e88e43ade14c040fedd9613ab2f6aa6`.
+- The manual-verification task cites Build evidence commit `55163b2`.
+- Phase 3 manual verification remains complete with Build evidence.
+- No task was deferred with `[b]`.
+- New file: this Green remediation log.
+- The Review A, B, and C artifacts were untracked at the start. They remain untouched.
+
+```
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+role_base_sha: 52bdc192f2029f18058a039ab059d86d1300a444
+phase_base_sha: d51896d712b8eb36ff1b3151e366d6f1e231b2ad
+final_green_head: df3e7360b24890d0a35e8bd38599a543860f2863
+commits: implementation 1a46fc6e3e88e43ade14c040fedd9613ab2f6aa6; plan evidence 7ea8ac1b6abd499e6402c54d46ce94184a959681; verification SHA evidence df3e7360b24890d0a35e8bd38599a543860f2863
+tests_run: Red rerun exit 1 (20 pass, 4 fail); targeted Green exit 0 (24 pass); Phase 1 and 2 exit 0 (67 pass); EXISTING_SET exit 0 (309 pass); FULL exit 0 (1187 pass, 7 skip, 0 fail); typecheck, compat, lint, generate, doctor all exit 0
+files_changed: graphing-tools/diff.ts; graphing-tools/affected.ts; measure/generated/architecture.json; measure/tracks/git_diff_mode_20260716/plan.md; measure/runs/git_diff_mode_20260716/jr-green-52bdc19.log
+plan_updates: Implement D3 + D4 [x] with implementation SHA 1a46fc6e3e88e43ade14c040fedd9613ab2f6aa6 and r3 evidence; Tests D4 cites Red r3 08147af
+dispositions: F1=FIX; S18=FIX; N9=FIX; S19=FIX
+known_failures: none
+handoff: The D4 loop now follows D2 classifications and does not hash unsafe paths again. S19 is fixed by sharing reach-table readiness across each run. The Phase 3 output tests pass.
+END_MEASURE_AGENT_RESULT
+```

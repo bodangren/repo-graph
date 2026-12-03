@@ -77,7 +77,7 @@ DOT renderer plus the `export-dot` verb wiring.
     - [x] Add ARC-1: `exportDot` purity and no `process.exit` in the handler — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
     - [x] Add ARC-2: handler opens the database read-only — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
 
-- [x] Task: Green Phase 2 — DOT export and CLI wiring — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
+- [x] Task: Green Phase 2 — DOT export and CLI wiring — initial implementation 6951703ac6a7b3be58a5afee05efbe85edb8fe12; remediation 9d83933; performance 3b8ee3c
     - [x] Create `graphing-tools/export-dot.ts` with `exportDot(graph)` — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
     - [x] Add the `export-dot` usage constant and strict parser — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
     - [x] Export `printDisambiguation` without behavior changes; add required JSDoc — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
@@ -86,6 +86,8 @@ DOT renderer plus the `export-dot` verb wiring.
     - [x] Write stdout with `console.log` and implement atomic `--output` writes — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
     - [x] Run `bun test`; confirm Phase 2 tests pass — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
     - [x] Commit: `feat(export): add Graphviz DOT export command` — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
+    - [x] Match all `--output` refusal text to RA-15 — 9d83933
+    - [x] Group DOT nodes by file path in one pass — 3b8ee3c
 
 - [x] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md) — bd89ba7
     - Evidence: verify-notes.md; mechanical, no human sign-off.

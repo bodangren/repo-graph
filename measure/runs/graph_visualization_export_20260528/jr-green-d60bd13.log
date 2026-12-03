@@ -1,0 +1,55 @@
+# Green remediation log — Phase 2
+
+Track: graph_visualization_export_20260528.
+Phase: Phase 2 — DOT Export with CLI Wiring.
+phase_base_sha: f6032a8892e643a592e748d3fddc71370f96d42a
+role_base_sha: d60bd13c904fabd6c7ef44baafd846da2e2674f3
+
+## Changes
+
+- Fixed all database-file and directory refusal messages to match RA-15.
+- Grouped nodes by file path in one Map pass.
+- Kept the committed Red tests unchanged.
+- Preserved the initial implementation commit `6951703ac6a7b3be58a5afee05efbe85edb8fe12`.
+
+## Verification
+
+Targeted Red command exited 0: 69 pass, 0 fail, 578 expect calls.
+Phase 1 command exited 0: 48 pass, 0 fail, 210 expect calls.
+EXISTING_SET exited 0: 316 pass, 0 fail, 10386 expect calls, 12 files.
+`bun run typecheck` exited 0.
+`bun run typecheck:compat` exited 0.
+`bun run lint` exited 0.
+`bun run generate` exited 0.
+FULL exited 0: 1315 pass, 7 skip, 0 fail, 34122 expect calls, 68 files.
+The final doctor gate runs after the generated facts commit.
+
+Implementation commits:
+- Refusal text: `9d83933`
+- Node grouping: `3b8ee3c`
+
+No tasks were deferred. No company-facing facts changed.
+
+MEASURE_AGENT_RESULT
+status: pass
+role: jr-green
+track: graph_visualization_export_20260528
+phase: Phase 2 — DOT Export with CLI Wiring
+phase_base_sha: f6032a8892e643a592e748d3fddc71370f96d42a
+role_base_sha: d60bd13c904fabd6c7ef44baafd846da2e2674f3
+head_sha: 3b8ee3c
+implementation_commits: 9d83933; 3b8ee3c
+targeted_red: exit 0; 69 pass, 0 fail, 578 expect calls
+phase1: exit 0; 48 pass, 0 fail
+existing_set: exit 0; 316 pass, 0 fail, 10386 expect calls, 12 files
+full: exit 0; 1315 pass, 7 skip, 0 fail, 34122 expect calls, 68 files
+typecheck: exit 0
+typecheck_compat: exit 0
+lint: exit 0
+generate: exit 0
+doctor: pending generated facts commit
+mechanical_role_gate: pending
+new_files: none
+deferred_tasks: none
+dispositions: F1=FIX; N1=FIX; S8=FIX
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,70 @@
+# Green log — git_diff_mode_20260716 — Phase 3
+
+Role: Measure Jr Green.
+Phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4).
+Track: git_diff_mode_20260716.
+
+- Immutable `phase_base_sha`: `d51896d712b8eb36ff1b3151e366d6f1e231b2ad`.
+- `role_base_sha`: `897234506297eb9293a1289582d03bbeffbb1dc1`.
+- Verified initial HEAD: `897234506297eb9293a1289582d03bbeffbb1dc1`.
+- Initial tracked worktree status: clean.
+- Red tests remain unchanged. Both Red commits are in `phase_base_sha..HEAD`.
+
+## Implementation
+
+- `graphing-tools/diff.ts` reuses `computeAffected` for each changed file.
+- Blast-radius entries drop their seed, apply literal dependent-path scope, and split tests with `isTestFile`.
+- The implementation sorts dependents by path and entries by count descending, then path ascending.
+- Depth values above 10 clamp to 10 and add one warning.
+- Staleness warnings include real counts. Scan-current warnings report null counts.
+- `--strict` returns 1 only for stale changed files.
+- The warnings array mirrors stderr order.
+- `graphing-tools/affected.ts` exports `computeAffected`.
+- `graphing-tools/diff.ts` uses a path Map instead of the previous quadratic `files.find`.
+- Printed paths escape control characters.
+
+## Verification
+
+- Red rerun through the heavy wrapper: exit 1; 3 pass, 17 fail, 20 tests, 82 expect calls. The 17 failures were the expected missing D3/D4 behaviors.
+- Phase 3 targeted Green command through the heavy wrapper: exit 0; 20 pass, 0 fail, 547 expect calls.
+- Phase 1 and 2 tests: exit 0; 67 pass, 0 fail, 9,176 expect calls.
+- `EXISTING_SET`: exit 0; 309 pass, 0 fail, 10 files, 983 expect calls.
+- `bun run typecheck`: exit 0.
+- `bun run typecheck:compat`: exit 0.
+- `CI=true bun run lint`: exit 0.
+- `bun run generate`: exit 0.
+- `bun run doctor`: exit 0 after generated facts were committed.
+- Full suite through the heavy wrapper: exit 0; 1,183 pass, 7 skip, 0 fail, 33,248 expect calls, 62 files.
+- Structural graph update: `repo-graph update ./graph.db graphing-tools/affected.ts graphing-tools/diff.ts`; exit 0.
+
+## Commits and plan
+
+- Implementation and generated facts: `a02a6cd9fa82c39beff64a5af35b09a9744ee0cd`.
+- Plan evidence and refreshed generated facts: `b6e57fbd8a4d5505bb8ee458b3fa1d46fd6f2817`.
+- Build-session routing and refreshed generated facts: `cae0327669f93d2c88e06c5427cda760e481665a`.
+- Build acceptance task label and refreshed generated facts: `e6bda6731e8610602da07b0113cde616a7457881`.
+- Phase 3 test tasks cite Red evidence: D3 `349c4e0b34dfbf5f3fc4bcba54b13d4e9f243c66`; D4 `349c4e0` with fixture correction `dd44db9`.
+- Green task cites implementation commit `a02a6cd9fa82c39beff64a5af35b09a9744ee0cd`.
+- The manual verification task remains assigned to the Build session.
+- No task was deferred with `[b]`.
+- New file: this Green log.
+- Final Green code and plan HEAD: `e6bda6731e8610602da07b0113cde616a7457881`.
+
+```
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+role_base_sha: 897234506297eb9293a1289582d03bbeffbb1dc1
+phase_base_sha: d51896d712b8eb36ff1b3151e366d6f1e231b2ad
+final_green_head: e6bda6731e8610602da07b0113cde616a7457881
+commits: implementation a02a6cd9fa82c39beff64a5af35b09a9744ee0cd; plan evidence b6e57fbd8a4d5505bb8ee458b3fa1d46fd6f2817; Build-session routing cae0327669f93d2c88e06c5427cda760e481665a; Build acceptance task label e6bda6731e8610602da07b0113cde616a7457881
+tests_run: Red rerun exit 1 (3 pass, 17 expected fail); targeted Green exit 0 (20 pass); Phase 1 and 2 exit 0 (67 pass); EXISTING_SET exit 0 (309 pass); FULL exit 0 (1183 pass, 7 skip, 0 fail); typecheck, compat, lint, generate, doctor all exit 0
+files_changed: graphing-tools/diff.ts; graphing-tools/affected.ts; measure/generated/architecture.json; measure/tracks/git_diff_mode_20260716/plan.md; measure/runs/git_diff_mode_20260716/jr-green-89723450.log
+plan_updates: Tests D3 [x] with Red SHA 349c4e0b34dfbf5f3fc4bcba54b13d4e9f243c66; Tests D4 [x] with Red SHA 349c4e0 and fixture correction dd44db9; Implement D3 + D4 [x] with implementation SHA a02a6cd9fa82c39beff64a5af35b09a9744ee0cd; manual verification remains for Build
+dispositions: none
+known_failures: none
+handoff: Review D3/D4 behavior, warnings, JSON contract, S15 Map change, and generated facts. The manual verification task remains for the orchestrator Build session.
+END_MEASURE_AGENT_RESULT
+```

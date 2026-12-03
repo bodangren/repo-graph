@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "track_id": "git_diff_mode_20260716",
+  "closeout_date": "2026-12-03",
+  "baseline_sha": "67630c82c02a342b95f33d4545631ce26e90652e",
+  "archive_sha": "254639cef608b600a16035f2766902052d48aa15",
+  "closeout_sha": "254639cef608b600a16035f2766902052d48aa15",
+  "lane": "light",
+  "preconditions": {
+    "bun_test_command": "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\"",
+    "bun_run_lint": "bun run lint",
+    "bun_run_doctor": "bun run doctor",
+    "bun_run_generate": "bun run generate",
+    "generated_check_command": "git diff --exit-code measure/generated/",
+    "git_status_short": "clean before the closeout"
+  },
+  "phase_acceptance": {
+    "phase_1": "pass — measure/runs/git_diff_mode_20260716/phase-acceptance-7ca59ec.json, audited_head_sha 7ca59ec269c502865bdee39c9bb45cdedaf4d81e",
+    "phase_2": "pass — measure/runs/git_diff_mode_20260716/phase-acceptance-a24548c.json, audited_head_sha a24548c21afd8373a00aed268aedb9fc3b453098",
+    "phase_3": "pass — measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0.json, audited_head_sha 1defba0401b3e1dbf0a852ce701c17321bb7f590",
+    "phase_4": "pass — measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c.json, audited_head_sha f53ec6cbd9878b8bf494bec0300288ba8ab30462"
+  },
+  "final_acceptance": {
+    "status": "pass",
+    "file": "measure/runs/git_diff_mode_20260716/final-acceptance-67630c8.json",
+    "audited_head_sha": "67630c82c02a342b95f33d4545631ce26e90652e",
+    "waiver": "The coverage rule is waived for the six record-only housekeeping commits f53ec6c..67630c8: 1cc28cc (role artifacts), cefd251 (tech-debt row), 54994b1 (metadata deviation notes), 70ca706 (plan checkpoint), a090348 (lessons-learned entry), 67630c8 (generated facts). They change only measure/ record paths: measure/runs/**, measure/tech-debt.md, the track metadata.json deviation_notes, plan.md heading and citation text, measure/lessons-learned.md and measure/generated/architecture.json. The waiver covers exactly those paths and exactly these six commits; any other later path is not covered.",
+    "evidence": "The result holds status pass, empty blocking_findings, and empty violation arrays. Its audited_head_sha equals the pre-closeout head 67630c82c02a342b95f33d4545631ce26e90652e. The waiver text sits in finding F1 of that file and in the archived metadata.json deviation_notes."
+  },
+  "adversarial_testing": {
+    "status": "not_run",
+    "file": null,
+    "evidence": "The track ran in the light lane (metadata.json lane: light; PM 2026-12-03), so no adversarial round ran in any phase. The archived metadata.json deviation_notes and the board entry record this state. The carried survivors sit in the measure/tech-debt.md rows of 2026-12-03."
+  },
+  "interphase_checks": {
+    "closeout_pre": "expected failures — the track was still in measure/tracks/ and metadata.json status was in_progress",
+    "closeout_post": "see measure/runs/git_diff_mode_20260716/closeout-67630c8.json for the gate run",
+    "role_gate": "see measure/runs/git_diff_mode_20260716/closeout-67630c8.json for the role gate run"
+  },
+  "commits": [
+    "254639c — measure(closeout): archive track git_diff_mode_20260716 (the closing commit)",
+    "67630c8 — measure(generated): refresh after git_diff_mode Phase 4 housekeeping (the pre-closeout baseline)",
+    "f53ec6c — measure(plan): put the commit SHAs on the Phase 4 task lines (the last phase acceptance head)",
+    "1defba0 — measure(plan): record git_diff_mode Phase 3 Green r3 evidence (the Phase 3 acceptance head)",
+    "a24548c — measure(plan): record git_diff_mode Phase 2 Green r2 evidence (the Phase 2 acceptance head)",
+    "7ca59ec — measure(plan): record git_diff_mode Phase 1 acceptance (the Phase 1 acceptance head)"
+  ],
+  "retained_evidence": [
+    "measure/archive/git_diff_mode_20260716/plan.md",
+    "measure/archive/git_diff_mode_20260716/spec.md",
+    "measure/archive/git_diff_mode_20260716/test-strategy.md",
+    "measure/archive/git_diff_mode_20260716/verify-notes.md",
+    "measure/archive/git_diff_mode_20260716/metadata.json",
+    "measure/archive/git_diff_mode_20260716/automation-supervisor-closeout-manifest.json",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-7ca59ec.json",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-a24548c.json",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0.json",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c.json",
+    "measure/runs/git_diff_mode_20260716/final-acceptance-67630c8.json",
+    "measure/runs/git_diff_mode_20260716/final-acceptance-67630c8.log",
+    "measure/runs/git_diff_mode_20260716/final-acceptance-67630c8-tools/",
+    "measure/runs/git_diff_mode_20260716/closeout-67630c8.json",
+    "measure/runs/git_diff_mode_20260716/closeout-67630c8.log"
+  ],
+  "artifact_cleanup": "None. The orchestrator named no run artifact for deletion. The folder measure/runs/git_diff_mode_20260716/ holds the final acceptance evidence and the closeout evidence, and both stay.",
+  "anti_pattern_checks": {
+    "A5_false_claim_text": "clean — the plan counts name their commit and replay at the pre-closeout head; the final acceptance role confirmed it",
+    "A6_registry_overstatement": "clean — the board entry names the four phase acceptance heads, the final acceptance head, the written waiver, and the light lane with no adversarial round",
+    "A8_supervisor_regex": "not modified — centrally managed file",
+    "A9_archived_track_refs": "clean — no live test or script names measure/tracks/git_diff_mode_20260716/. The hits are historical measure/runs artifacts and the track documents",
+    "A10_generated_facts_drift": "clean — bun run doctor exits 0 on the clean tree after the archive commit"
+  },
+  "deviations": [
+    "The track ran in the light lane (PM 2026-12-03), so no adversarial round ran. The board entry and the archived metadata.json state this.",
+    "The final acceptance carried a written coverage-rule waiver for the six record-only commits f53ec6c..67630c8. The waiver text sits in the archived metadata.json deviation_notes and in the archive commit message.",
+    "The board entry cites the closing commit 254639c. The board update landed in the commit after the archive commit, because a commit cannot carry its own sha.",
+    "measure/gates.json is new. The final acceptance finding F2 asked for it so the gate commands are repeatable. The key names and the JSON shape come from the framework checker."
+  ],
+  "lessons_learned": [
+    "Commit the gate commands in measure/gates.json, so the acceptance and closeout gates do not need the values restated in every role brief. This note is now in measure/lessons-learned.md."
+  ],
+  "notes": "The heavy-run wrapper of this machine is /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh. The repo holds no scripts/jobs/ folder. The scratch directory /home/daniebo/.cache/repo-graph-scratch/ held the gate output. The audit subagent can re-run the closeout gate with the same wrapper."
+}

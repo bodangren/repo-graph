@@ -78,6 +78,11 @@ This file tracks all major tracks for the project.
   *Query Performance Optimization & Benchmarks — one missing path index, a benchmark suite, and a benchmark verb for large codebases*
   *Closed 2026-12-03 with commit `72dd3ab`. Status: done. Scope: the missing path index on `edges(source, target)`, a benchmark suite with a seeded generator, and a `repo-graph benchmark` verb with a baseline tolerance gate. The query cache stayed out of scope. Acceptance: phase acceptance passed at 3199404 for Phase 1 and at 6f1904a for Phase 3. Adversarial testing at 6f1904a found no blocking defect. The PM waived the review round and the final-acceptance round on 2026-12-03, so no final-acceptance artifact exists. Phase 2 Red and Phase 4 closed with receipts in plan.md and verify-notes.md. Open nonblocking findings stay in the tech-debt.md rows of 2026-12-02.*
 
+- [x] **Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius**
+  *Link: [./archive/git_diff_mode_20260716/](./archive/git_diff_mode_20260716/)*
+  *Git Diff Mode — `repo-graph diff` compares the graph against a git ref, reports changed nodes/edges, and computes blast radius via impact traversal*
+  *Closed 2026-12-03 with commit `254639c`. Status: done. Scope: `repo-graph diff <db> <git-ref>` classifies added, removed, and modified files against git history, reports the per-node and per-edge deltas, and computes the blast radius by impact traversal with a staleness guard. Acceptance: phase acceptance passed at 7ca59ec (Phase 1), a24548c (Phase 2), 1defba0 (Phase 3), and f53ec6c (Phase 4). Final acceptance passed at 67630c8 under a written coverage-rule waiver for the six record-only commits f53ec6c..67630c8. The track ran in the light lane (PM 2026-12-03), so no adversarial round ran. The manual verification ran mechanically with receipts in verify-notes.md and no human sign-off. The open nonblocking findings stay in the tech-debt.md rows of 2026-12-03.*
+
 ## Superseded Tracks
 
 - [x] **Track: Binary & Scanner Unification** — *superseded before implementation on 2026-07-15*
@@ -86,9 +91,7 @@ This file tracks all major tracks for the project.
 
 ## In Progress
 
-- [~] **Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius**
-  *Link: [./tracks/git_diff_mode_20260716/](./tracks/git_diff_mode_20260716/)* — Add `repo-graph diff <db> <git-ref>`: classify added/removed/modified files against git history, report per-node and per-edge deltas, and compute blast radius via impact traversal with a staleness guard. Implements feature request #6.
-  *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion (sound `affected`/`impact` traversal and incremental update comparison).*
+_No track is in progress._
 
 ## Upcoming Tracks
 

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T12:59:13.305Z",
+  "generated_at": "2026-12-03T12:59:52.841Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1312,6 +1312,12 @@
               },
               {
                 "type": "file",
+                "path": "archive/git_diff_mode_20260716/automation-supervisor-closeout-manifest.json",
+                "extension": "json",
+                "size": 7182
+              },
+              {
+                "type": "file",
                 "path": "archive/git_diff_mode_20260716/metadata.json",
                 "extension": "json",
                 "size": 4841
@@ -1450,7 +1456,7 @@
         "type": "file",
         "path": "tracks.md",
         "extension": "md",
-        "size": 8604
+        "size": 9178
       },
       {
         "type": "directory",
@@ -3566,7 +3572,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 117198
+            "size": 118965
           }
         ]
       },

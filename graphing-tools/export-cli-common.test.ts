@@ -744,3 +744,51 @@ export function defineCommonCliTests(verb: "export-dot" | "export-html", hooks: 
     );
   });
 }
+
+/**
+ * Expected exact stderr line of an `--output` database refusal (Review A N6,
+ * Review C N10: the full line, not a substring). The path is the resolved
+ * absolute `--output` value, per `handleExportDot` and spec lines 205-206.
+ *
+ * @param outputPath Resolved absolute output path shown after `--output`.
+ * @returns The exact refusal line.
+ */
+export function expectedRefusalDatabaseLine(outputPath: string): string {
+  return `Refused --output ${outputPath}: it is the database file.`;
+}
+
+/**
+ * Expected exact stderr line of an `--output` directory refusal (Review A N6,
+ * Review C N10: the full line, not a substring).
+ *
+ * @param outputPath Resolved absolute output path shown after `--output`.
+ * @returns The exact refusal line.
+ */
+export function expectedRefusalDirectoryLine(outputPath: string): string {
+  return `Refused --output ${outputPath}: it is a directory.`;
+}
+
+/**
+ * Prototype-polluting file paths for the grouping test (Review B S19). A
+ * grouping built on a plain object drops or misplaces these keys (control:
+ * a plain object throws `group.push is not a function` for each one).
+ */
+export const PROTOTYPE_FILE_PATHS: readonly string[] = ["__proto__", "constructor"];
+
+/**
+ * Build a small graph whose file paths are prototype keys plus one normal
+ * path and one empty path. The exporter must group each path exactly.
+ *
+ * @returns The prototype-path export graph.
+ */
+export function buildPrototypeGraph(): ExportGraph {
+  return {
+    nodes: [
+      { id: "function:/proto.ts:a", type: "function", name: "a", file_path: "__proto__", package_id: "root" },
+      { id: "function:/proto.ts:b", type: "function", name: "b", file_path: "constructor", package_id: "root" },
+      { id: "function:/proto.ts:c", type: "function", name: "c", file_path: "./a.ts", package_id: "root" },
+      { id: "function:/proto.ts:d", type: "function", name: "d", file_path: "", package_id: null },
+    ],
+    edges: [],
+  };
+}

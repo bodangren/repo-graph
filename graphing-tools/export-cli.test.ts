@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { mkdtempSync, readFileSync, readdirSync } from "fs";
+import { mkdtempSync, readFileSync, readdirSync, symlinkSync } from "fs";
 import { tmpdir } from "os";
-import { join } from "path";
+import { basename, dirname, join, resolve } from "path";
 import { Database } from "bun:sqlite";
 import {
   buildG1,
@@ -12,11 +12,15 @@ import {
   type G1Fixture,
 } from "./export-fixtures.test";
 import {
+  buildPrototypeGraph,
   captureMain,
   defineCommonCliTests,
+  expectedRefusalDatabaseLine,
+  expectedRefusalDirectoryLine,
   HOSTILE_NAMES,
   LABEL_CAP_CASES,
   makeHostileDb,
+  PROTOTYPE_FILE_PATHS,
 } from "./export-cli-common.test";
 import { loadDot, parseDotDocument, dotExpectedLabel } from "./export-dot.test";
 
@@ -177,5 +181,56 @@ describe("export-dot module boundary", () => {
     const handlerIndex = entry.indexOf("handleExportDot");
     expect(handlerIndex).toBeGreaterThanOrEqual(0);
     expect(entry.slice(handlerIndex, handlerIndex + 3000).includes("readonly: true")).toBe(true);
+  });
+});
+
+describe("export-dot exact refusal text", () => {
+  it(
+    "every --output refusal row prints the full spec line (Review A N6, Review C N10)",
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), "rg-export-dot-refusal-"));
+      try {
+        const dbDir = dirname(fx.dbPath);
+        const dbBase = basename(fx.dbPath);
+        const link = join(dir, "link.db");
+        symlinkSync(fx.dbPath, link);
+        const rows: Array<{ name: string; target: string; line: string }> = [
+          { name: "database path", target: fx.dbPath, line: expectedRefusalDatabaseLine(resolve(fx.dbPath)) },
+          {
+            name: "dot alias",
+            target: join(dbDir, ".", dbBase),
+            line: expectedRefusalDatabaseLine(resolve(join(dbDir, ".", dbBase))),
+          },
+          { name: "symlink", target: link, line: expectedRefusalDatabaseLine(resolve(link)) },
+          { name: "directory", target: dir, line: expectedRefusalDirectoryLine(resolve(dir)) },
+        ];
+        for (const row of rows) {
+          const captured = await captureMain(["bun", "repo-graph", "export-dot", fx.dbPath, "--output", row.target]);
+          expect(captured.exitCode).toBe(2);
+          expect(captured.stdout.join("\n").trim()).toBe("");
+          expect(captured.stderr).toEqual([row.line]);
+        }
+      } finally {
+        cleanupDir(dir);
+      }
+    },
+    60_000,
+  );
+});
+
+describe("export-dot prototype grouping", () => {
+  it("file paths with prototype keys group exactly (Review B S19)", async () => {
+    const exportDot = await loadDot();
+    expect(PROTOTYPE_FILE_PATHS).toEqual(["__proto__", "constructor"]);
+    const parsed = parseDotDocument(exportDot(buildPrototypeGraph()));
+    expect(parsed.clusters.map((cluster) => cluster.label)).toEqual(["./a.ts", "__proto__", "constructor"]);
+    expect(parsed.clusters.map((cluster) => cluster.id)).toEqual(["cluster_0", "cluster_1", "cluster_2"]);
+    for (const path of PROTOTYPE_FILE_PATHS) {
+      const cluster = parsed.clusters.find((entry) => entry.label === path);
+      if (cluster === undefined) throw new Error(`prototype-path row lost cluster: ${path}`);
+      expect(cluster.nodeIds.length).toBe(1);
+    }
+    expect(parsed.looseIds.length).toBe(1);
+    expect(parsed.nodes.length).toBe(4);
   });
 });

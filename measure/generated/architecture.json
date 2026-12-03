@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T20:04:18.428Z",
+  "generated_at": "2026-12-03T20:40:52.033Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -62,7 +62,7 @@
         "type": "file",
         "path": "export-cli-common.test.ts",
         "extension": "ts",
-        "size": 31048
+        "size": 32993
       },
       {
         "type": "file",
@@ -182,7 +182,7 @@
         "type": "file",
         "path": "export-cli.test.ts",
         "extension": "ts",
-        "size": 7629
+        "size": 10069
       },
       {
         "type": "file",
@@ -594,6 +594,12 @@
       },
       {
         "type": "file",
+        "path": "export-html.test.ts",
+        "extension": "ts",
+        "size": 35715
+      },
+      {
+        "type": "file",
         "path": "diff-blast.test.ts",
         "extension": "ts",
         "size": 27520
@@ -711,6 +717,12 @@
         "path": "contract-remediation.test.ts",
         "extension": "ts",
         "size": 23049
+      },
+      {
+        "type": "file",
+        "path": "export-html-cli.test.ts",
+        "extension": "ts",
+        "size": 9296
       },
       {
         "type": "file",
@@ -4250,7 +4262,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 137310
+            "size": 145661
           }
         ]
       },

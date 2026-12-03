@@ -1,0 +1,927 @@
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { mkdtempSync, readFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
+import { Database } from "bun:sqlite";
+import type { ExportGraph } from "./contract";
+import { selectExportGraph } from "./export-filter";
+import {
+  buildG1,
+  cleanupDir,
+  importModule,
+  isByteSorted,
+  makeSyntheticDb,
+  stripComments,
+  type G1Fixture,
+} from "./export-fixtures.test";
+import { buildHostileGraph, capLabel, HOSTILE_NAMES, LABEL_CAP_CASES, NUL_CHAR } from "./export-cli-common.test";
+
+/**
+ * Phase 3 Red — failing tests for the HTML exporter (`EH-1` to `EH-10`,
+ * `ARC-3`).
+ *
+ * Track: graph_visualization_export_20260528. Strategy: test-strategy.md
+ * section 6.4 and section 10. Every test fails at Red because
+ * `graphing-tools/export-html.ts`, `graphing-tools/export-html-client.ts`,
+ * and `graphing-tools/export-layout.ts` do not exist yet: the dynamic
+ * imports throw `Cannot find module`, and each loader rethrows with the Red
+ * reason. No test makes a browser claim (strategy section 1): EH-8 checks
+ * pure functions, EH-9 runs a stub harness, and the real render is receipt
+ * R2 plus the manual check.
+ *
+ * Contract names Green must follow (strategy sections 6.1, 6.4, RA-10,
+ * RA-11):
+ *   `exportHtml(graph: ExportGraph, options?: { title?: string }): string`
+ *   is pure. The default title is `repo-graph Visualization`. The page
+ *   holds `<!DOCTYPE html>`, `<html lang="en">`, one `<style>`, `<h1>`,
+ *   `<canvas id="rg-canvas">`, `<input id="rg-search">`,
+ *   `<div id="rg-details">`, `<div id="rg-legend">`, then exactly two
+ *   `<script>` elements: the data block
+ *   `<script type="application/json" id="rg-data">` and the renderer
+ *   `<script>`. The renderer script is `CLIENT_LOGIC + CLIENT_BOOT`
+ *   verbatim. `CLIENT_LOGIC` holds plain function declarations with the
+ *   section 6.4 names and signatures; views are `{ x, y, k }` with
+ *   `screen = world * k + (x, y)`; `legendTypes` returns
+ *   `Array<{ type, count }>` with types ascending. `CLIENT_BOOT` reads
+ *   `document.getElementById("rg-data").textContent`, draws, and sets
+ *   `document.body.dataset.rendered` to `String(nodes.length)`.
+ *   `computeLayout(nodeCount: number, edges: Array<[number, number]>)`
+ *   returns `{ x, y, interactions }` with one-decimal coordinates.
+ *   `stripComments` makes each static scan see code only.
+ *
+ * This file exports `parseHtmlDocument` and `loadHtml` so
+ * `export-html-cli.test.ts` counts HTML statements (A3) without a second
+ * parser.
+ */
+
+const GRAPHING_DIR = join(import.meta.dir, ".");
+
+/** Read a tool source file with comments stripped, or throw a named missing-module error. */
+function readTool(name: string): string {
+  let source: string;
+  try {
+    source = readFileSync(join(GRAPHING_DIR, name), "utf8");
+  } catch {
+    throw new Error(`missing module: graphing-tools/${name}`);
+  }
+  return stripComments(source);
+}
+
+/** Typed `exportHtml` behind the missing module. */
+export type ExportHtml = (graph: ExportGraph, options?: { title?: string }) => string;
+
+/**
+ * Load the HTML exporter or fail for the stated Red reason.
+ *
+ * @param options Ignored. It keeps call-site parity with Green.
+ * @returns The typed `exportHtml` function.
+ */
+export async function loadHtml(): Promise<ExportHtml> {
+  let mod: Record<string, unknown>;
+  try {
+    mod = await importModule("export-html");
+  } catch (err) {
+    throw new Error(
+      `Red: graphing-tools/export-html.ts is absent: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  if (typeof mod["exportHtml"] !== "function") {
+    throw new Error("Red: graphing-tools/export-html.ts has no exportHtml export");
+  }
+  return mod["exportHtml"] as ExportHtml;
+}
+
+/**
+ * Load the client strings or fail for the stated Red reason.
+ *
+ * @returns `CLIENT_LOGIC` and `CLIENT_BOOT` as strings.
+ */
+async function loadClient(): Promise<{ logic: string; boot: string }> {
+  let mod: Record<string, unknown>;
+  try {
+    mod = await importModule("export-html-client");
+  } catch (err) {
+    throw new Error(
+      `Red: graphing-tools/export-html-client.ts is absent: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  if (typeof mod["CLIENT_LOGIC"] !== "string" || typeof mod["CLIENT_BOOT"] !== "string") {
+    throw new Error("Red: graphing-tools/export-html-client.ts has no CLIENT_LOGIC and CLIENT_BOOT string exports");
+  }
+  return { logic: mod["CLIENT_LOGIC"] as string, boot: mod["CLIENT_BOOT"] as string };
+}
+
+/**
+ * Load the layout function or fail for the stated Red reason.
+ *
+ * @returns The typed `computeLayout` function.
+ */
+async function loadLayout(): Promise<{
+  (nodeCount: number, edges: Array<[number, number]>): { x: number[]; y: number[]; interactions: number };
+}> {
+  let mod: Record<string, unknown>;
+  try {
+    mod = await importModule("export-layout");
+  } catch (err) {
+    throw new Error(
+      `Red: graphing-tools/export-layout.ts is absent: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  if (typeof mod["computeLayout"] !== "function") {
+    throw new Error("Red: graphing-tools/export-layout.ts has no computeLayout export");
+  }
+  return mod["computeLayout"] as (
+    nodeCount: number,
+    edges: Array<[number, number]>,
+  ) => { x: number[]; y: number[]; interactions: number };
+}
+
+/** One parsed HTML data node. */
+export interface HtmlDataNode {
+  id: string;
+  label: string;
+  type: string;
+  file: string;
+  package: string | null;
+  x: number;
+  y: number;
+}
+
+/** Parsed HTML data block. */
+export interface HtmlData {
+  nodes: HtmlDataNode[];
+  edges: number[][];
+  edgeTypes: string[];
+}
+
+/** Parsed HTML page: headings, the raw and parsed data block, element counts. */
+export interface HtmlDocument {
+  titleText: string;
+  h1Text: string;
+  blockRaw: string;
+  data: HtmlData;
+  scriptOpens: number;
+  scriptCloses: number;
+  styleOpens: number;
+}
+
+const DATA_OPEN = '<script type="application/json" id="rg-data">';
+
+/**
+ * Parse one HTML export against the section 6.4 skeleton. The oracle reads
+ * the data block with `JSON.parse` (the `\u003c` escapes are valid JSON).
+ *
+ * @param html Exported page text.
+ * @returns The parsed headings, block, and counts.
+ */
+export function parseHtmlDocument(html: string): HtmlDocument {
+  const titleStart = html.indexOf("<title>");
+  const titleEnd = html.indexOf("</title>");
+  if (titleStart < 0 || titleEnd < 0 || titleEnd < titleStart) throw new Error("the page has no <title> element");
+  const h1Start = html.indexOf("<h1>");
+  const h1End = html.indexOf("</h1>");
+  if (h1Start < 0 || h1End < 0 || h1End < h1Start) throw new Error("the page has no <h1> element");
+  const blockStart = html.indexOf(DATA_OPEN);
+  if (blockStart < 0) throw new Error("the page has no rg-data block");
+  const blockEnd = html.indexOf("</script>", blockStart);
+  if (blockEnd < 0) throw new Error("the rg-data block never closes");
+  const blockRaw = html.slice(blockStart + DATA_OPEN.length, blockEnd);
+  const data = JSON.parse(blockRaw) as HtmlData;
+  const scriptOpens = html.split("<script").length - 1;
+  const scriptCloses = html.split("</script").length - 1;
+  const styleOpens = html.split("<style").length - 1;
+  return {
+    titleText: html.slice(titleStart + "<title>".length, titleEnd),
+    h1Text: html.slice(h1Start + "<h1>".length, h1End),
+    blockRaw,
+    data,
+    scriptOpens,
+    scriptCloses,
+    styleOpens,
+  };
+}
+
+/**
+ * Escape a title per spec V2: `&`, `<`, `>`, `"`, `'` in order.
+ *
+ * @param text Raw title text.
+ * @returns The escaped heading text.
+ */
+export function escapeTitle(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+/**
+ * Check the one-decimal rule with a float-tolerant bound.
+ *
+ * @param value Coordinate under test.
+ * @returns True when the value holds at most one decimal.
+ */
+function isOneDecimal(value: number): boolean {
+  return Number.isFinite(value) && Math.abs(value * 10 - Math.round(value * 10)) < 1e-9;
+}
+
+/** View shape of the client logic (strategy section 6.4). */
+interface ClientView {
+  x: number;
+  y: number;
+  k: number;
+}
+
+/** Typed client API of `CLIENT_LOGIC` (strategy section 6.4). */
+interface ClientApi {
+  matchNodesByLabel: (labels: string[], query: string) => number[];
+  hitTestNode: (xs: number[], ys: number[], wx: number, wy: number, radius: number) => number;
+  hitTestEdge: (
+    xs: number[],
+    ys: number[],
+    edges: Array<[number, number]>,
+    wx: number,
+    wy: number,
+    tolerance: number,
+  ) => number;
+  screenToWorld: (view: ClientView, sx: number, sy: number) => { x: number; y: number };
+  worldToScreen: (view: ClientView, wx: number, wy: number) => { x: number; y: number };
+  zoomAt: (view: ClientView, sx: number, sy: number, factor: number, kMin: number, kMax: number) => ClientView;
+  fitView: (xs: number[], ys: number[], width: number, height: number, padding: number) => ClientView;
+  nodeDetails: (
+    nodes: HtmlDataNode[],
+    edges: number[][],
+    index: number,
+  ) => {
+    id: string;
+    label: string;
+    type: string;
+    file: string;
+    package: string | null;
+    incoming: number;
+    outgoing: number;
+  };
+  legendTypes: (nodes: HtmlDataNode[]) => Array<{ type: string; count: number }>;
+}
+
+/**
+ * Evaluate `CLIENT_LOGIC` with `new Function` and return the typed API.
+ *
+ * @param logic `CLIENT_LOGIC` source text.
+ * @returns The nine pure functions.
+ */
+function evalClientLogic(logic: string): ClientApi {
+  const factory = new Function(
+    `${logic}; return { matchNodesByLabel, hitTestNode, hitTestEdge, screenToWorld, worldToScreen, zoomAt, fitView, nodeDetails, legendTypes };`,
+  ) as () => ClientApi;
+  return factory();
+}
+
+/** Run log of the fake-DOM harness. */
+interface HarnessLog {
+  drawCalls: number;
+  innerHTMLWrites: number;
+  rafRuns: number;
+}
+
+/**
+ * Make a permissive element stub. Unknown method gets record nothing and
+ * return nothing; `innerHTML` and `outerHTML` writes are counted.
+ *
+ * @param log Shared run log.
+ * @returns The element stub.
+ */
+function makeElStub(log: HarnessLog): Record<string, unknown> {
+  const el: Record<string, unknown> = { style: {}, dataset: {}, textContent: "", value: "" };
+  Object.defineProperty(el, "innerHTML", {
+    get: () => "",
+    set: () => {
+      log.innerHTMLWrites += 1;
+    },
+    configurable: true,
+  });
+  Object.defineProperty(el, "outerHTML", {
+    get: () => "",
+    set: () => {
+      log.innerHTMLWrites += 1;
+    },
+    configurable: true,
+  });
+  el["addEventListener"] = () => {};
+  el["removeEventListener"] = () => {};
+  el["setAttribute"] = () => {};
+  el["focus"] = () => {};
+  return el;
+}
+
+/**
+ * Run `CLIENT_LOGIC + CLIENT_BOOT` against stub DOM with the given data
+ * JSON. The stubs are permissive, but the strategy pins hold: the boot
+ * reads `rg-data` textContent, draws at least once, and sets
+ * `dataset.rendered`.
+ *
+ * @param logic `CLIENT_LOGIC` source text.
+ * @param boot `CLIENT_BOOT` source text.
+ * @param dataJson Data block JSON text of the boot run.
+ * @returns The run log with the rendered count.
+ */
+function runBoot(logic: string, boot: string, dataJson: string): HarnessLog & { rendered: unknown } {
+  const log: HarnessLog = { drawCalls: 0, innerHTMLWrites: 0, rafRuns: 0 };
+  const ctx = new Proxy(
+    {},
+    {
+      get(_target, prop) {
+        if (prop === "measureText") {
+          return (text: unknown) => {
+            log.drawCalls += 1;
+            return { width: String(text).length * 6 };
+          };
+        }
+        return (..._args: unknown[]) => {
+          log.drawCalls += 1;
+          return undefined;
+        };
+      },
+      set() {
+        return true;
+      },
+    },
+  );
+  const dataEl = makeElStub(log);
+  dataEl["textContent"] = dataJson;
+  const canvas = makeElStub(log);
+  canvas["getContext"] = () => ctx;
+  canvas["width"] = 800;
+  canvas["height"] = 600;
+  canvas["clientWidth"] = 800;
+  canvas["clientHeight"] = 600;
+  canvas["getBoundingClientRect"] = () => ({ left: 0, top: 0, width: 800, height: 600 });
+  const body: Record<string, unknown> = { dataset: {}, appendChild: () => {} };
+  const doc: Record<string, unknown> = {
+    body,
+    getElementById: (id: unknown) => {
+      if (id === "rg-data") return dataEl;
+      if (id === "rg-canvas") return canvas;
+      return makeElStub(log);
+    },
+    createElement: () => makeElStub(log),
+    addEventListener: () => {},
+  };
+  const win: Record<string, unknown> = {
+    devicePixelRatio: 1,
+    innerWidth: 800,
+    innerHeight: 600,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+  const raf = (callback: unknown) => {
+    if (typeof callback === "function" && log.rafRuns < 3) {
+      log.rafRuns += 1;
+      (callback as () => void)();
+    }
+    return 0;
+  };
+  const runner = new Function("document", "window", "requestAnimationFrame", `${logic}\n${boot}`) as (
+    doc: unknown,
+    win: unknown,
+    raf: unknown,
+  ) => unknown;
+  runner(doc, win, raf);
+  return { ...log, rendered: (body["dataset"] as Record<string, unknown>)["rendered"] };
+}
+
+let fx: G1Fixture;
+let base = "";
+
+beforeAll(() => {
+  base = mkdtempSync(join(tmpdir(), "rg-export-html-"));
+  fx = buildG1(base);
+});
+
+afterAll(() => {
+  cleanupDir(base);
+});
+
+describe("HTML page structure", () => {
+  it("EH-1 the G1 page holds one data block, one renderer script, and no external URL", async () => {
+    const exportHtml = await loadHtml();
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("EH-1 precondition: the G1 selection is ok");
+      const html = exportHtml(selection.graph, {});
+      const parsed = parseHtmlDocument(html);
+      expect(parsed.scriptOpens).toBe(2);
+      expect(parsed.scriptCloses).toBe(2);
+      expect(parsed.styleOpens).toBe(1);
+      const marks = [
+        "<!DOCTYPE html>",
+        '<html lang="en">',
+        "<head",
+        '<meta charset="utf-8">',
+        "<title>",
+        "<style",
+        "<h1>",
+        '<canvas id="rg-canvas"',
+        '<input id="rg-search"',
+        '<div id="rg-details"',
+        '<div id="rg-legend"',
+        DATA_OPEN,
+        "<script>",
+      ];
+      let cursor = -1;
+      for (const mark of marks) {
+        const found = html.indexOf(mark, cursor + 1);
+        if (found < 0) throw new Error(`EH-1 skeleton order breaks at: ${mark}`);
+        cursor = found;
+      }
+      const outside = html.slice(0, html.indexOf(DATA_OPEN)) + html.slice(html.indexOf("</script>", html.indexOf(DATA_OPEN)) + "</script>".length);
+      for (const token of ["http://", "https://", "<link", "<img", "<iframe", "src=", "href=", "@import", "url("]) {
+        expect(outside.includes(token)).toBe(false);
+      }
+      expect(parsed.titleText).toBe("repo-graph Visualization");
+      expect(parsed.h1Text).toBe("repo-graph Visualization");
+    } finally {
+      db.close();
+    }
+  });
+});
+
+describe("HTML injection rows", () => {
+  it("EH-2 the hostile script payload stays inert with an exact round trip", async () => {
+    const exportHtml = await loadHtml();
+    const graph = buildHostileGraph();
+    const html = exportHtml(graph, {});
+    const payload = "</script><script>alert(1)</script>";
+    expect(html.includes(payload)).toBe(false);
+    const parsed = parseHtmlDocument(html);
+    expect(parsed.scriptOpens).toBe(2);
+    expect(parsed.scriptCloses).toBe(2);
+    expect(parsed.data.nodes.length).toBe(graph.nodes.length);
+    for (const want of graph.nodes) {
+      const got = parsed.data.nodes.find((node) => node.id === want.id);
+      if (got === undefined) throw new Error(`EH-2 lost node: ${want.id.slice(0, 60)}`);
+      expect(got.label).toBe(capLabel(want.name));
+    }
+    expect(html.includes(NUL_CHAR)).toBe(false);
+  });
+
+  it("EH-2 the data block escapes angle brackets, ampersands, and line separators", async () => {
+    const exportHtml = await loadHtml();
+    const html = exportHtml(buildHostileGraph(), {});
+    const parsed = parseHtmlDocument(html);
+    expect(parsed.blockRaw.includes("<")).toBe(false);
+    expect(parsed.blockRaw.includes(">")).toBe(false);
+    expect(parsed.blockRaw.includes("&")).toBe(false);
+    expect(/[\u2028\u2029]/.test(html)).toBe(false);
+    expect(parsed.blockRaw.includes("\\u2028")).toBe(true);
+    expect(parsed.blockRaw.includes("\\u2029")).toBe(true);
+    const separators = HOSTILE_NAMES.filter((name) => /[\u2028\u2029]/.test(name));
+    expect(separators.length).toBeGreaterThan(0);
+    for (const name of separators) {
+      const got = parsed.data.nodes.find((node) => node.label === capLabel(name));
+      if (got === undefined) throw new Error("EH-2 lost the separator name round trip");
+    }
+  });
+});
+
+describe("HTML title rows", () => {
+  it("EH-3 the title escapes markup in <title> and <h1>", async () => {
+    const exportHtml = await loadHtml();
+    const graph: ExportGraph = {
+      nodes: [{ id: "n1", type: "function", name: "a", file_path: "", package_id: null }],
+      edges: [],
+    };
+    const marked = exportHtml(graph, { title: '<b>&"' });
+    const parsedMarked = parseHtmlDocument(marked);
+    expect(parsedMarked.titleText).toBe("&lt;b&gt;&amp;&quot;");
+    expect(parsedMarked.h1Text).toBe("&lt;b&gt;&amp;&quot;");
+    const quoted = exportHtml(graph, { title: "it's" });
+    expect(parseHtmlDocument(quoted).titleText).toBe("it&#39;s");
+    expect(parseHtmlDocument(quoted).h1Text).toBe("it&#39;s");
+  });
+
+  it("EH-3 a closing-title payload adds no script and the default title holds", async () => {
+    const exportHtml = await loadHtml();
+    const graph: ExportGraph = {
+      nodes: [{ id: "n1", type: "function", name: "a", file_path: "", package_id: null }],
+      edges: [],
+    };
+    const attacked = exportHtml(graph, { title: "</title><script>x</script>" });
+    expect(attacked.split("<script").length - 1).toBe(2);
+    expect(attacked.split("</script").length - 1).toBe(2);
+    expect(parseHtmlDocument(attacked).titleText).toBe("&lt;/title&gt;&lt;script&gt;x&lt;/script&gt;");
+    const plain = exportHtml(graph, {});
+    expect(parseHtmlDocument(plain).titleText).toBe("repo-graph Visualization");
+    expect(parseHtmlDocument(plain).h1Text).toBe("repo-graph Visualization");
+  });
+});
+
+describe("HTML data block", () => {
+  it("EH-4 the G1 data block round-trips with indexes, order, and one-decimal coordinates", async () => {
+    const exportHtml = await loadHtml();
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("EH-4 precondition: the G1 selection is ok");
+      expect(selection.graph.edges.length).toBeGreaterThan(0);
+      const parsed = parseHtmlDocument(exportHtml(selection.graph, {}));
+      expect(Object.keys(parsed.data).sort()).toEqual(["edgeTypes", "edges", "nodes"]);
+      for (const node of parsed.data.nodes) {
+        expect(Object.keys(node).sort()).toEqual(["file", "id", "label", "package", "type", "x", "y"]);
+      }
+      expect(isByteSorted(parsed.data.nodes.map((node) => node.id))).toBe(true);
+      expect(parsed.data.nodes.map((node) => node.id)).toEqual(selection.graph.nodes.map((node) => node.id));
+      const byId = new Map(selection.graph.nodes.map((node) => [node.id, node] as const));
+      for (const node of parsed.data.nodes) {
+        const want = byId.get(node.id);
+        if (want === undefined) throw new Error(`EH-4 unknown node: ${node.id}`);
+        expect(node.label).toBe(capLabel(want.name));
+        expect(node.type).toBe(want.type);
+        expect(node.file).toBe(want.file_path);
+        expect(node.package).toBe(want.package_id);
+        expect(isOneDecimal(node.x)).toBe(true);
+        expect(isOneDecimal(node.y)).toBe(true);
+      }
+      expect(parsed.data.edges.length).toBe(selection.graph.edges.length);
+      const indexOf = new Map(selection.graph.nodes.map((node, i) => [node.id, i] as const));
+      const typeIndex = new Map(parsed.data.edgeTypes.map((type, i) => [type, i] as const));
+      parsed.data.edges.forEach((entry, i) => {
+        const want = selection.graph.edges[i] as ExportGraph["edges"][number];
+        expect(entry).toEqual([indexOf.get(want.source)!, indexOf.get(want.target)!, typeIndex.get(want.type)!]);
+        for (const n of entry as number[]) {
+          expect(Number.isInteger(n)).toBe(true);
+          expect(n).toBeGreaterThanOrEqual(0);
+        }
+      });
+      const types = [...new Set(selection.graph.edges.map((edge) => edge.type))].sort();
+      expect(parsed.data.edgeTypes).toEqual(types);
+      expect(isByteSorted(parsed.data.edgeTypes)).toBe(true);
+    } finally {
+      db.close();
+    }
+  });
+});
+
+describe("HTML label caps", () => {
+  it("EH-5 the page caps labels exactly like DOT", async () => {
+    const exportHtml = await loadHtml();
+    for (const row of LABEL_CAP_CASES) {
+      const graph: ExportGraph = {
+        nodes: [{ id: "function:/cap.ts:n", type: "function", name: row.text, file_path: "/cap.ts", package_id: "root" }],
+        edges: [],
+      };
+      const parsed = parseHtmlDocument(exportHtml(graph, {}));
+      expect(parsed.data.nodes.length).toBe(1);
+      expect(parsed.data.nodes[0]!.label).toBe(capLabel(row.text));
+    }
+    const capped201 = capLabel("c".repeat(201));
+    expect([...capped201].length).toBe(200);
+    expect(capped201.endsWith("…")).toBe(true);
+    const astral = capLabel(`${"f".repeat(200)}😀`);
+    expect(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(astral)).toBe(false);
+  });
+});
+
+describe("HTML determinism and layout", () => {
+  it("EH-6 equal bytes on reruns with separated pairs and no NaN", async () => {
+    const exportHtml = await loadHtml();
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("EH-6 precondition: the G1 selection is ok");
+      const first = exportHtml(selection.graph, {});
+      expect(exportHtml(selection.graph, {})).toBe(first);
+      const rotated: ExportGraph = {
+        nodes: [...selection.graph.nodes].reverse(),
+        edges: [...selection.graph.edges].reverse(),
+      };
+      expect(exportHtml(rotated, {})).toBe(first);
+      const realNow = Date.now;
+      Date.now = () => realNow() + 86400000;
+      try {
+        expect(exportHtml(selection.graph, {})).toBe(first);
+      } finally {
+        Date.now = realNow;
+      }
+      const pair: ExportGraph = {
+        nodes: [
+          { id: "n1", type: "function", name: "a", file_path: "", package_id: null },
+          { id: "n2", type: "function", name: "b", file_path: "", package_id: null },
+        ],
+        edges: [{ source: "n1", target: "n2", type: "calls" }],
+      };
+      const parsed = parseHtmlDocument(exportHtml(pair, {}));
+      const a = parsed.data.nodes[0] as HtmlDataNode;
+      const b = parsed.data.nodes[1] as HtmlDataNode;
+      expect(a.x === b.x && a.y === b.y).toBe(false);
+      for (const node of parsed.data.nodes) {
+        expect(Number.isNaN(node.x)).toBe(false);
+        expect(Number.isNaN(node.y)).toBe(false);
+      }
+      expect(first.includes("NaN")).toBe(false);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("EH-6 the layout module uses no clock and no unseeded randomness", async () => {
+    const layout = readTool("export-layout.ts");
+    for (const token of ["Math.random(", "Date.now(", "new Date(", "performance.now("]) {
+      expect(layout.includes(token)).toBe(false);
+    }
+  });
+
+  it(
+    "EH-7 computeLayout bounds the interaction cost at 10 000 nodes",
+    async () => {
+      const computeLayout = await loadLayout();
+      const nodeCount = 10000;
+      const edges: Array<[number, number]> = [];
+      for (let j = 0; j < 13000; j++) {
+        const s = j % nodeCount;
+        let t = (j * 31 + 17) % nodeCount;
+        if (t === s) t = (t + 1) % nodeCount;
+        edges.push([s, t]);
+      }
+      const first = computeLayout(nodeCount, edges);
+      expect(first.x.length).toBe(nodeCount);
+      expect(first.y.length).toBe(nodeCount);
+      expect(first.interactions).toBeLessThanOrEqual(50000000);
+      expect(first.interactions).toBeGreaterThanOrEqual(10000);
+      const second = computeLayout(nodeCount, edges);
+      expect(second.x).toEqual(first.x);
+      expect(second.y).toEqual(first.y);
+      expect(second.interactions).toBe(first.interactions);
+    },
+    120_000,
+  );
+});
+
+describe("HTML client logic", () => {
+  it("EH-8 matchNodesByLabel matches substrings without patterns", async () => {
+    const { logic } = await loadClient();
+    const api = evalClientLogic(logic);
+    expect(typeof api.matchNodesByLabel).toBe("function");
+    expect(api.matchNodesByLabel([], "")).toEqual([]);
+    expect(api.matchNodesByLabel(["Alpha", "beta"], "   ")).toEqual([]);
+    expect(api.matchNodesByLabel(["Alpha", "beta", "alpine"], "alp")).toEqual([0, 2]);
+    expect(api.matchNodesByLabel(["Alpha", "beta"], "ALP")).toEqual([0]);
+    expect(api.matchNodesByLabel(["axb", "a.b"], "a.b")).toEqual([1]);
+  });
+
+  it("EH-8 hitTestNode takes the nearest hit with ties to the lowest index", async () => {
+    const { logic } = await loadClient();
+    const api = evalClientLogic(logic);
+    expect(api.hitTestNode([0, 10], [0, 0], 3, 0, 5)).toBe(0);
+    expect(api.hitTestNode([0, 10], [0, 0], 5, 0, 5)).toBe(0);
+    expect(api.hitTestNode([0, 10], [0, 0], 5.001, 0, 5)).toBe(1);
+    expect(api.hitTestNode([0, 10], [0, 0], 100, 0, 5)).toBe(-1);
+  });
+
+  it("EH-8 hitTestEdge follows segment distance with loops allowed", async () => {
+    const { logic } = await loadClient();
+    const api = evalClientLogic(logic);
+    expect(api.hitTestEdge([0, 10], [0, 0], [[0, 1]], 5, 1, 2)).toBe(0);
+    expect(api.hitTestEdge([0, 10], [0, 0], [[0, 1]], 5, 50, 2)).toBe(-1);
+    expect(api.hitTestEdge([4, 0], [4, 0], [[0, 0]], 4, 4, 1)).toBe(0);
+    expect(api.hitTestEdge([0, 0], [0, 0], [[0, 1]], 0, 0, 1)).toBe(0);
+  });
+
+  it("EH-8 screen and world convert with screen = world * k + offset", async () => {
+    const { logic } = await loadClient();
+    const api = evalClientLogic(logic);
+    const view: ClientView = { x: 10, y: -5, k: 2 };
+    const screen = api.worldToScreen(view, 3, 4);
+    expect(screen.x).toBe(16);
+    expect(screen.y).toBe(3);
+    const world = api.screenToWorld(view, 16, 3);
+    expect(Math.abs(world.x - 3)).toBeLessThan(1e-9);
+    expect(Math.abs(world.y - 4)).toBeLessThan(1e-9);
+  });
+
+  it("EH-8 zoomAt keeps the cursor point fixed and honors the clamp", async () => {
+    const { logic } = await loadClient();
+    const api = evalClientLogic(logic);
+    const view: ClientView = { x: 10, y: -5, k: 2 };
+    const before = api.screenToWorld(view, 16, 3);
+    const zoomed = api.zoomAt(view, 16, 3, 2, 0.5, 8);
+    expect(zoomed.k).toBe(4);
+    const after = api.screenToWorld(zoomed, 16, 3);
+    expect(Math.abs(after.x - before.x)).toBeLessThan(1e-9);
+    expect(Math.abs(after.y - before.y)).toBeLessThan(1e-9);
+    const clamped = api.zoomAt(view, 16, 3, 100, 0.5, 8);
+    expect(clamped.k).toBe(8);
+    const stuck = api.zoomAt({ x: 10, y: -5, k: 8 }, 16, 3, 2, 0.5, 8);
+    expect(stuck).toEqual({ x: 10, y: -5, k: 8 });
+  });
+
+  it("EH-8 fitView lands every point inside without dividing by zero", async () => {
+    const { logic } = await loadClient();
+    const api = evalClientLogic(logic);
+    const view = api.fitView([0, 100, 50], [0, 50, 200], 800, 600, 20);
+    for (let i = 0; i < 3; i++) {
+      const p = api.worldToScreen(view, [0, 100, 50][i] as number, [0, 50, 200][i] as number);
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x).toBeLessThanOrEqual(800);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      expect(p.y).toBeLessThanOrEqual(600);
+    }
+    const single = api.fitView([7], [9], 800, 600, 20);
+    expect(Number.isFinite(single.x)).toBe(true);
+    expect(Number.isFinite(single.y)).toBe(true);
+    expect(Number.isFinite(single.k)).toBe(true);
+    const empty = api.fitView([], [], 800, 600, 20);
+    expect(Number.isFinite(empty.x)).toBe(true);
+    expect(Number.isFinite(empty.y)).toBe(true);
+    expect(Number.isFinite(empty.k)).toBe(true);
+  });
+
+  it("EH-8 nodeDetails of alpha reports two outgoing and one incoming edge", async () => {
+    const exportHtml = await loadHtml();
+    const { logic } = await loadClient();
+    const api = evalClientLogic(logic);
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("EH-8 precondition: the G1 selection is ok");
+      const parsed = parseHtmlDocument(exportHtml(selection.graph, {}));
+      const index = parsed.data.nodes.findIndex((node) => node.id === fx.ids["N2"]);
+      expect(index).toBeGreaterThanOrEqual(0);
+      const details = api.nodeDetails(parsed.data.nodes, parsed.data.edges, index);
+      expect(details["id"]).toBe(fx.ids["N2"]);
+      expect(details["label"]).toBe("alpha");
+      expect(details["type"]).toBe("function");
+      expect(details["file"]).toBe("./src/a.ts");
+      expect(details["package"]).toBe("root");
+      expect(details["outgoing"]).toBe(2);
+      expect(details["incoming"]).toBe(1);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("EH-8 legendTypes counts distinct types in ascending order", async () => {
+    const exportHtml = await loadHtml();
+    const { logic } = await loadClient();
+    const api = evalClientLogic(logic);
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("EH-8 precondition: the G1 selection is ok");
+      const parsed = parseHtmlDocument(exportHtml(selection.graph, {}));
+      const legend = api.legendTypes(parsed.data.nodes);
+      const counts = new Map<string, number>();
+      for (const node of parsed.data.nodes) counts.set(node.type, (counts.get(node.type) ?? 0) + 1);
+      const expected = [...counts.entries()].map(([type, count]) => ({ type, count }));
+      expect(legend).toEqual(expected);
+      expect(isByteSorted(legend.map((entry) => entry.type))).toBe(true);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("EH-8 the page inlines CLIENT_LOGIC verbatim with no DOM tokens", async () => {
+    const exportHtml = await loadHtml();
+    const { logic } = await loadClient();
+    expect(logic.length).toBeGreaterThan(0);
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("EH-8 precondition: the G1 selection is ok");
+      expect(exportHtml(selection.graph, {}).includes(logic)).toBe(true);
+    } finally {
+      db.close();
+    }
+    for (const token of ["document", "window", "innerHTML", "eval", "fetch"]) {
+      expect(logic.includes(token)).toBe(false);
+    }
+  });
+});
+
+describe("HTML boot harness", () => {
+  it("EH-9 the boot draws the G1 page and sets dataset.rendered to 12", async () => {
+    const exportHtml = await loadHtml();
+    const { logic, boot } = await loadClient();
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("EH-9 precondition: the G1 selection is ok");
+      const parsed = parseHtmlDocument(exportHtml(selection.graph, {}));
+      expect(parsed.data.nodes.length).toBe(12);
+      const run = runBoot(logic, boot, JSON.stringify(parsed.data));
+      expect(run.drawCalls).toBeGreaterThan(0);
+      expect(run.rendered).toBe("12");
+      expect(run.innerHTMLWrites).toBe(0);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("EH-9 the boot renders an empty graph as 0 without innerHTML", async () => {
+    const exportHtml = await loadHtml();
+    const { logic, boot } = await loadClient();
+    const parsed = parseHtmlDocument(exportHtml({ nodes: [], edges: [] }, {}));
+    expect(parsed.data.nodes).toEqual([]);
+    const run = runBoot(logic, boot, JSON.stringify(parsed.data));
+    expect(run.rendered).toBe("0");
+    expect(run.innerHTMLWrites).toBe(0);
+  });
+
+  it("EH-9 CLIENT_BOOT reads textContent and avoids sink tokens", async () => {
+    const { boot } = await loadClient();
+    expect(boot.includes("textContent")).toBe(true);
+    for (const token of [
+      ".innerHTML",
+      "insertAdjacentHTML",
+      "outerHTML",
+      "document.write",
+      "eval(",
+      "new Function",
+      "fetch(",
+      "XMLHttpRequest",
+      "WebSocket",
+      "import(",
+      "http://",
+      "https://",
+    ]) {
+      expect(boot.includes(token)).toBe(false);
+    }
+  });
+});
+
+describe("HTML sizes", () => {
+  it(
+    "EH-10 the renderer stays under 100 KB and the 10k file under 20 971 520 bytes",
+    async () => {
+      const exportHtml = await loadHtml();
+      const { logic, boot } = await loadClient();
+      const rendererBytes = Buffer.byteLength(logic + boot, "utf8");
+      expect(rendererBytes).toBeLessThan(102400);
+      const dir = mkdtempSync(join(tmpdir(), "rg-export-html-scale-"));
+      try {
+        const dbPath = makeSyntheticDb(dir, { nodes: 10000, edges: 13000 });
+        const db = new Database(dbPath, { readonly: true });
+        try {
+          const selection = selectExportGraph(db, {});
+          if (selection.kind !== "ok") throw new Error("EH-10 precondition: the scale selection is ok");
+          expect(selection.graph.nodes.length).toBe(10000);
+          expect(selection.graph.edges.length).toBe(10000);
+          const html = exportHtml(selection.graph, {});
+          const fileBytes = Buffer.byteLength(html, "utf8");
+          expect(fileBytes).toBeGreaterThan(100000);
+          expect(fileBytes).toBeLessThan(20971520);
+          const parsed = parseHtmlDocument(html);
+          expect(parsed.data.nodes.length).toBe(10000);
+          expect(parsed.data.edges.length).toBe(10000);
+        } finally {
+          db.close();
+        }
+      } finally {
+        cleanupDir(dir);
+      }
+    },
+    120_000,
+  );
+});
+
+describe("HTML module boundary", () => {
+  it("ARC-3 exportHtml is pure and imports the client and layout modules", async () => {
+    const exportHtml = await loadHtml();
+    expect(typeof exportHtml).toBe("function");
+    const code = readTool("export-html.ts");
+    expect(code).toMatch(/export\s+(function|const)\s+exportHtml/);
+    expect(code.includes("./export-html-client")).toBe(true);
+    expect(code.includes("./export-layout")).toBe(true);
+    for (const token of [
+      "bun:sqlite",
+      "node:fs",
+      'from "fs"',
+      "from 'fs'",
+      'require("fs")',
+      "require('fs')",
+      "child_process",
+      "console.",
+      "process.",
+      "Date.now",
+      "Math.random",
+    ]) {
+      expect(code.includes(token)).toBe(false);
+    }
+  });
+
+  it("ARC-3 the client module exports CLIENT_LOGIC and CLIENT_BOOT as strings", async () => {
+    const { logic, boot } = await loadClient();
+    expect(logic.length).toBeGreaterThan(0);
+    expect(boot.length).toBeGreaterThan(0);
+  });
+
+  it("ARC-3 handleExportHtml opens the database read-only without process.exit", () => {
+    const entry = readTool("repo-graph.ts");
+    const handlerIndex = entry.indexOf("handleExportHtml");
+    expect(handlerIndex).toBeGreaterThanOrEqual(0);
+    expect(entry.slice(handlerIndex, handlerIndex + 3000).includes("readonly: true")).toBe(true);
+    expect(entry.slice(handlerIndex, handlerIndex + 3000).includes("process.exit(")).toBe(false);
+  });
+});

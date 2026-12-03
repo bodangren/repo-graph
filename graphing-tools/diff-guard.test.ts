@@ -1,12 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { copyFileSync } from "fs";
+import { execFileSync } from "child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
 import { join } from "path";
 import { Database } from "bun:sqlite";
 import { isFileStale } from "./meta";
 import {
   cleanupFixture,
   makeDiffFixture,
+  runFixtureGit,
   runMain,
+  writeRepoFile,
   type DiffFixture,
 } from "./diff-fixtures";
 
@@ -214,6 +218,239 @@ describe("diff staleness guard", () => {
       const report = JSON.parse(captured.stdout.join("\n")) as { warnings?: unknown; depth?: number };
       expect(report.depth).toBe(10);
       expect(report.warnings).toEqual(lines);
+    },
+    60_000,
+  );
+});
+
+describe("diff D4 unsafe paths (r3)", () => {
+  /**
+   * Red tests for the Phase 3 review finding (F1/S18/N9): the D4 loop must
+   * derive freshness from the D2 classification and never run `isFileStale`
+   * (or any read) on a path that `safeDiskPath` refuses. Each test fails at
+   * the reviewed head because `diff.ts` calls `isFileStale` on every
+   * modified file: a FIFO hangs the verb, a retargeted equal-size/mtime
+   * symlink gets a stale line with `--strict` exit 1, an outside file is
+   * read and hashed, and `/dev/zero` is read into memory.
+   *
+   * Contract names Green must follow (orchestrator decision on D4):
+   *   a changed file with real counts is stale (stale warning, `--strict`
+   *   exits 1); `deltaReason` `scan-current` gets the scan-current warning
+   *   with null counts and never triggers `--strict` (also for a symlink
+   *   that `symlinkIsCurrent` judged current); `deltaReason` `unsafe-path`
+   *   gets no D4 warning (the Phase 2 `Diff skipped unsafe path` line
+   *   already reports it) and never triggers `--strict`; over-budget files
+   *   keep their current D4 behaviour.
+   */
+  const unsafeBases: string[] = [];
+
+  afterAll(() => {
+    while (unsafeBases.length > 0) rmSync(unsafeBases.pop() as string, { recursive: true, force: true });
+  });
+
+  /** Spawn the real CLI with a hard timeout and an RSS watchdog; kill on breach. */
+  async function runDiffChild(
+    root: string,
+    argv: string[],
+    opts?: { timeoutMs?: number; rssKillMb?: number },
+  ): Promise<{
+    exitCode: number | null;
+    stdout: string;
+    stderr: string;
+    elapsedMs: number;
+    peakRssMb: number;
+    killed: string | null;
+  }> {
+    const entry = join(import.meta.dir, "repo-graph.ts");
+    const child = Bun.spawn([process.execPath, entry, ...argv], {
+      cwd: root,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const timeoutMs = opts?.timeoutMs ?? 10_000;
+    const rssKillMb = opts?.rssKillMb ?? 800;
+    const outText = new Response(child.stdout).text();
+    const errText = new Response(child.stderr).text();
+    const start = Date.now();
+    let peakRssMb = 0;
+    let killed: string | null = null;
+    for (;;) {
+      if (child.exitCode !== null) break;
+      const elapsedMs = Date.now() - start;
+      let rssMb = 0;
+      try {
+        const status = readFileSync(`/proc/${child.pid}/status`, "utf8");
+        const match = /VmRSS:\s*(\d+)\s*kB/.exec(status);
+        if (match?.[1] !== undefined) rssMb = Number(match[1]) / 1024;
+      } catch {
+        rssMb = 0;
+      }
+      if (rssMb > peakRssMb) peakRssMb = rssMb;
+      if (elapsedMs >= timeoutMs || rssMb >= rssKillMb) {
+        killed = elapsedMs >= timeoutMs ? "timeout" : "rss";
+        try {
+          child.kill("SIGKILL");
+        } catch {
+          killed = `${killed}+reap-failed`;
+        }
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const [stdout, stderr] = await Promise.all([outText, errText]);
+    return {
+      exitCode: await child.exited,
+      stdout,
+      stderr,
+      elapsedMs: Date.now() - start,
+      peakRssMb,
+      killed,
+    };
+  }
+
+  /** Build a scanned repo whose tracked `src/real.ts` is imported by `src/user.ts`. */
+  async function makeUnsafeFixture(): Promise<{ base: string; root: string; dbPath: string }> {
+    const base = mkdtempSync(join(tmpdir(), "rg-diff-d4-"));
+    unsafeBases.push(base);
+    const root = join(base, "repo");
+    const dbPath = join(base, "u.db");
+    mkdirSync(join(root, "src"), { recursive: true });
+    writeRepoFile(root, "tsconfig.json", "{\n  \"compilerOptions\": { \"strict\": true, \"target\": \"es2020\", \"module\": \"commonjs\" },\n  \"include\": [\"src/**/*.ts\"]\n}\n");
+    writeRepoFile(root, "src/real.ts", "/** Real entry. */\nexport function real(): number {\n  return 1;\n}\n");
+    writeRepoFile(
+      root,
+      "src/user.ts",
+      "import { real } from \"./real\";\n\n/** Uses real. */\nexport function useReal(): number {\n  return real();\n}\n",
+    );
+    runFixtureGit(root, "init", "-q");
+    runFixtureGit(root, "add", "-A");
+    runFixtureGit(root, "commit", "-q", "-m", "base");
+    const scanCode = await runMain(["bun", "repo-graph", "scan", root, dbPath]);
+    expect(scanCode.exitCode).toBe(0);
+    return { base, root, dbPath };
+  }
+
+  /** Shape of the JSON report fields these tests pin. */
+  interface UnsafeFile {
+    path: string;
+    status?: string;
+    nodes?: { added: unknown; removed: unknown; changed: unknown };
+    edges?: { added: unknown; removed: unknown };
+    deltaReason?: string;
+  }
+
+  function unsafeEntry(stdout: string, rel: string): UnsafeFile | undefined {
+    const report = JSON.parse(stdout) as { files: UnsafeFile[] };
+    return report.files.find((file) => file.path === rel);
+  }
+
+  it(
+    "T7 a FIFO and a symlink to an outside FIFO finish fast with exit 0, unsafe-path, and no stale line",
+    async () => {
+      for (const kind of ["fifo", "fifo-link"] as const) {
+        const f = await makeUnsafeFixture();
+        const realAbs = join(f.root, "src/real.ts");
+        rmSync(realAbs);
+        if (kind === "fifo") {
+          execFileSync("mkfifo", [realAbs]);
+        } else {
+          const fifoAbs = join(f.base, "outside-fifo");
+          execFileSync("mkfifo", [fifoAbs]);
+          symlinkSync(fifoAbs, realAbs);
+        }
+        const run = await runDiffChild(f.root, ["diff", f.dbPath, "HEAD", "--json", "--strict"]);
+        expect(run.killed).toBeNull();
+        expect(run.exitCode).toBe(0);
+        expect(run.elapsedMs).toBeLessThan(10_000);
+        expect(run.peakRssMb).toBeLessThan(800);
+        const entry = unsafeEntry(run.stdout, "src/real.ts");
+        expect(entry?.status).toBe("modified");
+        expect(entry?.deltaReason).toBe("unsafe-path");
+        const errLines = run.stderr.split("\n").filter((line) => line.trim() !== "");
+        expect(errLines.some((line) => line.startsWith("Diff skipped unsafe path:") && line.includes("src/real.ts"))).toBe(true);
+        expect(errLines.some((line) => line.includes("Diff stale file") && line.includes("src/real.ts"))).toBe(false);
+      }
+    },
+    120_000,
+  );
+
+  it(
+    "T8 a retargeted symlink with equal size and mtime warns scan-current with null counts, never stale, --strict exits 0",
+    async () => {
+      const f = await makeUnsafeFixture();
+      const linked = "/** Linked entry. */\nexport function linked(): number {\n  return 1;\n}\n";
+      const linkAbs = join(f.root, "src/link.ts");
+      writeRepoFile(f.root, "src/link.ts", linked);
+      runFixtureGit(f.root, "add", "-A");
+      runFixtureGit(f.root, "commit", "-q", "-m", "link");
+      const rescan = await runMain(["bun", "repo-graph", "scan", f.root, f.dbPath]);
+      expect(rescan.exitCode).toBe(0);
+      const stored = statSync(linkAbs);
+      const floored = Math.floor(stored.mtimeMs);
+      const targetAbs = join(f.root, "src/target.ts");
+      writeRepoFile(f.root, "src/target.ts", linked.replace("Linked", "Linxed"));
+      expect(statSync(targetAbs).size).toBe(stored.size);
+      utimesSync(targetAbs, new Date(floored), new Date(floored));
+      rmSync(linkAbs);
+      symlinkSync(targetAbs, linkAbs);
+      const captured = await runMain(["bun", "repo-graph", "diff", f.dbPath, "HEAD", "--json", "--strict"]);
+      expect(captured.exitCode).toBe(0);
+      const entry = unsafeEntry(captured.stdout.join("\n"), "src/link.ts");
+      expect(entry?.status).toBe("modified");
+      expect(entry?.nodes).toEqual({ added: null, removed: null, changed: null });
+      expect(entry?.edges).toEqual({ added: null, removed: null });
+      expect(entry?.deltaReason).toBe("scan-current");
+      expect(
+        captured.stderr.some((line) => line.includes("src/link.ts") && line.includes("scan-current") && line.includes("repo-graph update")),
+      ).toBe(true);
+      expect(captured.stderr.some((line) => line.includes("Diff stale file") && line.includes("src/link.ts"))).toBe(false);
+    },
+    60_000,
+  );
+
+  it(
+    "T9 a symlink to an outside regular file is never read: unsafe-path only, --strict exits 0, target content absent",
+    async () => {
+      const f = await makeUnsafeFixture();
+      const marker = "OUTSIDE-SECRET-MARKER-4821";
+      const outsideAbs = join(f.base, "outside-secret.txt");
+      writeFileSync(outsideAbs, `${marker}\n`);
+      const realAbs = join(f.root, "src/real.ts");
+      rmSync(realAbs);
+      symlinkSync(outsideAbs, realAbs);
+      const captured = await runMain(["bun", "repo-graph", "diff", f.dbPath, "HEAD", "--json", "--strict"]);
+      expect(captured.exitCode).toBe(0);
+      const entry = unsafeEntry(captured.stdout.join("\n"), "src/real.ts");
+      expect(entry?.status).toBe("modified");
+      expect(entry?.nodes).toEqual({ added: null, removed: null, changed: null });
+      expect(entry?.edges).toEqual({ added: null, removed: null });
+      expect(entry?.deltaReason).toBe("unsafe-path");
+      const errLines = captured.stderr.filter((line) => line.trim() !== "");
+      expect(errLines.filter((line) => line.startsWith("Diff skipped unsafe path:"))).toHaveLength(1);
+      expect(errLines.some((line) => line.includes("src/real.ts") && line.includes("Diff skipped unsafe path:"))).toBe(true);
+      expect(errLines.some((line) => line.includes("Diff stale file") && line.includes("src/real.ts"))).toBe(false);
+      expect(`${captured.stdout.join("\n")}\n${captured.stderr.join("\n")}`).not.toContain(marker);
+    },
+    60_000,
+  );
+
+  it(
+    "T10 a symlink to /dev/zero finishes within the timeout with exit 0 and bounded memory",
+    async () => {
+      const f = await makeUnsafeFixture();
+      const realAbs = join(f.root, "src/real.ts");
+      rmSync(realAbs);
+      symlinkSync("/dev/zero", realAbs);
+      const run = await runDiffChild(f.root, ["diff", f.dbPath, "HEAD", "--json", "--strict"]);
+      expect(run.killed).toBeNull();
+      expect(run.exitCode).toBe(0);
+      expect(run.elapsedMs).toBeLessThan(10_000);
+      expect(run.peakRssMb).toBeLessThan(800);
+      const entry = unsafeEntry(run.stdout, "src/real.ts");
+      expect(entry?.status).toBe("modified");
+      expect(entry?.deltaReason).toBe("unsafe-path");
+      const errLines = run.stderr.split("\n").filter((line) => line.trim() !== "");
+      expect(errLines.some((line) => line.includes("Diff stale file") && line.includes("src/real.ts"))).toBe(false);
     },
     60_000,
   );

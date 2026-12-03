@@ -48,7 +48,7 @@ Shared selection pipeline before any exporter.
 
 ---
 
-## Phase 2 — DOT Export with CLI Wiring
+## Phase 2 — DOT Export with CLI Wiring [checkpoint: 1d63224]
 
 DOT renderer plus the `export-dot` verb wiring.
 

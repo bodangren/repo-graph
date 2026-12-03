@@ -1,0 +1,144 @@
+# Mid-Red log — git_diff_mode_20260716 — Phase 2 retry round 2 (r2)
+
+Role: Measure Mid Red. Session: Red r2 · P2 · git_diff_mode.
+Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius.
+Phase heading: "Phase 2 — Change Classification (D2)".
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+- `phase_base_sha` (immutable, supplied): `89ab254d3458d4924d1dc14111287aa28eb496cc`
+- `role_base_sha` (supplied): `89ab254d3458d4924d1dc14111287aa28eb496cc`
+- Verified with `git rev-parse HEAD` before editing: `89ab254d3458d4924d1dc14111287aa28eb496cc`.
+- `git status --short` before editing: clean except untracked review
+  artifacts under `measure/runs/git_diff_mode_20260716/` (fine).
+
+## Scope
+
+Owned files (tests only; no production code):
+- `graphing-tools/diff-classify.test.ts` (appended: T1, T2, T3 x2, T4;
+  no existing test changed; all 16 older tests keep their meaning)
+
+No production module was created or edited. No stray files left in the
+repo. Scratch work stayed under
+`/home/daniebo/.cache/repo-graph-scratch/` (own subdirectory per run).
+No helper file was touched: all new helpers live inside the test file.
+
+## Spec and review basis
+
+Spec D2 rules 48 to 53 and line 78 (the spec commit at HEAD adds the
+`unsafe-path` deltaReason): freshness beats the symlink check (rule 48),
+a stale or unscanned unsafe path gets null counts with `unsafe-path` and
+never `over-budget` (rule 49), the budget line lists only skipped files
+while each unsafe path gets its own `Diff skipped unsafe path: <path>`
+line with escaped control characters (rule 51), and unparsed files do
+not count toward the closure budget (rule 52). Findings covered:
+review-a F1 (precedence and label), F2 (closure accounting), review-c B1
+(false budget line and label), review-b S9 (directory exits 4).
+
+## Pre-test probes (strategy section 7.4 style)
+
+A scratch probe (not in the repo) confirmed the two fixture tricks before
+pinning them:
+- Replacing a tracked file with a symlink to identical content and
+  restoring the mtime with `utimesSync` to the floored scan mtime gives
+  `isFileStale` `current` (T1 precondition).
+- `git diff -z --name-status` reports the swap as `T` with one path, so
+  the verb lists it with `gitStatus` `T` (T1, T2).
+
+## Red command (run through the heavy wrapper)
+
+Command:
+`TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff-classify.test.ts"`
+
+Result: 21 tests across 1 file — 16 pass, 5 fail, 3784 expect() calls.
+Full per-ID list from a rerun with the complete reporter output.
+
+Passing (all 16 older tests, unchanged behavior):
+- FX-2 x2, D2-1 to D2-12 (except D2-9/D2-10/D2-12 listed below only as
+  context: all pass), D2-11, ARC-3 x2. Concretely: every test that
+  passed in round 1 still passes.
+
+Failing for the expected Green-code reasons (5 new tests only):
+- T1: `deltaReason` is `over-budget`, expected `scan-current` (the code
+  checks the symlink before freshness, diff.ts:190-194). The current
+  symlink gets the budget label and the false budget line.
+- T2: `deltaReason` is `over-budget`, expected `unsafe-path` (same
+  label defect, diff.ts:190-191; no `Diff skipped unsafe path:` line,
+  and the false `Diff parse budget 500 exceeded` line prints).
+- T3 (2001 stale files): exit 2, expected 0 (all 2001 stale files seed
+  the closure before the parse budget runs, diff.ts:199-205).
+- T3 (501 stale plus 1001 importers of the skipped file): exit 2,
+  expected 0 (the skipped file's importers count toward the 1000-owner
+  budget, same cause).
+- T4: the verb throws out of `addSourceFileAtPath` on the directory
+  (EISDIR path, exit 4 in a real process) instead of exit 0 with
+  `unsafe-path` (no regular-file check in `safeDiskPath`).
+
+New-test timings from the run (T3 fixture cost, as requested):
+- T3 2001-file case: 1568 ms for the whole test (fixture build, scan,
+  churn, diff). The 2001-file scan and the 500-parse diff stay far
+  under the 30 s budget.
+- T3 501-file plus importers case: 2889 ms for the whole test.
+- T1, T2, T4: under 200 ms each.
+
+No failing test sits outside the new blocks. No new test passes
+vacuously: T1 asserts the `current` freshness precondition before the
+verb runs; T2 asserts `stale`/`missing` preconditions, four skipped
+lines, the absence of the budget line, and the absence of the outside
+marker from both streams; T3 asserts exact integer/over-budget splits
+(500/1501 and 500/1) past the scan and count preconditions; T4 asserts
+the directory precondition and exit 0 with the reason in both modes.
+
+## Other gates
+
+- `bun run typecheck`: exit 0. New tests use only existing modules, so
+  typecheck stays green.
+- Phase 1 files (`diff.test.ts`, `diff-cli.test.ts`, focused, own TMPDIR
+  run): 46 pass, 0 fail, 344 expect() calls.
+- EXISTING_SET (strategy section 2, focused, own TMPDIR run): 309 pass,
+  0 fail, 10 files, 983 expect() calls.
+
+## Commits
+
+- Test commit: `test(diff): pin unsafe-path labels and closure budget accounting`.
+- Plan commit: `measure(plan): record git_diff_mode Phase 2 Red r2 evidence`.
+
+## Handoff notes for Green
+
+- T1 needs freshness before the symlink check (review-a fix a): a
+  `current` file reports `scan-current` even when it is a symlink, with
+  no parse and no stderr line.
+- T2 needs the `unsafe-path` reason for stale or unscanned unsafe paths
+  (fix c per the spec commit at HEAD), one `Diff skipped unsafe path:
+  <path>` line per path with escaped control characters, and no `Diff
+  parse budget` line unless the 500 budget skipped a file (fix b). The
+  outside target content must never reach stdout or stderr.
+- T3 needs the parse set selected first (stale in path order up to 500,
+  plus added files) with only that set seeding the closure (review-a
+  F2 fix). D2-10 must keep exiting 2: its 1001 importers target a file
+  that is parsed.
+- T4 needs a regular-file check in the unsafe-path guard (review-b S9
+  fix): a directory reports `unsafe-path` with exit 0. No FIFO test was
+  written (it can hang).
+- The plan task "Tests D2 — classification" stays `[~]` with an `r2
+  tests:` Evidence sub-bullet; the Phase 2 Green task line is untouched
+  for the orchestrator to re-open.
+- No red_kind line is present because this is a normal failing-first
+  round and the gate rejects red_kind none.
+
+```
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 2 — Change Classification (D2)
+baseline_sha: 89ab254d3458d4924d1dc14111287aa28eb496cc
+role_base_sha: 89ab254d3458d4924d1dc14111287aa28eb496cc
+phase_base_sha: 89ab254d3458d4924d1dc14111287aa28eb496cc
+commits: test(diff): pin unsafe-path labels and closure budget accounting b5e2dd6f20e42f8d8d098b60985f469313e8b7d7; measure(plan): record git_diff_mode Phase 2 Red r2 evidence (this commit: plan.md, this log, generated architecture.json)
+tests_run: RED_TEST_COMMAND through H (exit 1; 16 pass, 5 fail, 21 tests, 3784 expect() calls); bun run typecheck (exit 0); Phase 1 files focused (exit 0; 46 pass, 0 fail); EXISTING_SET focused (exit 0; 309 pass, 0 fail, 10 files)
+files_changed: graphing-tools/diff-classify.test.ts; measure/runs/git_diff_mode_20260716/mid-red-89ab254.log; measure/tracks/git_diff_mode_20260716/plan.md; measure/generated/architecture.json
+plan_updates: the Tests D2 task is [~] and keeps [~] with an Evidence sub-bullet carrying the r2 test commit sha; its Add sub-items stay as they are; the Phase 2 Green task line is untouched
+known_failures: 5 intended Red failures (T1, T2, T3 x2, T4), each the current Green behavior the finding describes (over-budget label, exit 2 from closure seeding, directory crash); all 16 older tests pass unchanged
+handoff: Green implements the F1/F2/B1/S9 fixes per spec D2 rules 48-53; T1 needs freshness-first scan-current, T2 the unsafe-path reason plus per-path skipped lines with no false budget line, T3 parse-first closure seeding with D2-10 still exit 2, T4 a regular-file guard with exit 0; no FIFO test exists by design
+END_MEASURE_AGENT_RESULT
+```

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T02:29:27.104Z",
+  "generated_at": "2026-12-03T03:41:56.339Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -62,7 +62,7 @@
         "type": "file",
         "path": "diff-classify.test.ts",
         "extension": "ts",
-        "size": 24870
+        "size": 38035
       },
       {
         "type": "file",
@@ -1452,7 +1452,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/spec.md",
                 "extension": "md",
-                "size": 9514
+                "size": 10465
               },
               {
                 "type": "file",
@@ -2302,9 +2302,45 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-a-correctness-4d24d55.log",
+                "extension": "log",
+                "size": 4255
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/spec-review-4189856.log",
                 "extension": "log",
                 "size": 16427
+              },
+              {
+                "type": "directory",
+                "path": "runs/git_diff_mode_20260716/review-a-4d24d55-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-4d24d55-tools/oracle.ts",
+                    "extension": "ts",
+                    "size": 6044
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-4d24d55-tools/mutate.ts",
+                    "extension": "ts",
+                    "size": 6404
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-4d24d55-tools/probe-budget.ts",
+                    "extension": "ts",
+                    "size": 2763
+                  }
+                ]
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-a-correctness-4d24d55.json",
+                "extension": "json",
+                "size": 14556
               },
               {
                 "type": "file",
@@ -2320,6 +2356,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-c-ux-api-4d24d55.log",
+                "extension": "log",
+                "size": 7097
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/spec-review-24527eb.json",
                 "extension": "json",
                 "size": 16795
@@ -2329,6 +2371,30 @@
                 "path": "runs/git_diff_mode_20260716/review-a-correctness-7ca59ec.json",
                 "extension": "json",
                 "size": 11972
+              },
+              {
+                "type": "directory",
+                "path": "runs/git_diff_mode_20260716/review-c-4d24d55-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-4d24d55-tools/edge.ts",
+                    "extension": "ts",
+                    "size": 4143
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-4d24d55-tools/run.ts",
+                    "extension": "ts",
+                    "size": 960
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-4d24d55-tools/setup.ts",
+                    "extension": "ts",
+                    "size": 4493
+                  }
+                ]
               },
               {
                 "type": "file",
@@ -2344,9 +2410,21 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-c-ux-api-4d24d55.json",
+                "extension": "json",
+                "size": 15009
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/spec-review-24527eb.log",
                 "extension": "log",
                 "size": 11930
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-b-security-4d24d55.log",
+                "extension": "log",
+                "size": 4223
               },
               {
                 "type": "file",
@@ -2413,6 +2491,114 @@
                 "path": "runs/git_diff_mode_20260716/strategy-24527eb.log",
                 "extension": "log",
                 "size": 5116
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/mid-red-89ab254.log",
+                "extension": "log",
+                "size": 8025
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-b-security-4d24d55.json",
+                "extension": "json",
+                "size": 20501
+              },
+              {
+                "type": "directory",
+                "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p9-cwd-autoload.ts",
+                    "extension": "ts",
+                    "size": 1386
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p3-names-db.ts",
+                    "extension": "ts",
+                    "size": 6507
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p1-symlinks.ts",
+                    "extension": "ts",
+                    "size": 2724
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p1b-trace-names.ts",
+                    "extension": "ts",
+                    "size": 1089
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/watch.ts",
+                    "extension": "ts",
+                    "size": 1735
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p7-edgecompare.ts",
+                    "extension": "ts",
+                    "size": 1934
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/lib.ts",
+                    "extension": "ts",
+                    "size": 4535
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p8b-update-same.ts",
+                    "extension": "ts",
+                    "size": 1271
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p8-devzero.ts",
+                    "extension": "ts",
+                    "size": 859
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p2-outside-reads.ts",
+                    "extension": "ts",
+                    "size": 2657
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p6-real.ts",
+                    "extension": "ts",
+                    "size": 2152
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p5-edge.ts",
+                    "extension": "ts",
+                    "size": 5797
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p4-limits.ts",
+                    "extension": "ts",
+                    "size": 4847
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p4b-big50.ts",
+                    "extension": "ts",
+                    "size": 652
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-4d24d55-tools/p3b-backslash.ts",
+                    "extension": "ts",
+                    "size": 1251
+                  }
+                ]
               },
               {
                 "type": "file",

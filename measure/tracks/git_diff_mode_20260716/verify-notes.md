@@ -121,3 +121,32 @@ Setup built a two-file repo. `a.ts` imports `b.ts`. Scan wrote the DB. Commit 2 
 | `update <db> a.ts` then `diff <db> HEAD~1 --committed --strict` | 0 | `a.ts: modified (scan-current)`; stderr holds the scan-current line; exit 0 |
 
 Results match spec D4. The symlink rows never block and never print a stale line. The stale row warns with real counts and trips `--strict`. The scan-current row warns with null counts and leaves `--strict` at 0.
+
+## Phase 4 — Acceptance & Hardening
+
+This section records mechanical verification. It claims no human sign-off.
+
+Base HEAD is `9cac1cc`. The tree held only the two untracked Phase 4 role logs. Scratch root is `/home/daniebo/.cache/repo-graph-scratch/diff-accept-p4` with a full clone, a clone DB, and a repo DB. No file went to `/tmp`.
+
+| Command | Exit | Excerpt |
+|---|---|---|
+| `git clone` this repo to `$S/clone`; `scan $S/clone $S/clone.db` | 0 | `Scanned 6518 nodes, 8456 edges in 8939ms` |
+| R1 add one line inside `toRelativePath` in `graphing-tools/paths.ts`; `diff $S/clone.db HEAD --json` | 0 | `paths.ts` has `status` `modified`; `nodes` `{added: 0, removed: 0, changed: 2}`; `edges` `{added: 1, removed: 1}`; one stale stderr line with the `repo-graph update` command |
+| R2 `scan` this repo to `$S/graph.db`; `time diff $S/graph.db HEAD~50 --json` | 0 | Wall time 2.71 s; `files.length` 93 (limit 500); top keys `blastRadius committed depth files ignored ref totals unknown warnings` |
+| R3 `sha256sum $S/graph.db` before and after R2 | 0 | Both hashes `8ff3fa32…` (equal); no sidecar in the scratch dir |
+| R4 `bun run build` through the heavy wrapper; `./bin/repo-graph diff $S/graph.db HEAD~1 --json` | 0 | Bundle 62 modules; binary 106932352 bytes; valid run exits 0 with 0 files (HEAD~1 to HEAD touches `plan.md` only, which is not TypeScript) |
+| R4 `./bin/repo-graph diff $S/graph.db no-such-ref`; `./bin/repo-graph diff --bogus` | 2 | Both exit 2; no install step ran |
+| R5 `bun run check` through the heavy wrapper | 1 | Typecheck, compat, lint, build, and generate all ran clean; only doctor failed, on the uncommitted `architecture.json` (the known `generated_at` lesson) |
+| R5 `bun run generate`, commit `87c6b88`, `bun run doctor` | 0 | Doctor passes; `architecture.json` holds `diff.ts`, `git.ts`, `diff-blast.test.ts`, `diff-guard.test.ts`, `diff-docs.test.ts`, and `diff-classify.test.ts` |
+
+Acceptance checklist (each `spec.md` criterion with its proof):
+
+1. One added line inside one function gives `modified` with correct counts: D2-5, D2-6, R1 above.
+2. A deleted file is `removed` and its blast radius lists former importers: D2-1, D2-3, D3-3 (Phase 3 receipts).
+3. `--json` parses and matches the schema: D1-1, D2-12, D3-9 (closed contract), CLI-4.
+4. `--depth 3` equals `affected` for the same files and depth: D3-2 (machine assert True in Phase 3 and in the post-fix addendum).
+5. Test-file dependents list apart from source dependents: D3-6 (Phase 3 receipts).
+6. Invalid ref exits 2 with an actionable message: D1-9, CLI-4, R4 binary run against `no-such-ref`.
+7. Stale file warns with real counts and `--strict` exits 1; scan-current file warns with null counts and never trips `--strict`: D4-1, D4-2, D4-4, Phase 3 receipts, and addendum rows (c) and (d) re-run on the current HEAD.
+
+Results match the seven criteria. R2 ran in 2.71 s against the 30 s budget. R3 shows the verb never writes to the DB. R4 shows the compiled binary behaves like the source run. R5 fails only at the known generated-artifact gate, then passes after the commit.

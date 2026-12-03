@@ -1,0 +1,57 @@
+Closeout role log for track git_diff_mode_20260716.
+
+Pre-closeout state:
+- HEAD 67630c82c02a342b95f33d4545631ce26e90652e, branch master, worktree clean apart from the untracked role artifacts under measure/runs/git_diff_mode_20260716/.
+- measure/tracks/git_diff_mode_20260716/plan.md holds 64 [x] lines, 0 [~], 0 [ ], 0 [b]. The 16 top-level tasks each carry a commit SHA.
+- Phase acceptance passed at 7ca59ec (Phase 1), a24548c (Phase 2), 1defba0 (Phase 3) and f53ec6c (Phase 4).
+- Final acceptance passed at 67630c8. Its audited_head_sha equals the pre-closeout head.
+- The track ran in the light lane (metadata.json lane: light; PM 2026-12-03), so no adversarial round ran.
+
+Written waiver of the coverage rule (orchestrator, 2026-12-03), copied from
+measure/runs/git_diff_mode_20260716/final-acceptance-67630c8.json finding F1:
+The coverage rule is waived for the six record-only housekeeping commits
+f53ec6c..67630c8: 1cc28cc (role artifacts), cefd251 (tech-debt row), 54994b1
+(metadata deviation notes), 70ca706 (plan checkpoint), a090348 (lessons-learned
+entry), 67630c8 (generated facts). They change only measure/ record paths:
+measure/runs/**, measure/tech-debt.md, the track metadata.json deviation_notes,
+plan.md heading and citation text, measure/lessons-learned.md and
+measure/generated/architecture.json. The waiver covers exactly those paths and
+exactly these six commits; any other later path is not covered.
+
+Actions:
+1. Grepped the repo for the fixed path measure/tracks/git_diff_mode_20260716/. No live test or script names it. The hits were the historical measure/runs artifacts and the track documents. The six diff test files name the track id in a header comment only.
+2. Moved the track with git mv from measure/tracks/ to measure/archive/.
+3. Set metadata.json to status done, added the completed date, the actual task count, the closure record, the waiver text, and the closeout record.
+4. Added measure/gates.json with the gate commands, because the framework checker defines the file format and the final acceptance finding F2 asked for it.
+5. Added the archived entry to the Archived Tracks section of measure/tracks.md with the closing commit 254639c and status done. The In Progress section reads _No track is in progress._ The Upcoming Tracks section keeps Graph Visualization Export (DOT & HTML) as the next card and CI/CD Integration after it. Both texts stay unchanged.
+6. Ran bun run generate, then bun run doctor (exit 0 on the clean tree). The refreshed measure/generated/ landed with the archive commit and with the board commit.
+7. Wrote automation-supervisor-closeout-manifest.json in the archive folder.
+8. Deleted no run artifact. The orchestrator named none. The final acceptance and the closeout evidence stay.
+9. Re-ran the live probes of the final acceptance at the closeout head: live.ts 63 of 63, probe-extra.ts 10 of 10, receipts.ts 15 of 15, and probe-budget.ts printed the budget line and the separate unsafe-path line.
+
+Gate results:
+- bun test (heavy-run.sh): exit 0. 1198 pass, 7 skip, 0 fail, 33330 expect() calls across 63 files.
+- bun run generate: exit 0.
+- bun run doctor: exit 0 on the clean tree.
+- bun run lint: exit 0. bun run typecheck: exit 0. bun run typecheck:compat: exit 0.
+- closeout gate: exit 0, PASS: closeout checks passed.
+- role-gate --role closeout: exit 0.
+- audit-result --role closeout: exit 0, PASS: audit result is valid.
+
+Commits:
+- 254639c — measure(closeout): archive track git_diff_mode_20260716
+- ca22a58 — measure(tracks): record the archived board entry for git_diff_mode_20260716
+- The commit that adds this log and the closeout result follows them.
+
+MEASURE_AGENT_RESULT
+role: closeout
+status: complete
+track: git_diff_mode_20260716
+phase: closeout
+commits: 254639c (archive), ca22a58 (board entry and closeout manifest); the result and this log land in the next commit
+tests_run: bun test via /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh — exit 0, 1198 pass, 7 skip, 0 fail, 33330 expect() calls across 63 files; bun run generate — exit 0; bun run doctor — exit 0; bun run lint — exit 0; bun run typecheck — exit 0; bun run typecheck:compat — exit 0; measure_interphase_checks.py closeout — exit 0, PASS; role-gate --role closeout — exit 0; audit-result --role closeout — exit 0; live probes — exit 0, live.ts 63 of 63, probe-extra.ts 10 of 10, receipts.ts 15 of 15
+files_changed: measure/archive/git_diff_mode_20260716/ (metadata.json, automation-supervisor-closeout-manifest.json); measure/gates.json; measure/tracks.md; measure/lessons-learned.md; measure/generated/architecture.json; measure/runs/git_diff_mode_20260716/final-acceptance-67630c8.json; measure/runs/git_diff_mode_20260716/final-acceptance-67630c8.log; measure/runs/git_diff_mode_20260716/final-acceptance-67630c8-tools/; measure/runs/git_diff_mode_20260716/closeout-67630c8.json; measure/runs/git_diff_mode_20260716/closeout-67630c8.log
+plan_updates: no task changed state. All 16 tasks were already [x] with SHA evidence. The plan evidence lines cite measure/runs/ paths, which stay, so no path line needed the archive folder.
+known_failures: none. The open nonblocking findings sit in the measure/tech-debt.md rows of 2026-12-03 and in the final acceptance result.
+handoff: The track is archived and the board is true. The written coverage-rule waiver for the six record-only commits f53ec6c..67630c8 sits in the archived metadata.json deviation_notes and in the archive commit message. No adversarial round ran under the light lane, and the board entry says so. measure/gates.json now holds the gate commands, so the audit subagent can re-run the closeout gate with the same wrapper and read GENERATED_CHECK_COMMAND from the committed file.
+END_MEASURE_AGENT_RESULT

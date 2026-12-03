@@ -7,12 +7,14 @@
   "closeout_sha": "254639cef608b600a16035f2766902052d48aa15",
   "lane": "light",
   "preconditions": {
-    "bun_test_command": "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\"",
-    "bun_run_lint": "bun run lint",
-    "bun_run_doctor": "bun run doctor",
-    "bun_run_generate": "bun run generate",
-    "generated_check_command": "git diff --exit-code measure/generated/",
-    "git_status_short": "clean before the closeout"
+    "bun_test": "pass — 1198 pass, 7 skip, 0 fail, 33330 expect() calls across 63 files",
+    "bun_test_command": "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (exit 0)",
+    "bun_run_lint": "clean — bun run lint exits 0",
+    "bun_run_doctor": "pass (exit 0) on the clean tree after the archive commit and the board commit",
+    "bun_run_generate": "pass (exit 0) — the diff holds generated_at, the moved archive paths, the new measure/runs entries, and self-reported sizes",
+    "bun_run_typecheck": "pass (exit 0) — bun run typecheck and bun run typecheck:compat",
+    "generated_check_command": "git diff --exit-code measure/generated/ (exit 0 on the clean tree)",
+    "git_status_short": "clean"
   },
   "phase_acceptance": {
     "phase_1": "pass — measure/runs/git_diff_mode_20260716/phase-acceptance-7ca59ec.json, audited_head_sha 7ca59ec269c502865bdee39c9bb45cdedaf4d81e",
@@ -34,8 +36,9 @@
   },
   "interphase_checks": {
     "closeout_pre": "expected failures — the track was still in measure/tracks/ and metadata.json status was in_progress",
-    "closeout_post": "see measure/runs/git_diff_mode_20260716/closeout-67630c8.json for the gate run",
-    "role_gate": "see measure/runs/git_diff_mode_20260716/closeout-67630c8.json for the role gate run"
+    "closeout_post": "pass — exit 0, PASS: closeout checks passed",
+    "role_gate": "pass — exit 0, PASS: closeout gate passed, with the INFO line that the light lane needs no final acceptance",
+    "audit_result": "pass — exit 0, PASS: audit result is valid, for measure/runs/git_diff_mode_20260716/closeout-67630c8.json"
   },
   "commits": [
     "254639c — measure(closeout): archive track git_diff_mode_20260716 (the closing commit)",

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T12:59:52.841Z",
+  "generated_at": "2026-12-03T13:10:35.534Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1314,7 +1314,7 @@
                 "type": "file",
                 "path": "archive/git_diff_mode_20260716/automation-supervisor-closeout-manifest.json",
                 "extension": "json",
-                "size": 7182
+                "size": 7697
               },
               {
                 "type": "file",
@@ -2302,6 +2302,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/closeout-67630c8.json",
+                "extension": "json",
+                "size": 10342
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/spec-review-4189856.json",
                 "extension": "json",
                 "size": 23062
@@ -2359,6 +2365,12 @@
                 "path": "runs/git_diff_mode_20260716/review-c-ux-api-a24548c.json",
                 "extension": "json",
                 "size": 15303
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/closeout-67630c8.log",
+                "extension": "log",
+                "size": 5772
               },
               {
                 "type": "directory",
@@ -3572,7 +3584,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 118965
+            "size": 119199
           }
         ]
       },

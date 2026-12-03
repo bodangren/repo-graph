@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T14:43:24.190Z",
+  "generated_at": "2026-12-03T15:06:38.900Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -503,6 +503,12 @@
         "size": 840
       },
       {
+        "type": "file",
+        "path": "export-filter.ts",
+        "extension": "ts",
+        "size": 6482
+      },
+      {
         "type": "directory",
         "path": "legacy",
         "children": [
@@ -542,7 +548,7 @@
         "type": "file",
         "path": "export-filter.test.ts",
         "extension": "ts",
-        "size": 40836
+        "size": 41032
       },
       {
         "type": "file",
@@ -1518,7 +1524,7 @@
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/plan.md",
                 "extension": "md",
-                "size": 9340
+                "size": 9504
               },
               {
                 "type": "file",
@@ -2026,6 +2032,18 @@
               },
               {
                 "type": "file",
+                "path": "runs/graph_visualization_export_20260528/jr-green-ff3032f.log",
+                "extension": "log",
+                "size": 3261
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/mid-red-56217b0.log",
+                "extension": "log",
+                "size": 6218
+              },
+              {
+                "type": "file",
                 "path": "runs/graph_visualization_export_20260528/strategy-db149fc.log",
                 "extension": "log",
                 "size": 6360
@@ -2047,6 +2065,12 @@
                 "path": "runs/graph_visualization_export_20260528/spec-review-db149fc.json",
                 "extension": "json",
                 "size": 22407
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/jr-green-d9c6ba5.log",
+                "extension": "log",
+                "size": 3878
               }
             ]
           },
@@ -3638,7 +3662,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 121108
+            "size": 121934
           }
         ]
       },

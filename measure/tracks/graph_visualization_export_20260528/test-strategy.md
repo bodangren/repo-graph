@@ -321,7 +321,7 @@ Usage table (CC-2). Each row is a separate argument list after the verb:
 
 Mutation receipts: M9 sort ids with the default comparator (ED-5). M10 skip the backslash escape (ED-2). M11 keep NUL (ED-2). M12 cut at 200 plus an ellipsis, or split a pair (ED-3). M13 write stdout with `process.stdout.write` and `process.exit` (CC-7e, ARC-1). M14 compare the output and database paths as strings only (CC-6). M15 open the database without `{ readonly: true }` (ARC-2). M16 throw a Usage error from the handler for depth without from (CC-7c gives exit `3`). M17 add `Date.now()` text to the document (ED-5).
 
-Receipts after Green: RC-2 `git diff -U0 <phase_base_sha>..HEAD -- graphing-tools/commands.ts | grep -E '^[-+][^-+]'` prints exactly the `function printDisambiguation(` line removed and the `export function printDisambiguation(` line added. RC-3 `git diff <phase_base_sha>..HEAD -- graphing-tools/resolve.ts graphing-tools/paths.ts graphing-tools/meta.ts` prints nothing.
+Receipts after Green: RC-2 `git diff -U0 <phase_base_sha>..HEAD -- graphing-tools/commands.ts | grep -E '^[-+][^-+]'` prints exactly the `function printDisambiguation(` line removed and the six JSDoc lines plus the `export function printDisambiguation(` line added. RC-3 `git diff <phase_base_sha>..HEAD -- graphing-tools/resolve.ts graphing-tools/paths.ts graphing-tools/meta.ts` prints nothing.
 
 ## 10. Phase 3 — Red: HTML export and CLI wiring
 

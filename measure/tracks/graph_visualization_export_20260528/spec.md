@@ -60,7 +60,7 @@ Add `repo-graph export-dot <db> [options]` that writes a `.dot` document to stdo
 - Every node id and every label is a double-quoted string.
 - Escape rules: `\` becomes `\\`, `"` becomes `\"`, and each of `\n`, `\r\n`, and `\r` becomes one `\n` escape.
 - Drop NUL characters before any other step.
-- Truncate a label above 200 code points to its first 199 code points plus `…` (U+2026).
+- Truncate a node label above 200 code points to its first 199 code points plus `…` (U+2026). The cap covers node labels only: cluster labels (file paths) and edge labels (types) are escaped but never truncated.
 - The 200-code-point cap counts the ellipsis inside the limit and never splits a surrogate pair.
 - Ids are never truncated.
 - Node `label` holds the node display name.
@@ -90,7 +90,7 @@ Add `repo-graph export-html <db> [options]` that writes one self-contained `.htm
 - JSON-encode the block and escape `<`, `>`, `&`, U+2028, and U+2029 as `\u003c`, `\u003e`, `\u0026`, `\u2028`, and `\u2029`.
 - HTML-escape the `--title` text in `<title>` and `<h1>`: `&` to `&amp;`, `<` to `&lt;`, `>` to `&gt;`, `"` to `&quot;`, `'` to `&#39;`.
 - The client script sets text with `textContent` and never uses `innerHTML`.
-- Cap each embedded label at 200 code points with the V1 truncation rule.
+- Cap each embedded node label at 200 code points with the V1 truncation rule (cluster and edge labels are escaped but never truncated).
 - Write edges as index triples `[sourceIndex, targetIndex, edgeTypeIndex]` to bound size.
 - The data block holds `{ nodes, edges, edgeTypes }` with node keys `id`, `label`, `type`, `file`, `package`, `x`, `y`.
 - Node order follows byte order of id; `edgeTypes` is sorted and distinct; `x` and `y` are finite with at most one decimal.

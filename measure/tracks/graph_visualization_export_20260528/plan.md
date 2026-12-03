@@ -53,7 +53,7 @@ Shared selection pipeline before any exporter.
 DOT renderer plus the `export-dot` verb wiring.
 
 - [x] Task: Red Phase 2 — DOT and CLI tests (`export-cli-common.test.ts`, `export-dot.test.ts`, `export-cli.test.ts`) — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
-    - Evidence: Red tests committed as c5eeb93a09e1545d471d755351ed6e46af38201b (ED-0 passes; ED-1 to ED-7, CC-1 to CC-9, CD-1 to CD-3, ARC-1, ARC-2 fail on the absent exporter)
+    - Evidence: Red tests committed as c5eeb93a09e1545d471d755351ed6e46af38201b (ED-0 passes; ED-1 to ED-7, CC-1 to CC-9, CD-1 to CD-3, ARC-1, ARC-2 fail on the absent exporter); retries 2964f1c, 8fda2b9
     - [x] Add ED-0: validator controls (one valid, five invalid documents) — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
     - [x] Add ED-1: G1 selection through `exportDot` with shapes and order — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
     - [x] Add ED-2: hostile graph escaping round trip — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
@@ -115,6 +115,7 @@ Self-contained Canvas page plus the `export-html` verb wiring.
     - [ ] Add HC-4: hostile database through the CLI
     - [ ] Add ARC-3: `exportHtml` purity, client string exports, read-only handler
     - [ ] Add the CC suite for `export-html` (`defineCommonCliTests`) in the new file
+    - [ ] Add refusal-text, grouping-key, and M13 gate rows: the full stderr line of every `--output` refusal row equals the spec text for both verbs (Review A N6, Review C N10); a prototype-key `file_path` case for the grouping (Review B S19); the mutated-handler gate reads pass and fail counts, not the exit code (M13)
 
 - [ ] Task: Green Phase 3 — HTML export and CLI wiring
     - [ ] Create `graphing-tools/export-html.ts` with `exportHtml(graph, options)`
@@ -123,7 +124,7 @@ Self-contained Canvas page plus the `export-html` verb wiring.
     - [ ] Inline the hand-written Canvas 2D renderer as a TypeScript string constant
     - [ ] Compute the deterministic force-directed layout at export time with a fixed seed and iteration cap
     - [ ] Embed coordinates, pan, zoom, search by label, node details, edge hover, and legend
-    - [ ] Wire `export-html` like Phase 2 (usage, parser, help, case, catch, read-only open)
+    - [ ] Wire `export-html` like Phase 2 (usage, parser, help, case, catch, read-only open); the Commands row at `repo-graph.ts:210` already lists it
     - [ ] Run `bun test`; confirm Phase 3 tests pass
     - [ ] Commit: `feat(export): add interactive HTML visualization export`
 

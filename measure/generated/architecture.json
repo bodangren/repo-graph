@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T18:05:58.017Z",
+  "generated_at": "2026-12-03T18:27:07.008Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1548,7 +1548,7 @@
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/plan.md",
                 "extension": "md",
-                "size": 11555
+                "size": 11631
               },
               {
                 "type": "file",
@@ -1560,7 +1560,7 @@
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/verify-notes.md",
                 "extension": "md",
-                "size": 3569
+                "size": 9197
               }
             ]
           }

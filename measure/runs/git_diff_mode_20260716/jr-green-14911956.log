@@ -1,0 +1,72 @@
+# Green log — git_diff_mode_20260716 — Phase 2 remediation r2
+
+Role: Measure Jr Green. Session: Green · P2 · git_diff_mode.
+Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius.
+Phase heading: "Phase 2 — Change Classification (D2)".
+Repo: `/home/daniebo/Desktop/repo-graph` (master).
+
+- Immutable `phase_base_sha`: `7c400e81278e226ba81f72b62bea884ab2b68299`.
+- Separate `role_base_sha`: `14911956ce521e08cc1fea1301dea1a43c2f2184`.
+- The role base matched HEAD before editing. Review artifacts were untracked and preserved.
+- Confirmed Red commit `b5e2dd6` is in `phase_base_sha..HEAD`.
+- Committed Red tests in `graphing-tools/diff-classify.test.ts` stayed unchanged.
+
+## Red command
+
+Command:
+`TMPDIR=<dedicated scratch> CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff-classify.test.ts"`
+
+The command launched before implementation edits. It completed after edits began, so it did not capture a clean pre-implementation failure. Its output was 21 pass, 0 fail. The final targeted run also passed with 21 tests and 8,832 assertions.
+
+## Implementation
+
+- `graphing-tools/diff.ts` checks current status before rejecting a symlink. A current symlink reports `scan-current`.
+- Unsafe symlinks, outside-root paths, directories, and non-regular files report null counts with `unsafe-path`.
+- Unsafe paths print one escaped stderr line each. The parse-budget line lists only files skipped by the 500-file budget.
+- The closure seeds only files selected for parsing. Over-budget and unsafe files do not seed closure discovery.
+- D3 and D4 behavior did not change.
+
+## Verification
+
+- Targeted D2 command: exit 0; 21 pass, 0 fail; 8,832 assertions.
+- Phase 1 and Phase 2 files: exit 0; 67 pass, 0 fail; 9,176 assertions.
+- EXISTING_SET: exit 0; 309 pass, 0 fail; 983 assertions.
+- FULL: exit 0; 1,163 pass, 7 skip, 0 fail; 32,701 assertions; 60 files.
+- `bun run typecheck`: exit 0.
+- `bun run typecheck:compat`: exit 0.
+- `bun run lint`: exit 0.
+- `bun run generate`: exit 0.
+- `bash measure/doctor.sh`: exit 0 after generated-facts commit `ef765013d1875b9557081df30cd4378766d1c03c`.
+- Mechanical `role-gate`: PASS.
+- Updated `graph.db` for `graphing-tools/diff.ts`: 416 to 418 nodes, 1,235 to 1,237 edges.
+- Build-graph checkpoint: `no-report-warranted`; no utility or skill defect was observed.
+
+## Plan and commit evidence
+
+- Implementation commit: `baedb9ba6a4d291ac00ef8aeb783c982d5dc5cc9`.
+- Plan-evidence commit: `b6a2e08959a4ca03209b51665158b7394c4f0f1a`.
+- Generated-facts commit: `ef765013d1875b9557081df30cd4378766d1c03c`.
+- Follow-up plan commit: `77de194f578d632ab44b1afe8b265591e5c9d061`.
+- The plan marks Tests D2 complete with Red evidence and records the r2 implementation SHA.
+- The Phase 2 manual verification task remains `[b]` with `(deferred:build)`.
+
+New file added: `measure/runs/git_diff_mode_20260716/jr-green-14911956.log`.
+
+```
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 2 — Change Classification (D2)
+baseline_sha: 14911956ce521e08cc1fea1301dea1a43c2f2184
+role_base_sha: 14911956ce521e08cc1fea1301dea1a43c2f2184
+phase_base_sha: 7c400e81278e226ba81f72b62bea884ab2b68299
+commits: fix(diff): classify unsafe paths and bound parsed closure baedb9ba6a4d291ac00ef8aeb783c982d5dc5cc9; measure(plan): record D2 Green r2 evidence b6a2e08959a4ca03209b51665158b7394c4f0f1a; measure(generated): refresh architecture after D2 Green r2 ef765013d1875b9557081df30cd4378766d1c03c; measure(plan): close D2 Red task evidence 77de194f578d632ab44b1afe8b265591e5c9d061
+tests_run: initial targeted Red command completed during edits, exit 0 (21 pass); final targeted exit 0 (21 pass); Phase 1 and 2 exit 0 (67 pass); EXISTING_SET exit 0 (309 pass); FULL exit 0 (1163 pass, 7 skip, 0 fail); typecheck/typecheck:compat/lint/generate/doctor exit 0
+files_changed: graphing-tools/diff.ts; measure/tracks/git_diff_mode_20260716/plan.md; measure/generated/architecture.json; measure/runs/git_diff_mode_20260716/jr-green-14911956.log
+plan_updates: Tests D2 marked [x] with Red SHA evidence; Implement D2 classification marked [x] with implementation SHA and verification evidence; Phase 2 manual verification remains [b] (deferred:build)
+known_failures: none
+handoff: F1, F2, B1, and S9 are fixed; manual verification remains with Build; immutable phase_base_sha is 7c400e81278e226ba81f72b62bea884ab2b68299; final Green code-and-plan HEAD is 77de194f578d632ab44b1afe8b265591e5c9d061
+dispositions: F1=FIX; F2=FIX; B1=FIX; S9=FIX
+END_MEASURE_AGENT_RESULT
+```

@@ -37,27 +37,27 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 
 ## Phase 2 — Change Classification (D2)
 
-- [~] Task: Tests D2 — classification (`graphing-tools/diff-classify.test.ts`, Red)
+- [x] Task: Tests D2 — classification (`graphing-tools/diff-classify.test.ts`, Red) — 0a5d6b5
     - Evidence: 0a5d6b5 test(diff) Red — 16 tests (4 pass by design: FX-2 x2, D2-11, ARC-3 identifiers; 12 fail for the expected missing-behavior reasons: D2-1 to D2-10, D2-12, ARC-3 export); counts in measure/runs/git_diff_mode_20260716/mid-red-7c400e8.log; `bun run typecheck` pass; Phase 1 files 46 pass; EXISTING_SET 309 pass, 0 fail
-    - [ ] Add: a file that git lists as added and that has no DB nodes classifies `added`
-    - [ ] Add: D2-2 — gone from disk with no DB nodes counts into `unknown` with no entry
-    - [ ] Add: a rename reports the old path as `removed` and the new path as `added` with `renamedFrom`
-    - [ ] Add: D2-8 — rename target with DB nodes classifies `modified` with `renamedFrom` and null `scan-current` counts
-    - [ ] Add: D2-3 — deleted file classifies `removed` with former node and edge counts from the DB oracle
-    - [ ] Add: edited function that adds one line yields `modified` with correct per-node added/removed/changed counts
-    - [ ] Add: a body edit that keeps the line count and the JSDoc is not detected as `changed`
-    - [ ] Add: scan-current file reports null counts with reason `scan-current`
-    - [ ] Add: over-budget files report null counts with reason `over-budget`, and the message lists the skipped files
-    - [ ] Add: D2-10 — over-budget closure exits 2, names the budget, and leaves stdout empty
-    - [ ] Add: classification performs no DB writes (assert DB mtime unchanged)
-    - [ ] Add: `--json` output matches the Phase 2 schema fields
+    - [x] Add: a file that git lists as added and that has no DB nodes classifies `added`
+    - [x] Add: D2-2 — gone from disk with no DB nodes counts into `unknown` with no entry
+    - [x] Add: a rename reports the old path as `removed` and the new path as `added` with `renamedFrom`
+    - [x] Add: D2-8 — rename target with DB nodes classifies `modified` with `renamedFrom` and null `scan-current` counts
+    - [x] Add: D2-3 — deleted file classifies `removed` with former node and edge counts from the DB oracle
+    - [x] Add: edited function that adds one line yields `modified` with correct per-node added/removed/changed counts
+    - [x] Add: a body edit that keeps the line count and the JSDoc is not detected as `changed`
+    - [x] Add: scan-current file reports null counts with reason `scan-current`
+    - [x] Add: over-budget files report null counts with reason `over-budget`, and the message lists the skipped files
+    - [x] Add: D2-10 — over-budget closure exits 2, names the budget, and leaves stdout empty
+    - [x] Add: classification performs no DB writes (assert DB mtime unchanged)
+    - [x] Add: `--json` output matches the Phase 2 schema fields
 - [x] Task: Implement D2 classification (Green) — be1fc38
     - [x] Compare DB nodes against a fresh in-memory `scanProject` parse; never persist
     - [x] Apply the `changed` definition (line span, `summary`, `documentation`, `tags`); count only edges whose source node belongs to the changed file, keyed with `edgeKey` (export it from persistence.ts); keep node ids per file for D3
     - [x] Apply the null-count rules (`scan-current`, `over-budget` with the 500-file new-parse budget) and the staged `--json` fields
     - [x] Emit human summary table and `--json` report
     - Evidence: implementation commit `be1fc38a03f988b91423f8744e9273477a44cdf8`; targeted Phase 2 test (16 pass, 0 fail); Phase 1 tests (46 pass, 0 fail); EXISTING_SET (309 pass, 0 fail); FULL (1158 pass, 7 skip, 0 fail).
-- [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+- [b] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md) (deferred:build)
 
 ---
 

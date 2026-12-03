@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T10:55:13.032Z",
+  "generated_at": "2026-12-03T10:58:41.278Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1482,7 +1482,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/plan.md",
                 "extension": "md",
-                "size": 11869
+                "size": 11881
               },
               {
                 "type": "file",
@@ -3007,6 +3007,12 @@
                 "path": "runs/git_diff_mode_20260716/phase-acceptance-7ca59ec.json",
                 "extension": "json",
                 "size": 15342
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/jr-green-f7be6f7.log",
+                "extension": "log",
+                "size": 3823
               },
               {
                 "type": "file",

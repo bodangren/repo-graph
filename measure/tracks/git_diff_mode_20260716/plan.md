@@ -107,5 +107,5 @@ Features are implemented in dependency order: git-ref discovery first, then clas
     - Evidence: docs and regenerated architecture committed as `c6bf593` (`docs(diff): document the repo-graph diff verb`); DOC-1 11/11, Phase 1–3 91/91, EXISTING_SET 309/309, full suite 1198 pass/7 skip/0 fail. `bun run check` reached doctor but failed because it regenerates `measure/generated/architecture.json` before doctor checks the uncommitted generation.
     - Evidence: compiled binary returned 0 for valid `HEAD~1`, 2 for `no-such-ref`, and 2 for `--bogus` at `beeb58c`.
     - Evidence: r2 docs fix: 308cb6d9efaad657486e4ba7843dfd1150bb01a5.
-- [x] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md) — ee5bc5c
     - Evidence: verify-notes.md, ee5bc5c; mechanical, no human sign-off

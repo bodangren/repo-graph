@@ -8,7 +8,7 @@ Features are implemented in dependency order: shared filter engine first, then D
 
 Shared selection pipeline before any exporter.
 
-- [x] Task: Add export options to contract
+- [x] Task: Add export options to contract — 9010097
     - [x] Add `ExportGraphNode`, `ExportGraphEdge`, `ExportGraph`, `ExportSelectOptions`, and `ExportSelection` to `contract.ts` with the fields of test-strategy section 6.1 and 6.2
     - [x] Add `ExportDotCommandArgs` and `ExportHtmlCommandArgs` interfaces to `contract.ts`
     - [x] Extend `Subcommand`, `ParsedArgsHints`, and `ParsedArgs` for both verbs
@@ -43,7 +43,7 @@ Shared selection pipeline before any exporter.
     - [x] Commit: `feat(export): add shared filter engine for graph exports`
     - Evidence: implementation ccf1a9fc76ee3e124a3f494ca3f78c3144a3d0ab; targeted 48 pass, EXISTING_SET 316 pass, FULL 1246 pass and 7 skip, 0 fail; typecheck, typecheck:compat, lint, generate, and doctor exit 0.
 
-- [ ] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+- [~] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
 ---
 

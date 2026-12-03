@@ -103,3 +103,21 @@ Rows R1 ran at commit three, and rows R2 ran at commit five. Rows R3 ran after t
 | `sha256sum` and `stat %Y` of the DB around every diff run | 0 | Hash `c1e7f2bb` before the update row and `b1ed09f5` after it; both stayed fixed across all diff runs; no `*.db` sidecar in the scratch repo |
 
 Results match spec D3 and D4. Blast entries sort by dependent count desc then path asc. Each entry excludes its own file. Test dependents list apart from source dependents. The pre-update `b.ts` entry lists removed `c.ts` because the DB still holds its edge; that is the baseline design, not a leak. Depth 3 output equals `affected` output minus the seed file. Scope filters dependents only. Removed `c.ts` lists former importer `a.ts`. Added `new.ts` holds count 0 with no self entry. Stale files warn with real counts and the `repo-graph update` command; `--strict` exits 1. Scan-current files warn with null counts; `--strict` exits 0. Added-only and removed-only ranges exit 0 with empty stderr under `--strict`. Totals sum files with non-null counts only. The unsafe-path symlink and the over-budget files keep DB-seeded blast entries. The DB did not change across any diff run.
+
+## Phase 3 addendum (post fix round)
+
+This section records mechanical verification. It claims no human sign-off.
+
+The main receipts above predate the fix round (`a02a6cd` then `1a46fc6` r3). This addendum re-runs the symlink and staleness rows on the current HEAD. Scratch root is `/home/daniebo/.cache/repo-graph-scratch/diff-verify-p3r3` with its own repo and DB. Base HEAD is `1defba0`. The tree was clean.
+
+Setup built a two-file repo. `a.ts` imports `b.ts`. Scan wrote the DB. Commit 2 replaced tracked `a.ts` with a symlink to a FIFO. Commit 3 repointed the symlink to `/dev/zero`. Commit 4 restored `a.ts` as a regular file with an edit. Commit 5 added one export to `a.ts`.
+
+| Command | Exit | Excerpt |
+|---|---|---|
+| `timeout 15 diff <db> HEAD~1 --committed` at commit 2 (symlink to FIFO) | 0 | 0.2 s; `a.ts: modified (unsafe-path)`; one stderr line `Diff skipped unsafe path: a.ts`; no stale line |
+| `timeout 15 diff <db> HEAD~1 --committed` at commit 3 (symlink to `/dev/zero`) | 0 | 0.2 s; `a.ts: modified (unsafe-path)`; one stderr line `Diff skipped unsafe path: a.ts` |
+| `diff <db> HEAD~1 --committed` at commit 5 (stale regular file) | 0 | `Diff stale file a.ts; counts: nodes added 1, removed 0, changed 1; edges added 1, removed 0`, plus the `repo-graph update` command |
+| `diff <db> HEAD~1 --committed --strict` at commit 5 | 1 | Exit 1 with the stale file present |
+| `update <db> a.ts` then `diff <db> HEAD~1 --committed --strict` | 0 | `a.ts: modified (scan-current)`; stderr holds the scan-current line; exit 0 |
+
+Results match spec D4. The symlink rows never block and never print a stale line. The stale row warns with real counts and trips `--strict`. The scan-current row warns with null counts and leaves `--strict` at 0.

@@ -1,0 +1,68 @@
+Review C (CLI/API/UX contract) log
+HEAD = audited_head_sha = role_base_sha = 7ca59ec269c502865bdee39c9bb45cdedaf4d81e (git rev-parse HEAD)
+phase_base_sha = 26e914df89485c6f05b9ad57eac60a8bc951e29a
+Track git_diff_mode_20260716, Phase 1 (D1 git-ref discovery). Light gate: one pass.
+Verdict: PASS. Blocking findings: none. Nonblocking findings: N1 to N7.
+Scratch: S=/home/daniebo/.cache/repo-graph-scratch/review-c-7ca59ec, own TMPDIR=$S/tmp, cwd=$S/cwd (not a git repo). Fixtures came from the test helpers makeDiffFixture, makeMonorepoFixture and makeNonGitFixture (graphing-tools/diff-fixtures.ts) under $S/tmp. Each run used Bun.spawnSync so stdout and stderr stayed separate. No shell redirection.
+
+Check 1, usage errors (all exit 2, stdout empty, text 'Usage error: <reason>. Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]'):
+  no argument and '<db>' only: 'a database and a git ref are required'
+  '<db> HEAD extra': 'unexpected argument extra'
+  '--bogus' and '-x': 'unknown option <flag>'
+  '--depth' last, '--scope' last, '--scope --json': '<flag> needs a value'
+  '--depth abc', '0', '2.5', '1e1', '': '--depth needs a whole number of 1 or more'
+  '--depth -1': '--depth needs a value' (a dash value reads as a flag, the same as verify)
+  '--depth=3', '--scope=src': '<flag> does not take --flag=value; write --flag value'
+  repeated '--depth', '--scope', '--json -j': '<flag> was given more than once'
+  Style matches the verify and benchmark parsers (cli.ts:94, 129, 182). main() maps the error at repo-graph.ts:798-801 to exit 2 on stderr, also with --json.
+  '--depth 11' and '--depth 100' exit 0. The spec clamps above 10 and warns in Phase 3 (spec D3, strategy 6.1 'Exit 0 ... a depth clamp'). So an over-cap depth is not a usage error by spec.
+  '--scope ""' exit 0 (empty prefix accepted).
+
+Check 2, exit codes (live):
+  ok (HEAD~2, --committed, HEAD empty, monorepo) exit 0
+  invalid ref: no-such-ref, HEAD~99, HEAD^{tree} 'The git ref does not name a commit: <ref>.'; a..b, HEAD..HEAD~1, 'HEAD HEAD', '' 'The git ref is not valid: <ref>. Use one revision, not a range.'; all exit 2, stdout empty, also with --json
+  non-git root (HEAD and no-such-ref): 'not inside a git work tree: <root>' exit 2 (order is right: the work-tree check comes before the ref check)
+  root = <repo>/.git: same message, exit 2
+  DB with no project root, a zero-byte file, and a SQLite file without a meta table: 'no project root' exit 2
+  missing DB (also --json): 'Database not found: <path>' exit 2
+  corrupt DB: 'file is not a database' exit 4. A directory as DB: 'disk I/O error' exit 4.
+  Process cwd does not matter: a run from the repo-graph repo and from a non-git directory gave the same output (git runs in the DB project root).
+
+Check 3, output:
+  Human output HEAD~2 lists 13 lines 'path: label', then 'Ignored: 3' and 'Unknown: 0'. The rename target line reads 'src/renamed.ts: added (renamed from src/old.ts)'. Labels are added, modified, removed.
+  Empty diff prints only 'Ignored: 0' and 'Unknown: 0'.
+  JSON is one compact line with a newline, the same style as affected, explore, audit and verify. Key order: ref, committed, files, unknown, ignored. files[] key order: path, gitStatus, renamedFrom (renamedFrom only on src/renamed.ts). Paths with a space and a non-ASCII letter are exact. The sort is ascending by path.
+  Two runs of the human and the JSON output are byte-identical. Tag, full sha, 7-character sha and the shell-character tag give equal files. No 'pwned' file appears.
+  Stdout holds data only. Stderr was empty in every success run. Phase 1 prints no warning.
+
+Check 4, flags that later phases own: --depth 3, --depth 100, --scope src/app/, --scope nomatch/, --strict, and all three together give a JSON output byte-identical to the plain run (exit 0, stderr empty). The human output is also identical. Phase 1 effect: parsed and validated, then ignored. --strict exits 0 on the fixture DB where src/a.ts and others are stale. The help text describes the Phase 3 behavior as live (N1).
+
+Check 5, registry parity: contract.ts has 'diff' in Subcommand, DiffCommandArgs (dbPath, ref, committed, json, depth?, scope?, strict) and a ParsedArgs arm. cli.ts parseDiffArgs returns exactly that shape and parseArgs has 'case "diff"'. repo-graph.ts has the help branch, the Commands row, the main() usage mapping and 'case "diff"' to handleDiff. handleDiff opens the DB with { readonly: true } and closes it in finally. ExitCode is unchanged. bun run typecheck exit 0.
+
+Check 6, help: 'help diff', 'diff --help' and 'diff -h' print the same eight lines: the usage line, the baseline sentence, five flags, and 'This command does not rebuild the graph at <git-ref>.' The top-level Commands list has the row '  diff     <db> <git-ref>  Discover changed TypeScript files from git'.
+
+Tests: TMPDIR=$S/tmp CI=true bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 164 pass, 0 fail, 574 expect() calls, 4 files, 6.12 s.
+
+Repo state at the end: HEAD unchanged. git status shows only untracked measure/runs outputs. graph.db is gitignored and dates from 06:37, before this review. No benchmark/ directory with results. /tmp holds no rg-diff entry.
+
+Findings (all nonblocking):
+  N1 [Help/UX] --depth, --scope and --strict have no effect in Phase 1, but 'help diff' says 'Exit 1 when a changed file is stale' as if live. A CI run with --strict exits 0 on a stale graph. Strategy RA-10 sets this on purpose. Fix before release only if Phase 1 ships alone.
+  N2 [Contract] --depth above 10 and an empty --scope are accepted with no message. Depth above 10 is a clamp plus warning in Phase 3, not a usage error.
+  N3 [Help] The diff row in the top-level help starts its description at column 41. Most rows start at column 40. The row lists no flag, and its wording covers discovery only.
+  N4 [Error] 'no project root' and 'file is not a database' name no database and give no next step. A deleted project root gives 'not inside a git work tree', because runGit hides a missing directory or a missing git binary.
+  N5 [JSON] With --json every error gives empty stdout. verify --json writes {"error": ...} on stdout. The spec pins the diff behavior.
+  N6 [Parser] A repeated --json, --committed or --strict is a usage error. verify accepts a repeated --json. The strategy does not pin it.
+  N7 [Stage] 'unknown' and 'Unknown: 0' are always 0 in Phase 1. A file that git lists as deleted and the DB never scanned shows as removed. Phase 2 changes this.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 1 — Contract & Git-Ref Discovery (D1)
+commits: none
+tests_run: TMPDIR=<own scratch> CI=true bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 164 pass, 0 fail in 4 files; bun run typecheck exit 0; live CLI runs: 22 usage-error cases exit 2, invalid ref exit 2, non-git root exit 2, missing DB exit 2, no project root exit 2, corrupt DB exit 4, valid runs exit 0
+files_changed: measure/runs/git_diff_mode_20260716/review-c-ux-api-7ca59ec.json and .log only
+plan_updates: none
+known_failures: none blocking; N1 to N7 are nonblocking (N1 --depth, --scope and --strict have no Phase 1 effect while help describes the Phase 3 behavior; N2 over-cap depth and empty scope accepted silently; N3 misaligned top-level help row; N4 bare error texts and a misleading message for a deleted project root; N5 empty stdout in --json error cases versus verify; N6 repeated --json is a usage error; N7 unknown is a Phase 1 placeholder 0)
+handoff: PASS at 7ca59ec269c502865bdee39c9bb45cdedaf4d81e. Every bad command line exits 2 with the 'Usage error: <reason>. Usage: ...' style. Exit codes are right: ok 0, invalid ref 2, non-git root 2, missing DB 2, no project root 2, corrupt DB 4. The JSON matches the Phase 1 stage of spec D2 with stable key order, and human output is deterministic. The registry in contract.ts matches cli.ts and repo-graph.ts. Stdout holds data only and stderr is empty. The three later-phase flags are parsed and validated, then ignored: the output is byte-identical with and without them (N1). The spec clamps --depth above 10 in Phase 3, so the brief item 'above the cap exits 2' does not apply. No output is wrong. No retry is necessary. Optional follow-ups: say 'no effect before Phase 3' in help diff or finish Phases 2 and 3 before release (N1); name the DB path in 'no project root' (N4).
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,31 @@
+Review B (security, validation, data risk) for git_diff_mode_20260716, Phase 1 (D1).
+Light gate, one pass. Audit-only. HEAD 7ca59ec269c502865bdee39c9bb45cdedaf4d81e (phase_base_sha 26e914df89485c6f05b9ad57eac60a8bc951e29a).
+Result JSON: measure/runs/git_diff_mode_20260716/review-b-security-7ca59ec.json
+
+Verdict: pass, no blocking finding.
+- Argv injection is closed. The parser rejects every dash-leading token. resolveGitRef rejects a leading dash, a range and any whitespace, and uses --end-of-options, ^{commit} and a 40-64 hex check. The diff call takes only the sha and -- after it. No shell is used (execFileSync with an argv array). 6 marker probes: no injected command ran.
+- diff.external, textconv, a diff driver command, core.pager, pager.diff, a hooksPath hook, GIT_EXTERNAL_DIFF and GIT_PAGER did not run.
+- The DB handle is read-only: hash, mtime and directory listing stayed equal, also in a read-only directory. maxBuffer returns undefined with no partial output. Errors leak no env.
+- Focused run: 46 pass, 0 fail.
+
+Nonblocking findings: S1 core.fsmonitor from repo config runs on a working-tree diff. S2 inherited GIT_DIR gives a wrong list (product) and lets the fixtures commit into that repo (tests). S3 raw filenames in human output forge lines. S4 the ref is echoed raw. S5 no timeout. S6 git diff rewrites the .git/index stat cache. S7 carry-forward for Phase 2 disk reads (symlinks, a path under the root) and Phase 3 --scope.
+
+Scratch: /home/daniebo/.cache/repo-graph-scratch/review-b-7ca59ec still exists, because the shell denied my cleanup command. Probe scripts are in measure/runs/git_diff_mode_20260716/review-b-7ca59ec-tools/.
+
+MEASURE_AGENT_RESULT
+role: review-b
+track: git_diff_mode_20260716
+phase: Phase 1 — Contract & Git-Ref Discovery (D1)
+phase_base_sha: 26e914df89485c6f05b9ad57eac60a8bc951e29a
+role_base_sha: 7ca59ec269c502865bdee39c9bb45cdedaf4d81e
+audited_head_sha: 7ca59ec269c502865bdee39c9bb45cdedaf4d81e
+status: pass
+security_applicability: applicable
+blocking_findings: 0
+nonblocking_findings: 7 (S1 Minor, S2 Minor, S3 Minor, S4 Nit, S5 Nit, S6 Nit, S7 Nit carry-forward)
+retry_recommendation: none
+confidence: high
+result_artifact: measure/runs/git_diff_mode_20260716/review-b-security-7ca59ec.json
+changed_files: measure/runs/git_diff_mode_20260716/review-b-security-7ca59ec.json, measure/runs/git_diff_mode_20260716/review-b-security-7ca59ec.log, measure/runs/git_diff_mode_20260716/review-b-7ca59ec-tools/*
+handoff: none. No question for the user. Facts changed: none.
+END_MEASURE_AGENT_RESULT

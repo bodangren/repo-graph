@@ -1,0 +1,30 @@
+Review A (correctness and architecture) for git_diff_mode_20260716, Phase 1, audited head 7ca59ec.
+Route: claude-agent/opus#high. Result JSON: measure/runs/git_diff_mode_20260716/review-a-correctness-7ca59ec.json
+
+Gates:
+- Phase 1 tests: 46 pass, 0 fail.
+- Red claim at 1c85809 (scratch): 3 pass, 43 fail. This matches plan.md.
+- EXISTING_SET: 308 pass, 1 fail. The failure is a load timeout in verify-type-coverage.test.ts. With --timeout 60000 the file gives 8 pass.
+- typecheck, typecheck:compat, doctor: exit 0.
+- Full suite through heavy-run.sh: 1142 pass, 7 skip, 0 fail, 59 files.
+- Mutations: 25 run, 23 fail a named test. Two survive: drop -M (N1) and drop the sort (N2). A probe shows that the code is correct for both.
+- RC-1 is empty. RC-2 shows 1 insertion and 31 deletions in verify.ts. The helper bodies are verbatim.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: pass
+track: git_diff_mode_20260716
+phase: Phase 1 — Contract & Git-Ref Discovery (D1)
+baseline_sha: 26e914df89485c6f05b9ad57eac60a8bc951e29a
+role_base_sha: 7ca59ec269c502865bdee39c9bb45cdedaf4d81e
+phase_base_sha: 26e914df89485c6f05b9ad57eac60a8bc951e29a
+audited_head_sha: 7ca59ec269c502865bdee39c9bb45cdedaf4d81e
+commits: none (audit only)
+tests_run: Phase 1 tests 46 pass 0 fail; Red at 1c85809 3 pass 43 fail; EXISTING_SET 308 pass 1 fail (load timeout, 8 pass with --timeout 60000); typecheck 0; typecheck:compat 0; doctor 0; FULL 1142 pass 7 skip 0 fail; 25 mutants, 23 killed
+files_changed: measure/runs/git_diff_mode_20260716/review-a-correctness-7ca59ec.json; measure/runs/git_diff_mode_20260716/review-a-correctness-7ca59ec.log; measure/runs/git_diff_mode_20260716/review-a-7ca59ec-tools/mutate.ts; measure/runs/git_diff_mode_20260716/review-a-7ca59ec-tools/probe-git.ts
+blocking_findings: none
+nonblocking_findings: N1 drop -M survives (git default diff.renames=true; strategy M1 claim false); N2 sort unpinned; N3 closeout receipts M1-M7, RC-1, RC-2 not recorded; N4 manual verification [x] with mechanical evidence only; N5 help describes Phase 3 flags; N6 missing root directory gives the work-tree message; N7 verify-type-coverage 5000 ms timeout under load
+retry_recommendation: none
+confidence: high
+handoff: No fix round is necessary. Send N1 to N3 to measure/tech-debt.md (light gate). The orchestrator decides N4.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,66 @@
+# Phase acceptance log — git_diff_mode_20260716 — Phase 1 (D1)
+
+Role: measure-phase-acceptance. Route: claude-agent/sonnet#xhigh (ra-quota run_id 7330).
+Repo: /home/daniebo/Desktop/repo-graph (master).
+Phase: "Phase 1 — Contract & Git-Ref Discovery (D1)".
+
+- `phase_base_sha`: `26e914df89485c6f05b9ad57eac60a8bc951e29a`.
+- `role_base_sha` and `audited_head_sha`: `7ca59ec269c502865bdee39c9bb45cdedaf4d81e`.
+- Result JSON: `measure/runs/git_diff_mode_20260716/phase-acceptance-7ca59ec.json`.
+
+## Gate results at the audited HEAD
+
+| Check | Result |
+|-------|--------|
+| Focused: `bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts` | exit 0; 46 pass, 0 fail, 344 expect calls |
+| `bun run typecheck` | exit 0 |
+| `bun run typecheck:compat` | exit 0 |
+| `bun run doctor` | exit 0 (eslint and generated-docs freshness) |
+| Full suite through `heavy-run.sh` | 1142 pass, 7 skip, 0 fail, 23869 expect calls, 59 files, 205.33 s |
+| RC-1 (`--diff-filter=MD` on `*.test.ts`) | prints nothing |
+| RC-2 (`verify.ts` stat) | 1 insertion (the `./git` import), 31 deletions (the helper move) |
+| `git diff --check 26e914d..HEAD` | exit 0 |
+| `role-gate` for review-a, review-b, review-c | each prints PASS (exit 0) |
+
+## Mutation receipts (scratch copy of HEAD, each file restored and compared)
+
+| ID | Mutation | Result |
+|----|----------|--------|
+| M1 | remove `-M` | SURVIVES: 46 pass, 0 fail (git defaults `diff.renames=true`) |
+| M2 | remove `-z` | 11 fail: CLI-4, D1-1 to D1-8, D1-12, D1-13 |
+| M3a | drop `--relative` | 1 fail: D1-8 |
+| M3b | run the diff call from another cwd | 11 fail, D1-8 among them |
+| M4 | git call as one shell string | 2 fail: ARC-1, D1-12 |
+| M5 | ignore `--committed` | 2 fail: D1-2, D1-7 |
+| M6 | `resolveGitRef` before the work-tree check | 1 fail: D1-10 |
+| M7 | open the DB without `readonly: true` | 1 fail: ARC-2 |
+
+M1 is a nonblocking finding (F1 in the JSON). The code is right. The test fixture cannot see the flag.
+
+## Prerequisites and deviations
+
+- Review A, Review B and Review C each pass at `7ca59ec`. No test-only commit separates them from the audited HEAD.
+- No adversarial result exists. The PM light-gate rule waived the round. The acceptance gate does not require it.
+- Red gate waiver: `graphing-tools/diff-fixtures.ts` has no `.test.ts` suffix. The orchestrator waived the single finding. The helper is test-only code.
+- Manual verification is mechanical (`verify-notes.md`, 4049488). It claims no human sign-off.
+- All three reviews ran on Claude. Final acceptance needs a family other than Claude.
+
+## Hygiene
+
+- No tracked file changed. HEAD stayed at `7ca59ec`.
+- The folder `measure/runs/git_diff_mode_20260716/phase-acceptance-7ca59ec-tools/` holds `mutate.ts`, `probe-unmerged.ts`, and two scratch copies, `pristine/` and `work/`. The shell rules deny `rm`, and the guard blocks `mv`. The orchestrator must delete `pristine/` and `work/`.
+
+## Result
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 1 — Contract & Git-Ref Discovery (D1)
+commits: none (audit only; audited HEAD 7ca59ec269c502865bdee39c9bb45cdedaf4d81e, phase base 26e914df89485c6f05b9ad57eac60a8bc951e29a)
+tests_run: focused diff run exit 0 (46 pass, 0 fail); bun run typecheck exit 0; bun run typecheck:compat exit 0; bun run doctor exit 0; full suite via heavy-run.sh 1142 pass, 7 skip, 0 fail; RC-1 empty; RC-2 only the helper move; mutations M2 to M7 killed by their named tests, M1 survives; role-gate review-a, review-b, review-c exit 0
+files_changed: measure/runs/git_diff_mode_20260716/phase-acceptance-7ca59ec.json; measure/runs/git_diff_mode_20260716/phase-acceptance-7ca59ec.log; measure/runs/git_diff_mode_20260716/phase-acceptance-7ca59ec-tools/ (mutate.ts, probe-unmerged.ts, and scratch copies pristine/ and work/ to remove)
+plan_updates: none (gate-only role)
+known_failures: none blocking; nonblocking F1 to F7 in the result JSON (M1 survives, manual verification mechanical, plan.md:13 pinned counts, four deviations, dead copy branch at diff.ts:48, tech-debt carry-forward, scratch copies to remove)
+handoff: Phase 1 is accepted at 7ca59ec. No adversarial round ran and the acceptance gate does not require one. Apply F2 and F3 as plan.md text edits at the next plan commit, record F4 in metadata.json deviation_notes, send F1, F5 and F6 to measure/tech-debt.md, and delete the pristine/ and work/ folders from the tools folder. A plan-only commit does not change the audited product content, but a new HEAD needs a new acceptance run if the orchestrator requires one for every HEAD. Route final acceptance to a family other than Claude. No question for the user.
+END_MEASURE_AGENT_RESULT

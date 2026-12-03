@@ -1,0 +1,43 @@
+Review C r2 (CLI/API/UX contract), Phase 3 — delta re-bind at 1defba0401b3e1dbf0a852ce701c17321bb7f590
+phase_base_sha d51896d712b8eb36ff1b3151e366d6f1e231b2ad; r1 audited 7e470d12b829a5c2b2c81a488ef613f8397ff188 (PASS). Fix round: Red r3 08147af, Green r3 1a46fc6.
+Verdict: PASS (light gate, last round). No output is wrong. Result JSON: measure/runs/git_diff_mode_20260716/review-c-ux-api-1defba0.json
+
+Scratch: S=/home/daniebo/.cache/repo-graph-scratch/review-c-1defba0, TMPDIR=$S/tmp, cwd=$S/cwd (not a git repo). Builders: measure/runs/git_diff_mode_20260716/review-c-1defba0-tools/ (setup.ts, delta.ts, unsafe.ts, fifo-live.ts, verify-reach.ts, real.ts). Each run used Bun.spawnSync, so stdout and stderr stayed separate. No shell redirection.
+
+Delta read: git diff 7e470d1..1defba0 -- graphing-tools = affected.ts (3 lines: optional reachTableReady field), diff.ts (16 lines: D4 takes freshness from the D2 deltaReason; unsafe-path files are skipped in the D4 loop; the reach-table check runs once per run), diff-guard.test.ts (new tests T7 to T10). cli.ts, contract.ts, repo-graph.ts, git.ts and test-strategy.md are unchanged.
+
+Results:
+  N9 (FIFO hang) RESOLVED. Tracked src/p.ts is a symlink to a live FIFO. Under 'timeout 15': head human exit 0 in 242 ms, stderr 'Diff skipped unsafe path: src/p.ts' (one line, no stale line); --strict exit 0 in 238 ms; --json exit 0 in 243 ms with one warnings entry. The r1 code on the same database exits 124 after 15015 ms. The blast radius is still computed for the unsafe file (src/q.ts).
+  Differential (delta.ts): 39 commands against the r1 code and the head, byte comparison of stdout, stderr and exit code: 36 EQUAL, 3 DIFF (all on lnk.db, a symlink to a regular file: the stale line with null counts is gone, --strict is 0 instead of 1, the JSON warnings array is one entry shorter), 0 unexpected. Equal cases: base.db human, --json, --depth 3, --depth 11, --scope, --strict (exit 1), --committed; cur.db; all.db --strict (exit 0); relative database path with spaces; mass.db human, --json, --strict (stderr 157252 bytes); mass-current.db; 13 error cases; help diff; help.
+  Mixed repo (unsafe.ts): FIFO symlink, dangling symlink and directory in place of a file give one unsafe line each, in path order, and no stale line. Stale regular files b.ts and g.ts still warn with real counts (b.ts: nodes added 1, removed 0, changed 1; edges added 1, removed 0) and 'Refresh with repo-graph update '<db>' '<abs path>'.'. A symlink with equal size and mtime and a re-scanned regular file give one scan-current line with null counts. Line order: unsafe, stale, scan-current. --strict: exit 1 with stale regular files; exit 0 with only unsafe and scan-current files, also with --json. Warnings array equals the stderr lines in order. JSON key order unchanged. 26 of 26 checks PASS.
+  Reach change (verify-reach.ts): depth 1 to 10 head equals r1 byte for byte; blastRadius with and without the reach table is equal; core dependents equal the 'affected' command (7, 8, 9, then 10). 31 of 31 checks PASS.
+  Real repo, read-only: 4 diff runs exit 0; graph.db sha256 prefix 668ac129c278 and mtime equal before and after; repo root entries equal (no benchmark/, no new graph.db).
+  Self-correction: my first unsafe.ts run had one FAIL from a wrong expectation of mine ('changed 0'; the real value is 'changed 1'). The output was right. I fixed the check; the rerun has 0 failures.
+
+Findings (all nonblocking):
+  N16 [Nit, new] A modified file with nodes but no files row now warns stale with real counts and --strict exits 1 (r1: silent, exit 0). Cause: D4 now reads the D2 deltaReason, and D2 parses every file that is not 'current', so isFileStale 'missing' counts as stale. By code reading, scan and update do not produce this state (hand-edited or old DB only). The line is true. No test pins it. The test header says 'only stale is stale' (diff-guard.test.ts:34-36).
+  N10 [Minor, half resolved] The unsafe-path stale line with null counts is gone. The over-budget stale line still prints 'nodes added null, removed null, changed null' (mass.db HEAD, 5 lines, byte-equal to r1). --strict exits 1 for an over-budget stale file; spec line 55 allows it.
+  N11 [Minor, unchanged] The sentence period follows the closing quote of the update command.
+  N12 [Minor, unchanged] 505 stale files print 506 stderr lines (157252 bytes) with no cap.
+  N13 [Nit, unchanged] The human blast-radius block has no heading and does not show depth or scope.
+  N14 [Nit, unchanged] '--depth -1' says '--depth needs a value'.
+  N15 [Nit, unchanged] --scope './src' or an absolute path gives 0 silently; isTestFile skips tests/ and test/ directories (by code reading).
+  N4 [Nit, unchanged] Help text is true but incomplete (help diff and help are byte-equal to r1).
+  Carried from Phase 2, unchanged: N1 to N3 and N5 to N8.
+
+Tests: TMPDIR=<own scratch> CI=true bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 188 pass, 0 fail, 1167 expect() calls, 6 files, 20.65 s.
+
+Repo state at the end: HEAD unchanged (1defba0). git status shows no tracked change. Untracked paths are measure/runs files only. No benchmark/ or graph.db was created by my runs.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+commits: none
+tests_run: TMPDIR=<own scratch> CI=true bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 188 pass, 0 fail in 6 files; live CLI runs: 39-command byte comparison of the r1 code and the head (36 equal, 3 expected diff on the symlink case, 0 unexpected); N9 FIFO symlink under timeout 15 (head exit 0 in 0.24 s, r1 exit 124); mixed unsafe, stale and scan-current repo (26 of 26 checks); blast radius at depth 1 to 10 with and without the reach table versus the affected command (31 of 31 checks); real-repo read-only runs
+files_changed: measure/runs/git_diff_mode_20260716/review-c-ux-api-1defba0.json and .log, and scratch builders under measure/runs/git_diff_mode_20260716/review-c-1defba0-tools/
+plan_updates: none
+known_failures: none blocking. Nonblocking: N16 a modified file with nodes but no files row now warns stale and trips --strict (hand-edited or old DB only); N10 the over-budget stale line still prints null counts; N11 to N15 and N4 unchanged; N1 to N3 and N5 to N8 carried from Phase 2.
+handoff: PASS at 1defba0401b3e1dbf0a852ce701c17321bb7f590. N9 is fixed: a symlink to a FIFO finishes in 0.24 s with exit 0, one unsafe-path line and no stale line. Stale regular files still warn with real counts and the update command. --strict exits 1 only for stale files; scan-current and unsafe-path files give exit 0. The warnings array equals the stderr lines in order. JSON key order, human output, exit codes and help text are unchanged. No output is wrong. Optional follow-up for Green (not a gate): N16 skip 'missing' freshness in the D4 loop or document it. Facts changed: none for company-facing material.
+END_MEASURE_AGENT_RESULT

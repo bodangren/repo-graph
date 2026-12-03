@@ -1,0 +1,52 @@
+Verdict: FAIL. One blocking finding (S18). The new staleness loop reads unsafe changed paths. Nothing else in the new surface blocks.
+
+Blocking
+- S18 (new in 7e470d1, reopens the r2 fix S9 through a new path): diff.ts:449 calls isFileStale for every "modified" file. It does not check deltaReason and does not call safeDiskPath. isFileStale (meta.ts:104-125) uses existsSync, statSync and readFileSync, which follow symlinks. At the phase base the only call was behind safeDiskPath or symlinkIsCurrent.
+  - A changed path that is a symlink to /dev/zero: 1.26 GB RSS after 1.4 s, killed by my watchdog, no output.
+  - A FIFO (working tree, or a symlink to an outside FIFO): the verb hangs. The strace shows openat(src/a.ts, O_RDONLY) '<unfinished>'. Killed at 12 s.
+  - A symlink to an outside regular file, or a tracked directory replaced by a symlink to an outside directory: the outside file is read and hashed. The verb then prints 'Diff stale file ...; counts: nodes added null ...' next to the unsafe-path line, advises 'repo-graph update' on the symlink, and --strict exits 1. spec.md:50 and :100 say an unsafe path has null counts and a stale warning has real counts.
+  - A symlink with the stored size and mtime to an outside file: status scan-current, and the outside file is still read.
+  - A directory in place of the file is safe (EISDIR is caught, exit 0).
+  - No outside content reached the output. The DB hash stayed equal.
+  - Fix: skip files with deltaReason 'unsafe-path' in the loop, and check safeDiskPath before isFileStale for the others. Better: reuse the classifyFiles result (scan-current needs no second read). Add Red tests for a symlink to /dev/zero, a FIFO and an outside symlink. Assert exit 0 under --strict, no stale line, and a time limit.
+  - Test gap: diff-guard.test.ts has no unsafe case. T5 (diff-blast.test.ts:519-557) uses an in-root target and does not assert warnings.
+
+Clean results (new attack surface)
+- --depth, 24 values: 1 to 10 work. 11 and 9007199254740991 clamp to 10 with one warning. All other values (NaN, 0, 1e3, 1e400, 0x10, spaces, +5, 010, 1.5, Infinity, empty, Arabic digits, unsafe integers) give exit 2 in under 0.5 s.
+- --scope, 24 values (empty, .., /etc/passwd, regex characters, ESC, bidi, newline, 100000 characters): exit 0, valid JSON, correct counts. It is a literal startsWith on project-relative strings and never touches the file system or SQL. Human output never echoes it.
+- SQL: ten names with quote, percent, underscore, double quote, semicolon, space, $(id), backtick, -- and an accent each gave exactly their own importer. Every path is a bound parameter. No LIKE in a path query.
+- Escapes: 12 hostile names gave 12 stale lines, 0 raw C0, DEL or C1 characters in stdout and stderr. --json is valid and holds each name exactly. Bidi and zero-width characters stay raw (S11, nit).
+- Refresh command quoting: apostrophe, $(id), backtick, semicolon and space gave exactly 2 shell arguments and ran no code.
+- DB read-only: hash, mtime and listing equal, one O_RDONLY|O_NOFOLLOW open, no unlink, rename or mkdir, only ENOENT stats for sidecars, a 0444 DB in a 0555 directory works.
+- S15 closed: 20000 added files take 4.0 s (was 93.5 s). 4000 or more give exit 2 through the closure budget.
+- Focused run: 41 pass, 0 fail, 9379 expect calls, 26.27 s. TMPDIR empty after.
+
+Nonblocking (4 new, 1 update)
+- S19 Minor: blastRadius calls computeAffected for each changed file, and each call runs canUseReachTable (a COUNT and a checksum over the reach table). 18.8 ms per call on an 8000-file DB with 151415 reach rows. Per-file 21 to 24 ms against a batched call about 9 times cheaper (4000 files: 82 s against 9 s). Whole verb on that DB: 500 files 8.7 s, 2000 files 35.4 s, 8000 files not finished at 200 s. The spec scale (500 files, 30 s) holds. Fix: compute useReach once.
+- S20 Minor, tech-debt, pre-existing core: the recursive CTE has no visited set and enumerates every route. A layered graph of 40 nodes (4 per layer) or a complete graph of 5 nodes at --depth 10 passes 1.95 GB in 13 to 16 s. Larger meshes do not finish in 25 s. A chain of 20000 nodes takes 0.8 s. affected has the same cost with no depth cap. Fix: a visited-set walk for diff.
+- S21 Nit: shellQuote reuses safeHumanPath, so 5 of 12 hostile names give a refresh command with a path that does not exist. Safe, but the advice fails for control-character names.
+- S22 Nit: warnings have no cap (721 KB of stderr for 2000 stale files, 2.9 MB for 8000, and the same text again in --json). By design (spec.md:102).
+- S11 update Nit: bidi and zero-width characters stay raw in stderr and human output.
+- S1 to S14, S16, S17: unchanged code, carry-forward. S9 is reopened by S18.
+
+Other gates
+- A2: not applicable (no publish flow). A6: tracks.md has no security 'resolved' claim for this track. plan.md:58 marks the Phase 2 unsafe-path rule as done, and S18 breaks that rule for the guard.
+- Scratch: /home/daniebo/.cache/repo-graph-scratch/review-b-7e470d1 still exists because the role shell denies rm. It holds FIFOs and symlinks to /dev/zero. Probe scripts are in measure/runs/git_diff_mode_20260716/review-b-7e470d1-tools/.
+
+MEASURE_AGENT_RESULT
+role: review-b
+track: git_diff_mode_20260716
+phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+phase_base_sha: d51896d712b8eb36ff1b3151e366d6f1e231b2ad
+role_base_sha: 7e470d12b829a5c2b2c81a488ef613f8397ff188
+audited_head_sha: 7e470d12b829a5c2b2c81a488ef613f8397ff188
+status: fail
+security_applicability: applicable
+blocking_findings: 1 (S18 D4 loop at diff.ts:449 reads unsafe changed paths: /dev/zero symlink 1.26 GB in 1.4 s, FIFO hang, outside file read and reported as stale with null counts, --strict exit 1)
+nonblocking_findings: 6 (S19 Minor reach check per file, S20 Minor tech-debt route enumeration, S21 Nit, S22 Nit, S11 update Nit, S1-S14 S16 S17 carry-forward)
+retry_recommendation: retry_implementation
+confidence: high
+result_artifact: measure/runs/git_diff_mode_20260716/review-b-security-7e470d1.json
+changed_files: measure/runs/git_diff_mode_20260716/review-b-security-7e470d1.json, measure/runs/git_diff_mode_20260716/review-b-security-7e470d1.log, measure/runs/git_diff_mode_20260716/review-b-7e470d1-tools/*
+handoff: Send S18 to Green for one fix round (skip unsafe-path files in the D4 loop, check safeDiskPath before isFileStale, add Red tests for /dev/zero, FIFO and outside symlink). Send S19 to Green if the round has room, because the fix is one line (compute useReach once). Send S20, S21, S22 and S11 to measure/tech-debt.md. No question for the user. Facts changed: none.
+END_MEASURE_AGENT_RESULT

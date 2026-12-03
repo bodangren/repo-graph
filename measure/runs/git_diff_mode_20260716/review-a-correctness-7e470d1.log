@@ -1,0 +1,34 @@
+Review A (correctness), git_diff_mode_20260716, Phase 3 — Blast Radius & Staleness Guard (D3, D4).
+Audited range: d51896d..7e470d1. HEAD = 7e470d1 at start and at end; tracked files clean.
+Result JSON: measure/runs/git_diff_mode_20260716/review-a-correctness-7e470d1.json
+Tools: measure/runs/git_diff_mode_20260716/review-a-7e470d1-tools/ (setup-heads.ts, probe-guard.sh, probe-symlink-d4.sh, probe-blast.ts, probe-s15.ts, mutate.ts)
+Scratch: /home/daniebo/.cache/repo-graph-scratch/review-a-7e470d1/ (own TMPDIR per run).
+
+D3: correct. The blast radius equals 'repo-graph affected' at depth 1 and 3 (cycle, removed file, added file, shared dependent, test and source groups, literal-prefix scope). probe-blast.ts gives 0 failed checks.
+Clamp, sort, warnings mirror: correct. S15 Map change: the Phase 2 keys are byte-equal at a24548c and 7e470d1 for 1102 files.
+affected verb: unchanged. RC-5 prints one removed line; the output is byte-equal at both heads.
+F1 (blocking): the D4 loop (diff.ts:445-458) calls isFileStale on every modified file and ignores the D2 result.
+  - FIFO at a tracked path: 7e470d1 hangs (exit 124, no output); a24548c exits 0 with unsafe-path.
+  - A symlink that the report labels scan-current gets a stale line, and --strict exits 1; a24548c exits 0.
+  - A symlink to a file outside the root is hashed through the link.
+Mutants: 20 of 22 fail a named test. W1 (cross-kind warning order) and S1 (scope substring) survive.
+Gates: targeted 87 pass 0 fail; typecheck 0; typecheck:compat 0; doctor 0; FULL 1183 pass 7 skip 0 fail.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: fail
+track: git_diff_mode_20260716
+phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+baseline_sha: d51896d712b8eb36ff1b3151e366d6f1e231b2ad
+role_base_sha: 7e470d12b829a5c2b2c81a488ef613f8397ff188
+phase_base_sha: d51896d712b8eb36ff1b3151e366d6f1e231b2ad
+audited_head_sha: 7e470d12b829a5c2b2c81a488ef613f8397ff188
+commits: none (audit only)
+tests_run: targeted 5 diff files 87 pass 0 fail; typecheck 0; typecheck:compat 0; doctor 0; FULL 1183 pass 7 skip 0 fail (62 files); D3 oracle vs affected depth 1 and 3, 0 failed checks; S15 p2 vs p3 on 1102 files, equal; affected p2 vs p3 byte-equal; 22 mutants, 20 killed (W1, S1 survive); D4 probes: FIFO hang at 7e470d1 (exit 124) vs exit 0 at a24548c; scan-current symlink gives --strict exit 1 at 7e470d1 vs 0 at a24548c
+files_changed: measure/runs/git_diff_mode_20260716/review-a-correctness-7e470d1.json; measure/runs/git_diff_mode_20260716/review-a-correctness-7e470d1.log; measure/runs/git_diff_mode_20260716/review-a-7e470d1-tools/ (setup-heads.ts, probe-guard.sh, probe-symlink-d4.sh, probe-blast.ts, probe-s15.ts, mutate.ts)
+blocking_findings: F1 diff.ts:445-458 D4 calls isFileStale on every modified file and ignores the D2 result: a FIFO at a tracked path hangs the verb (a24548c exits 0), a symlink labelled scan-current gets a stale line and --strict exit 1 (spec D4 forbids), and an outside symlink is hashed through the link (spec D2 line 48 forbids). Fix: derive D4 from the D2 result and never call isFileStale on a path that safeDiskPath refuses; Red adds a FIFO or retargeted-symlink test.
+nonblocking_findings: N1 over-budget stale lines print 'nodes added null ...' although spec D4 says stale counts are real; N2 one stale line per file, unbounded in stderr and warnings (506 lines for 505 files; output correct); N3 mutant W1 survives, no test pins the budget/unsafe/D4 order (code order correct); N4 mutant S1 survives (RA-10 expects it; prefix behaviour correct); N5 test-strategy.md:291 says M16 fails D3-4, but it fails D3-2; N6 D4 hashes each modified file a second time (the F1 fix removes it)
+retry_recommendation: retry_implementation
+confidence: high
+handoff: Route F1 to Green, one fix round. Green derives D4 freshness from the D2 classification: deltaReason scan-current gives the scan-current line; modified with real counts or over-budget is stale; no isFileStale call on an unsafe path. Recommended default for an unsafe-path modified file: stale without a read (it failed the D2 current check). The Red tests are immutable for Green, so Red adds one D4 test first (FIFO at a tracked path exits 0 with unsafe-path, or a retargeted symlink labelled scan-current gives --strict exit 0). Send N1 to N6 to measure/tech-debt.md (light gate). D3, the clamp, the mirror, S15 and the affected export need no change.
+END_MEASURE_AGENT_RESULT

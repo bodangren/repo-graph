@@ -1,0 +1,24 @@
+Phase acceptance log: git_diff_mode_20260716, Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+Audited HEAD: 1defba0401b3e1dbf0a852ce701c17321bb7f590. Phase base: d51896d712b8eb36ff1b3151e366d6f1e231b2ad.
+The result JSON holds the full evidence: measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0.json
+
+Gate results (all at 1defba0):
+- Focused gate, five diff test files: 91 pass, 0 fail. Phase 3 files alone: 24 pass, 0 fail.
+- EXISTING_SET: 309 pass, 0 fail. bun run typecheck, typecheck:compat and doctor: exit 0.
+- Full suite through heavy-run.sh: 1187 pass, 7 skip, 0 fail (62 files, 134.83 s).
+- Live check under timeout 15: a FIFO, a symlink to an outside FIFO and a symlink to /dev/zero. All nine runs exit 0 in about 250 ms with unsafe-path.
+- Mutants M16, M16b, M17, M18, M19, M20a, M20b, M21a, M21b, M22, X6, X7, X8: all fail a named test. R6 and S1 survive (known).
+- Receipts RC-1 to RC-4 are clean. RC-5 prints two removed lines, not one (result finding F1, nonblocking).
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+commits: none
+tests_run: focused five-file diff gate (exit 0, 91 pass, 0 fail); Phase 3 files alone (exit 0, 24 pass, 0 fail); EXISTING_SET (exit 0, 309 pass, 0 fail); bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run doctor (exit 0); full suite through heavy-run.sh (exit 0, 1187 pass, 7 skip, 0 fail); live FIFO, FIFO-link and /dev/zero-link checks under timeout 15 (nine runs, all exit 0 in about 250 ms); mutants M16, M16b, M17, M18, M19, M20a, M20b, M21a, M21b, M22, X6, X7, X8 (all killed); R6 and S1 (both survive, known); RC-1 to RC-4 clean; RC-5 prints two removed lines (F1)
+files_changed: measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0.json; measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0.log; measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0-tools/live.ts, mutate.ts, probe.ts
+plan_updates: none (gate-only role; plan.md Phase 3 has 4 of 4 top-level tasks [x] with resolving SHAs and no checkpoint marker yet)
+known_failures: none; nonblocking findings F1 to F8 are in the result JSON
+handoff: Phase 3 passes at 1defba0 and no blocker remains. The orchestrator adds the Phase 3 checkpoint marker for 1defba0 and records the Late finding lines F1 to F8 (tech-debt) under the Phase 3 heading in plan.md. Carry Review A N1 to N9, Review B S19 to S24, Review C N10 to N16 and F1 to F8 to measure/tech-debt.md. Fix the stale text in test-strategy.md (RC-5 at :293, M16 at :291) and add one sentence to spec D4 in the Phase 4 docs pass (over-budget null counts, modified file with no files row). Record the Phase 3 deviations in metadata.json deviation_notes (Red r2 and r3, Green r3 and two stalls, Review B repeated its route, reviews and acceptance on Claude, no adversarial round, mechanical manual verification that predates the fix round, mid-red-7e470d1.log holds an unresolvable SHA). Phase 4 follows; the measure-guard names the Phase 4 R1 task as next.
+END_MEASURE_AGENT_RESULT

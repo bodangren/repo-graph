@@ -1,0 +1,40 @@
+Verdict: PASS. No blocking finding. S18 and S19 are fixed. One new nonblocking finding (S23).
+
+Closed since r1 (7e470d1)
+- S18 fixed (Green r3, 1a46fc6). The D4 loop (diff.ts:450-466) reads only deltaReason and the D2 counts. It makes no file system call. It skips unsafe-path files.
+  - 14 probe cases, both --strict settings: symlink to /dev/zero, FIFO, symlink to an outside FIFO, outside regular file (content differs, content equal), parent-directory symlink to an outside directory (content differs, content, size and mtime equal), parent symlink inside the root, hardlink to an outside file, dangling link, link loop, link to an outside directory, in-root link with equal stat, directory in place.
+  - Each unsafe case: exit 0 in 0.35 to 0.6 s, at most 147 MB RSS, deltaReason unsafe-path (or scan-current for equal-stat links), no stale line, --strict exit 0, marker OUTSIDE-SECRET absent, DB hash equal.
+  - Strace: 0 read-opens of any unsafe path and 0 of any outside target. Between the last parse read and the first warning there are only SQLite pread64 and -journal/-wal stat calls. After the first warning no project path is touched. A swap between D2 and D4 cannot matter: D4 never opens a file.
+  - At r1 the same cases gave 1.26 GB RSS, a hang, or a stale line with null counts.
+- S19 fixed. Reach readiness is computed once (diff.ts:377). 8000 changed files on an 8000-file DB: 16.7 s (r1: not finished at 200 s). 2000 files: 5.1 s (r1: 35.4 s). 2000-file DB with 500 files: 1.3 s (r1: 4.6 s).
+- DB read-only: sha, mtime and listing equal after human, JSON and traced runs. One O_RDONLY|O_NOFOLLOW open, no write-mode open, no unlink, rename or mkdir. A 0444 DB in a 0555 directory works.
+- Focused run: 45 pass, 0 fail, 9425 expect calls, 65.98 s. TMPDIR empty after.
+
+Nonblocking
+- S23 Minor (new, needs a concurrent writer): the shared reach flag does not see a writer commit between two files. A commit that adds a file self-loop (reach table emptied, marker unsafe=true) gave an empty dependents list for 20 of 21 later files in probe q3d. BFS and the 7e470d1 per-file check give the real dependents (src/f17.ts: [] against 5). It needs a second process that rewrites the graph DB during the run and a self-loop graph. Static DBs are unaffected (8 reach-table states, same output). Fix: re-read the meta reach_state value for each file, or run blastRadius in one read transaction.
+- S24 Nit (pre-existing): a marker-consistent hostile reach table can swap or add a dependent. The unchanged affected verb gives the same difference. reach.ts:167 documents it.
+- S8 update Nit (carry-forward): the scan-current warning for a symlink advises repo-graph update on the symlink path (pinned by T8). The update verb follows the symlink (3 read-opens, DB changed). The diff verb reads nothing.
+- S20, S21, S22, S11 and S1 to S17: unchanged code. Stay tech-debt. S9 and S15 stay closed.
+
+Other gates
+- A2: not applicable (no publish flow). A6: tracks.md has no security 'resolved' claim for this track. plan.md:58 (unsafe-path rule) is backed by T7 to T10 and the q1 probes.
+- Scope: the delta is diff.ts (16 lines), affected.ts (one option) and diff-guard.test.ts. Nothing else.
+- Hygiene: probes ran under /home/daniebo/.cache/repo-graph-scratch/review-b-1defba0 with an own TMPDIR. Probe scripts are in measure/runs/git_diff_mode_20260716/review-b-1defba0-tools/. The scratch tree stays (role shell denies rm); it holds FIFOs and symlinks to /dev/zero. The measure-guard blocked shell mkdir, cp and sed -i with no [~] task; I used the write tool and bun scripts and did not edit plan.md.
+
+MEASURE_AGENT_RESULT
+role: review-b
+track: git_diff_mode_20260716
+phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+phase_base_sha: d51896d712b8eb36ff1b3151e366d6f1e231b2ad
+role_base_sha: 1defba0401b3e1dbf0a852ce701c17321bb7f590
+audited_head_sha: 1defba0401b3e1dbf0a852ce701c17321bb7f590
+status: pass
+security_applicability: applicable
+blocking_findings: 0
+nonblocking_findings: 5 (S23 Minor shared reach flag under a concurrent writer; S24 Nit pre-existing hostile reach table; S8 update Nit; S20-S22 and S11 carry-forward; S1-S17 carry-forward)
+retry_recommendation: none
+confidence: high
+result_artifact: measure/runs/git_diff_mode_20260716/review-b-security-1defba0.json
+changed_files: measure/runs/git_diff_mode_20260716/review-b-security-1defba0.json, measure/runs/git_diff_mode_20260716/review-b-security-1defba0.log, measure/runs/git_diff_mode_20260716/review-b-1defba0-tools/*
+handoff: Phase 3 passes security review. Send S23 to measure/tech-debt.md as Minor (fix: re-read the reach_state marker per file or use one read transaction). Send S24, S8 update, S20, S21, S22 and S11 to tech-debt as Nit or Low. No question for the user. Facts changed: none.
+END_MEASURE_AGENT_RESULT

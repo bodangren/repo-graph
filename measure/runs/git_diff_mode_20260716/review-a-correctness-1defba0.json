@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "git_diff_mode_20260716",
+  "phase": "Phase 3 — Blast Radius & Staleness Guard (D3, D4)",
+  "baseline_sha": "d51896d712b8eb36ff1b3151e366d6f1e231b2ad",
+  "role_base_sha": "1defba0401b3e1dbf0a852ce701c17321bb7f590",
+  "phase_base_sha": "d51896d712b8eb36ff1b3151e366d6f1e231b2ad",
+  "audited_head_sha": "1defba0401b3e1dbf0a852ce701c17321bb7f590",
+  "status": "pass",
+  "summary": "F1 is fixed. D4 now takes freshness from the D2 result and calls isFileStale on no path (diff.ts:450-466). A FIFO, a symlink to an outside FIFO, a symlink to an outside file and a /dev/zero symlink each finish in less than 0.5 s with exit 0, unsafe-path, no stale line and --strict exit 0. A retargeted equal-size symlink gets the scan-current line and --strict exit 0. A regular stale file still warns with real counts and --strict exits 1. The blast radius and the affected verb are byte-equal at 7e470d1 and 1defba0 (70 of 70 runs, with and without a ready reach table). 27 of 33 mutants fail a named test; the survivors are nonblocking. Targeted 91 pass, 0 fail. FULL 1187 pass, 7 skip, 0 fail. No blocking finding.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/opus#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Minor] review-a (unchanged from r1): An over-budget stale file gets a D4 line with 'counts: nodes added null, removed null, changed null; edges added null, removed null' (diff.ts:457; probe-s15.ts, src/m0500.ts). Spec D4 says the stale warning means 'the counts are real'. Proposed fix: print 'counts: null (over-budget)' for such a file.",
+    "N2 [Tech-debt] review-a (unchanged from r1): The stale lines are unbounded, one line of about 300 bytes per stale file in stderr and in the warnings array (probe-s15.ts at 1defba0: 503 lines for 501 stale files). Proposed fix: one aggregated stale line plus per-file counts in the files entries, or a cap with a count of the rest.",
+    "N3 [Tech-debt] review-a (unchanged from r1): Mutant W1 survives (91 pass, 0 fail). No test pins the order 'budget line, unsafe lines, then D4' across kinds. probe-s15.ts shows the order is correct at 1defba0 (kinds B, U, then 501 S).",
+    "N4 [Nit] review-a (unchanged from r1): Mutant S1 (scope as substring) survives, as RA-10 expects. probe-blast.ts at 1defba0 shows correct literal-prefix behaviour.",
+    "N5 [Nit] review-a (unchanged from r1): test-strategy.md:291 says M16 fails D3-4. The real run fails D3-2 only.",
+    "N7 [Nit] review-a (new): A modified regular file with no files row (isFileStale gives 'missing') changed behaviour. At 7e470d1 it got real counts but no D4 line and --strict exit 0. At 1defba0 it gets a stale line and --strict exit 1 (probe-d4-extra.ts, no-files-row). This follows the orchestrator contract 'a changed file with real counts is stale' (diff-guard.test.ts r3 docblock). Spec D4 says 'Only stale is stale'. The new output is true, because the graph differs from the disk, so this is not a wrong output. Proposed fix: none, or add one spec sentence that real counts mean stale.",
+    "N8 [Tech-debt] review-a (new): Mutant R6 survives. It drops the D4 line and the --strict count for an over-budget file, and 91 tests pass. No test pins the over-budget D4 rule. probe-s15.ts shows the rule is correct at 1defba0 (src/m0500.ts has its stale line, and the output equals 7e470d1 except the removed outx.ts line).",
+    "N9 [Tech-debt] review-a (new): Mutants R5 (reach readiness per file), R5b (never use the reach table) and R5c (always claim the reach table is ready) survive. R5 and R5b are equivalent in output, which is the S19 claim. R5c survives because no diff test runs with a reach table that is not ready. compare-heads.ts shows equal output with the reach_state row present and removed (canUseReachTable true at depth 1 and 3 on g.db, false on g-noreach.db)."
+  ],
+  "evidence": [
+    "HEAD = 1defba0401b3e1dbf0a852ce701c17321bb7f590 = role_base_sha = audited_head_sha (git rev-parse HEAD). Tracked files are clean; untracked files are only under measure/runs/git_diff_mode_20260716/.",
+    "Fix scope: git diff 7e470d1..1defba0 -- graphing-tools changes diff.ts (+canUseReachTable import, reachTableReady once per run at diff.ts:377, D4 loop at diff.ts:450-466), affected.ts (optional ComputeOptions.reachTableReady at affected.ts:185 and 'opts.reachTableReady ?? canUseReachTable(...)' at affected.ts:207), and appends T7 to T10 to diff-guard.test.ts. The other diff test files, incremental.ts and persistence.ts have no change.",
+    "F1 closed (probe-d4.ts, every run under 'timeout 15'). At 1defba0: A FIFO, B symlink to outside FIFO, C symlink to outside file, E /dev/zero symlink: plain and --strict exit 0 in 375-455 ms, 'modified unsafe-path', stderr only 'Diff skipped unsafe path: src/real.ts', warnings equal stderr. D retargeted equal-size symlink: 'modified scan-current', one 'Diff scan-current files src/link.ts; counts are null. Refresh with repo-graph update ...' line, --strict exit 0. F regular stale file: 'counts: nodes added 1, removed 0, changed 1; edges added 1, removed 0', --strict exit 1. G mixed: kinds U, S, C in order, --strict exit 1.",
+    "Same probe at 7e470d1: A and B exit 124 after 15 s with no JSON; C and D get a null-count stale line and --strict exit 1; E takes 10.3-10.8 s. At a24548c the files arrays equal the 1defba0 arrays for every case.",
+    "probe-d4-extra.ts: a regular file current after a rescan gives scan-current, the scan-current line and --strict exit 0 at both heads. The no-files-row case is N7.",
+    "Blast radius: probe-blast.ts (r1 oracle) at 1defba0 gives 'checks failed: 0', with the same orders as r1 (depth 1: x.ts:4 gone.ts:2 y.ts:2 a.ts:1 new.ts:0; depth 3: x.ts:6 y.ts:4 gone.ts:2 a.ts:1 new.ts:0).",
+    "S19 and affected: compare-heads.ts runs 7e470d1 and 1defba0 on the same DBs. 11 diff argument sets (human, --json, --depth 2/3/5/11, --scope src/ and src2, --strict, --committed) and 24 affected runs (4 files, depth 1/3/5, text and --json), each on the reach-ready DB and on a copy without reach_state: same=70 differ=0. blastRadius is equal on both DBs at depth 3. DB bytes do not change.",
+    "Over-budget and mirror: probe-s15.ts with 7e470d1 against 1defba0 on 1102 files: exit 0 at both heads; ref, committed, files, unknown, ignored and totals are equal; warnings mirror stderr (503 lines, kinds B, U, then 501 S). The one failed check is the expected removal of the 7e470d1 'Diff stale file src/outx.ts' line. With that line filtered, the stderr lines are equal (503 = 503) and the JSON without warnings is equal.",
+    "Mutations (review-a-1defba0-tools/mutate.ts, scratch copy of HEAD, restored-ok): M16 D3-2; M17 D3-6; M18 D3-5; M19, M19b D3-1; M19c D3-1, D3-8; M20a D4-5, D3-7; M20b, M20c D3-7; M21a D4-3, D4-4, T7-T10; M21b D4-4, T8; M22 D3-8; R1 (restore the 7e470d1 isFileStale loop) T7-T10; R1b (isFileStale but skip unsafe-path) T8; R2 (scan-current counted for strict) D4-4, T8; R2b (scan-current gets a stale line) D4-1, D4-4, T8; R3 (stale line for unsafe-path) T7, T9, T10; R4 (unsafe-path counted for strict) T7, T9, T10; R7 (real-count branch dropped) D4-1, D4-2; W2, W3 D4-5; G1 D4-1; G2 D4-1, D4-4, T8; G3 D4-2; H1 D3-6; S2 D3-5; D1 D3-1, D3-6, D3-8. Survivors: R5, R5b, R5c (N9), R6 (N8), W1 (N3), S1 (N4). 27 of 33 killed.",
+    "Targeted gates: TMPDIR=<scratch>/t-tests CI=true bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts gives 91 pass, 0 fail, 9769 expect calls (67 Phase 1 and 2 plus 24 Phase 3).",
+    "Static gates: bun run typecheck exit 0; bun run typecheck:compat exit 0; bun run doctor exit 0 '=== Doctor passed ==='.",
+    "FULL through heavy-run.sh: 1187 pass, 7 skip, 0 fail, 1194 tests across 62 files, 179.18 s.",
+    "Plan claims: plan.md 'Phase 3 targeted tests 24 pass, 0 fail; Phase 1 and 2 tests 67 pass, 0 fail; FULL 1187 pass, 7 skip, 0 fail' matches the live runs. 'r3 targeted rerun: 20 pass, 4 fail' matches R1 (the 7e470d1 loop fails T7-T10 only). verify-notes.md receipts hold no modified unsafe or symlink file (link.ts is 'added (unsafe-path)'), so the fix does not change them.",
+    "F1 withdrawn as fixed: the D4 loop reads no file, and each F1 proof now gives exit 0 and no stale line.",
+    "N6 withdrawn: D4 no longer reads or hashes a file a second time (diff.ts:450-466 holds no isFileStale call; isFileStale remains only in classifyFiles at diff.ts:246).",
+    "A3/A4/A5: this round changed no orchestration script, framework contract test or registry, so the framework-wide checks do not apply. T7 and T10 use a hard timeout and an RSS watchdog, so a hang fails the test and cannot pass vacuously."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git diff 7e470d1..1defba0 -- graphing-tools/diff.ts graphing-tools/affected.ts graphing-tools/diff-guard.test.ts",
+    "bun measure/runs/git_diff_mode_20260716/review-a-1defba0-tools/setup-heads.ts (p2 = a24548c, p3 = 7e470d1, p4 = 1defba0)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-1defba0-tools/probe-d4.ts <scratch>/d4 <p4> <p3> <p2>",
+    "bun measure/runs/git_diff_mode_20260716/review-a-1defba0-tools/probe-d4-extra.ts <scratch>/d4x <p4> <p3>",
+    "bun measure/runs/git_diff_mode_20260716/review-a-7e470d1-tools/probe-blast.ts <scratch>/blast <p4> (checks failed: 0)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-1defba0-tools/compare-heads.ts <scratch>/blast <p3> <p4> (same=70 differ=0)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-7e470d1-tools/probe-s15.ts <scratch>/s15 <p3> <p4>; bun -e stderr and JSON compare with the outx.ts line filtered (equal)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-1defba0-tools/mutate.ts (33 mutants, 27 killed, restored-ok)",
+    "TMPDIR=<scratch>/t-tests CI=true bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts (91 pass, 0 fail)",
+    "bun run typecheck; bun run typecheck:compat; bun run doctor (each exit 0)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (1187 pass, 7 skip, 0 fail)"
+  ],
+  "changed_files": [
+    "graphing-tools/affected.ts",
+    "graphing-tools/diff-guard.test.ts",
+    "graphing-tools/diff.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/git_diff_mode_20260716/jr-green-52bdc19.log",
+    "measure/runs/git_diff_mode_20260716/mid-red-7e470d1.log",
+    "measure/tracks/git_diff_mode_20260716/plan.md"
+  ],
+  "ratings": [
+    { "axis": "correctness", "score": 4, "evidence": "probe-d4.ts at 1defba0 gives exit 0 in less than 0.5 s for each unsafe case and scan-current for the retargeted symlink, and compare-heads.ts gives same=70 differ=0; the no-files-row edge (N7) changed behaviour." },
+    { "axis": "test_meaning", "score": 4, "evidence": "mutate.ts kills R1 to R4, R7, M21a and M21b through T7 to T10 and D4-1 to D4-4, but R6 (over-budget D4) and R5c (reach not ready) survive." },
+    { "axis": "scope_discipline", "score": 5, "evidence": "git diff 7e470d1..1defba0 -- graphing-tools changes only the D4 loop, the once-per-run reach check (diff.ts:377) and one optional field with its use in affected.ts:185 and 207." },
+    { "axis": "evidence_quality", "score": 4, "evidence": "plan.md counts 24 + 67 = 91 targeted and FULL 1187/7/0 match the live runs, but verify-notes.md receipts were not re-run after 1a46fc6 (the fix does not change them)." }
+  ]
+}

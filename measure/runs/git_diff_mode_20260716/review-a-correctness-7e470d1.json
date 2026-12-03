@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "git_diff_mode_20260716",
+  "phase": "Phase 3 — Blast Radius & Staleness Guard (D3, D4)",
+  "baseline_sha": "d51896d712b8eb36ff1b3151e366d6f1e231b2ad",
+  "role_base_sha": "7e470d12b829a5c2b2c81a488ef613f8397ff188",
+  "phase_base_sha": "d51896d712b8eb36ff1b3151e366d6f1e231b2ad",
+  "audited_head_sha": "7e470d12b829a5c2b2c81a488ef613f8397ff188",
+  "status": "fail",
+  "summary": "D3 is correct. The blast radius equals 'repo-graph affected' at depth 1 and 3 for a cycle, a removed file, an added file, a shared dependent, test and source dependents, and literal-prefix scopes (0 failed checks). The clamp, the sort, the warnings mirror and the S15 Map change are correct. D4 has one blocking defect (F1). The new D4 loop calls isFileStale on every modified file and ignores the D2 classification. So a FIFO at a tracked path hangs the verb, where a24548c exits 0. Also, a symlink that the report labels scan-current gets a stale line and makes --strict exit 1, against spec D4. 20 of 22 mutants fail a named test. Targeted gates give 87 pass, 0 fail. FULL gives 1183 pass, 7 skip, 0 fail.",
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "claude-agent/opus#high",
+  "blocking_findings": [
+    "F1 [Blocking] review-a: The D4 loop (graphing-tools/diff.ts:445-458) calls isFileStale (meta.ts:104-124, statSync plus readFileSync through symlinks) on every 'modified' file. It does not reuse the D2 result, and it also runs on files that D2 marked unsafe-path or scan-current by symlinkIsCurrent. Proof 1 (probe-guard.sh): a FIFO in place of a tracked file. At 7e470d1 'timeout 30 ... diff <db> HEAD --json' exits 124 with no stdout. At a24548c the same run exits 0 and reports src/fifo.ts 'modified unsafe-path'. Proof 2 (probe-symlink-d4.sh): a tracked symlink retargeted to a file of equal size and mtime. The report labels src/link.ts 'scan-current' (spec D2 line 48 accepts this). But stderr holds 'Diff stale file src/link.ts; counts: nodes added null ...', no scan-current line names it, and '--strict' exits 1. At a24548c the run exits 0. Spec D4 says a scan-current file warns as scan-current and never triggers --strict, and spec D2 line 48 says the verb never reads through a symlink to hash it. Proof 3 (probe-guard.sh, probe-s15.ts): a symlink to a file outside the root (unsafe-path) is hashed through the link and gets a stale line with null counts. Proposed fix: derive D4 from the D2 result. deltaReason scan-current gives a scan-current warning. A modified file with real counts or over-budget is stale. Never call isFileStale on a path that safeDiskPath refuses. Recommendation for an unsafe-path modified file: count it as stale without a read, because it failed the D2 current check. A Red test (FIFO or retargeted symlink) must pin this, because the Phase 3 tests do not cover D4 on unsafe paths or symlinks."
+  ],
+  "nonblocking_findings": [
+    "N1 [Minor] review-a: An over-budget stale file gets a D4 line with 'counts: nodes added null, removed null, changed null; edges added null, removed null' (probe-s15.ts, src/m0500.ts). Spec D4 says the stale warning means 'the counts are real'. The line is not false, but it reads badly. Proposed fix: print 'counts: null (over-budget)' for a file with null counts.",
+    "N2 [Tech-debt] review-a: The stale lines are unbounded: one line of about 300 bytes for each stale file, in stderr and in the JSON warnings array. verify-notes.md R4 gives 506 lines for 505 stale files; probe-s15.ts gives 504 lines (502 stale). The output is correct and the mirror holds, so this is not a correctness defect. Proposed fix: one aggregated stale line (as the scan-current line does) plus per-file counts in the files entries, or a cap with a count of the rest.",
+    "N3 [Tech-debt] review-a: Mutant W1 survives (87 pass, 0 fail). W1 moves the D4 lines before the budget and unsafe-path lines in both channels. Spec D2 line 54 and RA-6 give the order 'budget line, unsafe lines, then D4'. D4-5 uses a DB with no budget or unsafe line, so no test pins the order across kinds. probe-s15.ts shows the order is correct at 7e470d1 (kinds B, U, then 502 S).",
+    "N4 [Nit] review-a: Mutant S1 (scope as substring, path.includes) survives. RA-10 says no test pins the literal-prefix quirk, so this is expected. probe-blast.ts shows correct literal-prefix behaviour: 'src' keeps src2/z.ts, 'src/' drops it, 'src2' keeps only src2/z.ts.",
+    "N5 [Nit] review-a: test-strategy.md:291 says M16 (drop the self-entry filter) fails D3-4. The real run fails D3-2 only, because D3-4 passes with the filter removed. The kill is real, but the strategy names the wrong test.",
+    "N6 [Nit] review-a: D4 reads and hashes each modified regular file a second time after D2 (diff.ts:245 and diff.ts:449). This doubles the I/O, and a file that changes between the two reads can get two different labels. The F1 fix removes this."
+  ],
+  "evidence": [
+    "HEAD = 7e470d12b829a5c2b2c81a488ef613f8397ff188 = role_base_sha = audited_head_sha (git rev-parse HEAD). git status shows tracked files clean; untracked files are only under measure/runs/git_diff_mode_20260716/ (this role and Reviews B and C).",
+    "Scope: git diff --stat d51896d..HEAD changes production graphing-tools/diff.ts (+95) and graphing-tools/affected.ts (export plus JSDoc only), Red tests diff-blast.test.ts and diff-guard.test.ts, plan.md, verify-notes.md, architecture.json and role logs.",
+    "RC-5: 'git diff -U0 d51896d..HEAD -- graphing-tools/affected.ts | grep -E ^-[^-]' prints only '-function computeAffected('. 'affected' text and --json output at depth 1 and 3 for src/x.ts, src/a.ts (cycle) and src/gone.ts (removed) are byte-equal at a24548c and 7e470d1 (sha256 per run).",
+    "RC-1 (git diff --name-status --diff-filter=MD d51896d..HEAD -- '*.test.ts') is empty. git diff d51896d..HEAD -- graphing-tools/incremental.ts graphing-tools/persistence.ts is empty.",
+    "D3 oracle (probe-blast.ts, 7e470d1, 0 failed checks): for each changed file in the DB, the dependents equal the 'affected <db> <abs> --depth N --json' paths minus the seed, at N = 1 and 3. Cases: cycle a<->b (a lists only b; raw affected at depth 3 holds ./src/a.ts itself and diff drops it); removed gone.ts lists u1.ts, u2.ts; added new.ts has 0 and no self entry; shared.ts appears under both x.ts and y.ts; x.test.ts and __tests__/ydir.ts are 'test', latest.ts is 'source'. Order depth 1: x.ts:4 gone.ts:2 y.ts:2 a.ts:1 new.ts:0. Order depth 3: x.ts:6 y.ts:4 gone.ts:2 a.ts:1 new.ts:0. dependentCount equals dependents.length, dependents sort by path, no duplicate.",
+    "Scope (probe-blast.ts): files stay 5 for every scope, and the scope key echoes the value. x.ts: 'src' gives 4 (includes src2/z.ts), 'src/' gives 3, 'src2' gives 1, 'src/__tests__/' gives 0.",
+    "Depth clamp (probe-blast.ts): --depth 10 gives depth 10 and 0 depth lines; --depth 11 and --depth 100 give depth 10 and exactly 1 line 'Diff depth exceeds 10; clamped to 10.'. warnings equal the stderr lines in every run. --strict with stale files gives exit 1 and a parsed report. Human block 'src/x.ts: 4 dependents | source (3): ... | tests (1): src/x.test.ts'.",
+    "S15 (probe-s15.ts): 600 added files, 501 stale files, 1 stale outside symlink. a24548c and 7e470d1 both exit 0 (1780 ms and 2090 ms). The keys ref, committed, files (1102 entries), unknown, ignored and totals are byte-equal. The 7e470d1 stderr starts with the 2 a24548c lines. warnings mirror the 504 stderr lines in order budget, unsafe, then stale. The DB bytes do not change.",
+    "F1 proof 1 (probe-guard.sh): FIFO at src/fifo.ts. 7e470d1 exit 124 (timeout 30 s), no JSON. a24548c exit 0, 'src/fifo.ts modified unsafe-path', stderr 'Diff skipped unsafe path: src/fifo.ts'.",
+    "F1 proof 2 (probe-symlink-d4.sh): src/link.ts retargeted from t1.ts to t2.ts (equal size, mtime 1700000000). 7e470d1 'diff HEAD --json --strict' exit 1, report 'src/link.ts modified scan-current', stderr one 'Diff stale file src/link.ts; counts: nodes added null ...' line, no scan-current line. a24548c exit 0, same report label.",
+    "F1 proof 3 (probe-guard.sh at 7e470d1): src/outx.ts (symlink to a file outside the root) is 'modified unsafe-path' with null counts, and stderr also holds 'Diff stale file src/outx.ts; counts: nodes added null ...'; '--strict' exits 1.",
+    "Mutations (mutate.ts, git archive of HEAD under /home/daniebo/.cache/repo-graph-scratch/review-a-7e470d1/copy, one mutant at a time, 5 diff test files, 'restored-ok'): M16 fails D3-2; M17 fails D3-6; M18 fails D3-5; M19 and M19b (ties descending) fail D3-1; M19c (dependents unsorted) fails D3-1, D3-8; M20a (clamp at 11) fails D3-7, D4-5; M20b (two warnings) fails D3-7; M20c (>= 10) fails D3-7; M21a (strict on missing) fails D4-3, D4-4; M21b (strict on scan-current) fails D4-4; M22 fails D3-8; W2 (stderr reversed) fails D4-5; W3 (warnings omit depth line) fails D4-5; G1 (no update command) fails D4-1; G2 (no scan-current line) fails D4-1, D4-4; G3 (--strict ignored) fails D4-2; H1 (tests count +1) fails D3-6; S2 (count before scope) fails D3-5; D1 (default depth 3) fails D3-1, D3-6, D3-8. W1 and S1 survive (N3, N4). 20 of 22 fail a named test.",
+    "Targeted gates: TMPDIR=<scratch>/t-tests CI=true bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts gives 87 pass, 0 fail, 9723 expect calls (67 Phase 1 and 2 plus 20 Phase 3).",
+    "Static gates: bun run typecheck exit 0; bun run typecheck:compat exit 0; bun run doctor exit 0 '=== Doctor passed ==='.",
+    "FULL through heavy-run.sh: 1183 pass, 7 skip, 0 fail, 1190 tests across 62 files, 206.51 s. This matches the brief and plan.md (Implement D3 + D4 evidence).",
+    "Plan claims: plan.md Phase 3 counts (20 Phase 3, 67, EXISTING_SET 309, FULL 1183/7/0) match the live targeted and FULL runs. verify-notes.md R4 '505 stale files, 506 warnings' is consistent with the code (one stale line per file plus the budget line).",
+    "Phase 2 N3 resolved: D3 seeds computeAffected by file path, so it does not need the per-file node ids; D3-8 and probe-blast.ts show correct radii without them.",
+    "A3/A4/A5: this phase changed no orchestration script, framework contract test or registry, so the framework-wide checks do not apply. D3-6 parses 'tests (<n>):' labels (mutant H1 fails it), and FX-3 guards the variant DBs."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git diff --stat d51896d..HEAD; git diff d51896d..HEAD -- graphing-tools/diff.ts graphing-tools/affected.ts",
+    "TMPDIR=<scratch>/t-tests CI=true bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts (87 pass, 0 fail)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-7e470d1-tools/setup-heads.ts (scratch copies p2 = a24548c, p3 = 7e470d1)",
+    "bash measure/runs/git_diff_mode_20260716/review-a-7e470d1-tools/probe-guard.sh <scratch>/guard <p3>/graphing-tools/repo-graph.ts (FIFO exit 124) and <scratch>/guard2 <p2>/graphing-tools/repo-graph.ts (FIFO exit 0)",
+    "bash measure/runs/git_diff_mode_20260716/review-a-7e470d1-tools/probe-symlink-d4.sh <scratch>/sym3 <p3>/... (exit 1) and <scratch>/sym2 <p2>/... (exit 0)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-7e470d1-tools/probe-blast.ts <scratch>/blast <p3> (checks failed: 0)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-7e470d1-tools/probe-s15.ts <scratch>/s15 <p2> <p3> (checks failed: 0)",
+    "affected text and --json at depth 1 and 3, p2 versus p3, sha256 compare (all same)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-7e470d1-tools/mutate.ts (22 mutants, 20 killed, W1 and S1 survive, restored-ok)",
+    "git diff -U0 d51896d..HEAD -- graphing-tools/affected.ts | grep -E '^-[^-]' (RC-5, one line); RC-1 and incremental/persistence diffs (empty)",
+    "bun run typecheck; bun run typecheck:compat; bun run doctor (each exit 0)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (1183 pass, 7 skip, 0 fail, 62 files)"
+  ],
+  "changed_files": [
+    "graphing-tools/affected.ts",
+    "graphing-tools/diff-blast.test.ts",
+    "graphing-tools/diff-guard.test.ts",
+    "graphing-tools/diff.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/git_diff_mode_20260716/jr-green-89723450.log",
+    "measure/runs/git_diff_mode_20260716/mid-red-c4b107d.log",
+    "measure/runs/git_diff_mode_20260716/mid-red-d51896d.log",
+    "measure/tracks/git_diff_mode_20260716/plan.md",
+    "measure/tracks/git_diff_mode_20260716/verify-notes.md"
+  ],
+  "ratings": [
+    { "axis": "correctness", "score": 3, "evidence": "probe-blast.ts gives 0 failed checks for D3, but probe-symlink-d4.sh gives exit 1 under --strict for a file the report labels scan-current, and probe-guard.sh hangs on a FIFO (diff.ts:445-458, F1)." },
+    { "axis": "test_meaning", "score": 4, "evidence": "mutate.ts: 20 of 22 mutants fail a named test, including M16 to M22; W1 (cross-kind warning order) and S1 survive, and no test covers D4 on unsafe paths or symlinks." },
+    { "axis": "scope_discipline", "score": 5, "evidence": "git diff d51896d..HEAD changes only diff.ts in production code plus the computeAffected export and JSDoc (RC-5 prints one removed line)." },
+    { "axis": "evidence_quality", "score": 4, "evidence": "plan.md counts 20 + 67 = 87 targeted and FULL 1183/7/0 match live runs (FULL holds EXISTING_SET), and verify-notes.md records each receipt with an exit code, but the receipts hold no D4 case for unsafe or symlink paths." }
+  ]
+}

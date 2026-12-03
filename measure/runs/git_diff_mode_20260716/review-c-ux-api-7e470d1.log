@@ -1,0 +1,50 @@
+Review C (CLI/API/UX contract) log, Phase 3
+HEAD = audited_head_sha = role_base_sha = 7e470d12b829a5c2b2c81a488ef613f8397ff188 (git rev-parse HEAD, at the start and at the end)
+phase_base_sha = d51896d712b8eb36ff1b3151e366d6f1e231b2ad
+Track git_diff_mode_20260716, Phase 3 (D3 blast radius, D4 staleness guard). Light gate, one pass.
+Verdict: PASS. Blocking findings: none. New nonblocking findings: N9 to N15. N4 updated. Phase 1 and 2 findings carry forward.
+Scratch: S=/home/daniebo/.cache/repo-graph-scratch/review-c-7e470d1, own TMPDIR=$S/tmp, cwd=$S/cwd (not a git repo). Builders under measure/runs/git_diff_mode_20260716/review-c-7e470d1-tools/. Each run used Bun.spawnSync so stdout and stderr stayed separate. No shell redirection.
+
+Scope check: git diff --stat d51896d..HEAD -- graphing-tools lists diff.ts, affected.ts (the computeAffected export), diff-blast.test.ts and diff-guard.test.ts. repo-graph.ts, cli.ts, contract.ts and git.ts are unchanged, so parser, help text and exit-code mapping did not change in Phase 3.
+
+Live results:
+  Default and depth: base.db HEAD gives core 7 dependents (source 5, tests 2). --depth 3 gives 9 (adds lvl2 and lvl3, not lvl4). For depth 1, 2 and 3 the core dependents equal 'repo-graph affected' output. Three runs of each mode are byte-equal.
+  Sorting: count descending, then path ascending, also for the ties (cur, gone, my dir/sp ace, tiea, tieb). Dependents sort by path. No self entry. Added file: 0 dependents. Removed file: lists its importer.
+  Test split: src/core.test.ts and src/__tests__/deep.ts print under 'tests (2):'. The rest print under 'source (n):'. JSON group values: source, test.
+  Scope: 'src/' drops src2/other.ts; 'src' keeps it (literal prefix); './src', an absolute path and 'nomatch/' give 0 silently (N15). Changed files are never filtered.
+  Depth edges: 0, abc, -1, 1.5, 1e1, 010, a 20-digit number and an empty value exit 2 with empty stdout; 1 and 10 exit 0 with no depth warning; 11 and 100 exit 0, depth 10, one warning line and one warnings entry.
+  Exit codes: 0; 1 only with --strict and a stale changed file (report still on stdout); 2 for usage, unknown ref, missing DB and closure budget (1001 importers) with empty stdout; 4 for a garbage DB file and a DB without a nodes table. --strict on all-current, added and removed files gives 0.
+  Warnings: the warnings array equals the stderr lines in order in every run. Order: budget line, unsafe-path lines, depth clamp, stale lines, scan-current line. Stdout holds data only; stderr holds plain lines only.
+  Remediation command: quoting works for a relative database path with spaces and a file path with spaces. Pasted, it updated the file and the next diff showed scan-current. A paste that includes the final period of the sentence updates the wrong path and runs a full rescan (N11).
+  505 stale files: 506 stderr lines, 157252 bytes, no cap (N12). The 5 over-budget stale lines print null counts (N10). 505 current files give one line of 46102 characters.
+  Symlink to a FIFO: the diff hangs at HEAD (N9); the phase base returns exit 0 in 0.35 s.
+  JSON key order: ref, committed, files, unknown, ignored, totals, blastRadius, depth, [scope], warnings. blastRadius[]: file, dependentCount, dependents. dependents[]: path, group. Stable across runs. Matches the strategy 6.2 table.
+  Help text: true for all five flags now. Still incomplete (N4).
+  Real repo (graph.db, read-only): three runs exit 0; the sha256 prefix c279821fc1be and the mtime are equal before and after.
+
+Findings:
+  N9 [Major, nonblocking] D4 isFileStale reads through a symlink (diff.ts:449, meta.ts:115-116); a symlink to a FIFO hangs diff. Phase 3 regression against spec.md:48. Review B owns the risk rating. The PM decides if it blocks.
+  N10 [Minor] A stale line for an over-budget or unsafe-path file prints null counts and no reason.
+  N11 [Minor] The sentence period after the closing quote of the update command breaks a full-line paste.
+  N12 [Minor] 505 stale files print 506 stderr lines with no cap and no total; the scan-current warning is one line, so the two kinds differ in shape.
+  N13 [Nit] The human blast-radius block has no heading; depth and scope are not echoed; '1 dependents'.
+  N14 [Nit] '--depth -1' says '--depth needs a value'.
+  N15 [Nit] --scope ./src and absolute paths give 0 silently; isTestFile ignores tests/ and test/ directories (by code reading).
+  N4 updated: help text is true but incomplete. Carried: N1 to N3, N5 to N8 from Phase 2.
+
+Tests: TMPDIR=$S/tmp CI=true bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 205 pass, 0 fail, 9953 expect() calls, 7 files, 28.3 s.
+
+Repo state at the end: HEAD unchanged (7e470d1). git status shows no tracked change, no benchmark/ or graph.db created by this review (graph.db is ignored and existed before). Only measure/runs files of the reviews are untracked.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+commits: none
+tests_run: TMPDIR=<own scratch> CI=true bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 205 pass, 0 fail in 7 files; live CLI runs: default and --depth 3 output, affected-command equality at depth 1 to 3, sorting and ties, test split, scope values, depth edge values, JSON key order and determinism, warnings equal stderr, strict exit codes, usage and closure-budget exit 2, exit 4, remediation command paste (with and without the final period), 505 stale and 505 current files, symlink swap, FIFO symlink at HEAD and at the phase base, real-repo read-only run
+files_changed: measure/runs/git_diff_mode_20260716/review-c-ux-api-7e470d1.json and .log, and scratch builders under measure/runs/git_diff_mode_20260716/review-c-7e470d1-tools/
+plan_updates: none
+known_failures: none blocking. Nonblocking: N9 a symlink to a FIFO hangs diff (D4 isFileStale reads through the symlink; Phase 3 regression); N10 a stale line prints null counts for over-budget and unsafe-path files; N11 the sentence period after the update command breaks a full-line paste; N12 505 stale files print 506 stderr lines with no cap; N13 to N15 and N4 are nits; N1 to N3 and N5 to N8 carry forward from Phase 2.
+handoff: PASS at 7e470d12b829a5c2b2c81a488ef613f8397ff188. No output is wrong. D3 and D4 match the live output: blast radius equals 'affected' at depth 1 to 3, sort order, test split, literal scope prefix, one clamp warning, exit codes 0, 1, 2 and 4, warnings equal to stderr in order, stdout data only, key order stable. Help text is true. Most important nonblocking item is N9 (route to Green, Review B rates the risk): skip isFileStale for a path with deltaReason unsafe-path and use symlinkIsCurrent for a symlink. Next are N10 and N11 (cheap text changes in diff.ts:454 and :461) and N12 (cap or join the stale lines). Facts changed: none for company-facing material.
+END_MEASURE_AGENT_RESULT

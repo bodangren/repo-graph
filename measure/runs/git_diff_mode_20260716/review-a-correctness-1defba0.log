@@ -1,0 +1,28 @@
+Review A r2 (correctness) at 1defba0, git_diff_mode_20260716 Phase 3.
+
+F1 is fixed. D4 takes freshness from the D2 result and reads no file.
+Probes (timeout 15 on each run): FIFO, symlink to outside FIFO, symlink to outside file, /dev/zero symlink: exit 0 in < 0.5 s, unsafe-path, no stale line, --strict exit 0. Retargeted equal-size symlink: scan-current line, --strict exit 0. Regular stale file: real counts, --strict exit 1.
+At 7e470d1 the FIFO cases exit 124 and the symlink cases give --strict exit 1.
+Blast radius and affected: byte-equal at 7e470d1 and 1defba0 (70 of 70 runs, reach ready and not ready). probe-blast.ts: 0 failed checks.
+S15/over-budget: equal to 7e470d1 except the removed outx.ts stale line; warnings mirror stderr (503 lines).
+Mutations: 27 of 33 killed. Survivors: R5, R5b, R5c (N9), R6 (N8), W1 (N3), S1 (N4).
+Gates: targeted 91 pass 0 fail; typecheck 0; typecheck:compat 0; doctor 0; FULL 1187 pass 7 skip 0 fail.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: pass
+track: git_diff_mode_20260716
+phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+baseline_sha: d51896d712b8eb36ff1b3151e366d6f1e231b2ad
+role_base_sha: 1defba0401b3e1dbf0a852ce701c17321bb7f590
+phase_base_sha: d51896d712b8eb36ff1b3151e366d6f1e231b2ad
+audited_head_sha: 1defba0401b3e1dbf0a852ce701c17321bb7f590
+commits: none (audit only)
+tests_run: targeted 5 diff files 91 pass 0 fail; typecheck 0; typecheck:compat 0; doctor 0; FULL 1187 pass 7 skip 0 fail (62 files); probe-d4.ts F1 cases at 1defba0, 7e470d1, a24548c; probe-d4-extra.ts; probe-blast.ts 0 failed checks; compare-heads.ts same=70 differ=0; probe-s15.ts 7e470d1 vs 1defba0; 33 mutants, 27 killed
+files_changed: measure/runs/git_diff_mode_20260716/review-a-correctness-1defba0.json; measure/runs/git_diff_mode_20260716/review-a-correctness-1defba0.log; measure/runs/git_diff_mode_20260716/review-a-1defba0-tools/ (setup-heads.ts, probe-d4.ts, probe-d4-extra.ts, compare-heads.ts, mutate.ts)
+blocking_findings: none (F1 withdrawn as fixed: each F1 proof now gives exit 0 and no stale line)
+nonblocking_findings: N1 over-budget stale line prints null counts (unchanged); N2 one stale line per file, unbounded (unchanged); N3 mutant W1 survives (unchanged); N4 mutant S1 survives (unchanged); N5 test-strategy.md:291 names D3-4 for M16, real kill is D3-2 (unchanged); N6 withdrawn (D4 reads no file now); N7 a modified file with no files row now warns stale and gives --strict exit 1 (was silent), true output, follows the r3 contract; N8 mutant R6 survives, no test pins the over-budget D4 rule (probe shows it correct); N9 mutants R5, R5b, R5c survive, no diff test runs with a reach table that is not ready (compare-heads.ts shows equal output on both paths)
+retry_recommendation: none
+confidence: high
+handoff: Phase 3 passes Review A. Send N1 to N5 and N7 to N9 to measure/tech-debt.md (light gate). No Green round is necessary.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "role": "phase-acceptance",
+  "track": "git_diff_mode_20260716",
+  "phase": "Phase 3 — Blast Radius & Staleness Guard (D3, D4)",
+  "baseline_sha": "d51896d712b8eb36ff1b3151e366d6f1e231b2ad",
+  "role_base_sha": "1defba0401b3e1dbf0a852ce701c17321bb7f590",
+  "phase_base_sha": "d51896d712b8eb36ff1b3151e366d6f1e231b2ad",
+  "audited_head_sha": "1defba0401b3e1dbf0a852ce701c17321bb7f590",
+  "status": "pass",
+  "summary": "Phase 3 passes at 1defba0. Every D3 and D4 behavior in spec.md has a passing test and a matching code line. The three round 2 reviews target this HEAD and pass. The independent gates pass, and the full suite gives 1187 pass, 7 skip, 0 fail. The live check of the round 1 blocking defect passes: a FIFO, a symlink to an outside FIFO and a symlink to /dev/zero each finish with exit 0 in about 250 ms under timeout 15. All 13 Phase 3 mutants (M16 to M22 and extras) fail a named test. The two Review A survivors R6 and S1 survive, as reported. No blocking finding remains. No adversarial round ran: the PM waived it, and the acceptance gate does not require it. RC-5 prints two removed lines, not one (F1, nonblocking).",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] phase-acceptance: RC-5 prints two removed lines, not one. The command `git diff -U0 d51896d..HEAD -- graphing-tools/affected.ts | grep -E '^-[^-]'` gives `-function computeAffected(` and `-  const useReach = canUseReachTable(db, opts.depth);`. The second line is the planned reach-table cache (plan.md:90, Green r3 fix of S19). The new option `reachTableReady` falls back to the old call, and the affected CLI never sets it. EXISTING_SET passes (affected.test.ts is in it), and Review A found the affected verb byte-equal. Update test-strategy.md:293 to allow the two lines. Late finding F1: tech-debt (the receipt text is stale; no wrong output follows).",
+    "F2 [Nit] phase-acceptance: test-strategy.md:291 says mutation M16 (drop the self-entry filter) fails D3-4. The real run of that mutant fails D3-2 only (23 pass, 1 fail). D3-4 fails only when the added-file short circuit at diff.ts:379 goes too (M16b: D3-1, D3-2 and D3-4 fail). This repeats Review A N5. Correct the text. Late finding F2: tech-debt (documentation; no wrong output).",
+    "F3 [Nit] phase-acceptance: Two behaviors have no test. Mutant R6 drops the D4 line and the --strict count of an over-budget stale file (diff.ts:455-457) and survives with 24 pass, 0 fail. Mutant S1 changes the scope test to a substring (diff.ts:387) and survives with 24 pass, 0 fail. I ran both. Spec D2 (spec.md:55) lets --strict exit 1 for a stale file that the budget skipped, and RA-10 accepts the literal prefix. The code is right (Review A probe-s15.ts and probe-blast.ts). This repeats Review A N4 and N8. Late finding F3: tech-debt (no wrong output; the code follows the spec).",
+    "F4 [Nit] phase-acceptance: Spec D4 and the code differ in two places. (1) spec.md:100 says a stale warning has real counts. diff.ts:455-457 prints null counts for a stale file that the parse budget skipped, and --strict exits 1 for it. (2) spec.md:103 says only stale is stale. diff.ts:450-466 reads the D2 deltaReason, so a modified file with DB nodes and no files row (isFileStale gives missing) warns stale and exits 1 under --strict. Both outputs are true to the graph state. Add one sentence to spec D4 in the Phase 4 docs pass. This repeats Review A N1 and N7 and Review C N10 and N16. Late finding F4: tech-debt (the output is true; the spec wording differs).",
+    "F5 [Nit] phase-acceptance: Five record defects, none with a wrong output. (a) mid-red-7e470d1.log sets baseline_sha, role_base_sha and phase_base_sha to 7e470d12b8eb36ff1b3151e366d6f1e231b2ad. That value does not resolve to a commit (rev-parse fails). Its last 31 characters equal the last 31 characters of d51896d712b8eb36ff1b3151e366d6f1e231b2ad. The Mid Red gate compares strings, so it passes. The real commit is 7e470d12b829a5c2b2c81a488ef613f8397ff188. (b) The Red r2 and r3 logs set phase_base_sha to the round base, not d51896d. (c) plan.md cites no SHA for the Green r1 implementation commit a02a6cd. (d) The Phase 3 heading has no checkpoint marker yet. (e) plan.md pins counts (24, 67, 309 and 1187 with 7 skip). Every count is true at HEAD, but the orchestrator rule says to cite the log. This repeats Phase 1 F3 and Phase 2 F5. Late finding F5: tech-debt (records only).",
+    "F6 [Nit] phase-acceptance: Six process deviations apply. (1) Reviews A, B and C and this acceptance ran on Claude, so Review A and Review B share a family, and the Review B round 2 route repeats round 1. Red (opencode-go) and Green (openai) differ, and acceptance differs from Red. (2) The Red gate waiver for graphing-tools/diff-fixtures.ts carries from Phase 1; Phase 3 changed no helper. (3) No adversarial round ran. The PM light-gate rule waived it, and test-strategy.md section 16 lists adversarial testing as applicable. The checker (measure_interphase_checks.py:1377-1400) needs only a passing result file and no incomplete task for phase-acceptance. (4) Manual verification is mechanical, ran at 0e3c3f8, and predates the fix round. T7 to T10, the round 2 reviews and my live check cover the unsafe-path and FIFO cases. (5) Green stalled twice on guard messages and the orchestrator re-authorized it. (6) UX browser review does not apply: the phase changes a CLI. Record the deviations in metadata.json deviation_notes, which the orchestrator owns. Route final acceptance to a family other than Claude if one exists. Late finding F6: tech-debt (process records).",
+    "F7 [Nit] phase-acceptance: The phase diff holds two small changes that the Phase 3 plan task text does not name. (1) classifyFiles uses a Map in place of files.find (diff.ts:271-275, the S15 perf fix) and returns warnings (diff.ts:363). (2) affected.ts gains the optional reachTableReady option (affected.ts:185, :207). Both are tested, reviewed and named in the Green logs. plan.md:90 names the reach cache but not S15. Late finding F7: tech-debt (scope record; no wrong output).",
+    "F8 [Nit] phase-acceptance: Carry-forward to measure/tech-debt.md, owned by the orchestrator: Review A N1 to N9 (survivors W1, S1, R5, R5b, R5c and R6, over-budget null counts in stale lines, unbounded stderr, N7 modified file with no files row), Review B S19 to S24 (S23 shared reach flag under a concurrent writer, S20 route enumeration at depth 10, S21 refresh command quoting, S22 unbounded warnings) and Review C N10 to N16. I re-ran only S1 and R6 of the survivors. I did not re-time S19, S20 or S22, and I did not re-run S23. None meets the wrong-result exception of the Late-finding stop rule, because none names a product file value or output that is wrong. Late finding F8: tech-debt (nonblocking; see each item)."
+  ],
+  "evidence": [
+    "Identity: git rev-parse HEAD gives 1defba0401b3e1dbf0a852ce701c17321bb7f590 at start and at end. git merge-base --is-ancestor confirms that d51896d is an ancestor. git status shows no tracked change. git diff --check d51896d..HEAD exits 0. The phase diff has 12 files: affected.ts, diff.ts, diff-blast.test.ts, diff-guard.test.ts, generated architecture.json, plan.md, verify-notes.md and five role logs. The untracked files are role artifacts under measure/runs, including the three scripts in phase-acceptance-1defba0-tools.",
+    "Prerequisites: review-a-correctness-1defba0.json, review-b-security-1defba0.json and review-c-ux-api-1defba0.json each carry audited_head_sha 1defba0, phase base d51896d, status pass and empty blocking_findings and empty violation arrays. The role-gate for review-a, review-b and review-c each prints PASS (exit 0). No test-only commit separates a prerequisite from the audited HEAD. The round 1 results at 7e470d1 (A F1, B S18, C N9) are history: 1a46fc6 changed code after them, and the round 2 results replace them.",
+    "Adversarial and UX: the folder holds no adversarial-testing result and no ux-browser-review result. The PM waived the adversarial round. The checker reads only the result file and the phase task counts for phase-acceptance (measure_interphase_checks.py:1377-1400), so it does not require an adversarial result and I did not block. UX browser review does not apply: the phase changes a CLI.",
+    "Focused gate: TMPDIR=<own scratch> CI=true bun test of diff-blast, diff-guard, diff-classify, diff and diff-cli exits 0 with 91 pass, 0 fail, 9769 expect calls, 5 files. The two Phase 3 files alone give 24 pass, 0 fail, 593 expect calls. EXISTING_SET gives 309 pass, 0 fail, 983 expect calls, 10 files. bun run typecheck, bun run typecheck:compat and bun run doctor each exit 0, and doctor reports the generated docs fresh.",
+    "Full suite: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph and bun test' exits 0 and gives 1187 pass, 7 skip, 0 fail, 33294 expect calls, 62 files, 134.83 s. The skip count stays 7. The counts equal the expected values and the Green r3 log.",
+    "RC-1: git diff --name-status --diff-filter=MD d51896d..HEAD -- '*.test.ts' prints nothing. RC-2: git diff --stat d51896d..HEAD -- graphing-tools/verify.ts prints nothing. RC-3: git diff d51896d..HEAD -- graphing-tools/incremental.ts prints 0 lines. RC-4: git diff -U0 d51896d..HEAD -- graphing-tools/persistence.ts prints 0 lines. RC-5: prints two removed lines, not one (see F1). The only non-test source files that changed are affected.ts and diff.ts.",
+    "Mutation receipts, run on a scratch copy of HEAD under the scratch folder (restored after each run, byte compare with pristine equal, unmutated baseline 24 pass, 0 fail). M16 drop the self-entry filter: 1 fail (D3-2). M16b the same plus the added-file short circuit: 3 fail (D3-1, D3-2, D3-4). M17 bare-word test classifier: 1 fail (D3-6). M18 scope on the changed files: 1 fail (D3-5). M19 sort by path only: 1 fail (D3-1). M20a clamp at 11: 2 fail (D3-7, D4-5). M20b warn twice: 1 fail (D3-7). M21a --strict on scan-current: 2 fail (D4-4, T8). M21b --strict on added or removed: 2 fail (D4-3, D4-4). M22 skip the traversal for a current file: 1 fail (D3-8). Extra r3 mutants: X6 D4 calls isFileStale again: 2 fail (T7, T10). X7 stale line without the repo-graph update command: 1 fail (D4-1). X8 --strict never exits 1: 1 fail (D4-2). All 13 die. Review A survivors R6 and S1 survive with 24 pass (see F3).",
+    "Plan check: Phase 3 has 4 top-level tasks, all [x], with 0 [~], 0 [ ] and 0 [b] (phase_counts gives 4 total, 4 complete, 0 in progress, 0 incomplete, 4 with SHA), and 16 sub-bullets, all [x]. The cited SHAs resolve with matching subjects: 349c4e0 test(diff) Red, 08147af test(diff) r3 tests, dd44db9 test(diff) r2 fixture, 1a46fc6 fix(diff) Green r3, 55163b2 measure(verify). Plan claims of 20 pass and 4 fail (Red r3), 24 pass, 67 pass, 309 pass and 1187 pass, 7 skip, 0 fail match mid-red-7e470d1.log, jr-green-52bdc19.log and my runs at HEAD (A5 holds). The Red claims 3 pass and 17 fail match mid-red-d51896d.log. See F5 for the record defects.",
+    "Task to test map: Tests D3 Add items map to D3-1 (grouping, sort), D3-2 (depth 3 equals affected), D3-3 (removed importers), D3-4 (added, no self entry), D3-5 (scope), D3-6 (test split), D3-7 (clamp), D3-8 (scan-current radius) and D3-9 (closed contract). Tests D4 Add items map to D4-1 (stale warning, real counts), D4-2 (--strict exit 1), D4-3 (added or removed silent), D4-4 (scan-current null counts, --strict exit 0) and D4-5 (update remediation and warnings mirror). T5 and T6 keep the DB-seed radius for unsafe-path and over-budget files. T7 to T10 pin the unsafe-path cases. ARC-4 pins the export and the absent whole-DB freshness scan. Test titles carry no skip, only or todo marker.",
+    "Spec D3 against code: diff.ts:370-392 calls the exported computeAffected once per changed file, drops the seed from its own dependents (:387), filters by literal prefix only on dependents (:387), splits with isTestFile (:388), sorts by path ascending (:389), counts after the scope filter (:390), and sorts entries by count descending then path ascending (:391). diff.ts:443-447 clamps depth above 10 to 10 with one warning. diff.ts:379 gives an added file no dependents. Spec D4 against code: diff.ts:450-470 derives freshness from the D2 result and calls isFileStale on no path, warns for each stale file with real counts and the repo-graph update command (:464), warns once for the scan-current files with null counts (:469), skips added, removed and unsafe-path files, and exits 1 under --strict for stale files only (:478). diff.ts imports no getStaleFiles and no buildFreshnessBlock (ARC-4).",
+    "Acceptance criteria applicable to Phase 3: criterion 2 (deleted file lists its importers) is proved by D3-3 and my probe (gone.ts lists user.ts). Criterion 3 (JSON schema) is proved by D3-9 (closed key sets). Criterion 4 (--depth 3 equals affected) is proved by D3-2 and killed by M16. Criterion 5 (test dependents apart) is proved by D3-1 and D3-6 and killed by M17. Criterion 7 (stale warns with real counts, --strict exits 1, scan-current never triggers --strict) is proved by D4-1, D4-2, D4-4 and D2-7 and killed by M21a and X8. Criteria 1 and 6 belong to earlier phases and still pass in the 91-test focused run.",
+    "A3: the digit patterns in diff-blast.test.ts (lines 395, 399, 401, 404) parse labeled lines (`<kind> (<n>):` and `: <n> dependents`) and the test compares them with the listed paths. The pattern in diff-guard.test.ts:283 reads VmRSS from /proc. No digit-only count assertion exists. A4: the phase has 4 [x] tasks, so the vacuous-pass check does not apply. D3-3 and D3-4 hold nonzero preconditions (diff-blast.test.ts:301-302, :323), and FX-3 plus D4-4 assert isFileStale values (diff-guard.test.ts:98-121, :189). A5: the plan claims match the logs and my runs. A6 and A7: not applicable. The phase diff changes no registry file, no filter and no framework test; D3-6 with the latest.ts control and M17 cover the test-file classifier.",
+    "Live check of the round 1 blocking defect (probe tools/live.ts, each run under timeout 15, cwd the project root): a tracked file replaced by a FIFO (gitStatus M), a symlink to an outside FIFO (gitStatus T) and a symlink to /dev/zero (gitStatus T). Each of the nine runs (--json --strict, --strict, human) exits 0 in 246 to 278 ms. Exit 124 never appears. Each JSON entry is modified with null counts and deltaReason unsafe-path. Stderr holds exactly one line, 'Diff skipped unsafe path: src/real.ts'. No stale line appears, and --strict exits 0.",
+    "Independent D3 and D4 probe (tools/probe.ts, scratch repository with a chain a to b to c to e, a test file, a deleted file and its importer). Depth 3 with --strict --json: exit 1, a.ts modified with real counts (changed 2), blast radius a.ts 4 dependents (a.test.ts as test, b.ts, c.ts, e.ts as source), gone.ts removed with importer user.ts, and the stderr lines equal warnings. Human mode prints 'source (3):' and 'tests (1):' blocks. --scope src/e keeps both changed files and one dependent. --depth 11 gives depth 10 and one clamp line. The DB hash stays equal across all diff runs. After update, a.ts is scan-current with null counts, --strict exits 0 and the warning names scan-current. An empty diff with --strict exits 0 with empty stderr. I did not print the full affected output, so D3-2 holds the set equality.",
+    "Reviewer re-checks: Review A (opus#high) reports 27 of 33 mutants killed and survivors R6, S1 and W1. I re-ran R6 and S1 and both survive. Its N5 matches my M16 result. Its FIFO probes match my live check. Review B (sonnet#xhigh) reports S18 fixed with 14 unsafe-path probes under 0.6 s. My three unsafe cases confirm the fix; I did not re-run its S19 timing or S23 probe. Review C (sonnet#xhigh) reports N9 fixed in 0.24 s. My FIFO-link run took 248 to 264 ms.",
+    "Mechanical gate: the role-gate for phase-acceptance prints PASS: phase-acceptance gate passed after the final artifact (see the log for the exact command and output)."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "git status --short",
+    "git log --oneline d51896d712b8eb36ff1b3151e366d6f1e231b2ad..HEAD",
+    "git diff --stat d51896d712b8eb36ff1b3151e366d6f1e231b2ad..HEAD",
+    "git diff --check d51896d712b8eb36ff1b3151e366d6f1e231b2ad..HEAD",
+    "git merge-base --is-ancestor d51896d712b8eb36ff1b3151e366d6f1e231b2ad HEAD",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --role review-a|review-b|review-c (each with the matching 1defba0 result and log)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/acceptance-1defba0 CI=true bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/acceptance-1defba0 CI=true bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/acceptance-1defba0 CI=true bun test (EXISTING_SET: ten files from test-strategy.md section 2)",
+    "bun run typecheck",
+    "bun run typecheck:compat",
+    "bun run doctor",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\"",
+    "git diff --name-status --diff-filter=MD d51896d712b8eb36ff1b3151e366d6f1e231b2ad..HEAD -- '*.test.ts'   (RC-1)",
+    "git diff --stat d51896d712b8eb36ff1b3151e366d6f1e231b2ad..HEAD -- graphing-tools/verify.ts   (RC-2)",
+    "git diff d51896d712b8eb36ff1b3151e366d6f1e231b2ad..HEAD -- graphing-tools/incremental.ts   (RC-3)",
+    "git diff -U0 d51896d712b8eb36ff1b3151e366d6f1e231b2ad..HEAD -- graphing-tools/persistence.ts   (RC-4)",
+    "git diff -U0 d51896d712b8eb36ff1b3151e366d6f1e231b2ad..HEAD -- graphing-tools/affected.ts | grep -E '^-[^-]'   (RC-5)",
+    "bun /home/daniebo/Desktop/repo-graph/measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0-tools/live.ts (FIFO, FIFO link, /dev/zero link, each diff under timeout 15)",
+    "bun /home/daniebo/Desktop/repo-graph/measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0-tools/mutate.ts setup",
+    "bun /home/daniebo/Desktop/repo-graph/measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0-tools/mutate.ts run (M16, M16b, M17, M18, M19, M20a, M20b, M21a, M21b, M22, X6, X7, X8)",
+    "bun /home/daniebo/Desktop/repo-graph/measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0-tools/mutate.ts run R6 S1",
+    "bun /home/daniebo/Desktop/repo-graph/measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0-tools/probe.ts (D3 and D4 probe)",
+    "python3 -I with measure_interphase_checks.phase_counts (plan counts)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track git_diff_mode_20260716 --phase \"Phase 3 — Blast Radius & Staleness Guard (D3, D4)\" --baseline d51896d712b8eb36ff1b3151e366d6f1e231b2ad --log-file measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0.log --result-file measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0.json"
+  ],
+  "changed_files": [
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0.json",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0.log",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0-tools/live.ts",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0-tools/mutate.ts",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-1defba0-tools/probe.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "diff.ts:370-392 and :443-478 match every D3 and D4 rule, the full suite gives 1187 pass with 0 fail, and the live FIFO check exits 0; gaps are the spec wording for over-budget stale files and the no-files-row case (F4)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "All 13 Phase 3 mutants fail a named test (M16 to M22, X6 to X8), but R6 and S1 survive with 24 pass (F3)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 4,
+      "evidence": "git diff --stat d51896d..HEAD shows diff.ts, affected.ts, two test files, plan, generated facts and logs only; the S15 Map and the extra useReach line in affected.ts are small extras (F1, F7)."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "Each claim has a command result or a file:line; I took the S19 timing and the S23 probe from Review B and did not re-run them (F8)."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "claude-agent/opus#high",
+      "agreed": true,
+      "score": 5,
+      "evidence": "My re-run of R6 and S1 reproduces its survivors N8 and N4, my M16 run reproduces N5, and the full suite gives the same 1187 pass."
+    },
+    {
+      "reviewer_role": "review-b",
+      "reviewer_route": "claude-agent/sonnet#xhigh",
+      "agreed": true,
+      "score": 4,
+      "evidence": "The role gate passes and my FIFO and /dev/zero runs confirm the S18 fix; I did not re-run S19, S23 or S24."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "claude-agent/sonnet#xhigh",
+      "agreed": true,
+      "score": 4,
+      "evidence": "My FIFO-link run took 248 ms against its 0.24 s for N9, and my no-files-row reading of diff.ts:450-466 matches its N16."
+    }
+  ]
+}

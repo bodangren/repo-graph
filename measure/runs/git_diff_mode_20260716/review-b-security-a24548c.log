@@ -1,0 +1,43 @@
+Review B r2 (security, validation, data risk) for git_diff_mode_20260716, Phase 2 (D2).
+Light gate, last round. Audit-only. HEAD a24548c21afd8373a00aed268aedb9fc3b453098 (phase_base_sha 7c400e81278e226ba81f72b62bea884ab2b68299). Delta checked: 4d24d55..a24548c, graphing-tools/diff.ts and its test (Green r2 fix baedb9b).
+Result JSON: measure/runs/git_diff_mode_20260716/review-b-security-a24548c.json
+
+Verdict: pass, no blocking finding. The output stays correct and no file outside the project root is read for a refused path.
+- S9 is closed. A directory, a FIFO, a unix socket, a gitlink and a stored file replaced by a symlink give exit 0 in 220 to 290 ms, with unsafe-path and no read-open (strace). r1 gave exit 4 for the directory and a hang for the FIFO.
+- Symlink as the changed path: 10 paths (to /etc/hostname, /dev/zero, a FIFO, ../.., a missing target, an in-root file, a directory) gave unsafe-path and statx calls only. A symlink with a matching mtime and size gives scan-current from a stat call only.
+- Parent-directory symlink to an outside directory: realpath leaves the root, so the path gets unsafe-path with no content read. A parent symlink to an in-root directory reads an in-root file, which is in scope.
+- TOCTOU: the last check is the line before the read. A swap needs a local process with write access to the tree. The effect is counts only (or a hang on a FIFO swap). It does not matter for this read-only analyzer.
+- Hardlink: not detected (S17, nit). The analyzer read a hardlinked outside file and printed counts only. Git cannot ship a hardlink.
+- Names: ..x.ts at the root still gives a false exit 2 (S14, unchanged code). Eight other odd names, an NFC and an NFD name gave correct output with exit 0. No case-insensitive writable file system exists on this host, so that part is by reasoning.
+- stderr line 'Diff skipped unsafe path: <path>': 12 hostile names gave 12 lines, with no raw ESC, BEL, DEL, C1 or newline. Bidi and zero-width characters stay raw (S11, nit only).
+- DB read-only: hash, mtime and directory listing equal, one O_RDONLY|O_NOFOLLOW open, zero write-mode opens, no sidecar, and a 0444 DB in a 0555 directory works.
+- Focused run: 67 pass, 0 fail.
+
+Nonblocking findings (7):
+- S15 Minor, new: diff.ts:246-249 calls files.find with resolve for each parse file. Added-file diffs scale as N squared: 2000 files 2.9 s, 4000 files 5.3 s, 10000 files 22.3 s, 20000 files 93.5 s. r1 measured 10000 files at 1.7 s. The output is correct. The spec scale (500 files, under 30 s) is not affected. Fix: keep the kind in a Map when the file enters parseFiles.
+- S8 update, tech-debt: incremental.ts is untouched. A changed symlink that a real changed file imports is still opened for read (src/a.ts -> /etc/hostname, read twice). The tsconfig include glob also opens directories behind a symlink to ../... No content reached the output.
+- S10 update, Nit: the label is fixed. A legal file with a backslash in its name still gets a false unsafe-path, because Bun 1.3.14 realpathSync throws ENOENT for it. It fails closed.
+- S11 update, Nit: C0, DEL and C1 characters are escaped. Bidi, zero-width, U+2028 and U+FEFF stay raw. A backslash is not escaped, so a literal lit\u001b.ts name looks like an ESC character.
+- S17 Nit: no nlink check for a hardlink.
+- S14 reproduced, Nit, unchanged code: root file ..x.ts gives a false 'path outside project root' exit 2.
+- S1 to S7, S12, S13: unchanged code, carry-forward status from r1.
+
+Scratch: /home/daniebo/.cache/repo-graph-scratch/review-b-a24548c still exists, because the role shell denies rm. It holds a FIFO, a unix socket and symlinks to /dev/zero. Probe scripts are in measure/runs/git_diff_mode_20260716/review-b-a24548c-tools/.
+
+MEASURE_AGENT_RESULT
+role: review-b
+track: git_diff_mode_20260716
+phase: Phase 2 — Change Classification (D2)
+phase_base_sha: 7c400e81278e226ba81f72b62bea884ab2b68299
+role_base_sha: a24548c21afd8373a00aed268aedb9fc3b453098
+audited_head_sha: a24548c21afd8373a00aed268aedb9fc3b453098
+status: pass
+security_applicability: applicable
+blocking_findings: 0
+nonblocking_findings: 7 (S15 Minor new, S8 update Minor tech-debt, S10 update Nit, S11 update Nit, S17 Nit, S14 reproduced Nit, S1-S7 S12 S13 carry-forward)
+retry_recommendation: none
+confidence: high
+result_artifact: measure/runs/git_diff_mode_20260716/review-b-security-a24548c.json
+changed_files: measure/runs/git_diff_mode_20260716/review-b-security-a24548c.json, measure/runs/git_diff_mode_20260716/review-b-security-a24548c.log, measure/runs/git_diff_mode_20260716/review-b-a24548c-tools/*
+handoff: none. No question for the user. Facts changed: none.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "git_diff_mode_20260716",
+  "phase": "Phase 2 — Change Classification (D2)",
+  "baseline_sha": "7c400e81278e226ba81f72b62bea884ab2b68299",
+  "role_base_sha": "4d24d55bf45d89ba6613f86a7ef5d5fcc4957414",
+  "phase_base_sha": "7c400e81278e226ba81f72b62bea884ab2b68299",
+  "audited_head_sha": "4d24d55bf45d89ba6613f86a7ef5d5fcc4957414",
+  "status": "fail",
+  "summary": "D2 is correct in the main cases. An independent oracle matches all 24 file entries of the main fixture in both modes, and the DB stays unchanged. Two edge cases give wrong output, so two findings block. F1: a symlink in the changed set always gets deltaReason over-budget and a false stderr line that says the 500 budget was exceeded. This also happens for a symlink that the DB holds as current, where spec D2 requires scan-current. F2: files that lose their parse to the 500 budget still seed the closure. So 2001 stale files exit 2 with no report, but spec D2 requires 500 parses, over-budget for the rest, and exit 0. 17 of 18 mutants fail a named test. M10 survives. FULL gives 1158 pass, 7 skip, 0 fail.",
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "claude-agent/opus#high",
+  "blocking_findings": [
+    "F1 [Major] review-a: graphing-tools/diff.ts:190-191 runs the symlink check before the freshness check and labels every refused path 'over-budget'. diff.ts:296 then prints 'Diff parse budget 500 exceeded; over-budget skipped: <path>' when the budget is not exceeded. Probe oracle.ts on a 4-file diff: src/link.ts (symlink to src/real.ts, DB holds 2 nodes, isFileStale = current) gives 'modified (over-budget)', but spec D2 line 47 requires null counts with 'scan-current'. src/newlink.ts (staged new symlink) gives 'added (over-budget)', but RA-1 says that an added file always parses and takes no budget slot. Stderr says 'Diff parse budget 500 exceeded' for 4 files. Phase 3 will copy this line into 'warnings' (RA-6). The Phase 2 manual check saw the same thing (verify-notes.md:48, :54). Refusing the parse is correct: Review B Phase 1 S7 requires a regular file under the project root before a parse. Only the label and the message are wrong. Fix (a): call isFileStale before safeDiskPath, so a current file reports scan-current. Fix (b): print the budget line only when the budget skips a file, and list only those files. Fix (c): the label for a stale or added refused path needs the orchestrator's answer (see handoff Q1). A test that fails first must cover (a) and (b).",
+    "F2 [Major] review-a: graphing-tools/diff.ts:199 puts every stale changed file into changedForClosure, and diff.ts:205 calls discoverIncrementalClosure before diff.ts:211-224 applies the 500-file parse budget. So files that get no parse still count toward the 2000-file and 1000-owner closure budget. Probe probe-budget.ts: 2001 stale files give exit 2 with 'diff budget exceeded: 2000 files ... (closure limit)' and no report. Spec D2 line 48 requires 500 parses, null 'over-budget' counts for the remaining 1501 files, and exit 0. 501 stale files plus 1001 synthetic importers of src/f00500.ts (the one file over the budget, which gets no parse) give exit 2. The same 501 files without the importers give exit 0. RA-5 says the closure only supplies import context for the throwaway Project, so the closure must cover only the files that get a parse. The overview names migrations of 200+ files as the main use, so a diff of more than 2000 files is a real case. Fix: select the parse set first (stale files in path order up to 500, plus added files), then seed discoverIncrementalClosure with that set only. Keep D2-10 green (its 1001 importers target src/a.ts, which is in the parse set). Add a Red case, or record probe-budget.ts 2001 as a receipt (exit 0, 1501 over-budget)."
+  ],
+  "nonblocking_findings": [
+    "N1 [Tech-debt] review-a: Strategy mutation M10 is false at this fixture. If the closure files are removed from the parse (diff.ts:230 loop over an empty list), all 62 tests stay green. ts-morph resolves imports from disk through the type checker, so b.ts gets the same edges without the closure context. The oracle (a fresh full scan) matches the code, so the output is correct. Proposed fix: a later fixture that needs cross-file scanner context, or correct test-strategy.md section 9 M10.",
+    "N2 [Tech-debt] review-a: The Phase 2 closeout gate (test-strategy.md section 2) requires receipts M8 to M15, RC-3 and RC-4. jr-green-83a90b2.log, verify-notes.md and plan.md record none of them (the same gap as Phase 1 N3). This review ran them: RC-1 is empty, RC-3 is empty, RC-4 shows only '-function edgeKey(edge: {'. M8, M9, M11, M12, M13, M14 and M15 fail their named tests. M10 survives (N1).",
+    "N3 [Tech-debt] review-a: plan.md:56 marks 'keep node ids per file for D3' as done. classifyFiles returns only unknown and totals (diff.ts:312), and rowsByPath is local and is discarded. Spec D2 line 46 assigns this to D2. Phase 3 must add it, or the plan line must move to Phase 3.",
+    "N4 [Nit] review-a: Human mode prints no per-file counts. Each file line holds only the path, the status and the reason (diff.ts:87-88). Spec D2 says 'per-file summary table plus totals'. Section 6.3 pins only the reason and the Totals line, so no test fails. Review C decides if the table needs the counts.",
+    "N5 [Nit] review-a: test-strategy.md:253 still gives D2-5 'edges { added: 1 }'. The Red header, the test and this oracle (a fresh full scan) give edges 0/0. Correct the strategy text.",
+    "N6 [Nit] review-a: verify-notes.md:56 says 'Results match spec D2' and accepts 'The symlink reported over-budget'. That label does not match spec D2 (F1). The 'before update' excerpt at verify-notes.md:45 leaves out the bad<newline>name.ts and link.ts lines and the false budget stderr line. plan.md:60 marks the manual check [x] with mechanical evidence only.",
+    "N7 [Nit] review-a: D2-9 checks only that the 500 parsed entries hold numbers (typeof). It does not check the values. The main-fixture oracle covers the values for the comparison code."
+  ],
+  "evidence": [
+    "HEAD = 4d24d55bf45d89ba6613f86a7ef5d5fcc4957414 = role_base_sha = audited_head_sha (git rev-parse HEAD). The tree was clean at the start. At the end, the only new files are under measure/runs/git_diff_mode_20260716/ (this role, and the parallel Review B and Review C tools).",
+    "Scope: git diff --stat 7c400e8..4d24d55 lists graphing-tools/diff.ts (+260), graphing-tools/persistence.ts (1 line), graphing-tools/diff-classify.test.ts (new, Red 0a5d6b5), measure/generated/architecture.json, plan.md, verify-notes.md and 2 role logs. repo-graph.ts, cli.ts and contract.ts did not change in this phase.",
+    "D2 table in code: diff.ts:180-189. On disk with nodes gives modified, on disk without nodes gives added, gone with nodes gives removed with stored counts, and gone without nodes gives unknown++ with no entry (removed from files at diff.ts:201-203). This matches the table at spec.md:34-39.",
+    "Brief question 2 (git A, DB holds the file): the D2 table and RA-2 decide by disk state and DB state, not by the git letter. So bad<newline>name.ts and link.ts, which the DB held after the commit-3 scan, are correctly 'modified'. verify-notes.md:48 shows new.ts as 'added' (the DB did not hold it), not 'modified'. Only the over-budget label on link.ts is wrong (F1).",
+    "changed rule: nodeDataEqual (diff.ts) compares line span, summary, documentation and tags. It serializes documentation and tags as persistence.ts documentationJson and JSON.stringify(tags) do (persistence.ts:97-98, :171). Edges: only edges whose source node has the file path, on both sides, keyed with edgeKey.",
+    "Oracle (review-a-4d24d55-tools/oracle.ts, independent SQL on the old DB and on a fresh full scan of the working tree): HEAD~2 working tree 13 of 13 entries match (totals nodes 11/7/4, edges 7/4); HEAD~2 --committed 11 of 11 entries match (totals nodes 9/7/4, edges 6/4). The DB SHA-256 and mtime stayed equal, and no -wal, -shm or -journal file appeared.",
+    "Syntax error probe (oracle.ts): src/syn.ts with a broken function gives 'modified', nodes 0/1/1, edges 0/1, exit 0. The run completes (strategy A-5).",
+    "Symlink probe (oracle.ts): src/link.ts (DB 2 nodes, isFileStale current) gives modified over-budget; src/newlink.ts (added) gives added over-budget; src/other.ts (current) gives scan-current. Stderr: 'Diff parse budget 500 exceeded; over-budget skipped: src/link.ts, src/newlink.ts' (F1).",
+    "Budget probe (review-a-4d24d55-tools/probe-budget.ts): 501 stale files give exit 0 with 1 over-budget file. 501 stale files plus 1001 synthetic importers of the over-budget file give exit 2. 2001 stale files give exit 2 with 'diff budget exceeded: 2000 files, depth 3, 1000 relationship owners (closure limit)' (F2).",
+    "Closure budget exit: DiffBudgetError maps to ExitCode.Ambiguous (2) with empty output (diff.ts runDiff catch). D2-10 passes, and M15 fails D2-10.",
+    "Null counts: nullCounts sets all five counts to null and sets deltaReason. scan-current runs only for status modified with isFileStale current. Totals skip any file with a null count (diff.ts:300-311). D2-7 and D2-12 pass, and X4 fails both.",
+    "Read-only: handleDiff opens { readonly: true } (unchanged since Phase 1). diff.ts names no runUpdate or persist routine. The M12a write mutant (a second handle inserts a row) fails D2-11 and D1-13. The oracle shows equal SHA-256 and mtime.",
+    "edgeKey export: RC-4 shows only the removed line '-function edgeKey(edge: {'. The body and the key format did not change. repo-graph callers edgeKey gives persistPartialGraph (unchanged) and classifyFiles. ARC-3 pins the format.",
+    "RC-1 (git diff --name-status --diff-filter=MD 7c400e8..HEAD -- '*.test.ts') is empty. RC-3 (git diff 7c400e8..HEAD -- graphing-tools/incremental.ts) is empty.",
+    "Mutations (review-a-4d24d55-tools/mutate.ts, scratch git archive of HEAD under /home/daniebo/.cache/repo-graph-scratch/review-a-4d24d55/copy, one mutant at a time, file restored after each, 'restored-ok'): M8 absolute lines fails D2-5; M9 no documentation or tags fails D2-6; M10 no closure context SURVIVES; M11 budget 501 fails D2-9; M12a DB write fails D2-11, D1-13; M12b persistGraph name fails ARC-3; M13 added takes a slot fails D2-9; M14 git A means added fails D2-8; M15 closure exit 0 fails D2-10; X1 wrong edge key fails D2-5, D2-6; X2 edges by target fails D2-3, D2-5, D2-6; X3 scan-current ignored fails D2-7, D2-8; X4 wrong totals fails D2-7, D2-12; X5 unknown not counted fails D2-2, D2-8; X6 absolute start in compare fails D2-5; X7 removed edges from node count fails D2-3; X8 unknown kept as removed fails D2-2, D2-8; X9 no parse budget fails D2-9. My first M12a mutant (CREATE TABLE IF NOT EXISTS only) survived because the table already existed before D2-11 ran; the corrected mutant writes on every run.",
+    "Targeted tests: TMPDIR=<scratch>/t1 CI=true bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts gives 62 pass, 0 fail, 4103 expect calls. The 46 Phase 1 tests still pass, so Phase 1 behavior holds.",
+    "Static gates: bun run typecheck exit 0; bun run typecheck:compat exit 0 (tsc6 and eslint); bun run doctor 'Doctor passed'.",
+    "FULL through heavy-run.sh: 1158 pass, 7 skip, 0 fail, 1165 tests across 60 files, 158.05 s. This matches the Green log and the brief. FULL contains EXISTING_SET.",
+    "Plan claims: plan.md:41 (Red 16 tests, 4 pass, 12 fail) matches mid-red-7c400e8.log. plan.md:59 counts (16 pass, 46 pass, 309 pass, FULL 1158/7/0) match or are consistent with live runs. plan.md:56 'keep node ids per file for D3' is not implemented (N3).",
+    "A3/A4/A5: this phase changed no orchestration script, framework contract test or registry, so the framework-wide checks do not apply. D2-12 parses labeled integers from the Totals line (A3 holds). D2-3 and D2-4 require oracle counts above 0 (A4 holds)."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff --stat 7c400e8..HEAD; git diff 7c400e8..HEAD -- graphing-tools/diff.ts graphing-tools/persistence.ts",
+    "TMPDIR=<scratch>/t1 CI=true bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts (62 pass, 0 fail)",
+    "bun run typecheck; bun run typecheck:compat; bun run doctor (each exit 0)",
+    "RC-1, RC-3, RC-4 git diff commands (empty, empty, one removed signature line)",
+    "TMPDIR=<scratch>/t2 bun measure/runs/git_diff_mode_20260716/review-a-4d24d55-tools/oracle.ts (24/24 entries match; read-only holds; symlink and syntax-error probes)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-4d24d55-tools/mutate.ts (18 mutants; 17 fail a named test; M10 survives)",
+    "TMPDIR=<scratch>/t3 bun measure/runs/git_diff_mode_20260716/review-a-4d24d55-tools/probe-budget.ts 501 0 | 501 1001 | 2001 0 (exit 0 | exit 2 | exit 2)",
+    "repo-graph callers ./graph.db edgeKey; repo-graph callers ./graph.db runDiff",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (1158 pass, 7 skip, 0 fail, 60 files)"
+  ],
+  "changed_files": [
+    "graphing-tools/diff-classify.test.ts",
+    "graphing-tools/diff.ts",
+    "graphing-tools/persistence.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/git_diff_mode_20260716/jr-green-83a90b2.log",
+    "measure/runs/git_diff_mode_20260716/mid-red-7c400e8.log",
+    "measure/tracks/git_diff_mode_20260716/plan.md",
+    "measure/tracks/git_diff_mode_20260716/verify-notes.md"
+  ],
+  "ratings": [
+    { "axis": "correctness", "score": 3, "evidence": "oracle.ts matches 24 of 24 main-fixture entries, but a symlink gets a false over-budget label (diff.ts:190-191, F1) and 2001 stale files exit 2 (probe-budget.ts, F2)." },
+    { "axis": "test_meaning", "score": 4, "evidence": "mutate.ts: 17 of 18 mutants fail a named test; M10 (no closure context) survives and D2-9 checks only typeof (N1, N7)." },
+    { "axis": "scope_discipline", "score": 5, "evidence": "git diff --stat 7c400e8..4d24d55 changes only diff.ts and the one-word edgeKey export in production code (RC-4)." },
+    { "axis": "evidence_quality", "score": 3, "evidence": "Green log counts match FULL 1158/7/0, but receipts M8-M15, RC-3 and RC-4 are absent and verify-notes.md:56 accepts the wrong symlink label (N2, N6)." }
+  ]
+}

@@ -1,0 +1,43 @@
+Review B (security, validation, data risk) for git_diff_mode_20260716, Phase 2 (D2).
+Light gate, one pass. Audit-only. HEAD 4d24d55bf45d89ba6613f86a7ef5d5fcc4957414 (phase_base_sha 7c400e81278e226ba81f72b62bea884ab2b68299).
+Result JSON: measure/runs/git_diff_mode_20260716/review-b-security-4d24d55.json
+
+Verdict: pass, no blocking finding. D2 never writes, never runs a command, and prints no content from an outside file.
+- safeDiskPath (diff.ts:147-158) works for the changed set. strace of 7 symlink cases (file, directory, /etc/hostname, stored file replaced by a symlink, dangling): lstat and stat calls only, no read-open, /etc/hostname absent from the trace.
+- The Phase 2 note answer: the `modified (over-budget)` label for a symlink is a wording defect (S10). No content was read. The stderr line wrongly says the 500 budget was exceeded. The contract has only two reason values, so a new value needs a spec decision. The default is to reword the stderr line.
+- DB read-only: hash, mtime and directory listing equal, no write-mode open, also with a 0444 file in a 0555 directory.
+- Hostile DB (paths with .., absolute paths, /etc/hostname): stat calls only, no read of an outside file, no marker in output.
+- Control characters: escaped in human output (S3 closed for C0, DEL, C1), exact in --json. Bidi and zero-width characters stay raw (S11).
+- Budgets hold: 10000 added or modified files exit 2 in under 3 s with empty stdout. 1500 modified files give 500 real counts and 1000 over-budget.
+- Focused run: 62 pass, 0 fail.
+
+Nonblocking findings (9):
+- S8 Minor: reads that skip safeDiskPath. The live-import readFileSync (incremental.ts:347) follows a committed symlink: a symlink to /dev/zero made diff pass 3 GB in 2.4 s, a FIFO hung. The update verb does the same. The throwaway Project reads tsconfig extends, paths, typeRoots and relative imports outside the root, walks a tsconfig include through a symlink (crash with EACCES for /usr), and resolves dependencies with no budget (3000 files read). Reads only: no output leak, no write, no probe started a command.
+- S9 Minor: safeDiskPath has no isFile check. A directory gives exit 4 (EISDIR). A FIFO hangs. One-line fix.
+- S10 Minor: the over-budget label and the stderr wording for refused paths, also for a name with a backslash (Bun realpathSync fails).
+- S11 Nit: bidi, zero-width and U+2028 characters are not escaped in human output.
+- S12 Minor: no file size or depth cap. 20 MB of declarations gave 5.4 GB. 50 MB passed 7 GB. 5000 nested parentheses and a malformed import give exit 4. One file fails the whole verb.
+- S13 Minor: quadratic regex in liveImportDependencies. 140 KB of 'export ' took 42 s. Pre-existing, new exposure through diff.
+- S14 Nit: a root file named '..x.ts' gives a false 'path outside project root' error, exit 2.
+- S1 update: git.ts is unchanged, so S1 to S6 did not worsen. A committed .env with GIT_CONFIG_* made the fsmonitor script run (Bun loads .env from the cwd). Fix as in S1, plus an env scrub.
+- S7 status: the changed set is checked, the dependency reads are not (S8). --scope stays for Phase 3.
+
+Scratch: /home/daniebo/.cache/repo-graph-scratch/review-b-4d24d55 still exists. It holds a FIFO and symlinks. Probe scripts are in measure/runs/git_diff_mode_20260716/review-b-4d24d55-tools/.
+
+MEASURE_AGENT_RESULT
+role: review-b
+track: git_diff_mode_20260716
+phase: Phase 2 — Change Classification (D2)
+phase_base_sha: 7c400e81278e226ba81f72b62bea884ab2b68299
+role_base_sha: 4d24d55bf45d89ba6613f86a7ef5d5fcc4957414
+audited_head_sha: 4d24d55bf45d89ba6613f86a7ef5d5fcc4957414
+status: pass
+security_applicability: applicable
+blocking_findings: 0
+nonblocking_findings: 9 (S8 Minor, S9 Minor, S10 Minor, S11 Nit, S12 Minor, S13 Minor, S14 Nit, S1 update Minor, S7 status carry-forward)
+retry_recommendation: none
+confidence: high
+result_artifact: measure/runs/git_diff_mode_20260716/review-b-security-4d24d55.json
+changed_files: measure/runs/git_diff_mode_20260716/review-b-security-4d24d55.json, measure/runs/git_diff_mode_20260716/review-b-security-4d24d55.log, measure/runs/git_diff_mode_20260716/review-b-4d24d55-tools/*
+handoff: none. No question for the user. Facts changed: none.
+END_MEASURE_AGENT_RESULT

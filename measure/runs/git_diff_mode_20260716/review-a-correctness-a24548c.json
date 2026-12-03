@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "git_diff_mode_20260716",
+  "phase": "Phase 2 — Change Classification (D2)",
+  "baseline_sha": "7c400e81278e226ba81f72b62bea884ab2b68299",
+  "role_base_sha": "a24548c21afd8373a00aed268aedb9fc3b453098",
+  "phase_base_sha": "7c400e81278e226ba81f72b62bea884ab2b68299",
+  "audited_head_sha": "a24548c21afd8373a00aed268aedb9fc3b453098",
+  "status": "pass",
+  "summary": "The r2 fix (baedb9b) closes F1 and F2 against spec D2 unsafe-path rules 1 to 6 (89ab254). Real runs give scan-current for a DB-current symlink and unsafe-path for stale, outside-root, added, directory, directory-link and dangling paths. The budget line lists only budget-skipped files. 2001 stale files give exit 0 with 1501 over-budget entries, and 1001 importers of the skipped file give exit 0. The r1 oracle still matches 24 of 24 entries, and 500 parsed entries match a fresh-scan oracle. 27 of 29 mutants fail a named test. FULL gives 1163 pass, 7 skip, 0 fail. No output is wrong in a reachable case, so no finding blocks.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/opus#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Tech-debt] review-a: Unchanged from r1. Mutation M10 (no closure context, diff.ts:256 loop over an empty list) still survives: 67 pass, 0 fail. ts-morph resolves imports from disk, so the closure context does not change the counts at this fixture. Proposed fix: a fixture that needs cross-file scanner context, or correct test-strategy.md:263 (M10 claims D2-6 fails).",
+    "N2 [Tech-debt] review-a: Unchanged from r1. jr-green-14911956.log and plan.md record no M8 to M15, RC-3 or RC-4 receipts. This review ran them again at a24548c (see evidence).",
+    "N3 [Tech-debt] review-a: Unchanged from r1. plan.md:57 marks 'keep node ids per file for D3' as done, but rowsByPath stays local to classifyFiles (diff.ts:184) and classifyFiles returns only unknown and totals (diff.ts:338). Phase 3 must add it.",
+    "N4 [Nit] review-a: Unchanged from r1. Human file lines hold only path, status and reason, with no per-file counts. Review C decides.",
+    "N5 [Nit] review-a: Unchanged from r1. test-strategy.md:253 still gives D2-5 'edges { added: 1 }'. The test and the oracle give edges 0/0.",
+    "N6 [Nit] review-a: Changed by the fix. verify-notes.md:48, :54 and :56 still record 'link.ts: modified (over-budget)' and say 'Results match spec D2'. At a24548c that path gets scan-current or unsafe-path, so the manual-check record is stale. plan.md:61 still marks the manual check [x] — 900adb8, but jr-green-14911956.log says the task 'remains [b] (deferred:build)'. The log claim does not match the plan file.",
+    "N7 [Nit] review-a: Partly addressed. D2-9 and the new T3 tests still check only typeof for the parsed counts. probe-budget-r2.ts shows that all 500 parsed values match a fresh-scan oracle, so the output is correct, but no test pins the values.",
+    "N8 [Minor] review-a: New. symlinkIsCurrent (diff.ts:164-175) compares only mtime and size, but isFileStale (meta.ts:117) also compares the content hash. probe-unsafe.ts: src/hash.ts is a symlink whose target changed with the same size and the same floored mtime. isFileStale says stale, so spec D2 rules 1 and 2 require unsafe-path, but diff reports scan-current. The case needs a deliberate utimes call or a same-millisecond rewrite of equal size, and an exact check must read through the symlink, which Review B S7 forbids. Proposed action: record the trade-off in spec D2 or accept it.",
+    "N9 [Tech-debt] review-a: New. Mutant R8 survives: 67 pass, 0 fail. R8 replaces the lstat presence check (diff.ts:195-201) with existsSync, so a dangling symlink in place of a tracked file reports 'removed' with stored counts. The current code is correct (probe-unsafe.ts: src/dang.ts gives modified unsafe-path), but no test covers a dangling symlink.",
+    "N10 [Nit] review-a: New. The fix removed the changedPaths exclusion at diff.ts:256-258. So an over-budget file that imports a parsed file joins the throwaway Project as closure context, and more than 500 changed files can get a parse. probe-budget-r2.ts shows the output stays correct (f00500 stays over-budget with null counts). The closure budget of 2000 files bounds the cost. Spec D2 says at most 500 stale changed files get fresh parses, so the text and the code differ for context parses only."
+  ],
+  "evidence": [
+    "HEAD = a24548c21afd8373a00aed268aedb9fc3b453098 = role_base_sha = audited_head_sha (git rev-parse HEAD, at start and at end). git status at the end shows only untracked files under measure/runs/git_diff_mode_20260716/.",
+    "Scope r2: git diff --stat 4d24d55..HEAD changes graphing-tools/diff.ts (+62 -36), graphing-tools/diff-classify.test.ts (+265, 5 new tests T1, T2, T3 x2, T4), spec.md (89ab254), plan.md, architecture.json and 2 role logs. No exported symbol changed (git diff shows no added or removed 'export' line in diff.ts). repo-graph callers safeDiskPath gives only classifyFiles.",
+    "F1 withdrawn: fixed. diff.ts:218-226 checks freshness before the unsafe check (symlinkIsCurrent for a symlink, safeDiskPath plus isFileStale otherwise). diff.ts:227-231 labels refused paths unsafe-path. diff.ts:317-323 prints the budget line only for overBudget and prints one escaped 'Diff skipped unsafe path:' line per unsafe path. r1 oracle.ts at a24548c: src/link.ts (DB-current symlink) gives 'modified (scan-current)', src/newlink.ts gives 'added (unsafe-path)', stderr holds only 'Diff skipped unsafe path: src/newlink.ts'.",
+    "probe-unsafe.ts (review-a-a24548c-tools) vs HEAD~1 and HEAD: symlink inside root, stale (in.ts) gives unsafe-path; symlink outside root (outx.ts) gives unsafe-path and the marker does not leak; directory in place of a tracked file (dir.ts, git D) gives modified unsafe-path; symlink to a directory (dirlink.ts) gives unsafe-path; dangling symlink (dang.ts) gives unsafe-path; DB-current symlink (cur.ts) gives scan-current; plain stale files safe.ts and hashtarget.ts get real counts; no budget line; exit 0. Exception: hash.ts (N8).",
+    "F2 withdrawn: fixed. diff.ts:232-240 applies the 500 budget inside the first loop, and diff.ts:246-250 seeds discoverIncrementalClosure with parseFiles only. r1 probe-budget.ts at a24548c: 2001 stale files give exit 0, files=2001, overBudget=1501 (diff 877 ms); 501 stale files plus 1001 synthetic importers of src/f00500.ts give exit 0, overBudget=1; 501 stale files give exit 0, overBudget=1. Budget stderr names only budget-skipped files.",
+    "probe-budget-r2.ts: 501 files, f00500 imports f00000, each file gets one new function. Exit 0; f00500 is over-budget with null counts; 500 of 500 parsed entries equal a fresh-scan oracle (nodes 1/0/1, edges 1/0 each); totals nodes 500/0/500, edges 500/0.",
+    "r1 oracle.ts rerun at a24548c: worktree 13 of 13 entries match (totals nodes 11/7/4, edges 7/4); --committed 11 of 11 match (totals nodes 9/7/4, edges 6/4). DB SHA-256 and mtime equal, no -wal, -shm or -journal file.",
+    "Mutations (review-a-a24548c-tools/mutate.ts, git archive of HEAD under /home/daniebo/.cache/repo-graph-scratch/review-a-a24548c/copy, one mutant at a time, 'restored-ok'): M8 fails D2-5; M9 fails D2-6; M10 SURVIVES (N1); M11 fails D2-9, both T3; M12a fails D2-11, D1-13; M12b fails ARC-3; M13 fails D2-9; M14 fails D2-8; M15 fails D2-10; X1 to X9 each fail a named test (X3 now also fails T1).",
+    "Fix mutants: R1 swap precedence (unsafe before freshness) fails T1; R2 closure seeded with over-budget and unsafe files fails both T3; R2b closure seeded with over-budget files fails both T3; R3 unsafe labelled over-budget fails T2, T4; R3b unsafe listed in the budget line fails T2; R4 drop isFile fails T4; R5 drop escape in the unsafe line fails T2; R6 drop the unsafe line fails T2, T4; R7 symlink never current fails T1; R8 dangling symlink via existsSync SURVIVES (N9); R9 budget line for any null fails T2. 27 of 29 fail a named test.",
+    "Targeted tests: TMPDIR=<scratch>/t-tests CI=true bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts gives 67 pass, 0 fail, 9176 expect calls (46 Phase 1 plus 21 D2). Phase 1 behavior holds.",
+    "Static gates: bun run typecheck exit 0; bun run typecheck:compat exit 0 (tsc6 and eslint); bun run doctor exit 0 '=== Doctor passed ==='.",
+    "FULL through heavy-run.sh: 1163 pass, 7 skip, 0 fail, 1170 tests across 60 files, 126.10 s. This matches the brief and plan.md:60. FULL contains EXISTING_SET.",
+    "RC-1 (git diff --name-status --diff-filter=MD 7c400e8..HEAD -- '*.test.ts') is empty. RC-3 (git diff 7c400e8..HEAD -- graphing-tools/incremental.ts) is empty.",
+    "Plan claims: plan.md:41-42 Red r2 (5 fail, older 16 pass) is consistent with mid-red-89ab254.log; plan.md:60 counts (21 D2, 67, EXISTING_SET 309, FULL 1163/7/0) match live runs for 67 and FULL. plan.md:61 manual check is [x] but the Green log says [b] (N6).",
+    "A3/A4/A5: this phase changed no orchestration script, framework contract test or registry, so the framework-wide checks do not apply. T3 counts over-budget entries by label (deltaReason === 'over-budget'), not by digits. T2 requires exactly 4 labelled unsafe lines."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff --stat 4d24d55..HEAD; git diff 4d24d55..a24548c -- graphing-tools/diff.ts; git show 89ab254 -- spec.md",
+    "TMPDIR=<scratch>/t-oracle bun measure/runs/git_diff_mode_20260716/review-a-4d24d55-tools/oracle.ts (24/24 match; read-only holds; symlink probe scan-current / unsafe-path)",
+    "TMPDIR=<scratch>/t-probe bun measure/runs/git_diff_mode_20260716/review-a-a24548c-tools/probe-unsafe.ts (exit 0; labels per rules 1 to 6; hash.ts N8)",
+    "TMPDIR=<scratch>/t-b1..t-b3 bun measure/runs/git_diff_mode_20260716/review-a-4d24d55-tools/probe-budget.ts 2001 0 | 501 1001 | 501 0 (exit 0, 1501 over | exit 0, 1 over | exit 0, 1 over)",
+    "TMPDIR=<scratch>/t-b4 bun measure/runs/git_diff_mode_20260716/review-a-a24548c-tools/probe-budget-r2.ts (exit 0; 500/500 parsed match oracle; f00500 over-budget)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-a24548c-tools/mutate.ts (29 mutants; 27 fail a named test; M10 and R8 survive; restored-ok)",
+    "TMPDIR=<scratch>/t-tests CI=true bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts (67 pass, 0 fail)",
+    "bun run typecheck; bun run typecheck:compat; bun run doctor (each exit 0)",
+    "RC-1 and RC-3 git diff commands (both empty)",
+    "repo-graph callers ./graph.db safeDiskPath (classifyFiles only)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (1163 pass, 7 skip, 0 fail, 60 files)"
+  ],
+  "changed_files": [
+    "graphing-tools/diff-classify.test.ts",
+    "graphing-tools/diff.ts",
+    "measure/generated/architecture.json",
+    "measure/runs/git_diff_mode_20260716/jr-green-14911956.log",
+    "measure/runs/git_diff_mode_20260716/mid-red-89ab254.log",
+    "measure/tracks/git_diff_mode_20260716/plan.md",
+    "measure/tracks/git_diff_mode_20260716/spec.md"
+  ],
+  "ratings": [
+    { "axis": "correctness", "score": 4, "evidence": "probe-unsafe.ts and probe-budget.ts give the spec labels and exit 0 for all F1 and F2 cases, but hash.ts gets scan-current where isFileStale says stale (diff.ts:164-175, N8)." },
+    { "axis": "test_meaning", "score": 4, "evidence": "mutate.ts: 27 of 29 mutants fail a named test, including all fix mutants R1 to R7 and R9; M10 and R8 (dangling symlink) survive (N1, N9)." },
+    { "axis": "scope_discipline", "score": 5, "evidence": "git diff --stat 4d24d55..HEAD changes only diff.ts in production code, with no export change." },
+    { "axis": "evidence_quality", "score": 3, "evidence": "Green log counts match FULL 1163/7/0, but M8-M15 receipts are absent and the log says the manual check is [b] while plan.md:61 says [x] (N2, N6)." }
+  ]
+}

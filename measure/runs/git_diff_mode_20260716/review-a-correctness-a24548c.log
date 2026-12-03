@@ -1,0 +1,30 @@
+Review A r2 (correctness), git_diff_mode_20260716, Phase 2 — Change Classification (D2).
+Audited range: 7c400e8..a24548c (r2 focus: 4d24d55..a24548c -- graphing-tools).
+Result JSON: measure/runs/git_diff_mode_20260716/review-a-correctness-a24548c.json
+Tools: measure/runs/git_diff_mode_20260716/review-a-a24548c-tools/ (probe-unsafe.ts, probe-budget-r2.ts, mutate.ts)
+Scratch: /home/daniebo/.cache/repo-graph-scratch/review-a-a24548c/ (own TMPDIR per run).
+
+F1 withdrawn: freshness now runs before the unsafe check (diff.ts:218-226). Refused paths get unsafe-path (diff.ts:227-231). The budget line lists only budget-skipped files (diff.ts:317-323). Real runs: DB-current symlink gives scan-current; stale inside-root symlink, outside-root symlink, added symlink, directory, directory link and dangling symlink give unsafe-path with one escaped stderr line each; no target content leaks.
+F2 withdrawn: the closure is seeded with parsed files only (diff.ts:246-250). 2001 stale files give exit 0 with 1501 over-budget entries. 501 stale files plus 1001 importers of the skipped file give exit 0.
+Oracle: 24 of 24 r1 entries match. 500 of 500 parsed entries match a fresh-scan oracle.
+Mutants: 27 of 29 fail a named test. M10 (N1) and R8 (dangling symlink, N9) survive.
+Gates: targeted 67 pass 0 fail; typecheck 0; typecheck:compat 0; doctor 0; FULL 1163 pass 7 skip 0 fail.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: pass
+track: git_diff_mode_20260716
+phase: Phase 2 — Change Classification (D2)
+baseline_sha: 7c400e81278e226ba81f72b62bea884ab2b68299
+role_base_sha: a24548c21afd8373a00aed268aedb9fc3b453098
+phase_base_sha: 7c400e81278e226ba81f72b62bea884ab2b68299
+audited_head_sha: a24548c21afd8373a00aed268aedb9fc3b453098
+commits: none (audit only)
+tests_run: targeted 67 pass 0 fail; typecheck 0; typecheck:compat 0; doctor 0; FULL 1163 pass 7 skip 0 fail; r1 oracle 24/24 entries match; 500/500 parsed entries match a fresh-scan oracle; 29 mutants, 27 killed (M10 and R8 survive); budget probes 2001 exit 0 (1501 over-budget), 501+1001 importers exit 0, 501 exit 0; unsafe-path probes exit 0 with spec labels
+files_changed: measure/runs/git_diff_mode_20260716/review-a-correctness-a24548c.json; measure/runs/git_diff_mode_20260716/review-a-correctness-a24548c.log; measure/runs/git_diff_mode_20260716/review-a-a24548c-tools/probe-unsafe.ts; measure/runs/git_diff_mode_20260716/review-a-a24548c-tools/probe-budget-r2.ts; measure/runs/git_diff_mode_20260716/review-a-a24548c-tools/mutate.ts
+blocking_findings: none
+nonblocking_findings: N1 M10 survives (unchanged); N2 receipts M8-M15, RC-3 not recorded (unchanged); N3 plan.md:57 'keep node ids for D3' not implemented (unchanged); N4 human mode prints no per-file counts (unchanged); N5 test-strategy.md:253 D2-5 edges text (unchanged); N6 verify-notes.md:48/:54/:56 still record the old over-budget symlink label, and the Green log says the manual check is [b] while plan.md:61 says [x]; N7 parsed values pinned only by typeof (probe shows values correct); N8 symlinkIsCurrent skips the content hash, so a same-size same-mtime target change gives scan-current where spec requires unsafe-path (diff.ts:164-175); N9 mutant R8 survives, no test covers a dangling symlink; N10 over-budget importers of parsed files join the Project as context, so more than 500 changed files can get a parse (output correct)
+retry_recommendation: none
+confidence: high
+handoff: F1 and F2 are fixed and withdrawn. The phase passes Review A. Send N1 to N10 to measure/tech-debt.md (light gate). N8 needs one decision by the spec owner: accept the metadata-only symlink check (no read through the symlink, as Review B S7 requires) and record it in spec D2, or require a hash read. Recommendation: accept and record it.
+END_MEASURE_AGENT_RESULT

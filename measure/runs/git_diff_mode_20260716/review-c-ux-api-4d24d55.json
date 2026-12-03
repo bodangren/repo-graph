@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "git_diff_mode_20260716",
+  "phase": "Phase 2 — Change Classification (D2)",
+  "baseline_sha": "4d24d55bf45d89ba6613f86a7ef5d5fcc4957414",
+  "role_base_sha": "4d24d55bf45d89ba6613f86a7ef5d5fcc4957414",
+  "phase_base_sha": "7c400e81278e226ba81f72b62bea884ab2b68299",
+  "audited_head_sha": "4d24d55bf45d89ba6613f86a7ef5d5fcc4957414",
+  "status": "fail",
+  "summary": "The Phase 2 report is right in the main cases. Live runs gave correct counts, removed files with former counts, a real unknown count, null counts with scan-current, the 500-file parse budget, the closure budget (exit 2, empty stdout, budget named) and byte-identical repeat runs. The JSON parses, the key order matches the spec at the top level and the strategy table in files[], and stdout holds data only. One output is wrong: a skipped symlink prints the stderr line 'Diff parse budget 500 exceeded' in a 9-file diff, and the human and JSON output call the cause over-budget (B1). The other observed outputs are not wrong. A git-added file that the DB holds prints modified (scan-current) as spec D2 and RA-2 set. Six nonblocking findings N1 to N6 remain. Phase 1 findings N1 to N6 are unchanged and not worse. Phase 1 N7 is resolved.",
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "blocking_findings": [
+    "B1 [Blocker] review-c [Output]: A skipped symlink prints a false budget message. Live: a 9-file diff on db1 (HEAD~2) with the tracked symlink src/link.ts gave exit 0 and the stderr line 'Diff parse budget 500 exceeded; over-budget skipped: src/link.ts'. No budget applied. The human line reads 'src/link.ts: added (over-budget)' and the JSON holds deltaReason over-budget. With a DB that holds the file the human line reads 'modified (over-budget)'. A user looks for 500 files that do not exist. Cause: diff.ts:190-193 sets over-budget for every file that safeDiskPath rejects, and diff.ts:291-297 builds the budget line from every file with that reason. Fix: print the budget line only for files that the 500 limit skipped. Give symlink and outside-root skips their own stderr line that names the cause and the files, for example 'Diff skipped a symlink or a path outside the project root; counts are null: <files>'. D2-9 stays valid (it pins one budget line for f0500). The enum value over-budget can stay, because spec D2 says it means the file lost its fresh parse. A third enum value would change the frozen schema and needs the PM. The Phase 3 warnings array must mirror both lines."
+  ],
+  "nonblocking_findings": [
+    "N1 [Nit] review-c [Output]: The human output has no per-file counts. Spec D2 says 'per-file summary table plus totals'. Strategy 6.3 pins only a reason on a null line and the Totals line. Live: 'src/a.ts: modified' shows no node or edge count, and only --json shows them. A user cannot trace the Totals line to a file. Option: add the counts after the label, for example 'nodes +0 -0 ~2; edges +0 -0'. Check D1-3 and D2-12 before the change. The PM decides.",
+    "N2 [Nit] review-c [Output]: The Totals line sums only files with counts, and the human output does not say so. Live on db2 (HEAD~2): 6 changed files, all null, and the line 'Totals: nodes added 0, removed 0, changed 0; edges added 0, removed 0' reads as no change. Live on the scale fixture: f0500 is out of the totals, and 'changed 500' has no note. This matches spec D2 and RA-6, and the PM can reverse it. Option: add '(<n> files without counts)' to the line, or state the rule in the Phase 4 docs. Strategy 6.3 pins the 'Totals:' prefix.",
+    "N3 [Nit] review-c [Output]: The status word is the graph delta against the DB, not the git letter, and the human output hides the git letter. Live on db2: 'src/added.ts: modified (scan-current)' where git says A. The JSON holds both gitStatus A and status modified. This is spec D2 and RA-2, so it is not wrong, but a user can read it as odd. Related live cases: 'scripts/tool.ts' (git M, tracked, outside the tsconfig include, 0 DB nodes) prints 'added' with nodes added 2 on every run, and the Totals include those nodes although scan never indexes the file. 'src/c.ts' (git D after git rm --cached, still on disk) prints 'modified (scan-current)'. The Phase 4 docs must say that status compares disk and DB and is not the git letter.",
+    "N4 [Nit] review-c [Help]: The help text did not change in Phase 2. 'help diff' says 'Discover changed TypeScript files from a git ref' (repo-graph.ts:58) and the Commands row says 'Discover changed TypeScript files from git' (repo-graph.ts:195). The text does not describe the labels, (scan-current), (over-budget), Unknown or Totals. The --committed line 'Compare the ref with HEAD instead of the working tree' suggests counts about HEAD, but live src/b.ts with a working-tree-only function gave nodes added 1 with --committed: the counts always compare the DB with the working tree. Phase 1 N1 is unchanged and not worse: --depth 3 --scope src/ --strict gave byte-identical JSON, --strict --depth 11 --scope nomatch/ gave identical human output, and --strict exits 0 with stale files while help states the Phase 3 behavior as live.",
+    "N5 [Nit] review-c [JSON]: Key order of files[]. The code emits path, gitStatus, renamedFrom, status, nodes, edges, deltaReason. The spec D2 example puts status before renamedFrom. The strategy 6.2 table lists renamedFrom first and matches the code. The top-level order ref, committed, files, unknown, ignored, totals, and the order inside nodes, edges and totals, match both documents. No test pins the order. Align the spec example with the table, or reorder in diff.ts. Risk is low.",
+    "N6 [Nit] review-c [Output]: 'Unknown: <n>' names no file. Live on db2: 'Unknown: 3' for del.ts, del2.ts and old.ts, with no way to learn which paths. Spec D2 sets no entry, so this matches. The closure budget message 'diff budget exceeded: 2000 files, depth 3, 1000 relationship owners (closure limit)' names the budget but gives no next step, for example a closer ref. Both are optional."
+  ],
+  "evidence": [
+    "HEAD = 4d24d55bf45d89ba6613f86a7ef5d5fcc4957414 = role_base_sha = audited_head_sha (git rev-parse HEAD at the start and at the end). phase_base_sha is 7c400e81278e226ba81f72b62bea884ab2b68299. git diff --stat 7c400e8..HEAD -- graphing-tools lists diff.ts, persistence.ts (the edgeKey export) and diff-classify.test.ts only. cli.ts, contract.ts, repo-graph.ts and git.ts are unchanged, so the Phase 1 registry parity check stands. bun run typecheck exit 0.",
+    "Scratch: S=/home/daniebo/.cache/repo-graph-scratch/review-c-4d24d55, own TMPDIR=$S/tmp, cwd=$S/cwd (not a git repo). Builders: measure/runs/git_diff_mode_20260716/review-c-4d24d55-tools/setup.ts, edge.ts, run.ts. Each run used Bun.spawnSync, so stdout and stderr stayed separate. No shell redirection.",
+    "Stale counts, db1 scanned at C1, ref HEAD~2 (exit 0): src/a.ts modified nodes {added 0, removed 0, changed 2} edges {0,0}; src/b.ts modified {0,0,2}/{0,0}; src/added.ts added {4,0,0}/{3,0}; src/new.ts added {2,0,0}/{1,0}; src/renamed.ts added with renamedFrom src/old.ts {2,0,0}/{1,0}. totals nodes {added 8, removed 6, changed 4} edges {added 5, removed 3} equal the sums over the integer files. Human: 'Totals: nodes added 8, removed 6, changed 4; edges added 5, removed 3'.",
+    "Removed files with former counts: src/del.ts, src/del2.ts, src/old.ts each gave status removed, nodes {added 0, removed 2, changed 0}, edges {added 0, removed 1}, with no deltaReason.",
+    "Scan-current: db2 (scan of the current tree), HEAD~2: a.ts, added.ts, b.ts, new.ts and renamed.ts each gave all five counts null and deltaReason scan-current. The rename target line reads 'src/renamed.ts: modified (renamed from src/old.ts) (scan-current)'. deltaReason is present if and only if the five counts are null in every run.",
+    "Unknown (resolves Phase 1 N7): db1 HEAD~1 --committed gave files [], unknown 1 (ghost.ts added in C2, deleted in C3, never in the DB) and 'Unknown: 1' with no entry. db2 HEAD~2 gave unknown 3 (del.ts, del2.ts, old.ts: gone from disk, no DB nodes).",
+    "Parse budget, scale fixture (501 stale files plus one staged add, 601 ms for 502 files): exit 0; 500 modified entries with integer counts and no deltaReason; src/f0500.ts null with over-budget; src/zadded.ts added with integer counts; totals nodes {2,0,500} edges {1,0}; one stderr line 'Diff parse budget 500 exceeded; over-budget skipped: src/f0500.ts' (66 bytes); the human output has 505 lines and the same stderr.",
+    "Closure budget, a copy of db1 with 1001 synthetic importers of src/a.ts, ref HEAD~2 with --committed, with --json and without --committed: exit 2, stdout 0 bytes, stderr 'diff budget exceeded: 2000 files, depth 3, 1000 relationship owners (closure limit)'.",
+    "B1 evidence: db1 HEAD~2 with the tracked symlink src/link.ts -> /etc/hostname: exit 0, stderr 'Diff parse budget 500 exceeded; over-budget skipped: src/link.ts', human 'src/link.ts: added (over-budget)', JSON nodes and edges null with deltaReason over-budget. On db2 the human line reads 'src/link.ts: modified (over-budget)'. Source: diff.ts:190-193 and diff.ts:291-297.",
+    "Edge runs (edge repo, db scanned at E1): scripts/tool.ts (git M, outside tsconfig include): 0 DB nodes (sqlite count), output 'added', nodes added 2. src/c.ts after 'git rm --cached': 'modified (scan-current)', git letter D. --committed HEAD~1 with a working-tree-only function in src/b.ts: nodes added 1, changed 1, so counts follow the working tree.",
+    "Determinism: three runs of each of human, --json, --committed and --committed --json on db1 HEAD~2 gave equal stdout, stderr and exit code. The 502-file scale run gave equal JSON, human and stderr across runs.",
+    "Real repo, read-only: 'diff /home/daniebo/Desktop/repo-graph/graph.db HEAD~12' exit 0 in 2.47 s, stderr empty. The sha256 of graph.db (0a4b2494...) and its mtime (09:05:04) were equal before and after.",
+    "Exit codes, live: unknown ref with --json exit 2 'The git ref does not name a commit: no-such-ref.'; missing DB exit 2 'Database not found: <path>'; --bogus exit 2 'Usage error: unknown option --bogus. Usage: ...'; --depth 0 exit 2 '--depth needs a whole number of 1 or more'. Stdout was empty in each case.",
+    "Tests, no redirection: TMPDIR=$S/tmp CI=true bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 180 pass, 0 fail, 4333 expect() calls in 5 files (11.04 s).",
+    "Repo state at the end: HEAD unchanged. git status --short --ignored shows only the untracked measure/runs files of reviews A, B and C and the usual ignored paths. graph.db is gitignored and dates from 09:05, before this review. benchmark/ holds tracked .ts files only. /tmp holds one rg-diff-test-kO8205 directory dated 09:01, before this review started, so another run made it. No file of this review went to /tmp.",
+    "Phase 1 findings: N1 (later-phase flags are no-ops while help states Phase 3 behavior) unchanged, not worse. N2 unchanged. N3 (Commands row wording and column) unchanged. N4 (bare error texts) unchanged. N5 (empty stdout on error with --json) unchanged and the new closure exit 2 obeys it. N6 (repeated boolean flag) unchanged. N7 (unknown always 0) resolved.",
+    "Tool limits: the write tool and shell redirection were denied outside measure/runs, so the builders live under measure/runs/git_diff_mode_20260716/review-c-4d24d55-tools/ and write only under the scratch root. The compiled binary was not built (receipt R4 belongs to Phase 4). Docs are Phase 4 and were not judged. No CONTEST item was routed to this role. This is round 1 of Phase 2 (reviews A, B and C on one HEAD), so the late-finding stop rule does not apply."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short --ignored; git diff --stat 7c400e81278e226ba81f72b62bea884ab2b68299 HEAD -- graphing-tools",
+    "TMPDIR=$S/tmp CI=true bun measure/runs/git_diff_mode_20260716/review-c-4d24d55-tools/setup.ts (main repo with C1 to C3 plus working tree, db1, db2, closure.db, scale repo and scale.db)",
+    "bun measure/runs/git_diff_mode_20260716/review-c-4d24d55-tools/run.ts <db> <ref> [flags] (db1 HEAD~2 human and JSON; db2 HEAD~2 human and JSON; HEAD~1 --committed on db1 and db2; closure.db three ways; error cases)",
+    "bun -e (spawn diff on scale.db HEAD with --json and human; parse JSON; count null and integer files; compare repeat runs)",
+    "TMPDIR=$S/tmp bun measure/runs/git_diff_mode_20260716/review-c-4d24d55-tools/edge.ts (outside-include file, git rm --cached, --committed with a working-tree-only edit, later-phase flag identity, determinism in four modes)",
+    "bun graphing-tools/repo-graph.ts help diff; bun graphing-tools/repo-graph.ts help",
+    "bun run.ts /home/daniebo/Desktop/repo-graph/graph.db HEAD~12 with sha256sum and stat of graph.db before and after",
+    "TMPDIR=$S/tmp CI=true bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts (180 pass, 0 fail)",
+    "TMPDIR=$S/tmp bun run typecheck (exit 0)"
+  ],
+  "changed_files": [
+    "measure/runs/git_diff_mode_20260716/review-c-ux-api-4d24d55.json",
+    "measure/runs/git_diff_mode_20260716/review-c-ux-api-4d24d55.log",
+    "measure/runs/git_diff_mode_20260716/review-c-4d24d55-tools/setup.ts",
+    "measure/runs/git_diff_mode_20260716/review-c-4d24d55-tools/edge.ts",
+    "measure/runs/git_diff_mode_20260716/review-c-4d24d55-tools/run.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [
+    "B1: a skipped symlink gets the stderr line 'Diff parse budget 500 exceeded' although no budget applied (live, diff.ts:190-193 and 291-297)."
+  ],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {"axis": "correctness", "score": 4, "evidence": "Live runs on db1 gave the right counts, removed files, unknown 1, scan-current nulls, the 500-file budget and the closure exit 2, but diff.ts:291-297 prints a false budget line for a skipped symlink (B1)."},
+    {"axis": "test_meaning", "score": 4, "evidence": "180 pass, 0 fail across diff-classify, diff, diff-cli, cli and contract tests; no test pins the symlink skip message, the human Totals semantics, or the --committed working-tree count rule."},
+    {"axis": "scope_discipline", "score": 4, "evidence": "git diff --stat 7c400e8..HEAD -- graphing-tools lists diff.ts, the edgeKey export in persistence.ts and diff-classify.test.ts only; the safeDiskPath symlink guard (diff.ts:147-158) is a small extra beyond spec D2."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "Every claim has a Bun.spawnSync run with exit code, stdout and stderr, a count check against totals, a sha256 of graph.db before and after, and 180 pass in the focused tests."}
+  ]
+}

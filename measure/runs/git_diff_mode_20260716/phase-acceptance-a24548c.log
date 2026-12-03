@@ -1,0 +1,83 @@
+# Phase acceptance log — git_diff_mode_20260716 — Phase 2 (D2)
+
+Role: measure-phase-acceptance. Route: claude-agent/sonnet#xhigh.
+Repo: /home/daniebo/Desktop/repo-graph (master).
+Phase: "Phase 2 — Change Classification (D2)".
+
+- `phase_base_sha`: `7c400e81278e226ba81f72b62bea884ab2b68299`.
+- `role_base_sha` and `audited_head_sha`: `a24548c21afd8373a00aed268aedb9fc3b453098`.
+- Result JSON: `measure/runs/git_diff_mode_20260716/phase-acceptance-a24548c.json`.
+
+## Gate results at the audited HEAD
+
+| Check | Result |
+|-------|--------|
+| Focused: `bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts` | exit 0; 67 pass, 0 fail, 9176 expect calls |
+| D2 file alone | exit 0; 21 pass, 0 fail, 8832 expect calls |
+| EXISTING_SET (ten files) | exit 0; 309 pass, 0 fail, 983 expect calls |
+| `bun run typecheck` | exit 0 |
+| `bun run typecheck:compat` | exit 0 |
+| `bun run doctor` | exit 0 (eslint and generated-docs freshness) |
+| Full suite through `heavy-run.sh` | exit 0; 1163 pass, 7 skip, 0 fail, 32701 expect calls, 60 files, 124.24 s |
+| RC-1 (`--diff-filter=MD` on `*.test.ts`) | prints nothing |
+| RC-3 (`incremental.ts` diff) | prints nothing |
+| RC-4 (`persistence.ts`, `-U0`) | one changed line: `function edgeKey(` to `export function edgeKey(`; one removed line |
+| `git diff --check 7c400e8..HEAD` | exit 0 |
+| `role-gate` for review-a, review-b, review-c | each prints PASS (exit 0) |
+
+## Mutation receipts (scratch copy of HEAD, each file restored and compared)
+
+| ID | Mutation | Result |
+|----|----------|--------|
+| M8 | compare absolute line numbers | 1 fail: D2-5 |
+| M9 | drop `documentation` and `tags` from the compare | 1 fail: D2-6 |
+| M10 | drop the closure files from the throwaway Project | SURVIVES: 21 pass, 0 fail (nonblocking F1) |
+| M11 | parse budget 501 | 3 fail: D2-9, T3 x2 |
+| M12 | call `runUpdate` | 14 fail, including D2-11 and ARC-3 |
+| M13 | count added files against the parse budget | 1 fail: D2-9 |
+| M14 | map a rename target with nodes to `added` | 1 fail: D2-8 |
+| M15 | exit 0 for an over-budget closure | 1 fail: D2-10 |
+| X1 | no `scan-current` for a current symlink (round 2) | 1 fail: T1 |
+| X2 | unsafe path labelled `over-budget` (round 2) | 2 fail: T2, T4 |
+| X3 | closure seeded with every changed file (round 2) | 2 fail: T3 x2 |
+| X4 | drop the regular-file check (round 2) | 1 fail: T4 |
+
+The unmutated scratch copy gives 21 pass, 0 fail. M10 is a nonblocking finding (F1 in the JSON). A live probe shows what the survivor hides. A changed `b.ts` imports an unchanged `a.ts`. HEAD gives edges 0 and 0. The M10 mutant gives edges added 2 and removed 2. No test pins the closure import context.
+
+## Live probes
+
+- A tracked symlink to a file outside the root: status `added`, null counts, `unsafe-path`, one stderr line `Diff skipped unsafe path: src/link.ts`, no budget line, exit 0. The secret text is absent from stdout and stderr. This supersedes the `over-budget` label in `verify-notes.md` (F4).
+- A changed file with a syntax error (A-5): exit 0, counts from ts-morph error recovery, no warning (F7).
+
+## Prerequisites and deviations
+
+- Review A, Review B and Review C each pass at `a24548c`. No test-only commit separates them from the audited HEAD. The round 1 results at `4d24d55` are history.
+- No adversarial result exists. The PM light-gate rule waived the round. The checker needs no adversarial result for phase-acceptance.
+- Reviews ran on Claude only. Red gate waiver for `diff-fixtures.ts` carries from Phase 1. Manual verification is mechanical and predates the r2 fix.
+- Final acceptance needs a family other than Claude.
+
+## Decisions to apply (orchestrator or build session)
+
+- F3: add the PM decision on Review A N8 (size-and-mtime check for symlinks) to spec D2. Do it in the next amendment commit, before the Phase 3 base capture.
+- F2: fix the text of `plan.md:57` (node ids are not kept) in the same commit, or keep the ids in Phase 3.
+- F1, F5, F6, F8: record in `measure/tech-debt.md`. F4 and F7: record in `metadata.json` `deviation_notes`.
+
+## Hygiene
+
+- No tracked file changed. HEAD stayed at `a24548c`. The role wrote only the two files named in `changed_files`.
+- Scratch lives outside the repo under `/home/daniebo/.cache/repo-graph-scratch/acceptance-a24548c/` (`pristine/`, `work/`, `probe/`, `probe2/`, `tools/`, `tmp/`). Nothing went to `/tmp`.
+
+## Result
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 2 — Change Classification (D2)
+commits: none (audit only; audited HEAD a24548c21afd8373a00aed268aedb9fc3b453098, phase base 7c400e81278e226ba81f72b62bea884ab2b68299)
+tests_run: focused diff run exit 0 (67 pass, 0 fail); D2 file exit 0 (21 pass); EXISTING_SET exit 0 (309 pass); bun run typecheck exit 0; bun run typecheck:compat exit 0; bun run doctor exit 0; full suite via heavy-run.sh exit 0 (1163 pass, 7 skip, 0 fail); RC-1, RC-3 empty; RC-4 only the edgeKey export; mutations M8, M9, M11 to M15 killed by their named tests, M10 survives; extra mutants X1 to X4 killed by T1 to T4; role-gate review-a, review-b, review-c exit 0
+files_changed: measure/runs/git_diff_mode_20260716/phase-acceptance-a24548c.json; measure/runs/git_diff_mode_20260716/phase-acceptance-a24548c.log
+plan_updates: none (gate-only role)
+known_failures: none blocking; nonblocking F1 to F8 in the result JSON (M10 survives and hides false edges 2/2, plan.md:57 node ids not kept, spec D2 lacks the N8 decision, verify-notes.md holds the pre-fix over-budget label, pinned counts in plan.md, doc drift in test-strategy.md and spec.md:30, six process deviations, tech-debt carry-forward of Review A N1 to N10, Review B S1 to S17, Review C N1 to N8)
+handoff: Phase 2 is accepted at a24548c. No adversarial round ran and neither the acceptance contract nor the mechanical gate requires one, so the status is not blocked. Apply F3 and F2 as spec and plan text edits in the amendment commit before the Phase 3 base capture. Record F1, F5, F6 and F8 in measure/tech-debt.md and F4 and F7 in metadata.json deviation_notes. Add Late finding F2 to plan.md as tech-debt (no wrong output). Route final acceptance to a family other than Claude. Scratch folders sit outside the repo. No question for the user.
+END_MEASURE_AGENT_RESULT

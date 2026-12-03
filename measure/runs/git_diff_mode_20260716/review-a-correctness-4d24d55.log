@@ -1,0 +1,42 @@
+Review A (correctness) — git_diff_mode_20260716 Phase 2 (D2)
+Route: claude-agent/opus#high
+HEAD = role_base_sha = audited_head_sha = 4d24d55bf45d89ba6613f86a7ef5d5fcc4957414. phase_base_sha = 7c400e81278e226ba81f72b62bea884ab2b68299.
+Result JSON: measure/runs/git_diff_mode_20260716/review-a-correctness-4d24d55.json
+Tools: measure/runs/git_diff_mode_20260716/review-a-4d24d55-tools/{oracle.ts,mutate.ts,probe-budget.ts}
+
+Gates
+- Targeted (diff-classify, diff, diff-cli): 62 pass, 0 fail, 4103 expect calls.
+- bun run typecheck: exit 0. bun run typecheck:compat: exit 0. bun run doctor: Doctor passed.
+- FULL through heavy-run.sh: 1158 pass, 7 skip, 0 fail, 60 files, 158.05 s.
+- RC-1 empty. RC-3 empty. RC-4 shows only '-function edgeKey(edge: {'.
+
+Oracle (independent SQL on the old DB and on a fresh full scan of the working tree)
+- HEAD~2 working tree: 13 of 13 entries match. HEAD~2 --committed: 11 of 11 entries match.
+- DB SHA-256 and mtime stay equal. No sidecar file.
+
+Mutations (17 of 18 fail a named test)
+- M8 D2-5. M9 D2-6. M10 SURVIVES. M11 D2-9. M12a D2-11, D1-13. M12b ARC-3. M13 D2-9. M14 D2-8. M15 D2-10.
+- X1 D2-5, D2-6. X2 D2-3, D2-5, D2-6. X3 D2-7, D2-8. X4 D2-7, D2-12. X5 D2-2, D2-8. X6 D2-5. X7 D2-3. X8 D2-2, D2-8. X9 D2-9.
+
+Probes
+- Symlink: a current symlink in the DB gives 'modified (over-budget)', not 'scan-current'. An added symlink gives 'added (over-budget)'. Stderr says 'Diff parse budget 500 exceeded' for a 4-file diff.
+- Budget: 2001 stale files exit 2 (closure limit), with no report. 501 stale files plus 1001 importers of the one over-budget file exit 2. 501 stale files alone exit 0.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: fail
+track: git_diff_mode_20260716
+phase: Phase 2 — Change Classification (D2)
+baseline_sha: 7c400e81278e226ba81f72b62bea884ab2b68299
+role_base_sha: 4d24d55bf45d89ba6613f86a7ef5d5fcc4957414
+phase_base_sha: 7c400e81278e226ba81f72b62bea884ab2b68299
+audited_head_sha: 4d24d55bf45d89ba6613f86a7ef5d5fcc4957414
+commits: none (audit only)
+tests_run: targeted 62 pass 0 fail; typecheck 0; typecheck:compat 0; doctor 0; FULL 1158 pass 7 skip 0 fail; oracle 24/24 entries match; 18 mutants, 17 killed (M10 survives); budget probes 501 exit 0, 501+1001 importers exit 2, 2001 exit 2
+files_changed: measure/runs/git_diff_mode_20260716/review-a-correctness-4d24d55.json; measure/runs/git_diff_mode_20260716/review-a-correctness-4d24d55.log; measure/runs/git_diff_mode_20260716/review-a-4d24d55-tools/oracle.ts; measure/runs/git_diff_mode_20260716/review-a-4d24d55-tools/mutate.ts; measure/runs/git_diff_mode_20260716/review-a-4d24d55-tools/probe-budget.ts
+blocking_findings: F1 symlink always labeled over-budget with a false 'budget 500 exceeded' stderr line, also for a current file (spec requires scan-current) and an added file (RA-1 requires a parse) (diff.ts:190-191, :296); F2 files over the parse budget still seed the closure, so 2001 stale files exit 2 with no report instead of 500 parses, over-budget for the rest and exit 0 (diff.ts:199, :205)
+nonblocking_findings: N1 M10 survives (strategy claim false; output correct); N2 receipts M8-M15, RC-3, RC-4 not recorded; N3 plan.md:56 'keep node ids for D3' not implemented; N4 human mode prints no per-file counts; N5 test-strategy.md:253 still says D2-5 edges added 1; N6 verify-notes accepts the wrong symlink label; N7 D2-9 checks only typeof
+retry_recommendation: retry_implementation
+confidence: high
+handoff: Send F1 and F2 to Green for the one fix round. F1 fix (a): call isFileStale before safeDiskPath. F1 fix (b): print the budget line only for files that the 500 budget skipped. F2 fix: select the parse set (stale files up to 500 plus added files) before the closure, and seed the closure with that set only. Q1 for the orchestrator (F1 fix c): which deltaReason does a stale or added symlink get when the parse is refused? Option A: a new value 'unsafe-path' (edit spec D2 and strategy 6.2, add one Red test). Option B: parse a symlink whose real target is a regular file inside the project root, as scan does, and use option A for other targets. Option C: keep 'over-budget' and print a separate true stderr line. Recommendation: option A. Send N1 to N7 to measure/tech-debt.md (light gate).
+END_MEASURE_AGENT_RESULT

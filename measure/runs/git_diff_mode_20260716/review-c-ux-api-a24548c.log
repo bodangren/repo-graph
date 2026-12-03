@@ -1,0 +1,45 @@
+Review C r2 (CLI/API/UX contract) log
+HEAD = audited_head_sha = role_base_sha = a24548c21afd8373a00aed268aedb9fc3b453098 (git rev-parse HEAD, at the start and at the end)
+phase_base_sha = 7c400e81278e226ba81f72b62bea884ab2b68299
+Track git_diff_mode_20260716, Phase 2 (D2 change classification). Round 2, light gate (last review round).
+Prior round: review-c-ux-api-4d24d55.json (FAIL, B1 blocking, N1 to N6). Green fix baedb9b, spec amendment 89ab254.
+Verdict: PASS. Blocking findings: none. Nonblocking findings: N1 to N6 (unchanged), N7, N8.
+Scratch: S=/home/daniebo/.cache/repo-graph-scratch/review-c-a24548c, own TMPDIR=$S/tmp, cwd=$S/cwd (not a git repo). Builders under measure/runs/git_diff_mode_20260716/review-c-a24548c-tools/ (setup.ts, run.ts, edge.ts, verify.ts, perf.ts). Each run used Bun.spawnSync so stdout and stderr stayed separate. No shell redirection.
+
+Scope check: git diff --stat 4d24d55..HEAD -- graphing-tools lists diff.ts and diff-classify.test.ts only. repo-graph.ts, cli.ts, contract.ts and git.ts are unchanged since the phase base. Help text and exit-code mapping did not change.
+
+Live results:
+  B1 fixed (db1, HEAD~2, exit 0): six lines 'Diff skipped unsafe path: <path>' on stderr, no 'Diff parse budget' line. Human labels '(unsafe-path)'. JSON deltaReason unsafe-path with five null counts. Newline name escaped as \u000a in human output and stderr, exact in JSON.
+  DB-current symlink (db2, HEAD~2): src/link.ts, src/inlink.ts, src/swap.ts and src/bad\u000aname.ts print 'modified (scan-current)'. Only the broken symlink and the directory print unsafe-path (no DB nodes).
+  Parse budget (scale repo: 501 stale, one staged add, one staged symlink): exit 0, 500 integer modified entries, f0500 over-budget, zadded added with integers, zlink unsafe-path. Stderr is two lines: the budget line naming only src/f0500.ts, then 'Diff skipped unsafe path: src/zlink.ts'. Totals equal the sums.
+  Closure budget (1001 importers of src/a.ts): exit 2, stdout 0 bytes, stderr 'diff budget exceeded: 2000 files, depth 3, 1000 relationship owners (closure limit)', also with --json and --committed. 1001 importers of the unsafe src/link.ts: exit 0 (unparsed files do not count, spec D2 rule 5).
+  Many added files: 1900 adds exit 0 in 2.4 s; 4000 adds exit 2 in 4.9 s.
+  Exit codes: unknown ref with --json 2; missing DB 2; --bogus 2; --depth 0 2. Stdout empty in each. Same as round 1.
+  Determinism: three runs each of human, --json, --committed, --committed --json (db1) and human, --json (db2) gave equal stdout, stderr and exit code. Scale repo too.
+  Key order: top level ref, committed, files, unknown, ignored, totals. files[] path, gitStatus, [renamedFrom,] status, nodes, edges, [deltaReason]. Unchanged apart from the new reason value.
+  Spec parity: spec.md:48-53 and :78 match the live output. The Phase 3 warnings array does not exist yet, so its mirror rule has no live check.
+  Help text: unchanged.
+  Real repo read-only run (graph.db, HEAD~12): exit 0, 3.9 s, sha256 prefix b98dee6f8604 and mtime equal before and after.
+  Round 1 edge cases rerun: outside-include file prints 'added'; 'git rm --cached' file prints 'modified (scan-current)'; --committed counts follow the working tree; unknown 1 on db1 HEAD~1 --committed; later-phase flags change nothing. All as in round 1.
+
+Findings:
+  N1 to N6 (unchanged from round 1): no per-file counts in the human output; Totals semantics unstated; status is the graph delta, not the git letter (N3 gained two examples: dirrep.ts D, swap.ts T); help text wording; files[] key order differs between the spec example and the strategy table; Unknown names no file.
+  N7 [Nit] test-strategy.md:123 lists deltaReason as 'scan-current, over-budget' only; verify-notes.md:48 and :54 still record 'link.ts: modified (over-budget)'. Update in the Phase 4 docs pass or leave as history.
+  N8 [Nit] One stderr line for each unsafe path, no cap. Six lines in the db1 run. Matches spec D2. Optional: join into one line.
+
+Tests: TMPDIR=$S/tmp CI=true bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 185 pass, 0 fail, 9406 expect() calls, 5 files, 22.5 s.
+
+Repo state at the end: HEAD unchanged (a24548c). git status shows only untracked measure/runs files of reviews A, B and C. /tmp holds rg-diff-test-kO8205 dated 09:01, before this review; another run made it. No file of this review went to /tmp. No CONTEST item was routed to this role.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 2 — Change Classification (D2)
+commits: none
+tests_run: TMPDIR=<own scratch> CI=true bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 185 pass, 0 fail in 5 files; live CLI runs: unsafe-path symlinks on a stale DB and a current DB, 500-file parse budget with a symlink in the same diff, closure budget exit 2 with empty stdout, unparsed files outside the closure budget, 1900 and 4000 added files, exit codes, determinism in six modes, key order, real-repo read-only run, round 1 edge cases
+files_changed: measure/runs/git_diff_mode_20260716/review-c-ux-api-a24548c.json and .log, and scratch builders under measure/runs/git_diff_mode_20260716/review-c-a24548c-tools/
+plan_updates: none
+known_failures: none blocking. Nonblocking: N1 to N6 unchanged from round 1; N7 test-strategy.md:123 and verify-notes.md:48,54 lack the unsafe-path value; N8 one stderr line for each unsafe path with no cap.
+handoff: PASS at a24548c21afd8373a00aed268aedb9fc3b453098. B1 is fixed: a skipped symlink prints no parse-budget line, one 'Diff skipped unsafe path: <path>' line, the label (unsafe-path), and the JSON deltaReason unsafe-path. A DB-current symlink shows scan-current. The 501-stale-file case still prints the true budget line naming only the budget-skipped files. Exit codes, determinism, key order and help text are unchanged. Spec D2 text matches the output. No output is wrong. The Phase 3 warnings array must mirror both stderr lines (budget line first, then the unsafe-path lines). Facts changed: none for company-facing material.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,50 @@
+Review C (CLI/API/UX contract) log
+HEAD = audited_head_sha = role_base_sha = 4d24d55bf45d89ba6613f86a7ef5d5fcc4957414 (git rev-parse HEAD, at the start and at the end)
+phase_base_sha = 7c400e81278e226ba81f72b62bea884ab2b68299
+Track git_diff_mode_20260716, Phase 2 (D2 change classification). Light gate: one pass, round 1.
+Verdict: FAIL. Blocking findings: B1. Nonblocking findings: N1 to N6.
+Scratch: S=/home/daniebo/.cache/repo-graph-scratch/review-c-4d24d55, own TMPDIR=$S/tmp, cwd=$S/cwd (not a git repo). Builders under measure/runs/git_diff_mode_20260716/review-c-4d24d55-tools/ (setup.ts, edge.ts, run.ts). Each run used Bun.spawnSync so stdout and stderr stayed separate. No shell redirection.
+
+Scope check: git diff --stat 7c400e8..HEAD -- graphing-tools lists diff.ts, persistence.ts (edgeKey export) and diff-classify.test.ts. cli.ts, contract.ts, repo-graph.ts and git.ts are unchanged. The Phase 1 registry parity result stands. bun run typecheck exit 0.
+
+Live results:
+  Stale counts (db1 at C1, HEAD~2): a.ts modified {0,0,2}/{0,0}; b.ts modified {0,0,2}/{0,0}; added.ts added {4,0,0}/{3,0}; new.ts added {2,0,0}/{1,0}; renamed.ts added with renamedFrom old.ts {2,0,0}/{1,0}. totals nodes {8,6,4} edges {5,3} equal the sums. Human 'Totals: nodes added 8, removed 6, changed 4; edges added 5, removed 3'.
+  Removed with former counts: del.ts, del2.ts, old.ts each removed {0,2,0}/{0,1}, no deltaReason.
+  Scan-current (db2, HEAD~2): five files with all counts null and scan-current; the rename target reads 'modified (renamed from src/old.ts) (scan-current)'. deltaReason is present if and only if the five counts are null.
+  Unknown: db1 HEAD~1 --committed gives files [], unknown 1 (ghost.ts). db2 HEAD~2 gives unknown 3. Phase 1 N7 is resolved.
+  Parse budget (scale fixture, 501 stale plus 1 staged add): exit 0, 500 integer entries, f0500 null over-budget, zadded added with integers, one stderr line naming the budget 500 and src/f0500.ts, 601 ms.
+  Closure budget (1001 synthetic importers): exit 2, stdout 0 bytes, stderr 'diff budget exceeded: 2000 files, depth 3, 1000 relationship owners (closure limit)', also with --json and without --committed.
+  Determinism: three runs of human, --json, --committed, --committed --json gave equal stdout, stderr and exit code. The 502-file run too.
+  Real repo read-only run (graph.db, HEAD~12): exit 0, 2.47 s, sha256 and mtime of graph.db equal before and after.
+  Exit codes: unknown ref (also --json) 2; missing DB 2; --bogus 2; --depth 0 2. Stdout empty in each.
+  Later-phase flags: --depth, --scope and --strict still change nothing (byte-identical). Same as Phase 1 N1. Not worse.
+
+The observed outputs from the PM brief:
+  Skipped symlink prints 'modified (over-budget)' (or 'added (over-budget)'): WRONG. The stderr line says 'Diff parse budget 500 exceeded' in a 9-file diff. No budget applied. See B1. The enum value over-budget is allowed by spec D2 ('lost its fresh parse'); the false stderr text is not.
+  A file that git lists as added prints 'modified' when the DB holds it: NOT WRONG. Spec D2 table and RA-2 set it, the (scan-current) suffix shows the DB already holds it, and the JSON holds both gitStatus A and status modified. A user can read it as odd because the human output hides the git letter. See N3.
+
+Findings:
+  B1 [Blocker] Output: A skipped symlink gets the false stderr line 'Diff parse budget 500 exceeded'. Cause diff.ts:190-193 and diff.ts:291-297. Fix: print the budget line only for files that the 500 limit skipped; give symlink and outside-root skips their own stderr line. Keep the enum value over-budget unless the PM adds a value. The Phase 3 warnings array must mirror both lines.
+  N1 [Nit] Human output has no per-file counts; spec D2 says 'per-file summary table'; strategy 6.3 pins less. PM decides.
+  N2 [Nit] The Totals line sums only files with counts and the human output does not say so; all-null case prints zeros. Matches spec and RA-6.
+  N3 [Nit] status is the graph delta, not the git letter. Also: tracked .ts outside the scan include prints 'added' on every run; 'git rm --cached' file on disk prints 'modified (scan-current)'. Phase 4 docs must say it.
+  N4 [Nit] Help text unchanged in Phase 2: wording says 'Discover', no output labels; --committed line suggests counts about HEAD but counts follow the working tree. Phase 1 N1 unchanged.
+  N5 [Nit] files[] key order: code and strategy 6.2 put renamedFrom before status; the spec D2 example puts status first. No test pins it.
+  N6 [Nit] 'Unknown: <n>' names no file; the closure message gives no next step.
+
+Tests: TMPDIR=$S/tmp CI=true bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 180 pass, 0 fail, 4333 expect() calls, 5 files, 11.04 s.
+
+Repo state at the end: HEAD unchanged. git status shows only untracked measure/runs files of reviews A, B and C. graph.db is gitignored, dated 09:05 (before this review), hash unchanged. /tmp holds rg-diff-test-kO8205 dated 09:01, before this review started; another run made it. No file of this review went to /tmp.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 2 — Change Classification (D2)
+commits: none
+tests_run: TMPDIR=<own scratch> CI=true bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 180 pass, 0 fail in 5 files; bun run typecheck exit 0; live CLI runs: stale counts, removed with former counts, scan-current nulls, unknown, 500-file parse budget, closure budget exit 2 with empty stdout, determinism in four modes, real-repo read-only run
+files_changed: measure/runs/git_diff_mode_20260716/review-c-ux-api-4d24d55.json and .log, and scratch builders under measure/runs/git_diff_mode_20260716/review-c-4d24d55-tools/
+plan_updates: none
+known_failures: B1 blocking: a skipped symlink prints the false stderr line 'Diff parse budget 500 exceeded' (diff.ts:190-193, 291-297). Nonblocking N1 to N6: no per-file counts in the human output; Totals semantics unstated; status is not the git letter; help text unchanged; files[] key order differs between the spec example and the strategy table; Unknown names no file.
+handoff: FAIL at 4d24d55bf45d89ba6613f86a7ef5d5fcc4957414 on one wrong output only. Route B1 to Green: print the 'Diff parse budget 500 exceeded' line only for files that the 500 limit skipped, and give a symlink or outside-root skip its own stderr line. Keep deltaReason over-budget unless the PM adds a value. Everything else in the Phase 2 report is right: counts, removed files with former counts, unknown, scan-current nulls, the parse budget, the closure budget (exit 2, empty stdout, budget named), determinism, and stdout and stderr discipline. A git-added file that the DB holds prints modified (scan-current) as spec D2 and RA-2 set; that is not wrong. N1 to N6 are tech-debt or Phase 4 doc items. Phase 1 N7 is resolved.
+END_MEASURE_AGENT_RESULT

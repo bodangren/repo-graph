@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "role": "phase-acceptance",
+  "track": "git_diff_mode_20260716",
+  "phase": "Phase 2 — Change Classification (D2)",
+  "baseline_sha": "7c400e81278e226ba81f72b62bea884ab2b68299",
+  "role_base_sha": "a24548c21afd8373a00aed268aedb9fc3b453098",
+  "phase_base_sha": "7c400e81278e226ba81f72b62bea884ab2b68299",
+  "audited_head_sha": "a24548c21afd8373a00aed268aedb9fc3b453098",
+  "status": "pass",
+  "summary": "Phase 2 passes at a24548c. Every D2 behavior in spec.md has a passing test and a matching code line. The three round 2 reviews target this HEAD and pass. The independent gates pass, and the full suite gives 1163 pass, 7 skip, 0 fail. Mutants M8, M9 and M11 to M15 fail their named tests. M10 survives, as the PM said (a live probe shows it hides a real defect class, F1). The four extra round 2 mutants fail T1 to T4. RC-1, RC-3 and RC-4 are clean. No blocking finding remains. No adversarial round ran: the PM waived it, and the acceptance gate does not require it.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] phase-acceptance: Mutation M10 (diff.ts:256 closure files dropped from the throwaway Project) leaves all 21 D2 tests green. A live probe shows the defect class is real. A changed b.ts imports an unchanged a.ts. HEAD gives edges added 0, removed 0 for b.ts. The M10 mutant gives edges added 2, removed 2. No test catches it, because b.ts and a.ts are both changed in the HEAD~2 fixture. test-strategy.md:263 says M10 fails D2-6, and that claim is false for this fixture. HEAD is correct. Record in tech-debt: add a fixture where a changed file imports an unchanged file, and correct the M10 text. This repeats Review A N1.",
+    "F2 [Nit] phase-acceptance: plan.md:57 marks 'keep node ids per file for D3' as [x], but diff.ts keeps no node ids in any result. rowsByPath stays local to classifyFiles (diff.ts:184) and classifyFiles returns only unknown and totals (diff.ts:338). No wrong output follows. D3 seeds are file paths, and computeAffected looks up the node ids itself (affected.ts:187-210). Late finding F2: tech-debt (no wrong output reaches a user or a consumer). Fix the plan text, or keep the ids, in the Phase 3 amendment commit. This repeats Review A N3.",
+    "F3 [Nit] phase-acceptance: spec.md:48 says isFileStale decides scan-current, also for a symlink. diff.ts:164-175 (symlinkIsCurrent) compares only mtime and size, with no content hash. The PM accepted this check (Review A N8) and asked to document it in spec D2. The spec at a24548c does not hold the decision. Add the sentence in the commit that applies the next strategy amendment, before the Phase 3 base capture. The output stays a null-count entry with a reason. A symlink target with new content but equal size and equal floored mtime shows scan-current, not unsafe-path.",
+    "F4 [Nit] phase-acceptance: verify-notes.md:48, :54 and :56 record 'link.ts: modified (over-budget)' and 'Results match spec D2'. That label is the state before the r2 fix (base 9af6768). The r2 fix baedb9b gives unsafe-path. The live probe of this acceptance at a24548c shows 'src/link.ts: added (unsafe-path)', one stderr line 'Diff skipped unsafe path: src/link.ts', and no secret text in stdout or stderr. The manual verification record is superseded and stays as history. jr-green-14911956.log also says manual verification 'remains [b]', while plan.md:61 says [x] with 900adb8. The plan file is the record. This repeats Review A N6 and Review C N7.",
+    "F5 [Nit] phase-acceptance: plan.md:41, :42 and :60 pin counts (16 tests, 4 pass, 12 fail, 5 fail, 21 pass, 67 pass, 309 pass, 1163 pass). Every count matches its log, and the HEAD counts match my runs. The Red-state counts (12 fail, 5 fail) are history for 0a5d6b5 and b5e2dd6 and are false at HEAD. The orchestrator rule says to cite the log and not to write counts in plan.md. Replace the counts with log pointers at the next plan commit. This repeats Phase 1 F3.",
+    "F6 [Nit] phase-acceptance: Three documents differ from the code. (1) test-strategy.md:123 lists deltaReason as scan-current and over-budget only. spec.md:78 adds unsafe-path. (2) test-strategy.md:253 gives D2-5 edges added 1. The test and the oracle give 0 and 0 (Red log MISMATCH note). (3) spec.md:30 says to read the DB side with readStoredNodesForPaths and the disk side with existsSync. diff.ts uses its own storedRows (diff.ts:117) and lstatSync (diff.ts:197). The results are identical. Update the three texts in the next amendment commit or in the Phase 4 docs pass. This repeats Review A N5 and Review C N7.",
+    "F7 [Nit] phase-acceptance: Six process deviations apply. (1) Review A (opus#high), Review B and Review C (sonnet#xhigh) all ran on Claude, so Review A and Review B share a family. (2) The Red gate waiver for graphing-tools/diff-fixtures.ts carries from Phase 1 and is unchanged in Phase 2. (3) No adversarial round ran. The PM light-gate rule waived it, and test-strategy.md section 16 lists adversarial testing as applicable. The checker (measure_interphase_checks.py:1380-1401) needs only a passing result file and no incomplete task for phase-acceptance. (4) Manual verification is mechanical and predates the r2 fix. (5) The Green r2 log says its targeted Red command finished during the edits. The r2 failing-first evidence is mid-red-89ab254.log (16 pass, 5 fail). (6) The Green logs record no chosen behavior for the Not specified rows of test-strategy.md section 15. My probe of A-5 (a syntax error in a changed file, one added and one modified) gives exit 0, counts from ts-morph error recovery, and no warning. Record all six in metadata.json deviation_notes. Route final acceptance to a family other than Claude.",
+    "F8 [Nit] phase-acceptance: Carry-forward to measure/tech-debt.md, owned by the orchestrator: Review A N1 to N10, Review B S1 to S17, Review C N1 to N8. S15 (added-file diffs scale as N squared at diff.ts:246-249) and S8 (incremental.ts opens a changed symlink that a real changed file imports) stay open. I read the S15 code and did not re-time it. Two Review B items change an output on rare file names: S10 (an in-root file with a backslash in its name gets unsafe-path with null counts) and S14 (a root-level file named ..x.ts gives exit 2 from incremental.ts validateChangedPaths). Neither names a name that a normal repository holds. Neither meets the wrong-result exception of the Late-finding stop rule, so both go to tech-debt. I did not re-run S10 and S14. Review A N8 is closed by the PM decision (see F3)."
+  ],
+  "evidence": [
+    "Identity: git rev-parse HEAD gives a24548c21afd8373a00aed268aedb9fc3b453098 at start and at end. git merge-base --is-ancestor confirms that 7c400e8 is an ancestor. git status shows no tracked change, and git diff HEAD gives 0 lines after all runs. git diff --check 7c400e8..HEAD exits 0. The phase diff has 11 files: graphing-tools/diff.ts, graphing-tools/persistence.ts, graphing-tools/diff-classify.test.ts, generated architecture.json, plan.md, spec.md, verify-notes.md and four role logs. The untracked files are role artifacts under measure/runs.",
+    "Prerequisites: review-a-correctness-a24548c.json, review-b-security-a24548c.json and review-c-ux-api-a24548c.json each carry audited_head_sha a24548c, phase_base_sha 7c400e8, status pass and empty blocking_findings. The role-gate for review-a, review-b and review-c each prints PASS (exit 0). No test-only commit separates a prerequisite from the audited HEAD. The round 1 results at 4d24d55 (A fail, C fail) are history: baedb9b changed code after them, and the round 2 results replace them.",
+    "Adversarial and UX: the folder holds no adversarial-testing result and no ux-browser-review result. The PM waived the adversarial round. The checker reads only the result file and the phase task counts for phase-acceptance (measure_interphase_checks.py:1380-1401), so no adversarial result is required. UX browser review does not apply: the phase changes a CLI (test-strategy.md section 16).",
+    "Focused gate: TMPDIR=<own scratch> CI=true bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts exits 0 with 67 pass, 0 fail, 9176 expect calls, 3 files. The D2 file alone gives 21 pass, 0 fail, 8832 expect calls. EXISTING_SET gives 309 pass, 0 fail, 983 expect calls, 10 files. bun run typecheck, bun run typecheck:compat and bun run doctor each exit 0.",
+    "Full suite: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph and bun test' exits 0 and gives 1163 pass, 7 skip, 0 fail, 32701 expect calls, 60 files, 124.24 s. The skip count stays 7. The counts equal the expected values and the Green r2 log.",
+    "RC-1: git diff --name-status --diff-filter=MD 7c400e8..HEAD -- '*.test.ts' prints nothing, so no existing test file changed. RC-3: git diff 7c400e8..HEAD -- graphing-tools/incremental.ts prints 0 lines. RC-4: git diff -U0 7c400e8..HEAD -- graphing-tools/persistence.ts shows one changed line, 'function edgeKey(' to 'export function edgeKey(', and one removed line. The test files diff-classify.test.ts, diff.test.ts, diff-cli.test.ts and diff-fixtures.ts have no change after b5e2dd6, so Green r1 and Green r2 edited no test.",
+    "Mutation receipts, run on a scratch copy of HEAD (restored after each run, byte compare with pristine equal, unmutated baseline 21 pass, 0 fail): M8 compare absolute line numbers: 1 fail (D2-5). M9 drop documentation and tags: 1 fail (D2-6). M10 drop closure files: 0 fail, SURVIVES. M11 budget 501: 3 fail (D2-9, T3 x2). M12 call runUpdate: 14 fail, including D2-11 and ARC-3 (the identifier check). M13 count added files against the budget: 1 fail (D2-9). M14 map a rename target with nodes to added: 1 fail (D2-8). M15 exit 0 for an over-budget closure: 1 fail (D2-10). Extra round 2 mutants: X1 no scan-current for a current symlink: 1 fail (T1). X2 unsafe path labelled over-budget: 2 fail (T2, T4). X3 closure seeded with every changed file: 2 fail (T3 x2). X4 drop the regular-file check: 1 fail (T4). Each of M8, M9, M11 to M15 fails the test that test-strategy.md section 9 names. 11 of 12 mutants die.",
+    "M10 probe (scratch repository, pristine CLI versus mutant): b.ts imports the unchanged a.ts and changes its call argument only. HEAD gives nodes 0/0/0 and edges 0/0. The M10 mutant gives edges added 2, removed 2, and totals edges added 2, removed 2. So the closure files supply real import context, and no test pins it (F1).",
+    "Plan check: Phase 2 has 3 top-level tasks, all [x], with 0 [~], 0 [ ] and 0 [b] (phase_counts gives 3 total, 3 complete, 0 incomplete, 3 with SHA). The cited SHAs resolve with matching subjects: 0a5d6b5 test(diff) Red, b5e2dd6 test(diff) r2 tests, be1fc38 feat(diff), baedb9b fix(diff), 900adb8 measure(verify). The plan claims 16 tests (4 pass, 12 fail) for 0a5d6b5 and 16 pass, 5 fail for b5e2dd6 match mid-red-7c400e8.log and mid-red-89ab254.log. The claims 21 pass, 67 pass, 309 pass and 1163 pass, 7 skip, 0 fail match my runs at HEAD (A5 holds).",
+    "Task to test map: the Tests D2 Add items map to D2-4 and D2-1 (added), D2-2 (unknown), D2-1, D2-3 and D2-4 (rename old removed, new added), D2-8 (rename target with nodes, renamedFrom asserted), D2-3 (removed counts), D2-5 (one added line), D2-6 (same-line-count edit), D2-7 (scan-current), D2-9 (over-budget and the skipped-file line), D2-10 (closure exit 2, empty stdout), D2-11 (no DB write), D2-12 (schema and Totals line). The r2 tests T1 to T4 cover the unsafe-path rules. ARC-3 covers the edgeKey export and the no-write identifiers. Test titles carry no skip, only or todo marker.",
+    "Spec D2 against code: diff.ts:192-211 classifies with lstat and the DB rows, and counts unknown at 202-205. diff.ts:130-145 defines changed as span, summary, documentation and tags, with no absolute lines. diff.ts:300-312 keys edges with edgeKey and counts only edges whose source node belongs to the file. diff.ts:218-226 reports scan-current before the unsafe check (isFileStale for a regular file, symlinkIsCurrent for a symlink, see F3). diff.ts:147-158 and 227-231 give unsafe-path for a symlink, an outside-root path and a non-regular file. diff.ts:233-237 gives over-budget only after the safety check. diff.ts:13-14 hold the budgets 500, and 2000 files, depth 3, 1000 owners. diff.ts:246-253 seeds the closure with the parse set only and maps a closure failure to exit 2 (diff.ts:381-384). diff.ts:317-323 print the budget line first and the unsafe lines after, escaped. diff.ts:325-337 sum only non-null files. diff.ts imports no persist or update routine (ARC-3 and M12).",
+    "Acceptance criteria applicable to Phase 2: criterion 1 (the one-line edit gives modified with per-node counts) is proved by D2-5 (changed 2, added 0, removed 0). Criterion 3 holds at stage 2 through D2-12. The status part of criterion 2 (removed) is proved by D2-1 and D2-3. The scan-current half of criterion 7 is proved by D2-7. The other criteria belong to Phase 3.",
+    "A3: the only digit pattern in diff-classify.test.ts (line 567) parses the labeled Totals line, and the test compares it with the JSON totals. No digit-only count assertion exists. A4: the phase has 3 [x] tasks, and FX-2 plus the nonzero-count preconditions guard the fixtures. A5: the plan claims match the logs and my runs (see the plan check). A6 and A7: not applicable. The phase diff changes no registry file, no filter and no framework test.",
+    "Live probes at a24548c: (1) a tracked symlink to a file outside the root gives status added, null counts, deltaReason unsafe-path, one stderr line 'Diff skipped unsafe path: src/link.ts', no budget line, exit 0, and the secret text is absent from stdout and stderr (human and JSON). (2) A changed file with a syntax error (one modified, one added) gives exit 0 and counts from ts-morph error recovery (A-5, see F7). The scratch scripts are tools/mutate.ts, tools/probe.ts and tools/probe2.ts under the scratch folder.",
+    "Mechanical gate: the role-gate for phase-acceptance exits 0 and prints PASS: phase-acceptance gate passed after the final artifact (see the log for the exact command and output)."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "git status --short",
+    "git log --oneline 7c400e8..HEAD",
+    "git diff --stat 7c400e8..HEAD",
+    "git diff --check 7c400e81278e226ba81f72b62bea884ab2b68299..HEAD",
+    "git merge-base --is-ancestor 7c400e81278e226ba81f72b62bea884ab2b68299 HEAD",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/acceptance-a24548c CI=true bun test graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/acceptance-a24548c CI=true bun test (EXISTING_SET: ten files from test-strategy.md section 2)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/acceptance-a24548c CI=true bun test graphing-tools/diff-classify.test.ts",
+    "bun run typecheck",
+    "bun run typecheck:compat",
+    "bun run doctor",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\"",
+    "git diff --name-status --diff-filter=MD 7c400e81278e226ba81f72b62bea884ab2b68299..HEAD -- '*.test.ts'   (RC-1)",
+    "git diff 7c400e81278e226ba81f72b62bea884ab2b68299..HEAD -- graphing-tools/incremental.ts   (RC-3)",
+    "git diff -U0 7c400e81278e226ba81f72b62bea884ab2b68299..HEAD -- graphing-tools/persistence.ts   (RC-4)",
+    "bun /home/daniebo/.cache/repo-graph-scratch/acceptance-a24548c/tools/mutate.ts setup",
+    "bun /home/daniebo/.cache/repo-graph-scratch/acceptance-a24548c/tools/mutate.ts run M8 M9 M10 M11 M12 M13 M14 M15",
+    "bun /home/daniebo/.cache/repo-graph-scratch/acceptance-a24548c/tools/mutate.ts run X1 X2 X3 X4",
+    "bun /home/daniebo/.cache/repo-graph-scratch/acceptance-a24548c/tools/probe.ts (unsafe-path, secret check, M10 scenario)",
+    "bun /home/daniebo/.cache/repo-graph-scratch/acceptance-a24548c/tools/probe2.ts (A-5 syntax error)",
+    "python3 -I with measure_interphase_checks.phase_counts (plan counts)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --role review-a|review-b|review-c (each with the matching result and log)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track git_diff_mode_20260716 --phase \"Phase 2 — Change Classification (D2)\" --baseline 7c400e81278e226ba81f72b62bea884ab2b68299 --log-file measure/runs/git_diff_mode_20260716/phase-acceptance-a24548c.log --result-file measure/runs/git_diff_mode_20260716/phase-acceptance-a24548c.json"
+  ],
+  "changed_files": [
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-a24548c.json",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-a24548c.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "diff.ts:192-337 matches every D2 rule and the full suite gives 1163 pass, 0 fail; gaps are the unpinned closure context (F1) and the node ids that D2 does not keep (F2)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "11 of 12 mutants (M8 to M15, X1 to X4) fail a named test, but M10 survives with 21 pass and the probe shows false edges 2/2."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --stat 7c400e8..HEAD shows diff.ts, a one-line export in persistence.ts (RC-4), the new test file, the spec amendment 89ab254, plan, generated facts and logs only."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "Each claim has a command result or a file:line; I took S10, S14 and S15 from Review B and did not re-run them (F8)."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "claude-agent/opus#high",
+      "agreed": true,
+      "score": 5,
+      "evidence": "My M8 to M15 runs reproduce the M10 survivor (its N1), the full suite gives the same 1163 pass, and plan.md:57 against diff.ts:184 confirms its N3."
+    },
+    {
+      "reviewer_role": "review-b",
+      "reviewer_route": "claude-agent/sonnet#xhigh",
+      "agreed": true,
+      "score": 4,
+      "evidence": "The role gate passes and my probe confirms the no-leak result for an outside symlink; I did not re-run S10, S14 or S15."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "claude-agent/sonnet#xhigh",
+      "agreed": true,
+      "score": 4,
+      "evidence": "My live probe confirms the fixed B1: label unsafe-path, one 'Diff skipped unsafe path' line, no budget line; N7 matches test-strategy.md:123."
+    }
+  ]
+}

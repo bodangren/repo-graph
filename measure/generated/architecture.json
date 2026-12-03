@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T09:53:44.870Z",
+  "generated_at": "2026-12-03T10:06:25.106Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1482,7 +1482,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/plan.md",
                 "extension": "md",
-                "size": 11689
+                "size": 11653
               },
               {
                 "type": "file",
@@ -3186,7 +3186,7 @@
                 "type": "file",
                 "path": "runs/git_diff_mode_20260716/jr-green-affd911.log",
                 "extension": "log",
-                "size": 4197
+                "size": 5441
               },
               {
                 "type": "file",

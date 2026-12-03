@@ -52,7 +52,8 @@ Shared selection pipeline before any exporter.
 
 DOT renderer plus the `export-dot` verb wiring.
 
-- [ ] Task: Red Phase 2 — DOT and CLI tests (`export-cli-common.test.ts`, `export-dot.test.ts`, `export-cli.test.ts`)
+- [~] Task: Red Phase 2 — DOT and CLI tests (`export-cli-common.test.ts`, `export-dot.test.ts`, `export-cli.test.ts`)
+    - Evidence: Red tests committed as c5eeb93a09e1545d471d755351ed6e46af38201b (ED-0 passes; ED-1 to ED-7, CC-1 to CC-9, CD-1 to CD-3, ARC-1, ARC-2 fail on the absent exporter)
     - [ ] Add ED-0: validator controls (one valid, five invalid documents)
     - [ ] Add ED-1: G1 selection through `exportDot` with shapes and order
     - [ ] Add ED-2: hostile graph escaping round trip

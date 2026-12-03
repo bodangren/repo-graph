@@ -1,0 +1,43 @@
+# Strategy log: graph_visualization_export_20260528
+
+Role: measure-strategy. Track: graph_visualization_export_20260528. Scope: all four phases in one document. Phase argument: Phase 1 — Contract & Filter Engine.
+role_base_sha: db149fc67fec6281c02f2bdc42c7c2c6f5d50f67. HEAD matched it at the start (git rev-parse HEAD).
+Read first: measure/index.md, measure/tracks.md, spec.md, plan.md, metadata.json, measure/anti-patterns.md, spec-review-5191a81.json, spec-review-db149fc.json, and the strategies of git_diff_mode_20260716 and query_performance_benchmarks_20260528.
+Output: measure/tracks/graph_visualization_export_20260528/test-strategy.md (20 sections, 493 lines).
+
+## Evidence gathered
+
+- Baseline at db149fc through heavy-run: `bun test` gave 1198 pass, 7 skip, 0 fail, 63 files, 138 s. The skip count must stay 7.
+- Helper probe (scratch folder, removed after): a `*.test.ts` file that holds only exports runs as `Ran 0 tests`, exit 0, and another test file imports its exports. So the shared fixtures use a `.test.ts` suffix and the mid-red helper waiver is likely not needed. The fallback is the waiver recorded for diff-fixtures.ts.
+- `dot` is absent. `/usr/bin/google-chrome` exists, so receipt R2 (headless Chrome, network off) is feasible.
+- Code facts used: `resolveNode` has no file-path step (resolve.ts:25-79); `printDisambiguation` is private (commands.ts:14); a Usage error thrown outside parseArgs exits 3 (repo-graph.ts:879); `handleDiff` writes with console.log (repo-graph.ts:730-744); strict parsers reject repeats and treat a value that starts with `-` as missing (cli.ts:105, :151); custom edge types exist (contract.ts:632), so an unknown `--edge-type` cannot be a usage error; no non-test code uses `process.stdout.write`; `architecture.json` lists the `measure` tree, so each new file moves its paths.
+- measure-guard blocked a direct `bun test` run and required the heavy-run wrapper. The scratch write for the helper probe passed.
+
+## Decisions (section 5 of the strategy)
+
+RA-1 to RA-18 resolve the review r2 findings F3, F4, F11, F14, F15, F16, F17, F18, F19 with the defaults of the review, and three extra gaps. The PM can reverse these:
+- RA-1: `--from` follows `resolveNode`; an absolute file path is no match; a file is addressed by its `file:<abs path>` id or its basename.
+- RA-4: a placeholder root is no match, unless `--node-type unresolved` is given (strategy extension).
+- RA-7: an unknown `--node-type` or `--edge-type` gives an empty result with exit 0, not a usage error.
+- RA-9: stdout holds the document plus the one newline of console.log; the `-o` file holds the document with no trailing newline.
+- RA-12: the ellipsis counts inside the 200 code points; the cut never splits a surrogate pair.
+- RA-13: an empty option value is a usage error; a value that starts with `-` counts as missing, so `--title "-x"` cannot be passed.
+- RA-15: `Wrote <path>` shows the absolute resolved path.
+Other choices: the dropped-edge stderr line is one line with two labeled counts (`dangling`, `filtered`), which keeps the spec's "one stderr line" and the review's separate counts; the engine relativizes `file_path` (RA-17); Phase 3 CLI tests go in a new file `export-html-cli.test.ts` (RA-18).
+
+## Role limits
+
+The role contract allows only test-strategy.md and measure/runs/**. spec.md, plan.md, and metadata.json stay unedited. The edits that these decisions owe are in amendments P1 to P10 (section 18). The untracked spec-review artifacts in this folder stay untracked: they belong to the spec-review role. measure/generated/architecture.json is not part of this commit (the brief names the strategy and the log only), so it is stale for the new paths. The next commit under measure/ must run `bun run generate` and include the file (A10).
+
+MEASURE_AGENT_RESULT
+role: measure-strategy
+status: complete
+track: graph_visualization_export_20260528
+phase: Phase 1 — Contract & Filter Engine (the strategy covers Phases 1 to 4)
+commits: measure(plan): add graph_visualization_export test strategy
+tests_run: none for the deliverable; read-only baseline `bun test` through heavy-run at db149fc: 1198 pass, 7 skip, 0 fail, 63 files; probe of a zero-test .test.ts helper through heavy-run: Ran 0 tests, exit 0, imported by a second test file
+files_changed: measure/tracks/graph_visualization_export_20260528/test-strategy.md; measure/runs/graph_visualization_export_20260528/strategy-db149fc.log
+plan_updates: none (plan.md and spec.md not edited; amendments P1 to P10 are in test-strategy.md section 18)
+known_failures: none
+handoff: Capture phase_base_sha with git rev-parse HEAD for Phase 1 after this strategy commit, after the plan commit that applies P1, P2, P3, and P7, and after the contract task commit (the contract task changes contract.ts, so the Red range must start after it); do not embed a SHA (strategy section 4). Run bun run generate and commit measure/generated/architecture.json in the amendment commit (A10; it is stale for this commit). Phase 1 RED_TEST_COMMAND, run through TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/export-filter.test.ts". The contract task precedes Red; its gate is bun run typecheck, bun run typecheck:compat, then contract.test.ts and cli.test.ts. The Red role creates the helper graphing-tools/export-fixtures.test.ts (exports only, no test). EF-0 passes at Red by design (fixture control); every other Phase 1 test fails. If the mid-red gate flags the helper, record one waiver in deviation_notes as for diff-fixtures.ts. Phase 1 Green gate: the Red command, then EXISTING_SET (strategy section 2), then FULL (skip count must stay 7), typecheck, typecheck:compat, lint, generate, doctor, receipt RC-1, mutations M1 to M8. Risk classes: Phase 1 medium, Phase 2 medium, Phase 3 high, Phase 4 low. Security review applies to Phase 1 (in part), Phase 2, and Phase 3. UX/API review applies to Phases 1 to 4. Adversarial testing applies to Phases 1 to 3. Browser review applies to Phase 3 only (receipt R2 and the manual check; Phase 4 records R2). Show RA-1, RA-4, RA-7, RA-9, RA-12, RA-13, and RA-15 to the PM (section 5, column PM). Apply amendments P1 to P10 (section 18) before the phase named in the column "Due before". Facts changed: none.
+END_MEASURE_AGENT_RESULT

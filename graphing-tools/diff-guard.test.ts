@@ -42,6 +42,14 @@ const REF = "HEAD~2";
 /** The five stale changed files once `src/c.tsx` is made current. */
 const STALE_FIVE = ["src/a.ts", "src/b.ts", "src/doc.ts", "src/sp ace é.ts", "src/tagged.ts"];
 
+/**
+ * The five modified files of the `HEAD~2 --committed` diff (strategy D4-4):
+ * every modified changed file is current in `fiveCurrentDb`, so `--strict`
+ * exits 0. `src/b.ts` is stale there but `--committed` drops it from the
+ * diff, so it warns nothing.
+ */
+const CURRENT_FIVE = ["src/a.ts", "src/c.tsx", "src/doc.ts", "src/sp ace é.ts", "src/tagged.ts"];
+
 /** Minimal shape of a Phase 3 `--json` report for the guard tests. */
 interface GuardReport {
   files: Array<{ path: string; status?: string }>;
@@ -70,7 +78,7 @@ beforeAll(async () => {
     "repo-graph",
     "update",
     fiveCurrentDb,
-    ...STALE_FIVE.map((rel) => join(fx.root, rel)),
+    ...CURRENT_FIVE.map((rel) => join(fx.root, rel)),
   ]);
   if (second.exitCode !== 0) throw new Error(`variant update of the five files failed: ${second.stderr.join("\n")}`);
 }, 180_000);
@@ -97,7 +105,7 @@ describe("diff staleness-guard fixture control", () => {
     }
     const five = new Database(fiveCurrentDb, { readonly: true });
     try {
-      for (const rel of STALE_FIVE) expect(isFileStale(five, join(fx.root, rel))).toBe("current");
+      for (const rel of CURRENT_FIVE) expect(isFileStale(five, join(fx.root, rel))).toBe("current");
     } finally {
       five.close();
     }
@@ -174,7 +182,7 @@ describe("diff staleness guard", () => {
     async () => {
       const five = new Database(fiveCurrentDb, { readonly: true });
       try {
-        for (const rel of STALE_FIVE) expect(isFileStale(five, join(fx.root, rel))).toBe("current");
+        for (const rel of CURRENT_FIVE) expect(isFileStale(five, join(fx.root, rel))).toBe("current");
       } finally {
         five.close();
       }
@@ -184,13 +192,13 @@ describe("diff staleness guard", () => {
       const everyLine = captured.stderr.filter((line) => line.trim() !== "");
       expect(everyLine.length).toBeGreaterThan(0);
       for (const line of everyLine) expect(line.includes("scan-current")).toBe(true);
-      const naming = everyLine.filter((line) => STALE_FIVE.every((rel) => line.includes(rel)));
+      const naming = everyLine.filter((line) => CURRENT_FIVE.every((rel) => line.includes(rel)));
       expect(naming.length).toBeGreaterThan(0);
       expect(naming.some((line) => line.includes("repo-graph update"))).toBe(true);
       const files = new Map(
         report.files.map((file) => [file.path, file as { deltaReason?: string }]),
       );
-      for (const rel of STALE_FIVE) expect(files.get(rel)?.deltaReason).toBe("scan-current");
+      for (const rel of CURRENT_FIVE) expect(files.get(rel)?.deltaReason).toBe("scan-current");
       expect(captured.stderr.some((line) => line.includes("stale") && !line.includes("scan-current"))).toBe(false);
     },
     60_000,

@@ -39,7 +39,7 @@ D2-5 follows the probe and committed test: nodes changed 2; edges added 0 and re
 - `bun run typecheck:compat`: exit 0.
 - `bun run lint`: exit 0.
 - `bun run generate`: exit 0.
-- `bun run doctor` before generated-artifact commit: exit 1 because `architecture.json` had uncommitted generated changes. Doctor must be rerun after the generated-facts commit.
+- `bun run doctor` after generated-facts commit `12b331b95f4dd3d034b2b63df9938ed442ce078c`: exit 0.
 - Updated `graph.db` for `graphing-tools/diff.ts` and `graphing-tools/persistence.ts`: 1045 to 1124 nodes, 3487 to 3586 edges.
 
 ## Plan and commit evidence
@@ -61,12 +61,12 @@ phase: Phase 2 — Change Classification (D2)
 baseline_sha: 83a90b23602ba7be635a2ff2c2d0d0d007db3b19
 role_base_sha: 83a90b23602ba7be635a2ff2c2d0d0d007db3b19
 phase_base_sha: 7c400e81278e226ba81f72b62bea884ab2b68299
-commits: feat(diff): classify changed graph state be1fc38a03f988b91423f8744e9273477a44cdf8; measure(plan): record D2 Green evidence d33b273c30537c15cb0901f548c9105e436a681d; measure(plan): close Phase 2 Red checklist e94752fed590e68b4c83979cc5e8d5ca27286431; generated facts commit pending
- tests_run: targeted Red reproduced exit 1 (4 pass, 12 fail); targeted Green exit 0 (16 pass, 0 fail); Phase 1 exit 0 (46 pass); EXISTING_SET exit 0 (309 pass); FULL exit 0 (1158 pass, 7 skip, 0 fail); typecheck/typecheck:compat/lint/generate exit 0; doctor pending generated-facts commit
+commits: feat(diff): classify changed graph state be1fc38a03f988b91423f8744e9273477a44cdf8; measure(plan): record D2 Green evidence d33b273c30537c15cb0901f548c9105e436a681d; measure(plan): close Phase 2 Red checklist e94752fed590e68b4c83979cc5e8d5ca27286431; chore(measure): update generated architecture for D2 12b331b95f4dd3d034b2b63df9938ed442ce078c
+ tests_run: targeted Red reproduced exit 1 (4 pass, 12 fail); targeted Green exit 0 (16 pass, 0 fail); Phase 1 exit 0 (46 pass); EXISTING_SET exit 0 (309 pass); FULL exit 0 (1158 pass, 7 skip, 0 fail); typecheck/typecheck:compat/lint/generate/doctor exit 0
 files_changed: graphing-tools/diff.ts; graphing-tools/persistence.ts; measure/tracks/git_diff_mode_20260716/plan.md; measure/generated/architecture.json; measure/runs/git_diff_mode_20260716/jr-green-83a90b2.log
 plan_updates: Tests D2 marked [x] with Red SHA evidence; Implement D2 classification marked [x] with implementation SHA and verification evidence; manual verification marked [b] (deferred:build)
 known_failures: none
-handoff: Phase 2 behavior is implemented; D2-5 uses the committed probe-observed 0/0 edge delta; manual verification remains with Build; immutable phase_base_sha is 7c400e81278e226ba81f72b62bea884ab2b68299; final implementation HEAD is be1fc38a03f988b91423f8744e9273477a44cdf8
+handoff: Phase 2 behavior is implemented; D2-5 uses the committed probe-observed 0/0 edge delta; manual verification remains with Build; immutable phase_base_sha is 7c400e81278e226ba81f72b62bea884ab2b68299; final implementation commit is be1fc38a03f988b91423f8744e9273477a44cdf8; generated-facts commit is 12b331b95f4dd3d034b2b63df9938ed442ce078c
  dispositions: none
 END_MEASURE_AGENT_RESULT
 ```

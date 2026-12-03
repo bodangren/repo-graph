@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T10:54:08.030Z",
+  "generated_at": "2026-12-03T10:55:13.032Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1482,7 +1482,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/plan.md",
                 "extension": "md",
-                "size": 11798
+                "size": 11869
               },
               {
                 "type": "file",
@@ -3410,7 +3410,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 109169
+            "size": 113126
           }
         ]
       },

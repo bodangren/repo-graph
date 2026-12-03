@@ -1,0 +1,163 @@
+# Mid-Red log — git_diff_mode_20260716 — Phase 3 (D3, D4)
+
+Role: Measure Mid Red. Session: Red · P3 · git_diff_mode.
+Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius.
+Phase heading: "Phase 3 — Blast Radius & Staleness Guard (D3, D4)".
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+- `phase_base_sha` (immutable, supplied): `d51896d712b8eb36ff1b3151e366d6f1e231b2ad`
+- `role_base_sha` (supplied): `d51896d712b8eb36ff1b3151e366d6f1e231b2ad`
+- Verified with `git rev-parse HEAD` before editing: `d51896d712b8eb36ff1b3151e366d6f1e231b2ad`.
+- `git status --short` before editing: clean (no output).
+
+## Scope
+
+Owned files (two new test files only; no production code; the shared
+helper is untouched):
+- `graphing-tools/diff-blast.test.ts` (new: FX-3, D3-1 to D3-9, T5, T6, ARC-4)
+- `graphing-tools/diff-guard.test.ts` (new: FX-3, D4-1 to D4-5)
+
+No production module was created or edited (`graphing-tools/diff.ts`,
+`graphing-tools/affected.ts`, `graphing-tools/meta.ts`,
+`graphing-tools/repo-graph.ts`, parser, contract untouched). No other
+test file was edited. No stray files left in the repo (the one scratch
+probe directory was removed). Scratch work stayed under
+`/home/daniebo/.cache/repo-graph-scratch/` (own subdirectories per run).
+
+## Derived-value confirmation (strategy section 7.4)
+
+Real `scan` and `affected` runs against a fresh `makeDiffFixture()`
+fixture before pinning (probe script under scratch, removed after):
+
+- `src/a.ts` depth 1: `./src/a.test.ts`, `./src/b.ts`, `./src/latest.ts`.
+- `src/b.ts` depth 1: `./src/a.ts` and `./src/app/top.ts` (the a<->b
+  call cycle: `alpha` calls `beta`, `useAlpha` calls `alpha`).
+- `src/gone.ts` depth 1: `./src/user.ts`. `src/old.ts`: `./src/user2.ts`.
+  `src/stable.ts`: none. `src/new.ts`: itself only (the RA-3 hazard).
+- `src/a.ts` depth 2 adds `./src/app/top.ts` and itself (cycle);
+  depth 3 is identical. `src/b.ts` depth 2 adds itself, `a.test`,
+  `latest` (cycle return).
+- `diff <db> HEAD~2 --json` at HEAD returns keys
+  `ref,committed,files,unknown,ignored,totals` only: no `blastRadius`,
+  `depth`, `scope`, or `warnings` (the Red gap).
+
+MISMATCHES to the orchestrator, not into the tests:
+- (a) The strategy table lists D3-1 `src/b.ts (1)` with only
+  `src/app/top.ts`. The probe falsifies this: `src/b.ts` also depends
+  on `src/a.ts` through the call cycle, so the tests pin count 2 with
+  `[src/a.ts, src/app/top.ts]` (the spec-correct value under RA-3,
+  which keeps other changed files as dependents).
+- (b) `affected` entry paths carry a `./` prefix (`toRelativePath`
+  in `paths.ts`), while the diff contract uses bare `src/...` paths.
+  The D3-2 oracle therefore compares after stripping one leading
+  `./` on both sides; D3-1 pins the bare form.
+- (c) D3-2 drops the seed file from the `affected` side too, per RA-3
+  (cycles return the seed at depth 2 and above).
+
+## Red command (run through the heavy wrapper)
+
+Command:
+`TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts"`
+
+Result: 20 tests across 2 files — 3 pass, 17 fail, 82 expect() calls.
+
+Passing by design (3):
+- FX-3 in `diff-blast.test.ts` (main-DB freshness plus the a-current
+  variant with the no-fallback guards).
+- FX-3 in `diff-guard.test.ts` (main-DB freshness plus the c-current
+  and five-current variants with the no-fallback guards).
+- ARC-4 identifier check (`diff.ts` names no `getStaleFiles` or
+  `buildFreshnessBlock`).
+
+Failing for the expected Red reasons (17), each through `main()` or a
+dynamic import, each the missing Phase 3 behavior and not a fixture or
+syntax error:
+- D3-1: `depth` is `undefined`, expected `1` (no blast-radius report).
+- D3-2: `depth` is `undefined`, expected `1` (same gap, first depth).
+- D3-3: dependents `undefined`, expected `["src/user.ts"]`.
+- D3-4: `dependentCount` `undefined`, expected `0`.
+- D3-5: `scope` is `undefined`, expected `"src/app/"`.
+- D3-6: group `undefined`, expected `"test"`.
+- D3-7: `depth` is `undefined`, expected `10` (no clamp, no warning).
+- D3-8: `blastRadius` length `undefined`, expected `13`.
+- D3-9: top-level keys miss `blastRadius`, `depth`, `warnings`.
+- T5: dependents `undefined`, expected `["src/user.ts"]` (unsafe-path
+  file has no blast entry).
+- T6: dependents `undefined`, expected `["src/importer.ts"]`
+  (over-budget file has no blast entry; the 501-file fixture also
+  pins the 500-integer split, 710 ms for the whole test; T5 is fast).
+- ARC-4 export check: `typeof computeAffected` is `undefined`.
+- D4-1: no stderr line holds a stale path with `stale`.
+- D4-2: exit `0`, expected `1` (no `--strict` handling).
+- D4-3: `warnings` is `undefined`, expected `[]` (only the missing key
+  fails; exit `0` and empty stderr already hold and are proven by
+  mutation M21 at Green).
+- D4-4: stderr is empty, expected scan-current lines.
+- D4-5: stderr is empty, expected the mirrored warning lines.
+
+No failing test sits outside the two new files. No new test passes
+vacuously: FX-3 asserts exact freshness states plus the no-fallback
+guards; D3-3 asserts oracle counts above `0` before the equality; D3-4
+asserts the `affected` self-entry precondition; D3-8 asserts the exact
+D3-1 dependent set before the equality (a first draft compared two
+`undefined` values and passed; it was re-authored before the run
+above); D4-3 and D4-4 assert the freshness preconditions; D4-5 asserts
+non-empty stderr before the mirror equality.
+
+## Other gates
+
+- `bun run typecheck`: exit `0`. New tests reach the missing export
+  through a dynamic import with a non-literal specifier, so typecheck
+  stays green.
+- Phase 1 and Phase 2 files (focused, own TMPDIR run): 67 pass,
+  0 fail, 9176 expect() calls across `diff.test.ts`,
+  `diff-cli.test.ts`, `diff-classify.test.ts`.
+- EXISTING_SET (strategy section 2, focused, own TMPDIR run):
+  309 pass, 0 fail, 10 files, 983 expect() calls.
+
+## Commits
+
+- Test commit: `test(diff): add Phase 3 Red tests for blast radius and staleness guard` (`349c4e0`: the two new test files).
+- Plan commit: `measure(plan): record git_diff_mode Phase 3 Red evidence` (this commit: plan.md, this log, generated architecture.json).
+
+## Handoff notes for Green
+
+- D3-1 pins `src/b.ts` count 2 (`[src/a.ts, src/app/top.ts]`), not the
+  strategy table's `(1)`: the probe falsifies the table rationale (the
+  a<->b call cycle). See MISMATCH (a) above.
+- D3-2 compares `affected` paths after stripping one leading `./` and
+  dropping the seed (MISMATCH (b), (c)). Greens `dependents` paths use
+  the bare `src/...` form with `source`/`test` groups only (`affected`
+  groups such as `other` never leak; D3-6 pins the mapping).
+- T5/T6 (carry-forward): unsafe-path and over-budget files keep DB-seed
+  blast radius from `computeAffected` like any other changed file.
+- D4-4 expects one `scan-current` line naming all five files plus the
+  `repo-graph update` command (strategy-literal reading).
+- Test-file contract names Green must follow are recorded in the header
+  of `graphing-tools/diff-blast.test.ts` (grouping, sorting, depth
+  clamp with one warning, literal-prefix scope, human sections) and of
+  `graphing-tools/diff-guard.test.ts` (`isFileStale` per file, `--strict`
+  on `stale` only, warnings mirror).
+- The ARC-4 `computeAffected` call shape is pinned in its test
+  (`(db, [abs], { depth: 1, testsOnly: false, filter: undefined, projectRoot })`).
+- The mid-red gate waives the helper-without-`.test.ts` finding; this
+  round adds no helper change (all new helpers live inside the new
+  test files), so the waiver is unneeded.
+
+```
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+baseline_sha: d51896d712b8eb36ff1b3151e366d6f1e231b2ad
+role_base_sha: d51896d712b8eb36ff1b3151e366d6f1e231b2ad
+phase_base_sha: d51896d712b8eb36ff1b3151e366d6f1e231b2ad
+commits: test(diff): add Phase 3 Red tests for blast radius and staleness guard 349c4e0b34dfbf5f3fc4bcba54b13d4e9f243c66 (graphing-tools/diff-blast.test.ts, graphing-tools/diff-guard.test.ts); measure(plan): record git_diff_mode Phase 3 Red evidence (this commit: plan.md, this log, generated architecture.json)
+tests_run: RED_TEST_COMMAND through H (exit 1; 3 pass, 17 fail, 20 tests, 82 expect() calls); bun run typecheck (exit 0); Phase 1 and 2 files focused (exit 0; 67 pass, 0 fail); EXISTING_SET focused (exit 0; 309 pass, 0 fail, 10 files)
+files_changed: graphing-tools/diff-blast.test.ts; graphing-tools/diff-guard.test.ts; measure/runs/git_diff_mode_20260716/mid-red-d51896d.log; measure/tracks/git_diff_mode_20260716/plan.md; measure/generated/architecture.json
+plan_updates: the Phase 3 Tests D3 and Tests D4 tasks are [~] and keep [~] with an Evidence sub-bullet carrying the test commit sha; their Add sub-items stay [ ] for Green
+known_failures: 17 intended Red failures (D3-1 to D3-9, T5, T6, ARC-4 export check, D4-1 to D4-5; pending — D3-1 to D3-9, T5, T6, ARC-4 export check, D4-1 to D4-5)
+handoff: Green implements D3+D4 per plan.md; D3-1 pins b.ts count 2 under RA-3 (strategy table value 1 falsified by the affected probe); D3-2 normalizes the affected ./ prefix and drops the seed; T5/T6 keep DB-seed blast radius for unsafe-path and over-budget files; no helper change needed
+END_MEASURE_AGENT_RESULT
+```

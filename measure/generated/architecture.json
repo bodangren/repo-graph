@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T05:49:05.218Z",
+  "generated_at": "2026-12-03T06:40:01.183Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -486,6 +486,12 @@
       },
       {
         "type": "file",
+        "path": "diff-guard.test.ts",
+        "extension": "ts",
+        "size": 9100
+      },
+      {
+        "type": "file",
         "path": "indexes.ts",
         "extension": "ts",
         "size": 840
@@ -543,6 +549,12 @@
         "path": "contract-env-scanner.test.ts",
         "extension": "ts",
         "size": 19843
+      },
+      {
+        "type": "file",
+        "path": "diff-blast.test.ts",
+        "extension": "ts",
+        "size": 27520
       },
       {
         "type": "file",
@@ -1464,7 +1476,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/plan.md",
                 "extension": "md",
-                "size": 9165
+                "size": 9601
               },
               {
                 "type": "file",
@@ -2248,6 +2260,12 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/mid-red-d51896d.log",
+                "extension": "log",
+                "size": 9406
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/review-b-security-7ca59ec.json",
                 "extension": "json",
                 "size": 16767
@@ -2804,7 +2822,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 83798
+            "size": 89971
           }
         ]
       },

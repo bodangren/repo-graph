@@ -65,7 +65,8 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 
 ## Phase 3 — Blast Radius & Staleness Guard (D3, D4)
 
-- [ ] Task: Tests D3 — blast radius (`graphing-tools/diff-blast.test.ts`, Red)
+- [~] Task: Tests D3 — blast radius (`graphing-tools/diff-blast.test.ts`, Red)
+    - Evidence: 349c4e0 test(diff) Red — failing-first results in measure/runs/git_diff_mode_20260716/mid-red-d51896d.log; `bun run typecheck` pass; Phase 1 and 2 files 67 pass, 0 fail; EXISTING_SET 309 pass, 0 fail
     - [ ] Add: default one-hop dependents grouped by file, sorted by dependent count desc then path asc
     - [ ] Add: `--depth 3` transitive output equals `repo-graph affected` output for the same files and depth
     - [ ] Add: D3-3 — removed files list their former importers
@@ -75,7 +76,8 @@ Features are implemented in dependency order: git-ref discovery first, then clas
     - [ ] Add: `--depth` above 10 clamps to 10 with one stderr warning
     - [ ] Add: D3-8 — scan-current file still computes its blast radius
     - [ ] Add: D3-9 — closed `--json` contract (exact key sets)
-- [ ] Task: Tests D4 — staleness guard (`graphing-tools/diff-guard.test.ts`, Red)
+- [~] Task: Tests D4 — staleness guard (`graphing-tools/diff-guard.test.ts`, Red)
+    - Evidence: 349c4e0 test(diff) Red — failing-first results in measure/runs/git_diff_mode_20260716/mid-red-d51896d.log; `bun run typecheck` pass; Phase 1 and 2 files 67 pass, 0 fail; EXISTING_SET 309 pass, 0 fail
     - [ ] Add: stale file triggers the stderr warning with real counts
     - [ ] Add: `--strict` exits 1 when any changed file is stale
     - [ ] Add: D4-3 — added/removed/`unknown` only with `--strict` exits 0 and empty stderr

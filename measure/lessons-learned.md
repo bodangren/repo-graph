@@ -15,6 +15,8 @@
 
 - (2026-12-03, query_performance_benchmarks_20260528) **Commit the generated files before the doctor gate.** `measure/generate.sh` writes `generated_at` on every run, so `git diff --exit-code measure/generated/` cannot exit 0 after a fresh `bun run generate`. The doctor gate passes only on a clean tree. Judge the refresh by the moved paths and the recorded sizes, not by an empty diff.
 
+- (2026-12-03, git_diff_mode_20260716) **Verify Red and Green route families by hand.** `ra-quota pick green` returned the untagged muse-spark route for every Green request once the other routes were marked, because muse-spark has no family tag and cannot be excluded. The orchestrator must check the picked route family before dispatching Red and Green roles.
+
 ## Patterns That Worked Well
 
 - (2026-07-22, scanner_memory_scalability_20260722) **Bound compiler worlds before micro-optimizing traversal.** Indexed symbol lookup removed superlinear work but still missed the real-monorepo gate. Deepest-tsconfig ownership, syntax-only 32-file Projects, AST-free global resolution, and atomic path-based persistence cut peak RSS by 50.7%. Stage-level stderr telemetry and two normalized full scans made the performance result auditable without changing stdout.

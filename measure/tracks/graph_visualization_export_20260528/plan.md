@@ -119,7 +119,7 @@ Self-contained Canvas page plus the `export-html` verb wiring.
     - [x] Add the CC suite for `export-html` (`defineCommonCliTests`) in the new file
     - [x] Add refusal-text, grouping-key, and M13 gate rows: the full stderr line of every `--output` refusal row equals the spec text for both verbs (Review A N6, Review C N10); a prototype-key `file_path` case for the grouping (Review B S19); the mutated-handler gate reads pass and fail counts, not the exit code (M13)
 
-- [x] Task: Green Phase 3 — HTML export and CLI wiring — 7420e074b9c3f7d7a0e7df71632e2e3f0f98a6c5
+- [x] Task: Green Phase 3 — HTML export and CLI wiring — original 7420e074b9c3f7d7a0e7df71632e2e3f0f98a6c5; remediation 0f94d85557b405f868d8b544d9b05b7820f43ecb
     - [x] Create `graphing-tools/export-html.ts` with `exportHtml(graph, options)`
     - [x] Create `graphing-tools/export-html-client.ts` with `CLIENT_LOGIC` and `CLIENT_BOOT`
     - [x] Create `graphing-tools/export-layout.ts` with `computeLayout(nodeCount, edges)`
@@ -129,7 +129,7 @@ Self-contained Canvas page plus the `export-html` verb wiring.
     - [x] Wire `export-html` like Phase 2 (usage, parser, help, case, catch, read-only open); the Commands row at `repo-graph.ts:210` already lists it
     - [x] Run `bun test`; confirm Phase 3 tests pass
     - [x] Commit: `feat(export): add interactive HTML visualization export`
-    - Evidence: targeted Red command 87 pass, 0 fail; Phase 1–3 export files 206 pass, 0 fail; EXISTING_SET 316 pass, 0 fail; FULL 1,404 pass, 7 skip, 0 fail. `bun run typecheck`, `bun run typecheck:compat`, `bun run lint`, `bun run generate`, and `bun run doctor` exited 0.
+    - Evidence: Red 106 pass, 0 fail; Phase 1–3 files 225 pass, 0 fail; EXISTING_SET 316 pass, 0 fail; FULL 1,423 pass, 7 skip, 0 fail. Typecheck, compatibility typecheck, lint, generate, and doctor exited 0. Headless Chrome at 1600x1000 selected `chosenNode` and displayed its details.
 
 - [x] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md) — 5a08c7e
     - Evidence: verify-notes.md; mechanical, no human sign-off.

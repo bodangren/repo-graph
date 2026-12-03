@@ -98,6 +98,7 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 
 - [ ] Task: Run full acceptance criteria from spec.md against this repo (receipt R1 — scratch-clone smoke)
 - [ ] Task: Performance check — 50-commit ref, ≤500 changed files, < 30s (receipts R2, R3)
-- [ ] Task: Tests DOC-1 — docs contract (`graphing-tools/diff-docs.test.ts`, Red)
+- [~] Task: Tests DOC-1 — docs contract (`graphing-tools/diff-docs.test.ts`, Red)
+    - Evidence: 7372c9329feef64457cfc52db12a8c402d0701c1 test(diff) Red — 0 pass, 11 fail; counts in measure/runs/git_diff_mode_20260716/mid-red-ee76a93.log; `bun run typecheck` pass; Phases 1-3 files 91 pass, 0 fail; EXISTING_SET 309 pass, 0 fail
 - [ ] Task: Full test suite + lint green (`bun run check`, receipt R5); compiled-binary receipt R4; commit the regenerated `measure/generated/architecture.json`; update `README.md`, `graphing-tools/README.md` (verb text, schema section, Exit Codes, literal-prefix `--scope` note), and `.agents/skills/build-graph/SKILL.md` (including the baseline statement for `--help`/README text)
 - [ ] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md)

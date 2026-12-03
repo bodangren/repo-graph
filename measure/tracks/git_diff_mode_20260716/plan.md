@@ -94,11 +94,11 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 
 ---
 
-## Phase 4 — Acceptance & Hardening
+## Phase 4 — Acceptance & Hardening [checkpoint: f53ec6c]
 
-- [x] Task: Run full acceptance criteria from spec.md against this repo (receipt R1 — scratch-clone smoke) — b898682
+- [x] Task: Run full acceptance criteria from spec.md against this repo (receipt R1 — scratch-clone smoke) — beeb58c
     - Evidence: scratch clone changed `graphing-tools/paths.ts`; `diff <db> HEAD --json` reported `modified`, nodes `{added: 0, removed: 0, changed: 2}`, and edges `{added: 3, removed: 3}`.
-- [x] Task: Performance check — 50-commit ref, ≤500 changed files, < 30s (receipts R2, R3) — b898682
+- [x] Task: Performance check — 50-commit ref, ≤500 changed files, < 30s (receipts R2, R3) — beeb58c
     - Evidence: `HEAD~50` returned 93 files in 2.92 s; database SHA-256 stayed `c765d472b7445d91df99264072d611104727f1514d275c3e716cafd957c3fa34`.
 - [x] Task: Tests DOC-1 — docs contract (`graphing-tools/diff-docs.test.ts`, Red) — 7372c93
     - Evidence: committed Red test `7372c9329feef64457cfc52db12a8c402d0701c1`; initial run had 0 pass, 11 fail as expected (measure/runs/git_diff_mode_20260716/mid-red-ee76a93.log).

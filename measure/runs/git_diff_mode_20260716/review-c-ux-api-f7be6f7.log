@@ -1,0 +1,59 @@
+Review C (CLI/UX contract and documentation) at f7be6f7, git_diff_mode_20260716 Phase 4.
+
+Provenance
+  phase_base_sha: ee76a9345f2c5bf3abf3bda4ab288a6592303470
+  role_base_sha = audited_head_sha: f7be6f75e775db27df73ddc89527f0977276e6bb (git rev-parse HEAD at the start and at the end)
+  Scope: git diff ee76a93..f7be6f7 on README.md (+10), graphing-tools/README.md (+45), .agents/skills/build-graph/SKILL.md (+7).
+  Result JSON: measure/runs/git_diff_mode_20260716/review-c-ux-api-f7be6f7.json
+
+Verdict: PASS (light gate, one pass). No documented statement makes a user do the wrong thing.
+
+Checked and true (live, on a scratch repo under /home/daniebo/.cache/repo-graph-scratch/review-c-f7be6f7)
+  - The quoted JSON example equals the real output after path substitution: same keys, key order, counts and warning text.
+  - The usage line is the same in README.md, graphing-tools/README.md, SKILL.md and 'help diff'.
+  - --strict: stale -> 1 (report still printed); added or removed only -> 0; scan-current only -> 0; unsafe-path -> 0; --committed with nothing committed -> 0.
+  - --depth: default 1, 11 clamps to 10 with one stderr line, 0 and -1 exit 2.
+  - --scope is a literal prefix: 'src' matches src2/; 'src/' does not; the changed files are never filtered (6 of 6).
+  - JSON: scope key only with --scope; renamedFrom only on the rename target; counts are integers or null; deltaReason is present with null counts; dependentCount equals the length of dependents; entries sort by count descending, then path.
+  - Exit codes 0, 1, 2 and 4 match the table in graphing-tools/README.md, except the gap in N19.
+  - The database is read-only for diff (sha256 equal before and after).
+
+Findings (all nonblocking)
+  N17 [Minor] graphing-tools/README.md:85 lists over-budget among files that do not trigger --strict. diff.ts:455-457 treats an over-budget file as stale. No result differs: an over-budget file needs 500 integer-count stale files, so --strict exits 1 anyway (mass.db: exit 1). The missing item is unsafe-path (exit 0). 'stale' has no definition.
+  N18 [Minor] The Phase 1 skill note is not closed. SKILL.md:66-68 and README.md:137-145 still say 'misuse 3'. The diff text in both files does not say that diff usage errors exit 2 (live: six cases, all 2). Only graphing-tools/README.md:282-289 says so.
+  N19 [Minor] The diff exit table does not name a missing database (exit 2, 'Database not found'). Row 4 says 'database error' (a corrupt database exits 4). A non-git root and a database without a project root also exit 2. The closure-budget exit 2 was not run live.
+  N20 [Minor] No file says when to use diff, how it differs from 'affected', or that per-node counts mean change since the last scan of that file. graphing-tools/README.md lacks the sentence 'does not rebuild the graph at <git-ref>'. No prose line gives the refresh command (it is in the example warning string and the skill first-contact block).
+  N21 [Minor] A scan-current stderr line says 'Refresh with repo-graph update'. After an update the same line returns (live), so an agent can loop. The docs do not say that a scan-current line needs no refresh. Untracked files are not listed (live) and the docs do not say so.
+  N22 [Minor] (N15) The docs warn that --scope is a literal prefix. They do not say that './src' and an absolute path give 0 dependents (live), or that tests/ and test/ files get group 'source' (live; isTestFile matches __tests__/, e2e/, playwright/, .test. and .spec. only).
+  N11 [Minor] The example warning shows the period after the closing quote and no doc warns. Pasting the whole sentence makes update fall back to a full scan: exit 0, database refreshed, slower.
+  N12/N10 [Minor] No doc says that stderr has one line for each stale file with no cap (mass.db: 506 lines, 157252 bytes), or that the parse budget is 500, or that an over-budget line has null counts.
+  N23 [Nit] totals sum only files with integer counts; 'unknown', 'ignored', gitStatus values (M, A, D, T; rename = A + D) and status values are not defined; the sort direction is not stated.
+  N24 [Nit] README.md:63 has '<git-ref>' outside a code span. GitHub drops an unknown tag, so the page reads 'does not rebuild the graph at .'. One code span around the phrase keeps diff-docs.test.ts:111 green.
+  N25 [Nit] The benchmark paragraphs now sit under the '### Diff' heading in README.md and graphing-tools/README.md.
+  N26 [Nit] The JSON example is pretty-printed (real stdout is one line) and shows the maintainer scratch path.
+  N4 [Nit] 'help diff' is true and agrees with the docs; it has no exit codes, no depth default, and no 'literal' note.
+  Carried unchanged: N13, N14, N16, N1 to N3, N5 to N8.
+
+Earlier Review C items (N10 to N16): the docs now warn about the literal prefix only. They do not warn about unbounded stderr, the trailing period, './src' and absolute scope, or the tests/ and test/ rule. The docs state nothing false about them.
+
+Tests: TMPDIR=<own scratch> CI=true bun test graphing-tools/diff-docs.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 129 pass, 0 fail, 266 expect() calls, 3 files.
+
+Repo state at the end: HEAD unchanged (f7be6f7). git status shows no tracked change. Untracked paths are measure/runs files only. graph.db and benchmark/ existed before my runs; I ran no build and created no graph.db or benchmark/. No file in /tmp.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 4 — Acceptance & Hardening
+phase_base_sha: ee76a9345f2c5bf3abf3bda4ab288a6592303470
+role_base_sha: f7be6f75e775db27df73ddc89527f0977276e6bb
+audited_head_sha: f7be6f75e775db27df73ddc89527f0977276e6bb
+commits: none
+tests_run: TMPDIR=<own scratch> CI=true bun test graphing-tools/diff-docs.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 129 pass, 0 fail in 3 files; live CLI runs on a scratch repo: README JSON example versus real output (deep equal true), strict, scope, depth, exit-code and unsafe-path cases, update-paste case (checks.ts 0 failed checks)
+files_changed: measure/runs/git_diff_mode_20260716/review-c-ux-api-f7be6f7.json and .log, and scratch builders under measure/runs/git_diff_mode_20260716/review-c-f7be6f7-tools/
+plan_updates: none
+blocking_findings: none
+known_failures: none blocking. Nonblocking: N17 the over-budget item in the --strict sentence is wrong by code but changes no result; N18 skill and root README still say misuse is 3 and do not say diff uses 2; N19 missing database exit 2 is not in the table; N20 to N26 documentation gaps; N4, N10 to N16 carried.
+retry_recommendation: none
+handoff: PASS at f7be6f75e775db27df73ddc89527f0977276e6bb. The documented examples, flags, exit codes, JSON schema, null counts and literal-prefix --scope match real runs. Optional follow-up for Green (not a gate), each a one-line doc edit: N17 write 'added, removed, scan-current, and unsafe-path files do not trigger --strict' in graphing-tools/README.md:85; N18 add 'diff uses 2 for usage, git ref, missing database, and budget errors' to SKILL.md and README.md; N24 put the whole baseline phrase in one code span in README.md:63. Facts changed: none for company-facing material.
+END_MEASURE_AGENT_RESULT

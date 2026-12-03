@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "git_diff_mode_20260716",
+  "phase": "Phase 4 — Acceptance & Hardening",
+  "baseline_sha": "ee76a9345f2c5bf3abf3bda4ab288a6592303470",
+  "role_base_sha": "f7be6f75e775db27df73ddc89527f0977276e6bb",
+  "phase_base_sha": "ee76a9345f2c5bf3abf3bda4ab288a6592303470",
+  "audited_head_sha": "f7be6f75e775db27df73ddc89527f0977276e6bb",
+  "status": "fail",
+  "summary": "Two doc claims in graphing-tools/README.md are wrong, so the phase fails the PM light gate. B1: README.md:85 says over-budget files do not trigger --strict, but the code and spec count an over-budget file as stale. B2: the exit table puts database errors under 4, but a missing database exits 2. All other doc claims match the real CLI (probe-docs.ts: 37 checks, 0 failed), and the README JSON example reproduces. The 5 required doc mutations each fail a named DOC-1 test (8 of 11 mutants killed in total). Receipts R1 to R5 reproduce. Gates: targeted 102 pass, 0 fail; EXISTING_SET 309 pass; FULL 1198 pass, 7 skip, 0 fail; typecheck, typecheck:compat and doctor exit 0. No production code changed in this phase.",
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "claude-agent/opus#high",
+  "blocking_findings": [
+    "B1 [Major] review-a: graphing-tools/README.md:85 says 'Only `stale` files trigger `--strict`; added, removed, current, and over-budget files do not trigger it.' This is false. diff.ts:455-457 puts each over-budget modified file in staleFiles (the --strict set) and prints a 'Diff stale file' line for it. spec.md:55 and spec.md:106 also treat an over-budget file as a stale file, and README.md:85 itself says over-budget 'skipped that stale file'. Live proof (probe-overbudget.ts, 501 stale files): exit 1 with --strict, 501 stale lines, and src/m0500.ts (over-budget) has its own stale line. Fix: write 'Stale files trigger `--strict`, over-budget files included. Added, removed, scan-current, and unsafe-path files do not trigger it.' Owner: Green (docs only).",
+    "B2 [Minor] review-a: the diff exit table in graphing-tools/README.md:288-289 gives code 2 for 'usage, git ref, project root, or parse-closure budget error' and code 4 for 'runtime or database error'. A missing database exits 2, not 4 (repo-graph.ts:731-734 'Database not found' returns ExitCode.Ambiguous; spec.md:26 names 'missing DB' under 2). Live proof (probe-docs.ts): missing DB exit 2; corrupt DB exit 4; not a git work tree exit 2. Fix: add 'missing database' to row 2 and write row 4 as 'runtime error or unreadable (corrupt) database'. Owner: Green (docs only)."
+  ],
+  "nonblocking_findings": [
+    "N1 [Tech-debt] review-a: three doc mutants survive diff-docs.test.ts. D7 renames the value in '`over-budget` means' and survives, because the bare word 'over-budget' is also in another sentence (contains check, not an anchored definition). D4b renames the `warnings` key in the key list and survives, because the test pins only blastRadius, deltaReason and renamedFrom. D2b swaps the meanings of exit rows 1 and 2 and survives, because the test checks only that each code is on a line that holds 'diff'. Proposed fix: anchor each deltaReason value to its definition, pin the full ordered key list, and pin '--strict' on the code 1 row.",
+    "N2 [Tech-debt] review-a: receipt R5 in test-strategy.md:312 requires 'bun run check exits 0', which cannot occur on a committed tree. In a clean clone at f7be6f7, check runs typecheck, compat, lint, build and generate clean, then doctor exits 1, because generate rewrites generated_at before doctor runs 'git diff --exit-code measure/generated/'. The plan and verify-notes record exit 1 with this reason, so the claim is true; the task box is [x] against a receipt that says exit 0. Proposed fix: make generate deterministic, or redefine R5 as 'generate, commit, doctor exit 0'.",
+    "N3 [Nit] review-a: the committed measure/generated/architecture.json lists two untracked role logs (runs/git_diff_mode_20260716/jr-green-affd911.log and mid-red-ee76a93.log; git ls-files gives 0 for both). A clean clone's generate drops them. Proposed fix: commit role logs before generate, or exclude untracked files from generate.",
+    "N4 [Nit] review-a: the two R1 receipts disagree. plan.md says edges {added: 3, removed: 3}; verify-notes.md says edges {added: 1, removed: 1}. Neither records the added line or its position. Both values reproduce (probe-r1-positions.ts: a non-call line after toRelativePath line 10 gives 3/3; after line 12 gives 1/1). The edge counts move for a comment-only line, because the edge key holds line metadata; the docs do not say this. Proposed fix: record the exact line and position in R1, and add one doc sentence that a line shift can change edge counts.",
+    "N5 [Nit] review-a: the plan R1 and R2 tasks cite b898682. That commit only pins the DOC-1 sha; the R1 and R2 text came in beeb58c. If the sha names the HEAD the receipt ran at, the plan does not say so.",
+    "N6 [Nit] review-a: the README JSON example (graphing-tools/README.md:101) holds a machine path '/home/daniebo/.cache/repo-graph-scratch/diff-doc-example/...'. The example reproduces exactly in another scratch dir, apart from that path. Proposed fix: write '<db>' and '<project>/src/greet.ts'.",
+    "N7 [Nit] review-a: graphing-tools/README.md:87 says entries sort 'by dependent count, then path' and does not give the direction. diff.ts:391 sorts the count in descending order and the path in ascending order.",
+    "N8 [Nit] review-a: the docs say '--committed compares committed changes only'. This sets the path list only (git diff <ref> HEAD, diff.ts:417-418). The node and edge counts still compare the file on disk with the graph (diff.ts:217-246). The docs do not say this."
+  ],
+  "evidence": [
+    "HEAD = f7be6f75e775db27df73ddc89527f0977276e6bb = role_base_sha = audited_head_sha (git rev-parse HEAD). Tracked files are clean; untracked files are only under measure/runs/git_diff_mode_20260716/.",
+    "Scope: git diff --stat ee76a93..f7be6f7 -- graphing-tools ':!graphing-tools/diff-docs.test.ts' shows only graphing-tools/README.md (+45). No production code changed. git log 1defba0..HEAD -- graphing-tools/diff.ts graphing-tools/cli.ts graphing-tools/repo-graph.ts is empty. diff-docs.test.ts has no change since its Red commit 7372c93.",
+    "Usage and help: the three doc lines equal DIFF_USAGE (cli.ts:78-79) without the 'Usage: ' prefix. 'repo-graph help diff' and 'repo-graph diff --help' print that line plus 'This command does not rebuild the graph at <git-ref>.' (exit 0).",
+    "probe-docs.ts (37 checks, 0 failed): the README example JSON without warnings is byte-equal to the live output, and the warning has the documented shape. Top-level key order is ref,committed,files,unknown,ignored,totals,blastRadius,depth,warnings, with scope before warnings only when --scope is set. File entry keys are path,gitStatus[,renamedFrom],status,nodes,edges[,deltaReason]. scan-current, unsafe-path (outside symlink), removed and renamedFrom appear as documented. --scope src keeps src2/x.ts and drops test/; scope does not filter files; the count equals the listed dependents. --depth 11 gives depth 10 and 'Diff depth exceeds 10; clamped to 10.'; depth 10 gives no warning. --strict exits 1 for a stale file and still prints the report; it exits 0 for scan-current and for added, removed and unsafe-path files. --committed lists committed paths only. The DB bytes do not change.",
+    "Exit codes (probe-docs.ts): no-such-ref 2, --bogus 2, missing ref argument 2, not a git work tree 2, missing DB 2 ('Database not found'), corrupt DB 4. B2 follows.",
+    "Over-budget (probe-overbudget.ts): 501 modified files, --strict exit 1, 501 'Diff stale file' lines; src/m0500.ts is over-budget and has a null-count stale line. B1 follows.",
+    "Doc mutations (mutate-docs.ts, scratch copy from git archive HEAD, baseline 11 pass, restored 11 pass): D1 remove --strict from the README.md line: killed by 'README.md holds the anchored diff line' and 'no doc diff line lists fewer or more flags'. D2 exit row 4 to 3: killed by 'Exit Codes section documents the diff codes 0, 1, 2, 4'. D3 and D3b delete the baseline sentence: killed by 'README.md holds the baseline sentence' and 'the skill holds the baseline sentence'. D4 rename blastRadius: killed by 'names the diff JSON keys'. D5 add --verbose to the skill line only: killed by 'skill Commands section holds the anchored diff line' and 'no doc diff line lists fewer or more flags'. D6 delete the src2/ note: killed by 'notes the literal-prefix --scope rule'. D8 drop diff from row 0: killed. Survivors D2b, D4b, D7 (N1). 8 of 11 killed; the 5 required mutations are all killed.",
+    "R1 (probe-receipts.ts, clone of f7be6f7): scan 6518 nodes, 8456 edges; one line in toRelativePath gives exit 0, status modified, nodes {0,0,2}, edges 2/2 to 4/3 by position and content, one stale line with the update command. probe-r1-positions.ts reproduces both 3/3 (plan) and 1/1 (verify-notes).",
+    "R2 and R3: scan of the repo, then diff HEAD~50 --json: exit 0, 3.03 s wall, files.length 92 (at most 500), ignored 46; sha256 e01ae5b8... before and after; no sidecar files. The receipts recorded 93 files at the older HEAD 9cac1cc.",
+    "R4: bun run build through heavy-run.sh: 62 modules, binary 106932352 bytes (equal to the receipt). ./bin/repo-graph diff <db> HEAD~1 --json exit 0 (0 files, ignored 1); no-such-ref exit 2 ('The git ref does not name a commit: no-such-ref.'); --bogus exit 2. bin/ is ignored (.gitignore:5); git status shows no tracked change.",
+    "R5: bun run check through heavy-run.sh in a clean scratch clone of f7be6f7: typecheck, typecheck:compat, lint, build and generate pass; doctor exits 1 on generated_at and on the two untracked logs (N2, N3); check exit 1. architecture.json holds diff.ts, git.ts, diff-blast.test.ts, diff-guard.test.ts, diff-docs.test.ts and diff-classify.test.ts once each. bun run doctor in the repo exits 0.",
+    "Gates: TMPDIR=<scratch>/tmp CI=true bun test of the six diff test files: 102 pass, 0 fail, 9805 expect calls (11 DOC-1 plus 91 Phase 1 to 3). EXISTING_SET: 309 pass, 0 fail. bun run typecheck exit 0. bun run typecheck:compat exit 0. FULL through heavy-run.sh: 1198 pass, 7 skip, 0 fail, 1205 tests across 63 files.",
+    "Plan claims: 'DOC-1 11/11, Phase 1–3 91/91, EXISTING_SET 309/309, full suite 1198 pass/7 skip/0 fail' matches the live runs. The R4 claim (0, 2, 2) and the R5 claim (check fails only at doctor) are true. The c6bf593 claim is true (docs plus architecture.json). The R1 and R2 values are true for their runs (N4, N5). mid-red-ee76a93.log records the Red run at 0 pass, 11 fail; a re-run of the Red docs was not possible, because the shell permission for the scratch checkout was denied.",
+    "Seven-criteria checklist (verify-notes.md Phase 4): no false claim found. Criteria 1, 6 and 7 reproduce live (R1, R4 no-such-ref, probe-docs.ts stale and scan-current rows). Criteria 2 to 5 cite Phase 3 receipts; diff.ts has no change since the Phase 3 Review A pass at 1defba0.",
+    "A3/A4/A5: this phase changed no orchestration script, framework contract test or registry. DOC-1 does not pass vacuously: test 4 asserts at least one anchored line per doc. N1 records the contains-check weakness (A3-like)."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff --stat ee76a93..f7be6f7; git diff --stat ee76a93..f7be6f7 -- graphing-tools ':!graphing-tools/diff-docs.test.ts'",
+    "bun graphing-tools/repo-graph.ts help diff; bun graphing-tools/repo-graph.ts diff --help",
+    "bun measure/runs/git_diff_mode_20260716/review-a-f7be6f7-tools/probe-docs.ts <scratch>/docs <repo> (checks failed: 0)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-f7be6f7-tools/mutate-docs.ts (11 mutants, 8 killed, restored 11 pass)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-f7be6f7-tools/probe-receipts.ts <scratch>/receipts <repo>",
+    "bun measure/runs/git_diff_mode_20260716/review-a-f7be6f7-tools/probe-r1-positions.ts <scratch>/receipts <repo>",
+    "bun measure/runs/git_diff_mode_20260716/review-a-f7be6f7-tools/probe-overbudget.ts <scratch>/overbudget <repo>",
+    "TMPDIR=<scratch>/tmp CI=true bash heavy-run.sh -c 'cd <repo> && bun run build'; ./bin/repo-graph diff <db> HEAD~1 --json; ./bin/repo-graph diff <db> no-such-ref; ./bin/repo-graph diff --bogus",
+    "git clone <repo> <scratch>/check2; TMPDIR=<scratch>/tmp CI=true bash heavy-run.sh -c 'cd <scratch>/check2 && bun run check' (exit 1 at doctor)",
+    "bun run doctor (exit 0); bun run typecheck (exit 0); bun run typecheck:compat (exit 0)",
+    "TMPDIR=<scratch>/tmp CI=true bun test graphing-tools/diff-docs.test.ts graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts (102 pass, 0 fail)",
+    "TMPDIR=<scratch>/tmp CI=true bun test <EXISTING_SET> (309 pass, 0 fail)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (1198 pass, 7 skip, 0 fail)"
+  ],
+  "changed_files": [
+    ".agents/skills/build-graph/SKILL.md",
+    "README.md",
+    "graphing-tools/README.md",
+    "graphing-tools/diff-docs.test.ts",
+    "measure/generated/architecture.json",
+    "measure/tracks/git_diff_mode_20260716/plan.md",
+    "measure/tracks/git_diff_mode_20260716/verify-notes.md"
+  ],
+  "ratings": [
+    { "axis": "correctness", "score": 3, "evidence": "probe-docs.ts passes 37 of 37 checks and the README example reproduces, but graphing-tools/README.md:85 (over-budget and --strict) and :288-289 (missing DB exit) are wrong against diff.ts:455-457 and repo-graph.ts:731-734." },
+    { "axis": "test_meaning", "score": 4, "evidence": "mutate-docs.ts kills each of the 5 required mutations with a named DOC-1 test, but D7, D4b and D2b survive because of contains checks and a three-key subset." },
+    { "axis": "scope_discipline", "score": 5, "evidence": "git diff --stat ee76a93..f7be6f7 -- graphing-tools ':!graphing-tools/diff-docs.test.ts' shows only graphing-tools/README.md; no production code changed." },
+    { "axis": "evidence_quality", "score": 4, "evidence": "R1 to R5, the 102/309/1198 counts and the R4 exits reproduce live, but the R1 edge counts in plan.md (3/3) and verify-notes.md (1/1) differ without the line text, and R1/R2 cite b898682." }
+  ]
+}

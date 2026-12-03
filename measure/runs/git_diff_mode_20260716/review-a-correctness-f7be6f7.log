@@ -1,0 +1,29 @@
+Review A (correctness) at f7be6f7, git_diff_mode_20260716 Phase 4.
+
+Scope: docs only. No production code changed (git diff --stat ee76a93..f7be6f7 -- graphing-tools minus diff-docs.test.ts shows graphing-tools/README.md only).
+Doc claims against the real CLI: probe-docs.ts 37 checks, 0 failed. Usage line and help match DIFF_USAGE. The README JSON example reproduces. Key order, deltaReason values, literal-prefix scope, depth clamp, --committed and --strict behave as documented.
+Two doc claims are wrong:
+  B1 graphing-tools/README.md:85 says over-budget files do not trigger --strict. diff.ts:455-457 and spec.md:55,106 count them as stale (probe-overbudget.ts: exit 1, 501 stale lines, src/m0500.ts over-budget has its stale line).
+  B2 graphing-tools/README.md:288-289 puts database errors under 4. A missing DB exits 2 (repo-graph.ts:731-734, spec.md:26). A corrupt DB exits 4.
+Doc mutations: 8 of 11 killed; the 5 required mutations are killed by named DOC-1 tests. Survivors D2b, D4b, D7 (N1).
+Receipts: R1 exit 0, modified, nodes {0,0,2}, edges vary by line position (plan 3/3 and notes 1/1 both reproduce). R2 3.03 s, 92 files. R3 sha256 equal. R4 binary 0, 2, 2; bin/ ignored. R5 check exit 1 at doctor (generated_at), as recorded; doctor exit 0 in the repo.
+Gates: targeted 102 pass 0 fail; EXISTING_SET 309 pass; typecheck 0; typecheck:compat 0; doctor 0; FULL 1198 pass 7 skip 0 fail.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: fail
+track: git_diff_mode_20260716
+phase: Phase 4 — Acceptance & Hardening
+baseline_sha: ee76a9345f2c5bf3abf3bda4ab288a6592303470
+role_base_sha: f7be6f75e775db27df73ddc89527f0977276e6bb
+phase_base_sha: ee76a9345f2c5bf3abf3bda4ab288a6592303470
+audited_head_sha: f7be6f75e775db27df73ddc89527f0977276e6bb
+commits: none (audit only)
+tests_run: targeted 6 diff files 102 pass 0 fail; EXISTING_SET 309 pass 0 fail; typecheck 0; typecheck:compat 0; doctor 0; FULL 1198 pass 7 skip 0 fail (63 files); probe-docs.ts 37 checks 0 failed; mutate-docs.ts 11 mutants 8 killed; probe-receipts.ts R1 R2 R3; probe-r1-positions.ts; probe-overbudget.ts; R4 compiled binary 0/2/2; R5 bun run check in a clean clone exit 1 at doctor
+files_changed: measure/runs/git_diff_mode_20260716/review-a-correctness-f7be6f7.json; measure/runs/git_diff_mode_20260716/review-a-correctness-f7be6f7.log; measure/runs/git_diff_mode_20260716/review-a-f7be6f7-tools/ (probe-docs.ts, mutate-docs.ts, probe-receipts.ts, probe-r1-positions.ts, probe-overbudget.ts)
+blocking_findings: B1 graphing-tools/README.md:85 says over-budget files do not trigger --strict; diff.ts:455-457 and spec.md:55,106 count them as stale (fix: 'Stale files trigger --strict, over-budget files included. Added, removed, scan-current, and unsafe-path files do not trigger it.'); B2 graphing-tools/README.md:288-289 exit table puts database errors under 4, but a missing DB exits 2 (fix: add 'missing database' to row 2; row 4 'runtime error or unreadable (corrupt) database')
+nonblocking_findings: N1 doc mutants D7, D4b, D2b survive (contains checks, three-key subset, row meaning not pinned); N2 R5 'bun run check exits 0' cannot occur because generate rewrites generated_at before doctor; N3 committed architecture.json lists two untracked role logs; N4 R1 edge counts differ between plan (3/3) and verify-notes (1/1), both reproduce by line position, no line text recorded, docs do not say line shifts move edge counts; N5 R1/R2 tasks cite b898682, receipts text is in beeb58c; N6 README example holds a machine path; N7 blastRadius sort direction not stated (count descending); N8 --committed sets the path list only, counts still read the disk
+retry_recommendation: retry_implementation
+confidence: high
+handoff: Send B1 and B2 to Green for one docs-only fix round in graphing-tools/README.md (lines 85 and 288-289). DOC-1 stays green with both fixes. Send N1 to N8 to measure/tech-debt.md (light gate). Re-review needs only the two lines plus diff-docs.test.ts.
+END_MEASURE_AGENT_RESULT

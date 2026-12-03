@@ -1,0 +1,28 @@
+Review A r2 (correctness, docs accuracy) at f53ec6c. Round 2 of Phase 4 for Review A.
+
+Result JSON: measure/runs/git_diff_mode_20260716/review-a-correctness-f53ec6c.json
+Tools: measure/runs/git_diff_mode_20260716/review-a-f53ec6c-tools/ (mutate-docs.ts, probe-dbexits.ts); r1 probes reused from review-a-f7be6f7-tools/.
+
+B1 fixed: over-budget files trigger --strict (probe-overbudget.ts: exit 1, 501 stale lines).
+B2 fixed: missing DB exits 2, corrupt DB exits 4 (probe-docs.ts, probe-dbexits.ts).
+Added edits true: a diff usage error exits 2; the <git-ref> code span keeps the pinned baseline text.
+diff-docs.test.ts: 11 pass. The 5 required mutations fail a named test. D2b, D4b, D7 survive (N1). D9-D11 on the r2 edits survive (N9).
+No production code or test file changed in f7be6f7..f53ec6c. Plan SHAs resolve.
+typecheck exit 0; doctor exit 0.
+FULL run 1: 1197 pass, 7 skip, 1 fail (load timeout, index-set-adversarial.test.ts, N10). Run 2: 1198 pass, 7 skip, 0 fail.
+
+MEASURE_AGENT_RESULT
+role: review-a
+track: git_diff_mode_20260716
+phase: Phase 4 — Acceptance & Hardening
+status: pass
+phase_base_sha: ee76a9345f2c5bf3abf3bda4ab288a6592303470
+role_base_sha: f53ec6cbd9878b8bf494bec0300288ba8ab30462
+audited_head_sha: f53ec6cbd9878b8bf494bec0300288ba8ab30462
+result_path: measure/runs/git_diff_mode_20260716/review-a-correctness-f53ec6c.json
+blocking_findings: 0
+nonblocking_findings: 10 (N1-N8 carried unchanged; N9 r2 doc fixes not pinned by DOC-1; N10 load timeout in an unchanged test, second run clean)
+retry_recommendation: none
+summary: B1 and B2 fixed and verified live; the added doc edits are true; DOC-1 11 pass; typecheck and doctor exit 0; FULL 1198 pass, 7 skip, 0 fail on run 2.
+handoff: Send N9 and N10 to measure/tech-debt.md (round 2, non-blocking). No question for the user.
+END_MEASURE_AGENT_RESULT

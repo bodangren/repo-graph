@@ -1,0 +1,28 @@
+Phase acceptance log: git_diff_mode_20260716, Phase 4 — Acceptance & Hardening
+Audited HEAD: f53ec6cbd9878b8bf494bec0300288ba8ab30462. Phase base: ee76a9345f2c5bf3abf3bda4ab288a6592303470.
+The result JSON holds the full evidence: measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c.json
+
+Gate results (all at f53ec6c):
+- Focused gate, six diff test files: 102 pass, 0 fail (diff-docs 11 plus the five Phase 1 to 3 files).
+- EXISTING_SET: 309 pass, 0 fail. bun run typecheck, typecheck:compat and doctor: exit 0.
+- Full suite through heavy-run.sh: 1198 pass, 7 skip, 0 fail (63 files, 136.62 s).
+- Live acceptance criteria 1 to 7 on a scratch repo: 27 checks, 0 failed.
+- Receipts R1 to R4 re-run: 13 checks, 0 failed. R1 gives edges {3,3} as in the plan. R2 gives 92 files in 2.57 s.
+- Review A round 1 blockers B1 and B2 re-checked live: 11 checks, 0 failed.
+- Doc mutants: M1 to M7 killed by named tests. M8 to M12 survive, and the docs are true today (F3).
+- R5: bun run check cannot exit 0 on a committed tree. In a clean clone, generate changes generated_at and drops untracked runs/ entries (F2). Standalone doctor exits 0.
+- RC-1 prints nothing for the phase and for the whole track. The phase changes no production file.
+- Review B and adversarial testing do not apply to Phase 4 (test-strategy.md:297). The gate does not require them.
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 4 — Acceptance & Hardening
+commits: none
+tests_run: focused six-file diff gate (exit 0, 102 pass, 0 fail); EXISTING_SET (exit 0, 309 pass, 0 fail); bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run doctor (exit 0); full suite through heavy-run.sh (exit 0, 1198 pass, 7 skip, 0 fail); live criteria 1 to 7 on a scratch repo (27 checks, 0 failed); receipts R1 to R4 re-run (13 checks, 0 failed); B1 and B2 re-check (11 checks, 0 failed); doc mutants M1 to M7 killed, M8 to M12 survive (F3); clean-clone generate check for R5 (doctor-style diff exits 1, F2); RC-1 clean for the phase and the track
+files_changed: measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c.json; measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c.log; measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c-tools/live.ts, receipts.ts, b1b2.ts, mutate-docs.ts
+plan_updates: none (gate-only role; plan.md Phase 4 has 5 of 5 top-level tasks [x] with resolving SHAs and no checkpoint marker yet)
+known_failures: none; nonblocking findings F1 to F6 are in the result JSON
+handoff: Phase 4 passes at f53ec6c and no blocker remains. The orchestrator adds the Phase 4 checkpoint marker for f53ec6c, changes the b898682 citation on the R1 and R2 task lines to beeb58c (F1), and records the Late finding lines F1 to F6 (tech-debt) under the Phase 4 heading in plan.md. Carry Review A N1 to N10, Review C N11, N12, N20 to N23, N25 to N27, and F2 to F6 to measure/tech-debt.md; the R5 gate design (generate rewrites generated_at before doctor, and walks untracked files) is the one that bites every phase. Record the Phase 4 deviations in metadata.json deviation_notes (Green route chosen by hand, one fix round 308cb6d, reviews and acceptance on Claude, no Review B and no adversarial round, mechanical manual verification, R5 judged by moved paths). Run generate and commit architecture.json after the role logs are committed, then run doctor. All four phases now pass: route the track to final acceptance on a family other than Claude if one exists, then closeout. Spec acceptance boxes in spec.md stay unticked, as in archived specs.
+END_MEASURE_AGENT_RESULT

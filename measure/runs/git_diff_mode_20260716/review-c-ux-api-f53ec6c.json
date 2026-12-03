@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "git_diff_mode_20260716",
+  "phase": "Phase 4 — Acceptance & Hardening",
+  "baseline_sha": "ee76a9345f2c5bf3abf3bda4ab288a6592303470",
+  "role_base_sha": "f53ec6cbd9878b8bf494bec0300288ba8ab30462",
+  "phase_base_sha": "ee76a9345f2c5bf3abf3bda4ab288a6592303470",
+  "audited_head_sha": "f53ec6cbd9878b8bf494bec0300288ba8ab30462",
+  "status": "pass",
+  "summary": "The r2 docs edits in 308cb6d pass the light gate. No documented statement is wrong or makes a user do the wrong thing. N17, N18, N19 and N24 are closed and true on a scratch repo. --strict exits 1 for a stale file and 0 for scan-current, added, removed or unsafe-path files only. A diff usage error exits 2 (nine cases). A missing database exits 2. A corrupt database exits 4. The three files agree with each other, with 'help diff' and with the skill exit-code paragraph. One new nit (N27): the root README and the skill do not name the missing-database, git-ref and project-root exit 2 for diff, and the general tables keep 3 for misuse without a pointer. N20 to N26 are unchanged.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N27 [Nit] review-c [Docs]: README.md:63 and SKILL.md:74 now say 'A diff usage error exits 2', and that is true (nine live cases). They do not say that a bad git ref, a non-git project root, a database without a project root, and a missing database also exit 2 for diff. Only graphing-tools/README.md:288-289 says so. The root README exit table (README.md:137-143) and the skill paragraph (SKILL.md:66-68) still read '2 ambiguous, 3 misuse, 4 runtime/DB error' with no pointer to the diff carve-out. The missing-database code differs by verb (live): diff 2, verify 1 (documented in all three files), stats, search and affected 4. No result is wrong and every code is stated in one place or another, so no user acts wrongly. Optional fix: one clause 'diff also uses 2 for a bad git ref and a missing database' in README.md:63 and SKILL.md:74.",
+    "N20 [Minor] review-c [Docs] (unchanged): no file says when to use diff or how it differs from 'affected'; the sentence 'per-node counts mean change since the last scan of that file' is in none of the three files; graphing-tools/README.md has no 'does not rebuild the graph at <git-ref>' sentence; no prose line gives the refresh command; 'stale' is still not defined in prose (the new N17 sentence says 'Stale files trigger --strict, over-budget files included' but does not say what stale means).",
+    "N21 [Minor] review-c [Docs] (unchanged): a scan-current line says 'Refresh with repo-graph update ...', and the same line returns after the update. The docs do not say that a scan-current line needs no refresh, or that an untracked file shows only after 'git add'.",
+    "N22 [Minor] review-c [Docs] (unchanged): graphing-tools/README.md:79 says --scope is a literal prefix. It does not say that './src' and an absolute path give 0 dependents, or that tests/ and test/ files get group 'source'.",
+    "N11 [Minor] review-c [Docs] (unchanged behaviour): the example warning shows the period after the closing quote. Pasting the whole sentence into update makes it fall back to a full scan (exit 0, database refreshed, slower).",
+    "N12 [Minor] review-c [Docs] (unchanged behaviour): no doc says that stderr and the warnings array have one line for each stale file with no cap (mass.db: 506 lines), or that the parse budget is 500. In this run: real 500, over-budget 5, 506 stderr lines.",
+    "N23 [Nit] review-c [Docs] (unchanged): the JSON text does not say that totals sum only files with integer counts, what 'unknown' and 'ignored' count, the values of gitStatus and status, or that the sort is by dependent count descending. 'Added files do not trigger it' in the new N17 sentence also leaves 'added' undefined: a git-added file that the graph already holds lists as modified (live: fresh.ts in all.db) and can be stale.",
+    "N25 [Nit] review-c [Docs] (unchanged): the benchmark paragraph still sits under the '### Diff' heading in README.md and graphing-tools/README.md.",
+    "N26 [Nit] review-c [Docs] (unchanged): the JSON example in graphing-tools/README.md is pretty-printed and shows the maintainer scratch path. The content equals the real output (r1).",
+    "N4 [Nit] review-c [Help] (unchanged): 'help diff' agrees with all three files (same usage line, '--strict Exit 1 when a changed file is stale.', 'This command does not rebuild the graph at <git-ref>.'). It has no exit codes, depth default or 'literal' note.",
+    "Outside this track (pre-existing, not a diff item): 'stats', 'search' and 'affected' on a missing database path exit 4 with 'no such table: nodes' and leave a 0-byte file at that path (live: three of three). 'diff' and 'verify' create no file.",
+    "Carried unchanged from earlier phases: N10, N13, N14, N15, N16 and N1 to N3, N5 to N8 (behaviour, not documentation)."
+  ],
+  "evidence": [
+    "HEAD = f53ec6cbd9878b8bf494bec0300288ba8ab30462 = role_base_sha = audited_head_sha (git rev-parse HEAD at the start and at the end). phase_base_sha is ee76a9345f2c5bf3abf3bda4ab288a6592303470. git diff --stat f7be6f7..f53ec6c: SKILL.md 4 lines, README.md 2 lines, graphing-tools/README.md 6 lines, plus measure/generated/architecture.json and plan.md (not docs under review). No production file changed.",
+    "F-r1 N17 closed: graphing-tools/README.md:85 now reads 'Stale files trigger --strict, over-budget files included. Added, removed, scan-current, and unsafe-path files do not trigger it.' Live (checks.ts, 0 failed checks): base.db stale file -> --strict exit 1 with the report on stdout (also with --json); the same call without --strict -> exit 0; all.db (scan-current files plus removed files) -> exit 0 with one scan-current line; ar.db (added and removed only) -> exit 0, empty stderr; lnk.db (unsafe-path, symlink) -> exit 0, deltaReason unsafe-path, 'Diff skipped unsafe path: src/swap.ts'; mass.db (500 integer-count stale files, 5 over-budget) -> exit 1. Code: diff.ts:450-466 sends over-budget and integer-count files to staleFiles; diff.ts:478 maps staleFiles under --strict to exit 1. 'over-budget included' cannot run alone (it needs 500 stale files first), so it is proven by code.",
+    "F-r1 N18 closed: README.md:63 and SKILL.md:74 now end with 'A diff usage error exits 2.' Live: no arguments, one argument, --nope, --depth=2, --depth 0, --depth -1, --depth with no value, --scope with no value, and an extra positional all exit 2 with empty stdout and 'Usage error: ...' plus the usage line on stderr. No usage case exits 3.",
+    "F-r1 N19 closed: graphing-tools/README.md:288-289 row 2 now names 'missing database' and row 4 reads 'diff runtime error or unreadable (corrupt) database'. Live: a missing database path exits 2 ('Database not found: <path>', no file created; repo-graph.ts:731-733); a corrupt database (text file) exits 4 ('file is not a database'); a directory as database exits 4 ('disk I/O error'); a bad ref exits 2; a range ref exits 2; a non-git project root exits 2; an empty initialised database, a zero-byte file and a foreign SQLite file exit 2 ('no project root'). Row 0 and row 1 agree with the live runs. The parse-closure budget exit 2 was not run live (carried from r1; strategy tests D2-10 cover it).",
+    "F-r1 N24 closed: README.md:63 and SKILL.md:72 now hold '<git-ref>' inside a code span ('does not rebuild the graph at <git-ref>'). By the GFM code-span rule (page not rendered) the text shows literally. diff-docs.test.ts:111 and :116 pin the substring and pass. Style nit: the code span wraps a verb phrase ('The command `does not rebuild ...`').",
+    "Cross-file agreement: the usage line is equal in README.md:60, graphing-tools/README.md:74, SKILL.md:62 and 'help diff'. '--strict exits 1 when a changed file is stale' is in README.md:63, SKILL.md:74 and 'help diff'; graphing-tools/README.md has the same rule in prose and in table row 1. 'A diff usage error exits 2' is in README.md:63, SKILL.md:74 and graphing-tools/README.md row 2. The skill paragraph SKILL.md:66-68 ('2 ambiguous, 3 misuse') is followed by the diff carve-out in the same section, in the same pattern as the verify carve-out. The README.md exit table (lines 137-143) has no diff pointer (N27). No new contradiction.",
+    "Read-only claim: sha256 prefix of base.db equal before and after the human, --json and --strict runs.",
+    "Missing-database codes per verb (checks.ts, separate missing path for each verb): diff 2, verify 1, stats 4, search 4, affected 4. stats, search and affected left a 0-byte file at the path; diff and verify left none.",
+    "Tests, no redirection: TMPDIR=/home/daniebo/.cache/repo-graph-scratch/review-c-f53ec6c/tmp CI=true bun test graphing-tools/diff-docs.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 129 pass, 0 fail, 266 expect() calls, 3 files.",
+    "Repo state: HEAD unchanged (f53ec6c). git status shows no tracked change; untracked paths are measure/runs files only (role logs, review logs, tool scripts). Ignored paths (.agents/skills/find-skills/, bin/, graph.db, node_modules/) existed before my runs; I ran no build. All my databases and repos are under /home/daniebo/.cache/repo-graph-scratch/review-c-f53ec6c with TMPDIR=<that>/tmp and cwd=<that>/cwd. No file in /tmp. The first checks.ts run had one failed check of my own (an assertion that a refreshed git-added file lists as 'added'; it lists as modified + scan-current). I corrected the assertion and the second run gave 0 failed checks.",
+    "No CONTEST item was routed to this role. N19 to N26 from r1 are carried above: N19 and N24 closed, N20 to N23, N25 and N26 unchanged."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff f7be6f7..f53ec6c -- README.md graphing-tools/README.md .agents/skills/build-graph/SKILL.md; git diff --stat f7be6f7..f53ec6c",
+    "TMPDIR=<scratch>/tmp bun measure/runs/git_diff_mode_20260716/review-c-f53ec6c-tools/setup.ts (repo/base.db/all.db, ar.db, lnk.db, mass.db with 505 stale files, nogit.db)",
+    "TMPDIR=<scratch>/tmp bun measure/runs/git_diff_mode_20260716/review-c-f53ec6c-tools/checks.ts (strict, exit codes, per-verb missing database, help diff: FAILED CHECKS 0 on the second run)",
+    "TMPDIR=<scratch>/tmp CI=true bun test graphing-tools/diff-docs.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts (129 pass, 0 fail)"
+  ],
+  "changed_files": [
+    "measure/runs/git_diff_mode_20260716/review-c-ux-api-f53ec6c.json",
+    "measure/runs/git_diff_mode_20260716/review-c-ux-api-f53ec6c.log",
+    "measure/runs/git_diff_mode_20260716/review-c-f53ec6c-tools/setup.ts",
+    "measure/runs/git_diff_mode_20260716/review-c-f53ec6c-tools/checks.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "checks.ts 0 failed checks: strict exits 1 for stale (graphing-tools/README.md:85 matches diff.ts:450-478), usage 2, missing database 2, corrupt database 4."},
+    {"axis": "test_meaning", "score": 3, "evidence": "diff-docs.test.ts passes inside 129 pass but pins only the usage-flag set and the substring 'does not rebuild the graph at <git-ref>', so no test fails if the new exit statements turn wrong."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff --stat f7be6f7..f53ec6c shows 12 changed doc lines in three files, each tied to N17, N18, N24 or B2, and no code change."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "Every edited statement ran on a scratch repo (checks.ts: 22 PASS lines, 0 FAIL on the second run) and the 129 focused tests pass."}
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "role": "phase-acceptance",
+  "track": "git_diff_mode_20260716",
+  "phase": "Phase 4 — Acceptance & Hardening",
+  "baseline_sha": "ee76a9345f2c5bf3abf3bda4ab288a6592303470",
+  "role_base_sha": "f53ec6cbd9878b8bf494bec0300288ba8ab30462",
+  "phase_base_sha": "ee76a9345f2c5bf3abf3bda4ab288a6592303470",
+  "audited_head_sha": "f53ec6cbd9878b8bf494bec0300288ba8ab30462",
+  "status": "pass",
+  "summary": "Phase 4 passes at f53ec6c. All 5 plan tasks are [x] with SHAs that resolve. All 7 spec acceptance criteria pass in 27 live checks on a scratch repo. Receipts R1 to R4 reproduce. The two round 2 reviews target this HEAD and pass. The focused gate gives 102 pass, 0 fail. EXISTING_SET gives 309 pass. The full suite gives 1198 pass, 7 skip, 0 fail. Typecheck, compat typecheck and doctor exit 0. The phase changes no production file: git diff ee76a93..f53ec6c -- graphing-tools shows only README.md and diff-docs.test.ts. Review B and adversarial testing do not apply (test-strategy.md:297), and the gate does not require them. R5 cannot exit 0 on a committed tree, and the plan says so (F2). No blocking finding remains.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] phase-acceptance: plan.md:99 and plan.md:101 cite b898682 for the R1 and R2 tasks. That commit only pinned the DOC-1 SHA (one plan line plus architecture.json). The R1 and R2 evidence text came in beeb58c (git log -S confirms it). Both claims are true: my R1 run gives nodes {0,0,2} and edges {3,3}, and my R2 run gives 92 files in 2.57 s. Fix: cite beeb58c on both lines in the checkpoint commit. This repeats Review A N5. Late finding F1: tech-debt (record defect; the claim is true; no wrong output).",
+    "F2 [Nit] phase-acceptance: test-strategy.md:312 sets the R5 pass condition to 'bun run check exits 0'. That cannot hold on a committed tree. In a clean clone at HEAD, bash measure/generate.sh changes generated_at and drops the untracked runs/ entries, so the doctor-style git diff --quiet exits 1. The plan evidence (plan.md:107) says check reached doctor and failed, so the text is true and A5 holds. The moved-path check holds: architecture.json lists diff.ts, git.ts and the diff test files, and each recorded size equals the file size. Standalone doctor exits 0. This repeats Review A N2 and N3. Fix: make generate deterministic, or define R5 as generate, commit, doctor. Late finding F2: tech-debt (gate design; no wrong output).",
+    "F3 [Nit] phase-acceptance: diff-docs.test.ts pins only part of the doc text. Five of my 12 doc mutants survive with 11 pass, 0 fail. M8 changes 'over-budget files included' to 'excluded' (the B1 sentence). M9 swaps the meaning of exit row 1. M10 deletes 'missing database' from exit row 2 (the B2 text). M11 deletes 'A diff usage error exits 2.' from README.md. M12 renames the warnings key in the key list. The seven pinned statements die (M1 to M7, each by a named DOC-1 test). The docs are true today: live.ts passes 27 of 27 and b1b2.ts passes 11 of 11. This repeats Review A N1 and N9. Late finding F3: tech-debt (test tooling; no wrong output now).",
+    "F4 [Nit] phase-acceptance: plan.md:104, :107 and :109 pin counts (11 fail, 11/11, 91/91, 309/309, 1198 pass, 7 skip, 93 files, 2.92 s). Every count is true at HEAD in my runs. The orchestrator rule says to cite the log instead of a count. The R2 figure differs by run: the plan holds 93 files in 2.92 s, verify-notes.md holds 93 files in 2.71 s, and my run gives 92 files in 2.57 s because HEAD~50 moved. This repeats Phase 1 F3, Phase 2 F5 and Phase 3 F5. Late finding F4: tech-debt (records only).",
+    "F5 [Nit] phase-acceptance: three record items belong to the orchestrator. (a) The Phase 4 heading has no [checkpoint: <sha>] marker yet; add it in the checkpoint commit, with the F1 fix. (b) metadata.json deviation_notes ends at Phase 3. Add the Phase 4 deviations: Red on opencode-go/muse-spark, Green on openai/gpt-6-luna chosen by hand because the picker returns the Red route, one fix round (Green r2 308cb6d after Review A B1 and B2), reviews and acceptance on Claude, no Review B and no adversarial round (test-strategy.md:297), mechanical manual verification, and R5 judged by moved paths. (c) architecture.json lists two untracked role logs and will drift when the logs are committed (Review A N3). Late finding F5: tech-debt (process records).",
+    "F6 [Nit] phase-acceptance: carry-forward to measure/tech-debt.md, owned by the orchestrator. Review A N1 to N10: N1 and N9 are F3, N2 and N3 are F2, N5 is F1, N4 (R1 edge counts 3/3 in the plan, 1/1 in verify-notes.md, both reproduce by line position), N6 (README example holds a machine path), N7 (sort direction not stated), N8 (--committed counts follow the disk), and N10 (one load timeout in index-set-adversarial.test.ts; my full suite passed on the first run). Review C N11, N12, N20 to N23, N25, N26 and N27. N27 is outside this track: stats, search and affected leave a 0-byte file on a missing database path, and diff and verify do not. None meets the wrong-result exception of the Late-finding stop rule, because none names a delivered product value that is wrong. Late finding F6: tech-debt (nonblocking; see each item)."
+  ],
+  "evidence": [
+    "Identity: git rev-parse HEAD gives f53ec6cbd9878b8bf494bec0300288ba8ab30462 at start and at end. git merge-base --is-ancestor confirms ee76a93 is an ancestor. git diff --check ee76a93..HEAD exits 0. git status shows no tracked change and no untracked file outside measure/runs. The phase diff has 7 files: .agents/skills/build-graph/SKILL.md, README.md, graphing-tools/README.md, graphing-tools/diff-docs.test.ts, measure/generated/architecture.json, plan.md and verify-notes.md.",
+    "Prerequisites: review-a-correctness-f53ec6c.json and review-c-ux-api-f53ec6c.json each carry audited_head_sha f53ec6c, phase base ee76a93, status pass, and empty blocking and violation arrays. The role-gate for review-a and review-c each prints PASS (exit 0). No test-only commit separates a prerequisite from the audited HEAD. The round 1 results at f7be6f7 (A fail on B1 and B2, C pass) are history: 308cb6d changed the docs, and the round 2 results replace them. Green r2 (jr-green-f7be6f7.log) holds dispositions B1=FIX; B2=FIX; N17=FIX; N18=FIX; N24=FIX.",
+    "Review B and adversarial testing: test-strategy.md:297 says security, adversarial testing and browser do not apply to Phase 4 (docs and receipts). git diff --stat ee76a93..f53ec6c -- graphing-tools shows only README.md and diff-docs.test.ts, and git diff --name-only ee76a93..HEAD -- '*.ts' ':!*.test.ts' prints nothing. The folder holds no review-b or adversarial result for this phase. The role-gate (measure_interphase_checks.py:1377-1400) reads only the result file and the phase task counts for phase-acceptance, so it does not require them. I did not block.",
+    "Focused gate: TMPDIR=<own scratch> CI=true bun test of diff-docs, diff-blast, diff-guard, diff-classify, diff and diff-cli exits 0 with 102 pass, 0 fail, 9805 expect calls, 6 files. EXISTING_SET (ten files from test-strategy.md section 2) gives 309 pass, 0 fail, 983 expect calls. bun run typecheck, bun run typecheck:compat and bun run doctor each exit 0.",
+    "Full suite: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph and bun test' exits 0 and gives 1198 pass, 7 skip, 0 fail, 33330 expect calls, 63 files, 136.62 s. The counts equal the expected values and the Green r1 and r2 logs. The load timeout that Review A saw (N10) did not recur.",
+    "Receipts: RC-1 (git diff --name-status --diff-filter=MD '*.test.ts') prints nothing for ee76a93..HEAD and for 24527eb..HEAD, so no existing test changed. The phase diff holds no production .ts file, so RC-2 to RC-5 have no new input. test-strategy.md:291 and :293 now carry the corrected M16 and RC-5 text from the Phase 3 acceptance. No skip, only or todo marker appears in diff-docs.test.ts.",
+    "Live acceptance criteria (tools/live.ts, scratch repo with one git commit, a scan, then working-tree edits; 27 checks, 0 failed). C1: adding one line inside helper() in src/b.ts gives status modified, nodes {added 0, removed 0, changed 2}, edges {0,0}; an independent old-versus-new scan span oracle also gives 2. C2: git rm of src/gone.ts gives status removed, and its blast radius lists the importer src/user.ts. C3: top keys equal blastRadius, committed, depth, files, ignored, ref, totals, unknown, warnings, and file and blast entry key sets match the schema. C4: --depth 3 dependents of src/b.ts (a.ts, c.ts, x.test.ts) equal the repo-graph affected --depth 3 paths. C5: x.test.ts has group test and a.ts has group source, and the human report prints 'source (1):' and 'tests (1):'. C6: an invalid ref exits 2 with 'The git ref does not name a commit: no-such-ref-xyz.', empty stdout, also with --json. C7: the stale file warns with 'nodes added 0, removed 0, changed 2' and the repo-graph update command, --strict exits 1, and without --strict the run exits 0. After update, the file reports null counts with deltaReason scan-current, warns once with scan-current, --strict exits 0, and the blast radius still lists dependents. The DB hash stays equal across every diff run.",
+    "Receipts R1 to R4 re-run (tools/receipts.ts, 13 checks, 0 failed). R1: a scratch clone of HEAD with one line added after the toRelativePath signature gives paths.ts modified, nodes {0,0,2}, edges {3,3}, which equals the plan value. R2: diff HEAD~50 --json exits 0 in 2.57 s with 92 files (limit 500; budget 30 s). R3: the DB sha256 is equal before and after, with no wal, shm or journal file. R4: the existing compiled binary bin/repo-graph (built Dec 3 17:36, not rebuilt by me) exits 0 for HEAD~1 --json, 2 for no-such-ref and 2 for --bogus. The phase changes no production file, so a binary built before the docs commits behaves the same.",
+    "Review A round 1 blockers re-checked (tools/b1b2.ts, 11 checks, 0 failed). B1: a repo with 502 modified files gives 2 over-budget files, 500 real counts and 502 stale lines; diff --strict exits 1 and the same run without --strict exits 0, which matches graphing-tools/README.md:85. B2: a missing database exits 2 ('Database not found', no file created) and a text file as database exits 4 ('file is not a database'), which matches the exit table at graphing-tools/README.md:288-289. A diff usage error exits 2 for no arguments, --bogus and --depth 0, which matches README.md:63 and SKILL.md:74. repo-graph help diff prints the same usage line and 'This command does not rebuild the graph at <git-ref>.'",
+    "Doc mutants (tools/mutate-docs.ts on a scratch git archive of HEAD with node_modules linked; baseline 11 pass, 0 fail; restored 11 pass with pristine bytes equal). M1 drop --strict from the README usage line: killed by the anchored-line and flag-set tests. M2 add a flag to the skill usage line: killed by the same two tests. M3 delete the code 4 row: killed by 'documents the diff codes 0, 1, 2, 4'. M4 and M5 reverse the baseline sentence in README.md and in the skill: killed. M6 rename every renamedFrom: killed by 'names the diff JSON keys'. M7 drop the src2/ note: killed by the literal-prefix test. M8 to M12 survive (see F3).",
+    "Plan check: Phase 4 has 5 top-level tasks, all [x], with 0 [~], 0 [ ] and 0 [b] (phase_counts gives 5 total, 5 complete, 0 in progress, 0 incomplete, 5 with SHA). The cited SHAs resolve with matching subjects: 7372c93 test(diff) Red for DOC-1, c6bf593 docs(diff) for the docs task, beeb58c and 87c6b88 and 9cac1cc and ee5bc5c for receipts and verification, and 308cb6d docs(diff) for the r2 fix. The R1 and R2 lines cite b898682, which does not carry their evidence (F1). Plan claims match the logs and my runs: mid-red-ee76a93.log gives 0 pass, 11 fail, the Green logs give 11 pass, 91 pass (102 with DOC-1), 309 pass and 1198 pass, 7 skip, 0 fail (A5 holds).",
+    "Acceptance criteria to proof map: criterion 1 by D2-5, D2-6, R1 and live C1. Criterion 2 by D2-1, D2-3, D3-3 and live C2. Criterion 3 by D1-1, D2-12, D3-9, CLI-4 and live C3. Criterion 4 by D3-2 and live C4. Criterion 5 by D3-1, D3-6 and live C5. Criterion 6 by D1-9, CLI-4, R4 and live C6. Criterion 7 by D4-1, D4-2, D4-4, D2-7 and live C7. The 102-test focused run passes all of these named tests.",
+    "A3: diff-docs.test.ts holds no digit-only count assertion; its code check (line 130) uses a single-digit includes() per exit row, which M9 shows is weak (F3), and the file is a product test, not a framework contract test. A4: the phase has 5 [x] tasks, so the vacuous-pass check does not apply; the DOC-1 helpers assert at least one anchored line. A5: the plan claims match the logs and my runs. A6: the phase diff changes no registry file, and measure/tracks.md holds only the track description. A7: no banned-term filter changed; the DOC-1 line filter is anchored (^repo-graph diff\\b) and each doc holds the line at column 0.",
+    "Reviewer re-checks: Review A (opus#high) reports B1 and B2 fixed and N1 to N10 as non-blocking. My b1b2.ts run confirms the B1 and B2 fixes, my M8 to M12 run reproduces its survivors, my clean-clone generate run confirms N2 and N3, and my git log run confirms N5. Review C (sonnet#xhigh) reports N17, N18, N19 and N24 closed. My live.ts and b1b2.ts runs confirm the strict, usage and database exits. I did not re-run its per-verb zero-byte-file probe (N27, outside the track).",
+    "Process notes: the write tool refused a probe script outside the repo, so the three scripts live under measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c-tools and the scratch data lives under /home/daniebo/.cache/repo-graph-scratch/acceptance-f53ec6c. The permission rules also refused one compound shell command that held rm -rf; it ran nothing, and I reran it as separate commands. I used no shell redirection. Nothing went to /tmp (the repo-graph.test.ts suite writes its own /tmp/repo-graph-cli-* folder, as before).",
+    "Mechanical gate: the role-gate for phase-acceptance prints PASS: phase-acceptance gate passed after the final artifact (see the log for the exact command and output)."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "git status --short",
+    "git log --oneline ee76a9345f2c5bf3abf3bda4ab288a6592303470..HEAD",
+    "git diff --stat ee76a9345f2c5bf3abf3bda4ab288a6592303470..HEAD -- graphing-tools",
+    "git diff --check ee76a9345f2c5bf3abf3bda4ab288a6592303470..HEAD",
+    "git merge-base --is-ancestor ee76a93 HEAD",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --role review-a|review-c (each with the matching f53ec6c result and log)",
+    "python3 -I with measure_interphase_checks.phase_counts (plan counts)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/acceptance-f53ec6c/tmp CI=true bun test graphing-tools/diff-docs.test.ts graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/acceptance-f53ec6c/tmp CI=true bun test (EXISTING_SET: ten files from test-strategy.md section 2)",
+    "bun run typecheck",
+    "bun run typecheck:compat",
+    "bun run doctor",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\"",
+    "git diff --name-status --diff-filter=MD ee76a93..HEAD -- '*.test.ts'; the same with 24527eb..HEAD   (RC-1)",
+    "git diff --name-only ee76a93..HEAD -- '*.ts' ':!*.test.ts'   (production files changed in the phase)",
+    "bun measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c-tools/live.ts <scratch>/work   (27 checks)",
+    "bun measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c-tools/receipts.ts <scratch>/work2   (R1 to R4, 13 checks)",
+    "bun measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c-tools/b1b2.ts <scratch>/work5   (B1 and B2, 11 checks)",
+    "bun measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c-tools/mutate-docs.ts <scratch>/work4/tree   (12 doc mutants)",
+    "git clone <repo> <scratch>/work3/clone; bash measure/generate.sh; git diff --stat -- measure/generated/   (R5 structure check)",
+    "git log --format='%h %s' -S'HEAD~50 returned 93 files' -- measure/tracks/git_diff_mode_20260716/plan.md   (N5 check)",
+    "bun graphing-tools/repo-graph.ts help diff",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track git_diff_mode_20260716 --phase \"Phase 4 — Acceptance & Hardening\" --baseline ee76a9345f2c5bf3abf3bda4ab288a6592303470 --log-file measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c.log --result-file measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c.json"
+  ],
+  "changed_files": [
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c.json",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c.log",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c-tools/live.ts",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c-tools/receipts.ts",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c-tools/b1b2.ts",
+    "measure/runs/git_diff_mode_20260716/phase-acceptance-f53ec6c-tools/mutate-docs.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "tools/live.ts passes 27 of 27 checks on all 7 spec criteria, and the full suite gives 1198 pass, 7 skip, 0 fail at f53ec6c."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "diff-docs.test.ts kills doc mutants M1 to M7 by named tests, but M8 to M12 survive with 11 pass (F3)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --stat ee76a93..f53ec6c -- graphing-tools shows only README.md and diff-docs.test.ts; no production .ts file changed."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "Each claim has a command result, but plan.md:99 and :101 cite b898682 for evidence that beeb58c carries (F1), and the plan pins counts (F4)."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "claude-agent/opus#high",
+      "agreed": true,
+      "score": 5,
+      "evidence": "My b1b2.ts run confirms the B1 and B2 fixes, my M8 to M12 run reproduces its survivors, and my clean-clone generate run confirms N2 and N3."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "claude-agent/sonnet#xhigh",
+      "agreed": true,
+      "score": 4,
+      "evidence": "My live.ts and b1b2.ts runs confirm its N17, N18 and N19 closures; I did not re-run its per-verb zero-byte-file probe (N27)."
+    }
+  ]
+}

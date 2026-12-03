@@ -1,0 +1,78 @@
+# Mid-Red log — git_diff_mode Phase 4 (DOC-1 docs contract)
+
+Role: Red. Track: git_diff_mode_20260716. Phase: "Phase 4 — Acceptance & Hardening".
+Date: 2026-12-03. Session: Red · P4 · git_diff_mode.
+
+## Base SHAs
+
+- `phase_base_sha` = `ee76a9345f2c5bf3abf3bda4ab288a6592303470` (verified: `git rev-parse HEAD` before edits; tracked files clean).
+- `role_base_sha` = `ee76a9345f2c5bf3abf3bda4ab288a6592303470`.
+- Both values were supplied by the orchestrator and resolve. No unrelated user work in the tree.
+
+## Scope
+
+- Own files: `graphing-tools/diff-docs.test.ts` (new), `measure/tracks/git_diff_mode_20260716/plan.md` (task marker plus evidence).
+- No production source edits. No doc edits (Green owns docs). No helper file (the gate finding does not apply; no `tests/_lib/` exists in this repo).
+- Plan task "Tests DOC-1 — docs contract" marked `[~]` before any edit outside `measure/` and kept `[~]` with an Evidence sub-bullet carrying the test commit sha.
+
+## Strategy probe
+
+- `DIFF_USAGE` in `graphing-tools/cli.ts` reads `Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]`.
+- The probe equals the strategy section 6.1 pin. No disagreement to record.
+- The test imports `DIFF_USAGE` statically (it already exists, so `bun run typecheck` stays green) and derives the expected flag set from it: `--committed`, `--depth`, `--json`, `--scope`, `--strict`.
+
+## Red run (failing first)
+
+Command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff-docs.test.ts"`
+
+Result: 0 pass, 11 fail, 16 expect() calls, 11 tests, 1 file.
+
+Failing test ids (all fail because the docs lack the text, not from syntax or import errors):
+
+1. `diff verb docs contract > DOC-1 README.md holds the anchored diff line with the usage flag set` — no `^repo-graph diff\b` line in root README.
+2. `diff verb docs contract > DOC-1 graphing-tools/README.md holds the anchored diff line with the usage flag set` — no diff line in graphing-tools README.
+3. `diff verb docs contract > DOC-1 the skill Commands section holds the anchored diff line with the usage flag set` — no diff line in the skill `## Commands` section.
+4. `diff verb docs contract > DOC-1 no doc diff line lists fewer or more flags than the usage constant` — zero anchored lines, so the `>= 1` guard fails.
+5. `diff verb docs contract > DOC-1 README.md holds the baseline sentence` — no `does not rebuild the graph at <git-ref>`.
+6. `diff verb docs contract > DOC-1 the skill holds the baseline sentence` — same sentence absent.
+7. `diff verb docs contract > DOC-1 graphing-tools/README.md Exit Codes section mentions diff and --strict` — section names neither.
+8. `diff verb docs contract > DOC-1 graphing-tools/README.md Exit Codes section documents the diff codes 0, 1, 2, 4` — no diff line in the section.
+9. `diff verb docs contract > DOC-1 graphing-tools/README.md names the diff JSON keys` — `blastRadius` absent.
+10. `diff verb docs contract > DOC-1 graphing-tools/README.md documents the deltaReason values` — `scan-current` absent.
+11. `diff verb docs contract > DOC-1 graphing-tools/README.md notes the literal-prefix --scope rule` — `--scope` absent.
+
+Passing test ids: none.
+
+## Green gates (still green at Red)
+
+- `bun run typecheck`: pass (`tsc --noEmit`, clean output).
+- Phase 1-3 focused files through `H` (own TMPDIR): 91 pass, 0 fail, 9769 expect() calls, 5 files (`diff.test.ts`, `diff-cli.test.ts`, `diff-classify.test.ts`, `diff-blast.test.ts`, `diff-guard.test.ts`).
+- `EXISTING_SET` through `H` (own TMPDIR): 309 pass, 0 fail, 983 expect() calls, 10 files.
+
+## Commits
+
+- `7372c9329feef64457cfc52db12a8c402d0701c1` — `test(diff): add Phase 4 Red docs contract tests`.
+- `affd9118e1ce96f3021f264c4e97321961fb05e1` — `measure(plan): record git_diff_mode Phase 4 Red evidence` (HEAD).
+- No push (role rule).
+
+## Handoff to Green
+
+Green writes the docs only: root `README.md`, `graphing-tools/README.md` (verb text, schema section, Exit Codes rows for codes 0/1/2/4 naming diff and `--strict`, the three `deltaReason` values, the literal-prefix `--scope` note with `src2/`), and `.agents/skills/build-graph/SKILL.md` `## Commands` (plus the baseline sentence in README and skill). Each anchored `repo-graph diff` line must name exactly the `DIFF_USAGE` flag set. Green must not edit the Red assertions.
+
+```
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: git_diff_mode_20260716
+phase: Phase 4 — Acceptance & Hardening
+baseline_sha: ee76a9345f2c5bf3abf3bda4ab288a6592303470
+role_base_sha: ee76a9345f2c5bf3abf3bda4ab288a6592303470
+head_sha: affd9118e1ce96f3021f264c4e97321961fb05e1
+commits: 7372c9329feef64457cfc52db12a8c402d0701c1, affd9118e1ce96f3021f264c4e97321961fb05e1
+tests_run: graphing-tools/diff-docs.test.ts (11 tests: 0 pass, 11 fail, all fail for the expected missing-doc reason)
+files_changed: graphing-tools/diff-docs.test.ts, measure/tracks/git_diff_mode_20260716/plan.md
+plan_updates: Phase 4 task "Tests DOC-1 — docs contract" kept [~] with an Evidence sub-bullet carrying test commit 7372c9329feef64457cfc52db12a8c402d0701c1
+known_failures: the 11 new Red tests (expected); typecheck pass; Phases 1-3 files 91 pass; EXISTING_SET 309 pass
+handoff: Green writes the docs only (root README.md, graphing-tools/README.md, skill SKILL.md ## Commands); each anchored repo-graph diff line must name exactly the DIFF_USAGE flag set; Green must not edit the Red assertions
+END_MEASURE_AGENT_RESULT
+```

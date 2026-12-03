@@ -1,0 +1,61 @@
+# Green remediation log — git_diff_mode Phase 4
+
+Role: jr-green. Track: git_diff_mode_20260716. Phase: "Phase 4 — Acceptance & Hardening".
+
+## Bases
+
+- `phase_base_sha`: `ee76a9345f2c5bf3abf3bda4ab288a6592303470`.
+- `role_base_sha`: `f7be6f75e775db27df73ddc89527f0977276e6bb`.
+- `git rev-parse HEAD` matched the role base before edits.
+- The Red test and production code remain unchanged.
+
+## Fixes and CLI probes
+
+- B1 and N17: over-budget modified files trigger `--strict`; unsafe-path files do not.
+- B2: missing database exits 2; corrupt database exits 4.
+- N18: root README and build-graph skill state that diff usage errors exit 2.
+- N24: root README places `<git-ref>` inside an inline code span.
+- Scratch probe: missing database exit 2; stderr says `Database not found: <path>`.
+- Scratch probe: corrupt database exit 4; stderr says `file is not a database`.
+- Scratch path: `/home/daniebo/.cache/repo-graph-scratch/green-r2-1796294858`.
+
+## Commits
+
+- `308cb6d9efaad657486e4ba7843dfd1150bb01a5` — docs fixes and generated architecture.
+- `c3bf88436f8e080ab23f1b6c90615055219eb2b8` — plan evidence.
+- `f53ec6cbd9878b8bf494bec0300288ba8ab30462` — Phase 4 task-line SHA evidence and generated architecture.
+
+## Gates
+
+- Targeted docs test through `heavy-run.sh`: exit 0; 11 pass, 0 fail, 36 expect calls.
+- Six diff test files through `heavy-run.sh`: exit 0; 102 pass, 0 fail, 9805 expect calls.
+- Full suite through `heavy-run.sh`: exit 0; 1198 pass, 7 skip, 0 fail, 33330 expect calls.
+- `bun run typecheck`: exit 0.
+- `bun run lint`: exit 0.
+- `bun run generate`: exit 0.
+- `bun run doctor` after the final commit: exit 0.
+- Mechanical role gate result is recorded in the block below.
+
+## Result
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: pass
+track: git_diff_mode_20260716
+phase: Phase 4 — Acceptance & Hardening
+phase_base_sha: ee76a9345f2c5bf3abf3bda4ab288a6592303470
+role_base_sha: f7be6f75e775db27df73ddc89527f0977276e6bb
+final_head: f53ec6cbd9878b8bf494bec0300288ba8ab30462
+commits: 308cb6d9efaad657486e4ba7843dfd1150bb01a5, c3bf88436f8e080ab23f1b6c90615055219eb2b8, f53ec6cbd9878b8bf494bec0300288ba8ab30462
+completed_tasks: Phase 4 full-suite task [x] evidence c6bf593; manual-verification task [x] evidence ee5bc5c
+blocked_tasks: none
+targeted_test: `bun test graphing-tools/diff-docs.test.ts`; exit 0; 11 pass, 0 fail
+six_diff_files: exit 0; 102 pass, 0 fail
+full_suite: exit 0; 1198 pass, 7 skip, 0 fail
+cli_probe: missing_database=2; corrupt_database=4
+doctor: exit 0
+mechanical_role_gate: PASS
+new_files: measure/runs/git_diff_mode_20260716/jr-green-f7be6f7.log (untracked role log)
+handoff: Corrected only the requested documentation statements. The Red test and production code are unchanged. The task-line SHA commit is f53ec6cbd9878b8bf494bec0300288ba8ab30462.
+dispositions: B1=FIX; B2=FIX; N17=FIX; N18=FIX; N24=FIX
+END_MEASURE_AGENT_RESULT

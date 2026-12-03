@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "git_diff_mode_20260716",
+  "phase": "Phase 4 — Acceptance & Hardening",
+  "round": 2,
+  "baseline_sha": "ee76a9345f2c5bf3abf3bda4ab288a6592303470",
+  "role_base_sha": "f53ec6cbd9878b8bf494bec0300288ba8ab30462",
+  "phase_base_sha": "ee76a9345f2c5bf3abf3bda4ab288a6592303470",
+  "audited_head_sha": "f53ec6cbd9878b8bf494bec0300288ba8ab30462",
+  "prior_result": "measure/runs/git_diff_mode_20260716/review-a-correctness-f7be6f7.json",
+  "status": "pass",
+  "summary": "B1 and B2 are fixed. graphing-tools/README.md:85 now says over-budget files trigger --strict, and the live probe agrees (501 stale lines, --strict exit 1). The exit table now puts a missing database under 2 and a corrupt database under 4; the live probe gives 2 and 4. The three added doc edits are true: a diff usage error exits 2 (no args, bad --depth, --bogus, missing ref all exit 2), and the <git-ref> code span keeps the baseline sentence that DOC-1 pins. diff-docs.test.ts gives 11 pass; the 5 required mutations each fail a named test. The r2 commits change no production code or test file. Plan SHAs resolve to the right commits. typecheck and doctor exit 0. The full suite gave 1198 pass, 7 skip, 0 fail on the second run; the first run had one load timeout in an unchanged test file. N1 to N8 carry unchanged; N9 and N10 are new non-blocking items.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/opus#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Tech-debt] review-a: three doc mutants survive diff-docs.test.ts. D7 renames the value in '`over-budget` means' and survives, because the bare word 'over-budget' is also in another sentence (contains check, not an anchored definition). D4b renames the `warnings` key in the key list and survives, because the test pins only blastRadius, deltaReason and renamedFrom. D2b swaps the meanings of exit rows 1 and 2 and survives, because the test checks only that each code is on a line that holds 'diff'. Proposed fix: anchor each deltaReason value to its definition, pin the full ordered key list, and pin '--strict' on the code 1 row. (Unchanged at f53ec6c: D2b, D4b, D7 still survive.)",
+    "N2 [Tech-debt] review-a: receipt R5 in test-strategy.md:312 requires 'bun run check exits 0', which cannot occur on a committed tree. In a clean clone at f7be6f7, check runs typecheck, compat, lint, build and generate clean, then doctor exits 1, because generate rewrites generated_at before doctor runs 'git diff --exit-code measure/generated/'. The plan and verify-notes record exit 1 with this reason, so the claim is true; the task box is [x] against a receipt that says exit 0. Proposed fix: make generate deterministic, or redefine R5 as 'generate, commit, doctor exit 0'. (Carried unchanged.)",
+    "N3 [Nit] review-a: the committed measure/generated/architecture.json lists two untracked role logs (runs/git_diff_mode_20260716/jr-green-affd911.log and mid-red-ee76a93.log; git ls-files gives 0 for both). A clean clone's generate drops them. Proposed fix: commit role logs before generate, or exclude untracked files from generate. (Carried unchanged.)",
+    "N4 [Nit] review-a: the two R1 receipts disagree. plan.md says edges {added: 3, removed: 3}; verify-notes.md says edges {added: 1, removed: 1}. Neither records the added line or its position. Both values reproduce (probe-r1-positions.ts: a non-call line after toRelativePath line 10 gives 3/3; after line 12 gives 1/1). The edge counts move for a comment-only line, because the edge key holds line metadata; the docs do not say this. Proposed fix: record the exact line and position in R1, and add one doc sentence that a line shift can change edge counts. (Carried unchanged.)",
+    "N5 [Nit] review-a: the plan R1 and R2 tasks cite b898682. That commit only pins the DOC-1 sha; the R1 and R2 text came in beeb58c. If the sha names the HEAD the receipt ran at, the plan does not say so. (Carried unchanged; plan.md:99 and :101 still cite b898682.)",
+    "N6 [Nit] review-a: the README JSON example (graphing-tools/README.md:101) holds a machine path '/home/daniebo/.cache/repo-graph-scratch/diff-doc-example/...'. The example reproduces exactly in another scratch dir, apart from that path. Proposed fix: write '<db>' and '<project>/src/greet.ts'. (Carried unchanged.)",
+    "N7 [Nit] review-a: graphing-tools/README.md:87 says entries sort 'by dependent count, then path' and does not give the direction. diff.ts:391 sorts the count in descending order and the path in ascending order. (Carried unchanged.)",
+    "N8 [Nit] review-a: the docs say '--committed compares committed changes only'. This sets the path list only (git diff <ref> HEAD, diff.ts:417-418). The node and edge counts still compare the file on disk with the graph (diff.ts:217-246). The docs do not say this. (Carried unchanged.)",
+    "N9 [Tech-debt] review-a: no DOC-1 test pins the r2 doc fixes. Mutants D9 (delete 'A diff usage error exits 2.' from README.md), D10 (the same in SKILL.md) and D11 (delete 'missing database' from exit row 2) survive diff-docs.test.ts with 11 pass. The B1 sentence at graphing-tools/README.md:85 also has no assertion. A later edit can bring back the B1 or B2 error without a failing test. Proposed fix: assert 'missing database' on the code 2 row and 'over-budget files included' in the --strict sentence. Route: measure/tech-debt.md (test tooling, not a wrong result).",
+    "N10 [Info] review-a: the first full-suite run at f53ec6c gave 1197 pass, 7 skip, 1 fail. The fail was a 5000 ms timeout in graphing-tools/index-set-adversarial.test.ts ('fifty equal routes (edges given)', 7718.52 ms) at load average 18.65. The file passes alone (37 pass, 0 fail, 5.45 s) and the second full run gave 1198 pass, 7 skip, 0 fail. This phase did not change that file (last change 23c03d1). Route: measure/tech-debt.md if the timeout recurs."
+  ],
+  "evidence": [
+    "HEAD = f53ec6cbd9878b8bf494bec0300288ba8ab30462 = role_base_sha = audited_head_sha (git rev-parse HEAD). Tracked files are clean; untracked files are only under measure/runs/git_diff_mode_20260716/.",
+    "Delta f7be6f7..f53ec6c: git diff --stat shows .agents/skills/build-graph/SKILL.md (4), README.md (2), graphing-tools/README.md (6), measure/generated/architecture.json (116), plan.md (3). git diff --stat f7be6f7..f53ec6c -- graphing-tools ':!graphing-tools/README.md' is empty, so no production code or test file changed. git diff --stat ee76a93..f53ec6c -- graphing-tools shows only README.md and diff-docs.test.ts (the Red commit 7372c93).",
+    "B1 fixed: graphing-tools/README.md:85 now reads 'Stale files trigger `--strict`, over-budget files included. Added, removed, scan-current, and unsafe-path files do not trigger it.' probe-overbudget.ts at f53ec6c: 501 files, exit 1 with --strict, 501 'Diff stale file' lines, src/m0500.ts over-budget with a null-count stale line. probe-docs.ts: --strict exits 0 with only added, removed and unsafe-path files, and exits 0 for scan-current.",
+    "B2 fixed: exit row 2 now names 'missing database' and row 4 reads 'runtime error or unreadable (corrupt) database'. probe-docs.ts: missing DB 2 ('Database not found'), corrupt DB 4. probe-dbexits.ts: garbage file 4 ('file is not a database'); a 0-byte file and a valid SQLite file with no graph tables exit 2 ('no project root'), which row 2 covers as a project root error.",
+    "probe-docs.ts at f53ec6c: 37 checks, 0 failed. The README example JSON is byte-equal to the live output without warnings; key order, scope, depth clamp, --committed, scan-current, unsafe-path, renamedFrom and DB bytes all match the docs.",
+    "Added edit 1, 'A diff usage error exits 2.' (README.md:63, SKILL.md:74): true. probe-dbexits.ts: no args 2 ('Usage error: a database and a git ref are required.'), --depth x 2, --bogus 2; probe-docs.ts: missing ref argument 2.",
+    "Added edit 2, the code span '`does not rebuild the graph at <git-ref>`' (README.md:63, SKILL.md:72): true. It is the text that 'repo-graph diff --help' prints, and it keeps the substring that diff-docs.test.ts:111 and :116 pin. The code span also stops markdown from reading <git-ref> as an HTML tag.",
+    "diff-docs.test.ts at HEAD: 11 pass, 0 fail, 36 expect calls.",
+    "Doc mutations (review-a-f53ec6c-tools/mutate-docs.ts, anchors updated to the r2 text, scratch copy from git archive HEAD, baseline 11 pass, restored 11 pass): D1 killed ('README.md holds the anchored diff line with the usage flag set', 'no doc diff line lists fewer or more flags than the usage constant'); D2 killed ('Exit Codes section documents the diff codes 0, 1, 2, 4'); D3 killed ('README.md holds the baseline sentence'); D3b killed ('the skill holds the baseline sentence'); D4 killed ('names the diff JSON keys'); D5 killed (skill anchored line, flag set); D6 killed ('notes the literal-prefix --scope rule'); D8 killed. D2b, D4b, D7 survive as in r1 (N1). D9, D10, D11 on the r2 edits survive (N9). The 5 required mutations are all killed.",
+    "Plan SHAs (plan.md:97-111): b898682 'measure(plan): pin Phase 4 DOC-1 Red evidence' (N5 unchanged); 7372c93 'test(diff): add Phase 4 Red docs contract tests' (correct for DOC-1); c6bf593 'docs(diff): document the repo-graph diff verb' (correct for the docs task); beeb58c 'measure(plan): record Phase 4 acceptance receipts' (R4 line); 308cb6d9efaad657486e4ba7843dfd1150bb01a5 'docs(diff): correct the strict and exit code statements' (correct for the r2 fix); ee5bc5c 'measure(verify): record git_diff_mode Phase 4 mechanical verification' (correct for the verification task, added in f53ec6c). All resolve.",
+    "Gates: bun run typecheck exit 0. bun run doctor exit 0 ('Doctor passed'; ESLint and generated docs freshness), and git status shows no tracked change after it.",
+    "FULL through heavy-run.sh, run 1: 1197 pass, 7 skip, 1 fail, 1205 tests, 63 files (timeout in index-set-adversarial.test.ts at load 18.65; N10). Isolated re-run of that file: 37 pass, 0 fail. Run 2: 1198 pass, 7 skip, 0 fail, 33330 expect calls, 1205 tests across 63 files, 130.51 s.",
+    "N1 to N8 are carried unchanged: the r2 commits change none of the lines they cite (git diff f7be6f7..f53ec6c touches only README.md:63, SKILL.md:72-74, graphing-tools/README.md:85 and :288-289, plan.md:109-110, and architecture.json).",
+    "Late-finding rule: this run is round 2 of Phase 4 for Review A, so N9 and N10 are not late findings. Both are non-blocking test-tooling items for measure/tech-debt.md.",
+    "Process note: two shell commands in this run used a stderr redirection by mistake (2>&1 on the single-file diff-docs.test.ts run, and 2>/dev/null on an ls that found no file). Neither changed a file. All other test runs used no redirection.",
+    "A3/A4/A5: the r2 commits change no orchestration script, framework contract test or registry. The plan claim 'r2 docs fix: 308cb6d...' matches the commit."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff --stat f7be6f7..f53ec6c; git diff --stat f7be6f7..f53ec6c -- graphing-tools ':!graphing-tools/README.md'; git diff f7be6f7..f53ec6c -- README.md graphing-tools/README.md .agents/skills/build-graph/SKILL.md measure/tracks",
+    "git log -1 --format='%h %s' <sha> for b898682 7372c93 c6bf593 ee5bc5c beeb58c 308cb6d",
+    "bun measure/runs/git_diff_mode_20260716/review-a-f7be6f7-tools/probe-docs.ts <scratch>/docs <repo> (checks failed: 0)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-f7be6f7-tools/probe-overbudget.ts <scratch>/overbudget <repo> (exit 1; 501 stale lines)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-f53ec6c-tools/probe-dbexits.ts <scratch> <repo> <project> <db>",
+    "TMPDIR=<scratch>/tmp CI=true bun test graphing-tools/diff-docs.test.ts (11 pass, 0 fail)",
+    "bun measure/runs/git_diff_mode_20260716/review-a-f53ec6c-tools/mutate-docs.ts (14 mutants; 8 of the 11 r1 mutants killed; D9-D11 survive)",
+    "bun run typecheck (exit 0); bun run doctor (exit 0)",
+    "TMPDIR=<scratch>/tmp CI=true bun test graphing-tools/index-set-adversarial.test.ts (37 pass, 0 fail)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (run 1: 1197 pass, 7 skip, 1 fail; run 2: 1198 pass, 7 skip, 0 fail)"
+  ],
+  "changed_files": [
+    ".agents/skills/build-graph/SKILL.md",
+    "README.md",
+    "graphing-tools/README.md",
+    "measure/generated/architecture.json",
+    "measure/tracks/git_diff_mode_20260716/plan.md"
+  ],
+  "ratings": [
+    { "axis": "correctness", "score": 5, "evidence": "probe-docs.ts (37 of 37), probe-overbudget.ts (--strict exit 1, 501 stale lines) and probe-dbexits.ts (missing DB 2, corrupt DB 4, usage errors 2) match graphing-tools/README.md:85 and :288-289 at f53ec6c." },
+    { "axis": "test_meaning", "score": 4, "evidence": "mutate-docs.ts kills the 5 required mutations with named DOC-1 tests, but D2b, D4b, D7 and the r2 mutants D9 to D11 survive (N1, N9)." },
+    { "axis": "scope_discipline", "score": 5, "evidence": "git diff --stat f7be6f7..f53ec6c -- graphing-tools ':!graphing-tools/README.md' is empty; the r2 delta is three doc files, plan.md and architecture.json." },
+    { "axis": "evidence_quality", "score": 4, "evidence": "plan.md:109-110 cite 308cb6d and ee5bc5c, which resolve to the right commits, but plan.md:99 and :101 still cite b898682 for R1 and R2 (N5)." }
+  ]
+}

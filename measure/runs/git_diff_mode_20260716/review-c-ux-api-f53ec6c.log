@@ -1,0 +1,50 @@
+Review C r2 (docs and CLI contract) at f53ec6c, git_diff_mode_20260716 Phase 4. Short delta re-bind of the r1 review at f7be6f7.
+
+Provenance
+  phase_base_sha: ee76a9345f2c5bf3abf3bda4ab288a6592303470
+  role_base_sha = audited_head_sha: f53ec6cbd9878b8bf494bec0300288ba8ab30462 (git rev-parse HEAD at the start and at the end; tracked files clean)
+  Scope: git diff f7be6f7..f53ec6c on README.md (2 lines), graphing-tools/README.md (6 lines), .agents/skills/build-graph/SKILL.md (4 lines).
+  Result JSON: measure/runs/git_diff_mode_20260716/review-c-ux-api-f53ec6c.json
+
+Verdict: PASS (light gate, last round). No documented statement is wrong or makes a user do the wrong thing.
+
+Closed from r1 (each one true live, on a scratch repo under /home/daniebo/.cache/repo-graph-scratch/review-c-f53ec6c)
+  - N17: 'Stale files trigger --strict, over-budget files included. Added, removed, scan-current, and unsafe-path files do not trigger it.'
+    Live: stale file -> exit 1 (report on stdout, also with --json); same call without --strict -> 0; scan-current plus removed files only -> 0; added and removed only -> 0; unsafe-path only -> 0; 500 stale plus 5 over-budget -> 1.
+    Code: diff.ts:450-466 puts over-budget and integer-count files in staleFiles; diff.ts:478 turns staleFiles under --strict into exit 1.
+  - N18: README.md:63 and SKILL.md:74 say 'A diff usage error exits 2.' Live: nine usage cases (no arguments, one argument, --nope, --depth=2, --depth 0, --depth -1, --depth and --scope with no value, extra positional) all exit 2 with empty stdout and the usage line on stderr.
+  - N19 (B2): graphing-tools/README.md rows 2 and 4. Live: missing database 2 ('Database not found', no file created); corrupt database 4 ('file is not a database'); directory as database 4; bad ref 2; range ref 2; non-git root 2; no project root 2.
+  - N24: '<git-ref>' is now inside a code span in README.md:63 and SKILL.md:72. diff-docs.test.ts:111 and :116 still pass.
+
+Cross-file agreement
+  - The usage line is equal in the three files and in 'help diff'.
+  - '--strict exits 1 when a changed file is stale' is in all four places. 'A diff usage error exits 2' is in README.md, SKILL.md and the graphing-tools/README.md table.
+  - The skill paragraph '2 ambiguous, 3 misuse' is followed by the diff carve-out in the same section, like the verify carve-out. No new contradiction.
+
+Findings (all nonblocking)
+  N27 [Nit] README.md and SKILL.md do not name the git-ref, project-root and missing-database exit 2 for diff (only graphing-tools/README.md does). The root exit table has no diff pointer. The missing-database code differs by verb (live): diff 2, verify 1, stats/search/affected 4. No code is wrong in any file. Optional: one clause in README.md:63 and SKILL.md:74.
+  N20 to N23, N25, N26, N11, N12, N4: unchanged (see the JSON). 'stale' is still not defined in prose.
+  Outside this track: stats, search and affected on a missing database path exit 4 and leave a 0-byte file there (live, 3 of 3). diff and verify leave none.
+
+Tests: TMPDIR=<own scratch> CI=true bun test graphing-tools/diff-docs.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 129 pass, 0 fail, 266 expect() calls, 3 files.
+Live checks: checks.ts gave 22 PASS lines and 0 FAIL on the second run. The first run had one failed assertion of my own (a refreshed git-added file lists as modified plus scan-current, not added). I corrected the assertion.
+
+Repo state at the end: HEAD unchanged (f53ec6c). git status shows no tracked change. Untracked paths are measure/runs files only. I ran no build. No file in /tmp.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 4 — Acceptance & Hardening
+phase_base_sha: ee76a9345f2c5bf3abf3bda4ab288a6592303470
+role_base_sha: f53ec6cbd9878b8bf494bec0300288ba8ab30462
+audited_head_sha: f53ec6cbd9878b8bf494bec0300288ba8ab30462
+commits: none
+tests_run: TMPDIR=<own scratch> CI=true bun test graphing-tools/diff-docs.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 129 pass, 0 fail in 3 files; live CLI runs on a scratch repo (checks.ts, 22 PASS, 0 FAIL): --strict with stale, scan-current, added, removed, unsafe-path and over-budget files; nine diff usage errors exit 2; missing database exit 2; corrupt database exit 4; help diff
+files_changed: measure/runs/git_diff_mode_20260716/review-c-ux-api-f53ec6c.json and .log, and scratch builders under measure/runs/git_diff_mode_20260716/review-c-f53ec6c-tools/
+plan_updates: none
+blocking_findings: none
+known_failures: none blocking. Nonblocking: N27 root README and skill do not name the git-ref, project-root and missing-database exit 2 for diff; N20 to N23, N25, N26 unchanged; N17, N18, N19 and N24 closed.
+retry_recommendation: none
+handoff: PASS at f53ec6cbd9878b8bf494bec0300288ba8ab30462. The edited statements about --strict, the diff usage exit 2, the missing-database exit 2 and the corrupt-database exit 4 are true on a scratch repo and agree across README.md, graphing-tools/README.md, SKILL.md and help diff. Optional follow-up (not a gate): one clause 'diff also uses 2 for a bad git ref and a missing database' in README.md:63 and SKILL.md:74 (N27). Facts changed: none for company-facing material.
+END_MEASURE_AGENT_RESULT

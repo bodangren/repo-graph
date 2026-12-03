@@ -1,0 +1,76 @@
+# Jr Green log — git_diff_mode Phase 4
+
+Role: jr-green. Track: git_diff_mode_20260716. Phase: "Phase 4 — Acceptance & Hardening".
+
+## Base SHAs
+
+- `phase_base_sha`: `ee76a9345f2c5bf3abf3bda4ab288a6592303470`.
+- `role_base_sha`: `affd9118e1ce96f3021f264c4e97321961fb05e1`.
+- The role baseline matched `git rev-parse HEAD` before edits.
+- Red commit `7372c9329feef64457cfc52db12a8c402d0701c1` is inside `phase_base_sha..HEAD`.
+- Initial status held only the supplied untracked Mid-Red log. That file remains untouched.
+
+## Implementation
+
+- `c6bf593` — `docs(diff): document the repo-graph diff verb`.
+- `23907cf`, `b898682`, `beeb58c`, and `67ca084` record plan evidence and receipts.
+- The first commit updates the three requested docs and generated architecture facts.
+- The second commit records the implementation SHA and gate evidence in the plan.
+- No new tests or production files were added. The committed Red test stayed unchanged.
+- R1 passed: the scratch-clone report marked `graphing-tools/paths.ts` modified with nodes `{added: 0, removed: 0, changed: 2}` and edges `{added: 3, removed: 3}`.
+- R2 passed: `HEAD~50` returned 93 files in 2.92 seconds.
+- R3 passed: database SHA-256 stayed `c765d472b7445d91df99264072d611104727f1514d275c3e716cafd957c3fa34`.
+- Scratch output came from `/home/daniebo/.cache/repo-graph-scratch/diff-doc-example`.
+- The example reported `src/greet.ts`: nodes `added: 2, removed: 0, changed: 1`; edges `added: 2, removed: 0`.
+
+## Verification
+
+- Initial targeted Red rerun, before docs changed: exit 1; 0 pass, 11 fail, as expected.
+- Targeted test after docs changed: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch/green-p4 CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff-docs.test.ts"`.
+- Result: exit 0; 11 pass, 0 fail, 36 expect calls.
+- Phase 1–3 focused suite through the wrapper: exit 0; 91 pass, 0 fail, 9769 expect calls.
+- `EXISTING_SET` through the wrapper: exit 0; 309 pass, 0 fail, 983 expect calls.
+- Full suite through the wrapper: exit 0; 1198 pass, 7 skip, 0 fail, 33330 expect calls.
+- `bun run typecheck`: exit 0.
+- `bun run typecheck:compat`: exit 0.
+- `bun run lint`: exit 0.
+- `bun run generate`: exit 0; architecture paths include the added DOC-1 test and changed docs.
+- `bun run doctor` after the final plan commit: exit 0; `=== Doctor passed ===`.
+- `bun run check`: exit 1. Its typecheck, compatibility check, lint, and build steps passed. Its generate step changed the generated timestamp; doctor then rejected the uncommitted generated file. The generated artifact is committed, and doctor passes on final HEAD.
+- `git diff --check`: exit 0.
+- Compiled binary receipt `R4` passed: valid ref exit 0; invalid ref exit 2; unknown option exit 2.
+- The mechanical `jr-green` role gate passed on `67ca084`.
+
+## Plan status
+
+- `[x]` Task `Run full acceptance criteria ...` with R1 evidence at `b898682`.
+- `[x]` Task `Performance check ...` with R2/R3 evidence at `b898682`.
+- `[x]` Task `Tests DOC-1 — docs contract`; Red evidence is `7372c9329feef64457cfc52db12a8c402d0701c1`.
+- Task `Acceptance: Full test suite + lint green ...` remains `[~]` for the Build session, as directed.
+- Phase 4 manual verification is `[b] (deferred:repo-owner)` because it requires human review.
+
+## Result
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: pass
+track: git_diff_mode_20260716
+phase: Phase 4 — Acceptance & Hardening
+phase_base_sha: ee76a9345f2c5bf3abf3bda4ab288a6592303470
+role_base_sha: affd9118e1ce96f3021f264c4e97321961fb05e1
+final_head: 67ca084452ab1849d6113a0b9bb26f308da4f906
+commits: c6bf5933e31008b9fc1996c13bc28049ac351dfb, 23907cf9d903bac68228dc31ec76a35652bad0b8, b8986820fe6534fa710ee5e638c4c4967a2a9e47, beeb58c5f8aafd8eaaf165681b96af69d146689b, 67ca084452ab1849d6113a0b9bb26f308da4f906
+completed_tasks: R1 [x] evidence b898682; R2/R3 [x] evidence b898682; Tests DOC-1 [x] evidence 7372c9329feef64457cfc52db12a8c402d0701c1
+blocked_tasks: Phase 4 manual verification deferred to repo owner
+red_command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch/green-p4 CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff-docs.test.ts"
+red_output: exit 0; 11 pass, 0 fail, 36 expect calls
+phase_1_to_3_output: exit 0; 91 pass, 0 fail
+existing_set_output: exit 0; 309 pass, 0 fail
+full_suite_output: exit 0; 1198 pass, 7 skip, 0 fail
+live_gates: typecheck=0; typecheck:compat=0; lint=0; generate=0; doctor=0 on final HEAD; check=1 because doctor found the newly regenerated uncommitted architecture artifact; role-gate=0
+compiled_binary: valid_ref=0; invalid_ref=2; unknown_option=2
+new_files: measure/runs/git_diff_mode_20260716/jr-green-affd911.log (untracked role log)
+plan_updates: R1 and R2/R3 marked [x] with receipt evidence; DOC-1 marked [x] with Red evidence; full suite task remains [~] for Build; manual verification is [b] (deferred:repo-owner)
+handoff: Docs committed as c6bf5933e31008b9fc1996c13bc28049ac351dfb. Plan evidence and acceptance receipts are committed through 67ca084452ab1849d6113a0b9bb26f308da4f906. `bun run check` did not pass because its generate step changed the generated timestamp before doctor. Standalone doctor and the mechanical role gate pass on final HEAD. Phase 4 manual verification remains deferred to the repo owner. The supplied untracked Mid-Red log remains untouched.
+dispositions: none
+END_MEASURE_AGENT_RESULT

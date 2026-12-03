@@ -57,7 +57,8 @@ Features are implemented in dependency order: git-ref discovery first, then clas
     - [x] Apply the null-count rules (`scan-current`, `over-budget` with the 500-file new-parse budget) and the staged `--json` fields
     - [x] Emit human summary table and `--json` report
     - Evidence: implementation commit `be1fc38a03f988b91423f8744e9273477a44cdf8`; targeted Phase 2 test (16 pass, 0 fail); Phase 1 tests (46 pass, 0 fail); EXISTING_SET (309 pass, 0 fail); FULL (1158 pass, 7 skip, 0 fail).
-- [b] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md) (deferred:build)
+- [x] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md) — 900adb8
+    - Evidence: verify-notes.md, 900adb8; mechanical, no human sign-off
 
 ---
 

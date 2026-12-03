@@ -42,17 +42,23 @@ export function exportDot(graph: ExportGraph): string {
   const edges = [...graph.edges].sort(
     (a, b) => byteCompare(a.source, b.source) || byteCompare(a.target, b.target) || byteCompare(a.type, b.type),
   );
-  const paths = [...new Set(nodes.filter((node) => node.file_path !== "").map((node) => node.file_path))].sort(byteCompare);
+  const nodesByPath = new Map<string, ExportGraph["nodes"]>();
+  for (const node of nodes) {
+    const group = nodesByPath.get(node.file_path) ?? [];
+    group.push(node);
+    nodesByPath.set(node.file_path, group);
+  }
+  const paths = [...nodesByPath.keys()].filter((path) => path !== "").sort(byteCompare);
   const lines = ["digraph repo_graph {"];
   paths.forEach((path, index) => {
     lines.push(`  subgraph cluster_${index} {`);
     lines.push(`    label="${escapeDot(path)}";`);
-    for (const node of nodes.filter((candidate) => candidate.file_path === path)) {
+    for (const node of nodesByPath.get(path) ?? []) {
       lines.push(renderNode(node, "    "));
     }
     lines.push("  }");
   });
-  for (const node of nodes.filter((candidate) => candidate.file_path === "")) {
+  for (const node of nodesByPath.get("") ?? []) {
     lines.push(renderNode(node, "  "));
   }
   for (const edge of edges) {

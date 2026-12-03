@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T14:04:22.595Z",
+  "generated_at": "2026-12-03T14:43:24.190Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -117,6 +117,12 @@
         "path": "impact.test.ts",
         "extension": "ts",
         "size": 13829
+      },
+      {
+        "type": "file",
+        "path": "export-fixtures.test.ts",
+        "extension": "ts",
+        "size": 20400
       },
       {
         "type": "file",
@@ -531,6 +537,12 @@
         "path": "derived-extraction.ts",
         "extension": "ts",
         "size": 16618
+      },
+      {
+        "type": "file",
+        "path": "export-filter.test.ts",
+        "extension": "ts",
+        "size": 40836
       },
       {
         "type": "file",
@@ -3626,7 +3638,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 119614
+            "size": 121108
           }
         ]
       },

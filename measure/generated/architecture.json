@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T18:27:07.008Z",
+  "generated_at": "2026-12-03T19:06:42.548Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -638,7 +638,7 @@
         "type": "file",
         "path": "export-dot.ts",
         "extension": "ts",
-        "size": 2324
+        "size": 2448
       },
       {
         "type": "file",
@@ -674,7 +674,7 @@
         "type": "file",
         "path": "repo-graph.ts",
         "extension": "ts",
-        "size": 38771
+        "size": 38759
       },
       {
         "type": "file",
@@ -1548,7 +1548,7 @@
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/plan.md",
                 "extension": "md",
-                "size": 11631
+                "size": 11824
               },
               {
                 "type": "file",
@@ -2056,9 +2056,45 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/graph_visualization_export_20260528/review-a-correctness-d60bd13.json",
+                "extension": "json",
+                "size": 16531
+              },
+              {
+                "type": "file",
                 "path": "runs/graph_visualization_export_20260528/phase-acceptance-f8eb048.json",
                 "extension": "json",
                 "size": 21543
+              },
+              {
+                "type": "directory",
+                "path": "runs/graph_visualization_export_20260528/review-c-d60bd13-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-c-d60bd13-tools/usage-rows.ts",
+                    "extension": "ts",
+                    "size": 3026
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-c-d60bd13-tools/refusals.ts",
+                    "extension": "ts",
+                    "size": 2564
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-c-d60bd13-tools/run.ts",
+                    "extension": "ts",
+                    "size": 1121
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-c-d60bd13-tools/setup.ts",
+                    "extension": "ts",
+                    "size": 1879
+                  }
+                ]
               },
               {
                 "type": "file",
@@ -2077,6 +2113,78 @@
                 "path": "runs/graph_visualization_export_20260528/spec-review-db149fc.log",
                 "extension": "log",
                 "size": 16822
+              },
+              {
+                "type": "directory",
+                "path": "runs/graph_visualization_export_20260528/review-b-d60bd13-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-d60bd13-tools/p5-wal-nosidecar.ts",
+                    "extension": "ts",
+                    "size": 3330
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-d60bd13-tools/p3-scale.ts",
+                    "extension": "ts",
+                    "size": 3347
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-d60bd13-tools/p6-parser-options.ts",
+                    "extension": "ts",
+                    "size": 4678
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-d60bd13-tools/p10-carry-forward.ts",
+                    "extension": "ts",
+                    "size": 2061
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-d60bd13-tools/p8-race-umask.ts",
+                    "extension": "ts",
+                    "size": 4541
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-d60bd13-tools/p7-hostile-db-cli.ts",
+                    "extension": "ts",
+                    "size": 2368
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-d60bd13-tools/p4-readonly.ts",
+                    "extension": "ts",
+                    "size": 4068
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-d60bd13-tools/lib.ts",
+                    "extension": "ts",
+                    "size": 4922
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-d60bd13-tools/p1-output.ts",
+                    "extension": "ts",
+                    "size": 7110
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-d60bd13-tools/p9-kill-window.ts",
+                    "extension": "ts",
+                    "size": 1469
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-d60bd13-tools/p2-dot-injection.ts",
+                    "extension": "ts",
+                    "size": 11128
+                  }
+                ]
               },
               {
                 "type": "file",
@@ -2110,6 +2218,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/graph_visualization_export_20260528/jr-green-d60bd13.log",
+                "extension": "log",
+                "size": 1890
+              },
+              {
+                "type": "file",
                 "path": "runs/graph_visualization_export_20260528/strategy-db149fc.log",
                 "extension": "log",
                 "size": 6360
@@ -2119,6 +2233,12 @@
                 "path": "runs/graph_visualization_export_20260528/review-c-ux-api-f8eb048.json",
                 "extension": "json",
                 "size": 16353
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/review-a-correctness-d60bd13.log",
+                "extension": "log",
+                "size": 3974
               },
               {
                 "type": "directory",
@@ -2181,6 +2301,18 @@
                 "size": 2949
               },
               {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/review-b-security-d60bd13.json",
+                "extension": "json",
+                "size": 21258
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/review-b-security-d60bd13.log",
+                "extension": "log",
+                "size": 4474
+              },
+              {
                 "type": "directory",
                 "path": "runs/graph_visualization_export_20260528/phase-acceptance-f8eb048-tools",
                 "children": [
@@ -2201,6 +2333,30 @@
                     "path": "runs/graph_visualization_export_20260528/phase-acceptance-f8eb048-tools/mutate.ts",
                     "extension": "ts",
                     "size": 6816
+                  }
+                ]
+              },
+              {
+                "type": "directory",
+                "path": "runs/graph_visualization_export_20260528/review-a-d60bd13-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-a-d60bd13-tools/mut.ts",
+                    "extension": "ts",
+                    "size": 8186
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-a-d60bd13-tools/oracle.ts",
+                    "extension": "ts",
+                    "size": 12796
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-a-d60bd13-tools/probe.ts",
+                    "extension": "ts",
+                    "size": 4769
                   }
                 ]
               },
@@ -2278,9 +2434,21 @@
               },
               {
                 "type": "file",
+                "path": "runs/graph_visualization_export_20260528/review-c-ux-api-d60bd13.json",
+                "extension": "json",
+                "size": 17640
+              },
+              {
+                "type": "file",
                 "path": "runs/graph_visualization_export_20260528/jr-green-d9c6ba5.log",
                 "extension": "log",
                 "size": 3970
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/review-c-ux-api-d60bd13.log",
+                "extension": "log",
+                "size": 7222
               },
               {
                 "type": "file",
@@ -3878,7 +4046,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 130441
+            "size": 137091
           }
         ]
       },

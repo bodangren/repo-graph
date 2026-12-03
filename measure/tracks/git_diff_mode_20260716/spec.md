@@ -27,7 +27,7 @@ Add `repo-graph diff <db> <git-ref>` that resolves the set of changed files betw
 
 ### D2 — Change Classification Report
 
-For each changed file, classify the graph delta from disk state and DB state. Read the DB side with `readStoredNodesForPaths` and the disk side with `existsSync`.
+For each changed file, classify the graph delta from disk state and DB state. Read the DB side with a per-file node and edge query and the disk side with `lstatSync`.
 
 **Classification table:**
 
@@ -44,8 +44,9 @@ For each changed file, classify the graph delta from disk state and DB state. Re
 - An edit above an unresolved call can show one false removed edge and one false added edge; this track adds no offset-free key (RA-11).
 - Count only edges whose source node belongs to the changed file. Key edges with `edgeKey`, which Green exports from persistence.ts.
 - The D2 result keeps the node ids of each changed file for D3. A changed file with no DB nodes yields `dependentCount` 0 and `dependents: []` (RA-3).
-- For a changed file the DB already reflects (`isFileStale` says current), report the nodes/edges delta as null with reason `scan-current` instead of `0/0/0`. Still compute its blast radius.
-- When `isFileStale` says the file is current, `deltaReason` is `scan-current` even for a symlink. No parse is needed in that case.
+- For a changed regular file the DB already reflects (`isFileStale` says current), report the nodes/edges delta as null with reason `scan-current` instead of `0/0/0`. Still compute its blast radius.
+- A symlink counts as current when its stored size and mtime match (`symlinkIsCurrent`). The verb never reads through a symlink to hash it, so a target rewritten with equal size and mtime can show `scan-current`.
+- When the file is current by its check, `deltaReason` is `scan-current` even for a symlink. No parse is needed in that case.
 - A stale or unscanned changed path that is unsafe gets null counts with `deltaReason` `unsafe-path` and never gets `over-budget`. Unsafe means a symlink, a path that resolves outside the project root, or an entry that is not a regular file.
 - `over-budget` means only that the 500-file parse budget skipped the file.
 - The budget stderr line lists only files the budget skipped. A separate stderr line `Diff skipped unsafe path: <path>` names each unsafe path, with control characters escaped.

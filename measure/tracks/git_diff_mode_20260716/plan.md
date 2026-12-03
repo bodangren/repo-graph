@@ -38,8 +38,8 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 ## Phase 2 — Change Classification (D2)
 
 - [x] Task: Tests D2 — classification (`graphing-tools/diff-classify.test.ts`, Red) — b5e2dd6
-    - Evidence: 0a5d6b5 test(diff) Red — 16 tests (4 pass by design: FX-2 x2, D2-11, ARC-3 identifiers; 12 fail for the expected missing-behavior reasons: D2-1 to D2-10, D2-12, ARC-3 export); counts in measure/runs/git_diff_mode_20260716/mid-red-7c400e8.log; `bun run typecheck` pass; Phase 1 files 46 pass; EXISTING_SET 309 pass, 0 fail
-    - Evidence: r2 tests: b5e2dd6 — T1, T2, T3 x2, T4 appended (5 fail for the expected Green-code reasons: over-budget label, exit 2 closure seeding, directory crash; older 16 pass); counts in measure/runs/git_diff_mode_20260716/mid-red-89ab254.log; `bun run typecheck` pass; Phase 1 files 46 pass; EXISTING_SET 309 pass, 0 fail
+    - Evidence: 0a5d6b5 test(diff) Red — failing-first results in measure/runs/git_diff_mode_20260716/mid-red-7c400e8.log; `bun run typecheck` pass; Phase 1 files 46 pass; EXISTING_SET 309 pass, 0 fail
+    - Evidence: r2 tests: b5e2dd6 — failing-first results in measure/runs/git_diff_mode_20260716/mid-red-89ab254.log; `bun run typecheck` pass; Phase 1 files 46 pass; EXISTING_SET 309 pass, 0 fail
     - [x] Add: a file that git lists as added and that has no DB nodes classifies `added`
     - [x] Add: D2-2 — gone from disk with no DB nodes counts into `unknown` with no entry
     - [x] Add: a rename reports the old path as `removed` and the new path as `added` with `renamedFrom`
@@ -54,7 +54,7 @@ Features are implemented in dependency order: git-ref discovery first, then clas
     - [x] Add: `--json` output matches the Phase 2 schema fields
 - [x] Task: Implement D2 classification (Green) — r2: baedb9ba6a4d291ac00ef8aeb783c982d5dc5cc9
     - [x] Compare DB nodes against a fresh in-memory `scanProject` parse; never persist
-    - [x] Apply the `changed` definition (line span, `summary`, `documentation`, `tags`); count only edges whose source node belongs to the changed file, keyed with `edgeKey` (export it from persistence.ts); keep node ids per file for D3
+    - [x] Apply the `changed` definition (line span, `summary`, `documentation`, `tags`); count only edges whose source node belongs to the changed file, keyed with `edgeKey` (export it from persistence.ts); D3 seeds are file paths and D3 reads the DB node ids (no node ids kept in D2)
     - [x] Apply the null-count rules (`scan-current`, `over-budget`, `unsafe-path`); count only parsed files in the closure budget
     - [x] Emit human summary table and `--json` report
     - Evidence: initial implementation `be1fc38a03f988b91423f8744e9273477a44cdf8`; r2 `baedb9ba6a4d291ac00ef8aeb783c982d5dc5cc9`; targeted D2 (21 pass); Phase 1 and 2 (67 pass); EXISTING_SET (309 pass); FULL (1163 pass, 7 skip, 0 fail).

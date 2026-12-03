@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T13:10:35.534Z",
+  "generated_at": "2026-12-03T14:04:22.595Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -152,7 +152,7 @@
         "type": "file",
         "path": "contract.ts",
         "extension": "ts",
-        "size": 30023
+        "size": 31706
       },
       {
         "type": "file",
@@ -1456,7 +1456,7 @@
         "type": "file",
         "path": "tracks.md",
         "extension": "md",
-        "size": 9178
+        "size": 9137
       },
       {
         "type": "directory",
@@ -1494,19 +1494,25 @@
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/spec.md",
                 "extension": "md",
-                "size": 4000
+                "size": 15639
+              },
+              {
+                "type": "file",
+                "path": "tracks/graph_visualization_export_20260528/test-strategy.md",
+                "extension": "md",
+                "size": 69714
               },
               {
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/plan.md",
                 "extension": "md",
-                "size": 4476
+                "size": 9340
               },
               {
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/metadata.json",
                 "extension": "json",
-                "size": 405
+                "size": 615
               }
             ]
           }
@@ -1993,6 +1999,42 @@
                 "path": "runs/incremental_edge_loss_20261129/jr-green-a16908f.log",
                 "extension": "log",
                 "size": 8413
+              }
+            ]
+          },
+          {
+            "type": "directory",
+            "path": "runs/graph_visualization_export_20260528",
+            "children": [
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/spec-review-db149fc.log",
+                "extension": "log",
+                "size": 16822
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/strategy-db149fc.log",
+                "extension": "log",
+                "size": 6360
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/spec-review-5191a81.json",
+                "extension": "json",
+                "size": 31659
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/spec-review-5191a81.log",
+                "extension": "log",
+                "size": 29861
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/spec-review-db149fc.json",
+                "extension": "json",
+                "size": 22407
               }
             ]
           },
@@ -3584,7 +3626,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 119199
+            "size": 119614
           }
         ]
       },

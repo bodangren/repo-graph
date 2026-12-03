@@ -16,7 +16,8 @@ Shared selection pipeline before any exporter.
     - [x] Commit: `feat(export): add the export contract types`
     - Evidence: `bun run typecheck` exit 0; `bun run typecheck:compat` exit 0; focused `bun test` 126 pass 0 fail; `bun run lint` exit 0; union change breaks no exhaustive switch.
 
-- [ ] Task: Red Phase 1 — filter engine tests (`export-fixtures.test.ts`, `export-filter.test.ts`)
+- [~] Task: Red Phase 1 — filter engine tests (`export-fixtures.test.ts`, `export-filter.test.ts`)
+    - Evidence: Red tests committed as 6288d415d08bdbb7be43ee66c2a1b48cc2b47c43 (EF-0 passes; EF-1 to EF-14 fail on the absent engine)
     - [ ] Add EF-0: fixture control (15 nodes, 13 rows, 3 placeholders, doubled `e1`, dangling targets, backward `e8`)
     - [ ] Add EF-1: default selection with byte order and the dropped-edge note
     - [ ] Add EF-2: `packages` filter with NULL-package rule

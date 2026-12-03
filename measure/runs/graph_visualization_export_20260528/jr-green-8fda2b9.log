@@ -1,0 +1,60 @@
+# Green log — graph_visualization_export_20260528 Phase 2
+
+Role: Green for Phase 2 — DOT Export with CLI Wiring.
+phase_base_sha: f6032a8892e643a592e748d3fddc71370f96d42a
+role_base_sha: 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+
+## Changes
+
+- Added pure DOT rendering with byte ordering, clusters, escaping, and label limits.
+- Added strict `export-dot` parsing, help, dispatch, and read-only handling.
+- Added atomic output writes and database-path refusal checks.
+- Updated the Measure plan with Red and Green evidence.
+- Added `graphing-tools/export-dot.ts`.
+
+Implementation commit: 6951703ac6a7b3be58a5afee05efbe85edb8fe12.
+The plan-evidence commit follows this log.
+
+## Verification
+
+Targeted Red command exited 0: 69 pass, 0 fail, 578 expect calls.
+Phase 1 command exited 0: 48 pass, 0 fail, 210 expect calls.
+EXISTING_SET exited 0: 316 pass, 0 fail, 10386 expect calls, 12 files.
+`bun run typecheck` exited 0.
+`bun run typecheck:compat` exited 0.
+`bun run lint` exited 0.
+`bun run generate` exited 0.
+`bun run doctor` exited 0 after the implementation commit.
+FULL exited 0: 1315 pass, 7 skip, 0 fail, 34122 expect calls, 68 files.
+
+The initial doctor run exited 1 because generated facts were not committed.
+The implementation commit includes the generated architecture facts.
+RC-1 found no modified or deleted test files.
+RC-3 found no changes in `resolve.ts`, `paths.ts`, or `meta.ts`.
+RC-2 includes the required JSDoc for newly exported `printDisambiguation`.
+
+No task was deferred. The Phase 2 manual-verification task remains for Build.
+No company-facing facts changed.
+
+MEASURE_AGENT_RESULT
+status: pass
+role: jr-green
+track: graph_visualization_export_20260528
+phase: Phase 2 — DOT Export with CLI Wiring
+baseline_sha: 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+head_sha: 6951703ac6a7b3be58a5afee05efbe85edb8fe12
+implementation_commit_sha: 6951703ac6a7b3be58a5afee05efbe85edb8fe12
+tasks_completed: Red Phase 2 (8fda2b9e6ca7f3a39df6107120e986b9823b6676); Green Phase 2 (6951703ac6a7b3be58a5afee05efbe85edb8fe12)
+targeted_red: 69 pass, 0 fail, 578 expect calls
+phase1: 48 pass, 0 fail
+existing_set: 316 pass, 0 fail
+full: 1315 pass, 7 skip, 0 fail, 68 files
+typecheck: exit 0
+typecheck_compat: exit 0
+lint: exit 0
+generate: exit 0
+doctor: exit 0
+new_files: graphing-tools/export-dot.ts
+deferred_tasks: none
+dispositions: none
+END_MEASURE_AGENT_RESULT

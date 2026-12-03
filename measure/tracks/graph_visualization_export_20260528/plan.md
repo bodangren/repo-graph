@@ -54,38 +54,38 @@ DOT renderer plus the `export-dot` verb wiring.
 
 - [x] Task: Red Phase 2 — DOT and CLI tests (`export-cli-common.test.ts`, `export-dot.test.ts`, `export-cli.test.ts`) — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
     - Evidence: Red tests committed as c5eeb93a09e1545d471d755351ed6e46af38201b (ED-0 passes; ED-1 to ED-7, CC-1 to CC-9, CD-1 to CD-3, ARC-1, ARC-2 fail on the absent exporter)
-    - [ ] Add ED-0: validator controls (one valid, five invalid documents)
-    - [ ] Add ED-1: G1 selection through `exportDot` with shapes and order
-    - [ ] Add ED-2: hostile graph escaping round trip
-    - [ ] Add ED-3: label-cap table (199, 200, 201, 5000, astral, NUL)
-    - [ ] Add ED-4: file clusters in byte order with placeholders last
-    - [ ] Add ED-5: byte-equality determinism with UTF-8 order and shifted clock
-    - [ ] Add ED-6: empty graph gives exactly `digraph repo_graph {\n}`
-    - [ ] Add ED-7: 10 000-node DOT with 10 000 node statements and 10 000 edge triples
-    - [ ] Add CC-1: parser shape for `export-dot`
-    - [ ] Add CC-2: usage-error table rows for `export-dot` (depth 0, NaN, negative and fractional values rejected by the parser; Review A N5)
-    - [ ] Add CC-3: help and `Commands:` rows for `export-dot`
-    - [ ] Add CC-4: Criterion 1 through `main` with notes intact
-    - [ ] Add CC-5: `-o` write with missing folders, replace, and byte equality
-    - [ ] Add CC-6: refusal rows (database path, alias, symlink, directory, missing database)
-    - [ ] Add CC-7: real-process stdout, relative `-o`, exit codes, write failure, pipe scale
-    - [ ] Add CC-8: read-only proof (hash, mtime, no `-wal`/`-shm`/`-journal`)
-    - [ ] Add CC-9: `--from` exit codes in process
-    - [ ] Add CD-1: Criterion 1 on the real scan database
-    - [ ] Add CD-2: `export-dot` rejects `--title`; `--node-type function` gives `shape=box`
-    - [ ] Add CD-3: hostile database through the CLI
-    - [ ] Add ARC-1: `exportDot` purity and no `process.exit` in the handler
-    - [ ] Add ARC-2: handler opens the database read-only
+    - [x] Add ED-0: validator controls (one valid, five invalid documents) — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add ED-1: G1 selection through `exportDot` with shapes and order — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add ED-2: hostile graph escaping round trip — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add ED-3: label-cap table (199, 200, 201, 5000, astral, NUL) — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add ED-4: file clusters in byte order with placeholders last — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add ED-5: byte-equality determinism with UTF-8 order and shifted clock — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add ED-6: empty graph gives exactly `digraph repo_graph {\n}` — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add ED-7: 10 000-node DOT with 10 000 node statements and 10 000 edge triples — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add CC-1: parser shape for `export-dot` — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add CC-2: usage-error table rows for `export-dot` (depth 0, NaN, negative and fractional values rejected by the parser; Review A N5) — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add CC-3: help and `Commands:` rows for `export-dot` — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add CC-4: Criterion 1 through `main` with notes intact — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add CC-5: `-o` write with missing folders, replace, and byte equality — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add CC-6: refusal rows (database path, alias, symlink, directory, missing database) — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add CC-7: real-process stdout, relative `-o`, exit codes, write failure, pipe scale — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add CC-8: read-only proof (hash, mtime, no `-wal`/`-shm`/`-journal`) — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add CC-9: `--from` exit codes in process — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add CD-1: Criterion 1 on the real scan database — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add CD-2: `export-dot` rejects `--title`; `--node-type function` gives `shape=box` — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add CD-3: hostile database through the CLI — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add ARC-1: `exportDot` purity and no `process.exit` in the handler — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
+    - [x] Add ARC-2: handler opens the database read-only — 8fda2b9e6ca7f3a39df6107120e986b9823b6676
 
-- [~] Task: Green Phase 2 — DOT export and CLI wiring
-    - [ ] Create `graphing-tools/export-dot.ts` with `exportDot(graph)`
-    - [ ] Add the `export-dot` usage constant and strict parser
-    - [ ] Add `export` to `printDisambiguation` in `commands.ts` with no other change
-    - [ ] Create `handleExportDot` in `repo-graph.ts` with help branch, Commands row, switch case, and usage-error catch
-    - [ ] Open the database read-only
-    - [ ] Write stdout with `console.log` and implement atomic `--output` writes
-    - [ ] Run `bun test`; confirm Phase 2 tests pass
-    - [ ] Commit: `feat(export): add Graphviz DOT export command`
+- [x] Task: Green Phase 2 — DOT export and CLI wiring — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
+    - [x] Create `graphing-tools/export-dot.ts` with `exportDot(graph)` — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
+    - [x] Add the `export-dot` usage constant and strict parser — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
+    - [x] Export `printDisambiguation` without behavior changes; add required JSDoc — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
+    - [x] Create `handleExportDot` in `repo-graph.ts` with help branch, Commands row, switch case, and usage-error catch — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
+    - [x] Open the database read-only — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
+    - [x] Write stdout with `console.log` and implement atomic `--output` writes — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
+    - [x] Run `bun test`; confirm Phase 2 tests pass — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
+    - [x] Commit: `feat(export): add Graphviz DOT export command` — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
 
 - [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 

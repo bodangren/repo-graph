@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T03:41:56.339Z",
+  "generated_at": "2026-12-03T04:07:48.596Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -320,7 +320,7 @@
         "type": "file",
         "path": "diff.ts",
         "extension": "ts",
-        "size": 14121
+        "size": 14873
       },
       {
         "type": "file",
@@ -1464,7 +1464,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/plan.md",
                 "extension": "md",
-                "size": 8985
+                "size": 9305
               },
               {
                 "type": "file",
@@ -2496,7 +2496,7 @@
                 "type": "file",
                 "path": "runs/git_diff_mode_20260716/mid-red-89ab254.log",
                 "extension": "log",
-                "size": 8025
+                "size": 8055
               },
               {
                 "type": "file",
@@ -2642,7 +2642,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 76578
+            "size": 83798
           }
         ]
       },

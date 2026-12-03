@@ -1,0 +1,8 @@
+{
+  "RED_TEST_COMMAND": "bun test",
+  "GREEN_TEST_COMMAND": "bun test",
+  "PROJECT_LINT": "bun run lint",
+  "PROJECT_CHECKS": "bun run typecheck && bun run typecheck:compat && bun run doctor",
+  "PROJECT_TESTS": "bun test",
+  "GENERATED_CHECK_COMMAND": "git diff --exit-code measure/generated/"
+}

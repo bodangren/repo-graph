@@ -1,0 +1,34 @@
+Final acceptance of git_diff_mode_20260716 at 67630c8 (route claude-agent/sonnet#xhigh). Result file: measure/runs/git_diff_mode_20260716/final-acceptance-67630c8.json.
+
+Summary of the verdict (status pass under a written waiver; F1 is waived):
+- Identity: HEAD is 67630c82c02a342b95f33d4545631ce26e90652e before and after the waiver. The tree held only this role's files.
+- Phase gates: all four phase-acceptance results pass at 7ca59ec, a24548c, 1defba0 and f53ec6c. Each audited head is an ancestor of HEAD.
+- Production code: no graphing-tools file changed after f53ec6c. After 1defba0 only README.md, graphing-tools/README.md, SKILL.md and diff-docs.test.ts changed.
+- Live checks on scratch repos: the seven spec acceptance criteria hold (live.ts 63 of 63, probe-extra.ts 10 of 10, receipts.ts 15 of 15).
+- Gates at this head: focused 6 files 102 pass; EXISTING_SET 309 pass; typecheck, compat typecheck, lint and doctor exit 0; full suite 1198 pass, 7 skip, 0 fail; compiled binary exit 0 for a valid ref and exit 2 for an invalid ref.
+- Board: plan.md 16 of 16 tasks [x] with SHAs; metadata deviation notes cover Phases 1 to 4; tech-debt has 50 lines with three track rows; registry entry holds no overstatement (A5, A6, A9 hold).
+
+Written waiver (F1). The orchestrator gave this waiver in the brief of the re-run (PM rule: decide and continue; Option A of the question of the first run):
+"The coverage rule is waived for the six record-only housekeeping commits f53ec6c..67630c8: 1cc28cc (role artifacts), cefd251 (tech-debt row), 54994b1 (metadata deviation notes), 70ca706 (plan checkpoint), a090348 (lessons-learned entry), 67630c8 (generated facts). They change only measure/ record paths: measure/runs/**, measure/tech-debt.md, the track's metadata.json deviation_notes, plan.md heading and citation text, measure/lessons-learned.md and measure/generated/architecture.json. You confirmed that no file under graphing-tools/ changed after f53ec6c. The waiver covers exactly those paths and exactly these six commits; any other later path is not covered."
+Check of the waiver range (this role): git log --format='%h %s' f53ec6c..HEAD lists exactly the six shas 67630c8, a090348, 70ca706, 54994b1, cefd251 and 1cc28cc. git diff --name-only f53ec6c HEAD outside measure/runs/git_diff_mode_20260716/ lists only measure/generated/architecture.json, measure/lessons-learned.md, measure/tech-debt.md, the track metadata.json and the track plan.md. git diff --name-only f53ec6c HEAD -- graphing-tools .agents README.md prints nothing. Every later path lies inside the waiver.
+
+Mechanical gate, first run (status fail, before the waiver). Output: one line, "FAIL: audit status must be pass, got 'fail'; F1 [Blocker] final-acceptance: The later commits f53ec6c..67630c8 are not covered. ...". The gate printed no other FAIL line. The plan check, PROJECT_LINT, PROJECT_CHECKS and PROJECT_TESTS passed inside the gate.
+
+Mechanical gate, re-run after the waiver (status pass). Command:
+PROJECT_LINT="bun run lint" PROJECT_CHECKS="bun run typecheck && bun run typecheck:compat && bun run doctor" PROJECT_TESTS="bun test" TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role final-acceptance --track git_diff_mode_20260716 --phase track --baseline 4189856bd888795f45581d9efe9e8868a2c9f977 --log-file measure/runs/git_diff_mode_20260716/final-acceptance-67630c8.log --result-file measure/runs/git_diff_mode_20260716/final-acceptance-67630c8.json --runner /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh
+Output (pipeline exit 0):
+PASS: final-acceptance gate passed
+The gate ran PROJECT_LINT, PROJECT_CHECKS and PROJECT_TESTS (full suite through heavy-run.sh) and the plan check inside this run. The gate printed no FAIL line.
+
+MEASURE_AGENT_RESULT
+role: final-acceptance
+status: complete
+track: git_diff_mode_20260716
+phase: track
+commits: none
+tests_run: focused six-file diff gate (exit 0, 102 pass, 0 fail); EXISTING_SET ten files (exit 0, 309 pass, 0 fail); bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run lint (exit 0); bun run doctor (exit 0); full suite through heavy-run.sh (exit 0, 1198 pass, 7 skip, 0 fail); bun run build through heavy-run.sh (exit 0); live probe live.ts (63 checks, 0 failed); probe-extra.ts (10 checks, 0 failed); receipts.ts with the compiled binary (15 checks, 0 failed); role-gate final-acceptance first run (exit 1, only the audit status from F1) and re-run after the waiver (see the gate output above)
+files_changed: measure/runs/git_diff_mode_20260716/final-acceptance-67630c8.json; measure/runs/git_diff_mode_20260716/final-acceptance-67630c8.log; measure/runs/git_diff_mode_20260716/final-acceptance-67630c8-tools/live.ts, probe-budget.ts, probe-extra.ts, receipts.ts
+plan_updates: none (gate-only role)
+known_failures: none; F1 (the six record-only commits f53ec6c..67630c8) is waived in writing by the orchestrator, and nonblocking findings F2 to F8 are in the result JSON
+handoff: Final acceptance passes at 67630c8 with HEAD unchanged. The orchestrator routes the track to measure-closeout. Closeout carries these items: commit measure/gates.json so the project gates are configured (F2), plan.md pins counts and holds no Late finding lines (F3, F4), the PM light lane waived the adversarial rounds (F5), two small unnamed Phase 3 changes (F6), measure/tech-debt.md holds 50 lines so summarize resolved rows before adding any (F7), and manual verification was mechanical with no human sign-off (F8). The closeout must update the tracks.md entry and metadata.json status, and it must keep the waiver text (F1) with the track record.
+END_MEASURE_AGENT_RESULT

@@ -17,6 +17,8 @@
 
 - (2026-12-03, git_diff_mode_20260716) **Verify Red and Green route families by hand.** `ra-quota pick green` returned the untagged muse-spark route for every Green request once the other routes were marked, because muse-spark has no family tag and cannot be excluded. The orchestrator must check the picked route family before dispatching Red and Green roles.
 
+- (2026-12-03, git_diff_mode_20260716) **Commit the gate commands in `measure/gates.json`.** Without that file the acceptance and closeout gates have no `PROJECT_LINT`, `PROJECT_CHECKS`, `PROJECT_TESTS` or `GENERATED_CHECK_COMMAND` value, so each role must restate them in its brief and the closeout gate reports the missing command. The file holds one command per key, and the keys are the ones in the framework checker.
+
 ## Patterns That Worked Well
 
 - (2026-07-22, scanner_memory_scalability_20260722) **Bound compiler worlds before micro-optimizing traversal.** Indexed symbol lookup removed superlinear work but still missed the real-monorepo gate. Deepest-tsconfig ownership, syntax-only 32-file Projects, AST-free global resolution, and atomic path-based persistence cut peak RSS by 50.7%. Stage-level stderr telemetry and two normalized full scans made the performance result auditable without changing stdout.

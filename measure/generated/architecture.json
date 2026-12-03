@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T11:33:11.058Z",
+  "generated_at": "2026-12-03T12:59:13.305Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -703,6 +703,12 @@
         "size": 2753
       },
       {
+        "type": "file",
+        "path": "gates.json",
+        "extension": "json",
+        "size": 297
+      },
+      {
         "type": "directory",
         "path": "archive",
         "children": [
@@ -1284,6 +1290,42 @@
           },
           {
             "type": "directory",
+            "path": "archive/git_diff_mode_20260716",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/git_diff_mode_20260716/spec.md",
+                "extension": "md",
+                "size": 10913
+              },
+              {
+                "type": "file",
+                "path": "archive/git_diff_mode_20260716/test-strategy.md",
+                "extension": "md",
+                "size": 53796
+              },
+              {
+                "type": "file",
+                "path": "archive/git_diff_mode_20260716/plan.md",
+                "extension": "md",
+                "size": 11903
+              },
+              {
+                "type": "file",
+                "path": "archive/git_diff_mode_20260716/metadata.json",
+                "extension": "json",
+                "size": 4841
+              },
+              {
+                "type": "file",
+                "path": "archive/git_diff_mode_20260716/verify-notes.md",
+                "extension": "md",
+                "size": 17665
+              }
+            ]
+          },
+          {
+            "type": "directory",
             "path": "archive/extensibility_20260603",
             "children": [
               {
@@ -1459,42 +1501,6 @@
                 "path": "tracks/graph_visualization_export_20260528/metadata.json",
                 "extension": "json",
                 "size": 405
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "tracks/git_diff_mode_20260716",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/git_diff_mode_20260716/spec.md",
-                "extension": "md",
-                "size": 10913
-              },
-              {
-                "type": "file",
-                "path": "tracks/git_diff_mode_20260716/test-strategy.md",
-                "extension": "md",
-                "size": 53796
-              },
-              {
-                "type": "file",
-                "path": "tracks/git_diff_mode_20260716/plan.md",
-                "extension": "md",
-                "size": 11903
-              },
-              {
-                "type": "file",
-                "path": "tracks/git_diff_mode_20260716/metadata.json",
-                "extension": "json",
-                "size": 2900
-              },
-              {
-                "type": "file",
-                "path": "tracks/git_diff_mode_20260716/verify-notes.md",
-                "extension": "md",
-                "size": 17665
               }
             ]
           }
@@ -2278,6 +2284,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/final-acceptance-67630c8.log",
+                "extension": "log",
+                "size": 5784
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/phase-acceptance-a24548c.json",
                 "extension": "json",
                 "size": 19106
@@ -2611,6 +2623,12 @@
                     "size": 4607
                   }
                 ]
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/final-acceptance-67630c8.json",
+                "extension": "json",
+                "size": 25482
               },
               {
                 "type": "file",
@@ -3232,6 +3250,36 @@
               },
               {
                 "type": "directory",
+                "path": "runs/git_diff_mode_20260716/final-acceptance-67630c8-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/final-acceptance-67630c8-tools/live.ts",
+                    "extension": "ts",
+                    "size": 20584
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/final-acceptance-67630c8-tools/receipts.ts",
+                    "extension": "ts",
+                    "size": 4057
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/final-acceptance-67630c8-tools/probe-budget.ts",
+                    "extension": "ts",
+                    "size": 945
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/final-acceptance-67630c8-tools/probe-extra.ts",
+                    "extension": "ts",
+                    "size": 5785
+                  }
+                ]
+              },
+              {
+                "type": "directory",
                 "path": "runs/git_diff_mode_20260716/review-c-1defba0-tools",
                 "children": [
                   {
@@ -3518,7 +3566,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 113332
+            "size": 117198
           }
         ]
       },
@@ -3526,7 +3574,7 @@
         "type": "file",
         "path": "lessons-learned.md",
         "extension": "md",
-        "size": 5500
+        "size": 5923
       },
       {
         "type": "file",

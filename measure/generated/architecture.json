@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T01:14:02.049Z",
+  "generated_at": "2026-12-03T01:50:16.982Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -57,6 +57,12 @@
         "path": "audit.test.ts",
         "extension": "ts",
         "size": 28691
+      },
+      {
+        "type": "file",
+        "path": "diff-classify.test.ts",
+        "extension": "ts",
+        "size": 24870
       },
       {
         "type": "file",
@@ -2407,6 +2413,12 @@
                 "path": "runs/git_diff_mode_20260716/review-c-ux-api-7ca59ec.json",
                 "extension": "json",
                 "size": 12659
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/mid-red-7c400e8.log",
+                "extension": "log",
+                "size": 9426
               }
             ]
           }
@@ -2438,7 +2450,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 71252
+            "size": 76035
           }
         ]
       },

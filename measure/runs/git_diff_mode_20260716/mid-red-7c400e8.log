@@ -1,0 +1,169 @@
+# Mid-Red log — git_diff_mode_20260716 — Phase 2 (D2)
+
+Role: Measure Mid Red. Session: Red · P2 · git_diff_mode.
+Track: Git Diff Mode — Changed Nodes/edges and Blast Radius.
+Phase heading: "Phase 2 — Change Classification (D2)".
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+- `phase_base_sha` (immutable, supplied): `7c400e81278e226ba81f72b62bea884ab2b68299`
+- `role_base_sha` (supplied): `7c400e81278e226ba81f72b62bea884ab2b68299`
+- Verified with `git rev-parse HEAD` before editing: `7c400e81278e226ba81f72b62bea884ab2b68299`.
+- `git status --short` before editing: clean (no output).
+
+## Scope
+
+Owned files (one new test file only; no production code; the existing
+helper is untouched):
+- `graphing-tools/diff-classify.test.ts` (new: FX-2, D2-1 to D2-12, ARC-3)
+
+No production module was created or edited (`graphing-tools/diff.ts`,
+`graphing-tools/git.ts`, `graphing-tools/persistence.ts`,
+`graphing-tools/affected.ts`, `cli.ts`, `contract.ts`, `repo-graph.ts`
+untouched). No stray files left in the repo. Scratch work stayed under
+`/home/daniebo/.cache/repo-graph-scratch/` (own subdirectories per run).
+
+## Derived-value confirmation (strategy section 7.4)
+
+Real `scan` runs against a fixture built by `makeDiffFixture()` (C1 base,
+C2 change, C3 churn, working-tree edits), plus `update` variant probes:
+
+- Main DB (C1 scan): `src/a.ts` holds 7 nodes; the worktree `ref.db` scan
+  holds the same 7 node ids. Only the `file:` node (span 15 to 16) and
+  `alpha` (span 2 to 3) change; `beta` and `helper` keep span 2 with equal
+  `summary`, `documentation`, and `tags`. Both scans resolve the same two
+  `calls` edges (`alpha` to `beta`, `alpha` to `helper`, metadata
+  `{"resolution":"resolved","expression":...}` with no line number). So the
+  keyed edge sets are equal: D2-5 pins `nodes {0,0,2}` and `edges {0,0}`.
+- MISMATCH (to the orchestrator, not into the test): the strategy table
+  lists D2-5 `edges added 1` ("one new resolved calls edge"). The probe
+  falsifies the rationale: C1 already resolves both calls
+  (`return helper(beta(n));`), so no new edge appears. The test pins the
+  observed `edges { added: 0, removed: 0 }`, which is also the spec-correct
+  value under "key edges with edgeKey".
+- D2-6 probe-confirmed: `src/b.ts`, `src/c.tsx`, `src/sp ace é.ts` give
+  identical node rows and identical edge rows between the two scans (all
+  `0`); `src/doc.ts` differs only in JSDoc text (`changed 1`);
+  `src/tagged.ts` differs only in `tags` (null to `["exported"]`,
+  `changed 1`).
+- `isFileStale` on the main DB: `src/a.ts` is `stale`; `src/new.ts` and
+  `src/old.ts` are `missing`.
+- `update` variant probes: after `update <c.tsx>`, `src/c.tsx` is `current`
+  while `src/stable.ts` still holds 2 DB nodes and `src/new.ts` is still
+  `missing` (no full-scan fallback). After
+  `update <old.ts> <renamed.ts>`, `src/renamed.ts` is `current` with 3
+  nodes, `src/old.ts` holds 0 nodes, `src/stable.ts` still holds 2 nodes,
+  and `src/new.ts` is still `missing`.
+- D2-2 live check on the Phase 1 verb: `HEAD~1 --committed` lists
+  `src/extra.ts` `A`, `src/ghost.ts` `D`, `src/stable.ts` `D`.
+  `src/ghost.ts` was added in C2 and removed in C3, so the C1 scan holds no
+  nodes for it: Phase 2 must count it into `unknown` with no entry.
+
+## Red command (run through the heavy wrapper)
+
+Command:
+`TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff-classify.test.ts"`
+
+Result: 16 tests across 1 file — 4 pass, 12 fail, 65 expect() calls
+(full per-ID list from a second run with the complete reporter output;
+the first run kept only the last 40 lines, so the command ran twice with
+the same result).
+
+Passing by design (4):
+- FX-2 the main DB is stale for a.ts and missing for new.ts and old.ts
+- FX-2 each update variant makes exactly its files current without a
+  full-scan fallback
+- D2-11 diff never writes (main DB and the scan-current variant)
+- ARC-3 diff.ts performs no write (no persist or update routine)
+
+Failing for the expected Red reasons (12), each through main() or a
+dynamic import, each the missing Phase 2 behavior and not a fixture or
+syntax error:
+- D2-1: first status assertion finds undefined (entries carry no status)
+- D2-2: unknown is 0, expected 1 (ghost.ts still listed as removed)
+- D2-3: nodes.removed is undefined, expected the SQL oracle count
+- D2-4: nodes.added is undefined, expected the ref.db oracle count
+- D2-5: status is undefined, expected modified (no nodes/edges fields)
+- D2-6: status is undefined, expected modified
+- D2-7: status is undefined, expected modified (no scan-current rule)
+- D2-8: status is undefined, expected modified (no renamed-target rule)
+- D2-9: first loop entry status is undefined, expected modified (the
+  501-file fixture built, scanned with 501 node files, and diffed: the
+  failure sits past the scan, count, and files.length checks)
+- D2-10: exit 0, expected 2 (no closure-budget rule yet)
+- D2-12: status falls back to missing (no staged contract fields, no
+  Totals: line)
+- ARC-3 export check: typeof edgeKey is undefined (not exported yet)
+
+No failing test sits outside the new file. No test passes vacuously:
+FX-2 asserts exact freshness states plus the no-fallback guards
+(stable.ts keeps DB nodes, new.ts stays missing, old.ts drops to 0
+nodes); D2-3 and D2-4 assert their oracle counts are above 0 before the
+equality; D2-9 asserts the 501-file scan precondition; D2-11 pairs exit 0
+with content and byte-equality checks.
+
+Passing by design (fixture controls and guards, strategy section 3):
+- FX-2 (2 tests): main-DB freshness plus the no-fallback guards on both
+  `update` variants.
+- D2-11 (1 test): read-only through the full path (stale, added, removed,
+  scan-current) on the main DB and the scan-current variant.
+- ARC-3 identifier check (1 test): `diff.ts` names no persist or update
+  routine.
+
+Failing for the expected Red reasons:
+- D2-1 to D2-10 (10 tests) and D2-12 (1 test): entries carry no `status`,
+  `nodes`, `edges`, `deltaReason`, or `totals` (Phase 1 emits only `path`,
+  `gitStatus`, `renamedFrom`, `unknown: 0`, `ignored`).
+- ARC-3 export check (1 test): `edgeKey` is not exported from
+  `persistence.ts` (`typeof mod.edgeKey` is `undefined`).
+
+## Other gates
+
+- `bun run typecheck`: exit 0. New tests reach the missing export through a
+  dynamic import with a non-literal specifier, so typecheck stays green.
+- EXISTING_SET (strategy section 2, focused, own TMPDIR run): 309 pass,
+  0 fail, 10 files, 983 expect() calls. Unchanged behavior proven.
+Phase 1 files (focused, own TMPDIR run): 46 pass, 0 fail,
+  344 expect() calls across diff.test.ts and diff-cli.test.ts.
+- Phase 1 files: see the line above (46 pass, 0 fail).
+
+## Commits
+
+- Test commit: `test(diff): add Phase 2 Red tests for change classification`.
+- Plan commit: `measure(plan): record git_diff_mode Phase 2 Red evidence`.
+
+## Handoff notes for Green
+
+- D2-5 pins `edges { added: 0, removed: 0 }` (probe-observed), not the
+  strategy table's `added 1`; see the MISMATCH note above. Green must not
+  invent an edge to satisfy the stale table value.
+- Test-file contract names Green must follow are recorded in the header of
+  `graphing-tools/diff-classify.test.ts`: the staged `--json` fields
+  (`status`, `nodes`, `edges`, `deltaReason`, `totals`), the null-count
+  rules (`scan-current`, `over-budget`), the human `Totals:` line, the
+  500-file parse budget in ascending path order, the closure budget
+  (2000 files, depth 3, 1000 relationship owners, exit 2, empty stdout),
+  and the `edgeKey` export from `persistence.ts` (add `export`, change
+  nothing else).
+- The mid-red gate treats a helper without a `.test.ts` suffix as
+  production code; this round adds no helper and touches no existing
+  helper, so the waived finding does not apply.
+- No red_kind line is present because this is a normal failing-first round
+  and the gate rejects red_kind none.
+
+```
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 2 — Change Classification (D2)
+baseline_sha: 7c400e81278e226ba81f72b62bea884ab2b68299
+role_base_sha: 7c400e81278e226ba81f72b62bea884ab2b68299
+phase_base_sha: 7c400e81278e226ba81f72b62bea884ab2b68299
+commits: test(diff): add Phase 2 Red tests for change classification 0a5d6b5a833e32c0b02f5a29e141241105bdfccf (graphing-tools/diff-classify.test.ts); measure(plan): record git_diff_mode Phase 2 Red evidence (this commit: plan.md, this log, generated architecture.json)
+tests_run: RED_TEST_COMMAND through H (exit 1; 4 pass, 12 fail, 16 tests, 65 expect() calls); bun run typecheck (exit 0); Phase 1 files focused (exit 0; 46 pass, 0 fail); EXISTING_SET focused (exit 0; 309 pass, 0 fail, 10 files)
+files_changed: graphing-tools/diff-classify.test.ts; measure/runs/git_diff_mode_20260716/mid-red-7c400e8.log; measure/tracks/git_diff_mode_20260716/plan.md; measure/generated/architecture.json
+plan_updates: the Phase 2 Tests D2 task is [~] and keeps [~] with an Evidence sub-bullet that carries the test commit sha; its Add sub-items stay [ ] for Green
+known_failures: 12 intended Red failures (D2-1 to D2-10, D2-12, ARC-3 export check; pending — D2-1 to D2-10, D2-12, ARC-3 export check)
+handoff: Green implements D2 per plan.md; D2-5 pins probe-observed edges 0/0 (strategy derived value added 1 falsified by the scan probe); Green keeps edgeKey format frozen and exports it from persistence.ts with no other change; no helper change needed
+END_MEASURE_AGENT_RESULT
+```

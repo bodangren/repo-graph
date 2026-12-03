@@ -37,7 +37,8 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 
 ## Phase 2 — Change Classification (D2)
 
-- [ ] Task: Tests D2 — classification (`graphing-tools/diff-classify.test.ts`, Red)
+- [~] Task: Tests D2 — classification (`graphing-tools/diff-classify.test.ts`, Red)
+    - Evidence: 0a5d6b5 test(diff) Red — 16 tests (4 pass by design: FX-2 x2, D2-11, ARC-3 identifiers; 12 fail for the expected missing-behavior reasons: D2-1 to D2-10, D2-12, ARC-3 export); counts in measure/runs/git_diff_mode_20260716/mid-red-7c400e8.log; `bun run typecheck` pass; Phase 1 files 46 pass; EXISTING_SET 309 pass, 0 fail
     - [ ] Add: a file that git lists as added and that has no DB nodes classifies `added`
     - [ ] Add: D2-2 — gone from disk with no DB nodes counts into `unknown` with no entry
     - [ ] Add: a rename reports the old path as `removed` and the new path as `added` with `renamedFrom`

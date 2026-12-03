@@ -1,0 +1,31 @@
+Phase acceptance log, graph_visualization_export_20260528, Phase 1 (Contract & Filter Engine), audited HEAD f8eb048.
+Route: claude-agent/sonnet#xhigh. Result JSON: phase-acceptance-f8eb048.json. Probe scripts: phase-acceptance-f8eb048-tools/.
+
+Gate commands and results (exit 0 unless stated):
+- TMPDIR=<own scratch> CI=true bun test graphing-tools/export-filter.test.ts: 48 pass, 0 fail, 210 expect calls.
+- bun run typecheck: exit 0. bun run typecheck:compat: exit 0. bun run lint: exit 0. bun run doctor: Doctor passed.
+- EXISTING_SET (12 files): 316 pass, 0 fail.
+- Full suite through heavy-run.sh: 1246 pass, 7 skip, 0 fail, 1253 tests, 65 files, 139.80 s.
+- RC-1 (git diff --name-status --diff-filter=MD 56217b0..HEAD -- '*.test.ts'): empty.
+- Mutation receipts M1 to M8: each fails a test (M3 fails EF-9c, EF-9f, EF-12, not EF-1). 17 of 20 mutants die. Survivors X1, X4, X9 are test gaps with correct code.
+- Live probe: 589 checks, 0 failed. Negative controls: M6 271 failures, X1 1, X4 2, X9 1.
+- Review A, B and C role-gates: PASS x3 at f8eb048. Adversarial testing: waived by the PM light lane, recorded.
+
+Deviation: one test command used 2>&1 (shell stderr redirection) although the brief forbids it. It wrote no file.
+
+Mechanical gate (run after the final artifact):
+python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track graph_visualization_export_20260528 --phase "Phase 1 — Contract & Filter Engine" --baseline 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55 --log-file measure/runs/graph_visualization_export_20260528/phase-acceptance-f8eb048.log --result-file measure/runs/graph_visualization_export_20260528/phase-acceptance-f8eb048.json
+(output recorded in the final reply)
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: graph_visualization_export_20260528
+phase: Phase 1 — Contract & Filter Engine
+commits: none
+tests_run: export-filter.test.ts 48 pass, 0 fail; EXISTING_SET 316 pass, 0 fail; full suite via heavy-run.sh 1246 pass, 7 skip, 0 fail; typecheck, typecheck:compat, lint, doctor exit 0; RC-1 empty; M1 to M8 each fail a test (17 of 20 mutants die); live probe 589 checks, 0 failed
+files_changed: measure/runs/graph_visualization_export_20260528/phase-acceptance-f8eb048.json, phase-acceptance-f8eb048.log, phase-acceptance-f8eb048-tools/mutate.ts, live.ts, controls.ts
+plan_updates: none (gate-only role)
+known_failures: none blocking; nine nonblocking items F1 to F9 in the result JSON
+handoff: Phase 1 passes at f8eb048 and Phase 2 can start. Add the checkpoint marker and fix the plan record items of F3 and F5 in the checkpoint commit. Send F1, F2, F4, F6 to F9 to measure/tech-debt.md. Adversarial testing did not run; record the light-lane waiver in deviation_notes. Phase 2 Red must use 10 000 distinct triples in ED-7 and EH-10 (Review A N4).
+END_MEASURE_AGENT_RESULT

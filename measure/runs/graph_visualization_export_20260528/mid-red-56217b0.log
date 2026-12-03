@@ -1,0 +1,74 @@
+Mid-Red log: graph_visualization_export_20260528, Phase 1 — Contract & Filter Engine
+Role: Red for Phase 1 (session: Red · P1 · graph_visualization_export)
+Date: 2026-12-03
+
+BASES
+- phase_base_sha = 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55 (verified: git rev-parse HEAD returned it at role start)
+- role_base_sha  = 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55 (same value, resolves; tracked tree clean)
+- Dirty paths at start: only untracked measure/runs spec-review JSON/log artifacts (role artifacts, ignorable). No unrelated user work touched.
+
+COMMITS (this role)
+- test commit: 6288d415d08bdbb7be43ee66c2a1b48cc2b47c43 "test(export): add Phase 1 Red tests for the filter engine"
+  files: graphing-tools/export-fixtures.test.ts (new helper, exports only), graphing-tools/export-filter.test.ts (new),
+         measure/generated/architecture.json (regenerated: only generated_at plus the two new files)
+- plan commit: ff3032f023f711a7bb5b59b192c78f57b2232653 "measure(plan): record graph_visualization_export Phase 1 Red evidence"
+  files: measure/tracks/graph_visualization_export_20260528/plan.md (task kept [~] with Evidence sub-bullet)
+- Resulting HEAD: ff3032f023f711a7bb5b59b192c78f57b2232653
+
+RED COMMAND (heavy wrapper)
+- TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/export-filter.test.ts"
+- Result: 5 pass, 43 fail, 48 tests. Exit code 1.
+- Passing by id: EF-0 (5 its, fixture control, passes by design).
+- Failing by id (43 its, every one fails on the absent engine module, "Cannot find module './export-filter'"):
+  EF-1 (1), EF-2 (3), EF-3 (3), EF-4 (3), EF-5 (4), EF-6 (2), EF-7 (7), EF-8 (4),
+  EF-9a, EF-9b, EF-9c, EF-9d, EF-9e, EF-9f (6), EF-10 (4), EF-11 (3), EF-12 (1), EF-13 (1), EF-14 (1).
+- Helper probe: bun test graphing-tools/export-fixtures.test.ts -> Ran 0 tests, exit 0 (registers no test on import).
+
+OTHER GATES
+- bun run typecheck: exit 0 (dynamic imports use non-literal specifiers; import type only for the contract types).
+- EXISTING_SET (strategy section 2, 12 files): 316 pass, 0 fail.
+- FULL aggregate (strategy section 3): 1203 pass, 7 skip, 43 fail across 65 files. Every failing test sits in
+  graphing-tools/export-filter.test.ts (the phase's new file). Skip count stays 7 (no new it.skip).
+  Baseline at db149fc was 1198 pass; 1198 + 5 (EF-0) = 1203. No other file fails.
+
+DERIVED-VALUE PROBES (strategy section 7.5) and mismatches
+- Probe A (tsconfig at project root): package id = directory basename ("tinyproj"), placeholders = 2
+  (tags ["unresolved","dynamic"]), dangling targets = 1 (file:.. -> external-module:fs imports). Nodes 9, edges 11.
+- Probe B (no tsconfig.json, the strategy fixture): package ids = ["root", null]; placeholders = 2; dangling = 1
+  (same edge). Nodes 9, edges 11. project_root meta set. json_each oracle works in bun:sqlite.
+  Conclusion: "package id root is derived" holds for the no-tsconfig fixture. EF-13 uses the no-tsconfig
+  fixture and pins distinct non-null packages == ["root"] as a precondition. A root tsconfig would name the
+  package after the directory (getPackageIdForFile); Green must not assume otherwise.
+- Probe C (synthetic mapping, 10000 nodes / 13000 edges): build 63 ms; rows 13000; DISTINCT (source,target,type)
+  = 10000, not "above 12 000". The edge function has period 10000 (s and t repeat for j and j+10000), so the
+  distinct count caps at 10000. MISMATCH vs strategy EF-12 parenthetical "above 12 000": the test pins the
+  probe value (SQL distinct == engine edge count, floor >= 10000). Flag to orchestrator: either the strategy
+  floor or the edge function needs a Phase 1 Green note.
+- File-node id check (grep): scanner uses id `file:<abs path>` with basename names, so G1 N1 =
+  `file:/rg-fixture/src/a.ts` and EF-7 file rows hold as written.
+
+PLAN
+- measure/tracks/graph_visualization_export_20260528/plan.md: Red task marked [~] before any edit outside
+  measure/, kept [~] with an Evidence sub-bullet carrying test commit 6288d415d08bdbb7be43ee66c2a1b48cc2b47c43.
+  (The mid-red gate demands a [~] task; earlier tracks used this pattern.)
+
+SCRATCH
+- Probes ran under /home/daniebo/.cache/repo-graph-scratch/probe1/ (own subdirectory). Test fixtures use
+  tmpdir() with rg-export-test- prefixes and remove themselves in afterAll. No stray files in the repo.
+  Untracked measure/runs spec-review artifacts predate this role and were left alone.
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: graph_visualization_export_20260528
+phase: Phase 1 — Contract & Filter Engine
+baseline_sha: 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55
+role_base_sha: 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55
+head_sha: ff3032f023f711a7bb5b59b192c78f57b2232653
+commits: 6288d415d08bdbb7be43ee66c2a1b48cc2b47c43, ff3032f023f711a7bb5b59b192c78f57b2232653
+tests_run: bun test graphing-tools/export-filter.test.ts -> 5 pass, 43 fail, 48 tests; bun test graphing-tools/export-fixtures.test.ts -> Ran 0 tests, exit 0; bun run typecheck -> exit 0; EXISTING_SET (12 files) -> 316 pass, 0 fail; FULL -> 1203 pass, 7 skip, 43 fail, all in graphing-tools/export-filter.test.ts
+files_changed: graphing-tools/export-fixtures.test.ts, graphing-tools/export-filter.test.ts, measure/generated/architecture.json, measure/tracks/graph_visualization_export_20260528/plan.md
+plan_updates: Red Phase 1 task kept [~] with Evidence sub-bullet carrying test commit 6288d415d08bdbb7be43ee66c2a1b48cc2b47c43
+known_failures: EF-1, EF-2 (3), EF-3 (3), EF-4 (3), EF-5 (4), EF-6 (2), EF-7 (7), EF-8 (4), EF-9a, EF-9b, EF-9c, EF-9d, EF-9e, EF-9f, EF-10 (4), EF-11 (3), EF-12, EF-13, EF-14; every one fails for the expected reason (graphing-tools/export-filter.ts absent)
+handoff: Green implements graphing-tools/export-filter.ts selectExportGraph per strategy 6.2 and the header contract in export-fixtures.test.ts. Two probe mismatches need orchestrator eyes: (1) synthetic distinct triples cap at 10000 with the strategy edge function, not "above 12 000" — EF-12 pins the probe value; (2) package id root holds only for the no-tsconfig tiny fixture — EF-13 pins distinct non-null packages == [root] as a precondition.
+END_MEASURE_AGENT_RESULT

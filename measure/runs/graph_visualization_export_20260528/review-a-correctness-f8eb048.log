@@ -1,0 +1,29 @@
+Review A (correctness) at f8eb048, graph_visualization_export_20260528 Phase 1.
+
+selectExportGraph meets V3 rules 1 to 27 and strategy section 6.2.
+SQL oracle (recursive CTE closure, json_each placeholder rule, SQL edge counts): 560 of 560 option sets agree on tiny.db (22 nodes) and repo.db (6736 nodes, 8722 edges). Depth 1 to 11 and 50, both directions, placeholder roots.
+--from agrees with the real resolveNode in 26 cases (id, name, case, partial, file id, basename, absolute path, ambiguous, no match, wildcards, placeholder roots).
+Read-only: database sha256 and mtime equal before and after. Query count 3 to 6 for each call; 10 000 nodes in 93 ms.
+Mutations: 22 of 23 killed (M1 to M8 each fail a named EF test). Survivor: placeholders walked (N1), equal output on G1 and on the real scan.
+No diff in commands.ts, resolve.ts, paths.ts, meta.ts, contract.ts in the phase range.
+Gates: targeted 48 pass 0 fail; EXISTING_SET 316 pass 0 fail; typecheck 0; typecheck:compat 0; doctor 0; FULL 1246 pass 7 skip 0 fail.
+Process note: one early read-only command used '2>&1'. Later commands used no redirection.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: pass
+track: graph_visualization_export_20260528
+phase: Phase 1 — Contract & Filter Engine
+baseline_sha: 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55
+role_base_sha: f8eb048ef9f692c7324bbdd4b6e005c427d89128
+phase_base_sha: 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55
+audited_head_sha: f8eb048ef9f692c7324bbdd4b6e005c427d89128
+commits: none (audit only)
+tests_run: export-filter.test.ts 48 pass 0 fail; EXISTING_SET 316 pass 0 fail; typecheck 0; typecheck:compat 0; doctor 0; FULL 1246 pass 7 skip 0 fail (65 files); SQL oracle 560 checks 0 mismatches; resolveNode comparison 26 cases; scale and query-count probe; 23 mutants, 22 killed
+files_changed: measure/runs/graph_visualization_export_20260528/review-a-correctness-f8eb048.json; measure/runs/graph_visualization_export_20260528/review-a-correctness-f8eb048.log
+blocking_findings: none
+nonblocking_findings: N1 mutant 'placeholders walked' (export-filter.ts:113 removed) survives, no fixture has a placeholder with two neighbours, code correct; N2 a path outside the root that starts with the root text becomes '../rg-fixture2/x.ts' through paths.ts:11, RA-17 says it stays, not reachable from a normal scan; N3 M1 to M8 mutation receipts not recorded, Red sub-items stay [ ], Green commit message differs from the plan line; N4 strategy EF-12 'above 12 000' is false, the fixture gives exactly 10 000 distinct triples; N5 engine accepts depth 0 and NaN, Phase 2 parser must reject them (CC-2)
+retry_recommendation: none
+confidence: high
+handoff: Phase 1 passes Review A. Send N1 to N5 to measure/tech-debt.md (light gate). No Green round is necessary. Phase 2 Red: cover N5 in CC-2 and use the distinct count for ED-7 (N4).
+END_MEASURE_AGENT_RESULT

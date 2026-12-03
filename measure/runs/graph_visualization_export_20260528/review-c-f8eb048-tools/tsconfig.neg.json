@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["phase2-neg.ts"]
+}

@@ -1,0 +1,39 @@
+Green log: graph_visualization_export_20260528, Phase 1 — Contract & Filter Engine
+Role: Green for Phase 1
+
+BASES
+- phase_base_sha = 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55
+- role_base_sha = ff3032f023f711a7bb5b59b192c78f57b2232653
+- role_base_sha verified with `git rev-parse HEAD`; tracked tree was clean before editing.
+- Committed Red test 6288d415d08bdbb7be43ee66c2a1b48cc2b47c43 is inside phase_base_sha..HEAD.
+- Existing untracked review logs and the Mid-Red log were preserved.
+
+RED RERUN
+- Command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch/green-p1-red CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/export-filter.test.ts"`
+- Result before implementation: 5 pass, 43 fail, 48 tests; exit 1.
+- The failing tests reported the expected missing `graphing-tools/export-filter.ts` module.
+
+IMPLEMENTATION CHECK
+- Added an uncommitted draft at `graphing-tools/export-filter.ts`.
+- The targeted Red command then reported 44 pass and 4 fail; exit 1.
+- Failures: EF-10 depth 10 expected no notes but got `Dropped edges: dangling=0, filtered=1`; depth 11 and 100 expected one note but got two; depth 5 expected no notes but got `Dropped edges: dangling=0, filtered=1`; depth 1 from c5 expected no notes but got `Dropped edges: dangling=0, filtered=2`.
+- These expectations conflict with test-strategy section 6.2, which defines the count universe as distinct edge triples that touch exactly one pre-rule-7 selected node and pass the edge-type filter. Chain edges crossing the closure boundary touch exactly one selected node, so they count as filtered.
+- EF-8 also expects counts for edges outside the selected closure. Changing the engine to satisfy EF-10 would therefore create inconsistent count behavior.
+- No committed Red test was edited. No implementation or plan-evidence commit was made.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: blocked
+track: graph_visualization_export_20260528
+phase: Phase 1 — Contract & Filter Engine
+phase_base_sha: 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55
+role_base_sha: ff3032f023f711a7bb5b59b192c78f57b2232653
+head_sha: ff3032f023f711a7bb5b59b192c78f57b2232653
+commits: none
+tests_run: targeted Red rerun -> 5 pass, 43 fail, exit 1; targeted after draft implementation -> 44 pass, 4 fail, exit 1
+files_changed: graphing-tools/export-filter.ts (uncommitted draft); measure/tracks/graph_visualization_export_20260528/plan.md (uncommitted marker update)
+tasks: Red Phase 1 marked [x]; Green Phase 1 remains [~]; no task marked [x] for implementation
+new_files: graphing-tools/export-filter.ts; measure/runs/graph_visualization_export_20260528/jr-green-ff3032f.log
+gates: EXISTING_SET, typecheck, typecheck:compat, lint, generate, doctor, FULL suite, and role-gate not run because the immutable Red contract conflicts with the strategy.
+handoff: Request a Mid-Red retry to resolve whether closure-boundary edges count toward `Dropped edges`. Option A: amend EF-10 to expect filtered counts for edges crossing the closure boundary, matching strategy section 6.2 and EF-8. Option B: amend strategy section 6.2 and EF-8 so only edges in the closure-induced edge universe count. Keep Green blocked until Red tests and strategy use one rule.
+END_MEASURE_AGENT_RESULT

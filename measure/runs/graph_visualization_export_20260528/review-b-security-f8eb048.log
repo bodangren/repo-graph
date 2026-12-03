@@ -1,0 +1,46 @@
+Review B (security, validation, data risk) for graph_visualization_export_20260528, Phase 1 — Contract & Filter Engine.
+Audited head f8eb048ef9f692c7324bbdd4b6e005c427d89128 (phase_base_sha 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55). Result JSON: measure/runs/graph_visualization_export_20260528/review-b-security-f8eb048.json.
+
+Verdict: no blocking finding. PM light gate applied: a finding blocks only if the output would be wrong or a file or command outside the scope can be affected.
+
+SQL and options
+- export-filter.ts runs three constant SELECTs (nodes, edges, meta). Options filter in JavaScript, so no option value reaches SQL.
+- --from reaches SQL only through resolveNode, as a bound parameter. Injection text gave none and the tables stayed intact.
+- 1000 and 40000 package, type and edge-type values gave exact results with no truncation. SQLite variable limits do not apply.
+
+Scale and loops
+- Cyclic ring, self loops, hub with fan-out 9999 and dense graphs end in under 1 s. 10000 nodes with 100000 edges: 0.9 s, 3 to 4 queries, 310 MB peak.
+- 50000 nodes with 500000 edges: about 5 s, 824 MB. Growth is about linear.
+- Slow case: 40000 --edge-type values on 100000 edges took about 15 s (S3).
+
+Read-only and file access
+- strace of four runs shows only page reads of the DB and ENOENT stats of -journal and -wal. No write, unlink, rename or mkdir. DB hash and mtime stay equal.
+- The engine imports no fs function and opens no file.
+
+Nonblocking findings
+- S1 Minor: torn read under a concurrent writer (three reads, no transaction).
+- S2 Minor: a NULL node id (allowed by the real schema) gives a raw TypeError.
+- S3 Minor: Array.includes in the filter loops, cost rows times values.
+- S4 Nit, spec-pinned: ids keep the absolute path and the exports print them.
+- S5 Nit, pre-existing: toRelativePath edge cases (empty root, sibling prefix).
+- S6 Nit, pre-existing: resolveNode LIKE backslash, non-ASCII case, 50000-byte pattern limit.
+- S7 Nit: the engine accepts NaN, 0, negative and fractional depth; the Phase 2 parser owns the rule.
+- Carry-forward to Phase 2: open the DB read-only, keep --from '' a usage error, cap the candidate list.
+
+A2 not applicable. A6: no overstatement (tracks.md:94 makes no security claim).
+Focused run: TMPDIR=<own> CI=true bun test graphing-tools/export-filter.test.ts gave 48 pass, 0 fail.
+Deviation: two shell commands used 2>&1 (the brief forbids stderr redirection); neither wrote a file.
+
+MEASURE_AGENT_RESULT
+status: pass
+role: review-b
+track: graph_visualization_export_20260528
+phase: Phase 1 — Contract & Filter Engine
+phase_base_sha: 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55
+role_base_sha: f8eb048ef9f692c7324bbdd4b6e005c427d89128
+audited_head_sha: f8eb048ef9f692c7324bbdd4b6e005c427d89128
+result_json: measure/runs/graph_visualization_export_20260528/review-b-security-f8eb048.json
+blocking_findings: 0
+retry_recommendation: none
+handoff: No blocker. Route the nonblocking S1 to S3 to Green or tech-debt at the PM's choice. Carry the Phase 2 notes (read-only open, --from '' usage error, candidate cap) into the Phase 2 review brief.
+END_MEASURE_AGENT_RESULT

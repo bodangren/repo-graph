@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "graph_visualization_export_20260528",
+  "phase": "Phase 1 — Contract & Filter Engine",
+  "baseline_sha": "56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55",
+  "role_base_sha": "f8eb048ef9f692c7324bbdd4b6e005c427d89128",
+  "phase_base_sha": "56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55",
+  "audited_head_sha": "f8eb048ef9f692c7324bbdd4b6e005c427d89128",
+  "status": "pass",
+  "summary": "selectExportGraph (graphing-tools/export-filter.ts) meets V3 rules 1 to 27 and strategy section 6.2. An independent SQL oracle (recursive CTE closure, json_each placeholder rule, SQL edge counts) agrees with the engine on 560 of 560 option sets on two real scans: a 4-file TypeScript project and this repository (6736 nodes, 8722 edges). The sets cover depth 1 to 11 and 50, both edge directions, and placeholder roots. --from agrees with the real resolveNode in 26 cases. 22 of 23 mutants fail a named EF test. The survivor (placeholders walked) gives the same output on G1 and on the real repository scan, because each placeholder there is a leaf. Query count is 3 to 6 for each call, also at 10 000 nodes (93 ms). The database hash and mtime do not change. commands.ts, resolve.ts, paths.ts, meta.ts and contract.ts have no diff in the phase range. Targeted 48 pass; EXISTING_SET 316 pass; FULL 1246 pass, 7 skip, 0 fail. No blocking finding.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/opus#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Tech-debt] review-a: Mutant 'placeholders-walked' (remove export-filter.ts:113 'if (placeholders.has(candidate) && !includePlaceholders) continue;') survives: 48 pass, 0 fail. The EF-8 claim 'no placeholder is walked' only checks that no placeholder is in the output, and the node filter already removes it. In G1 each placeholder is a leaf (P1 and P2 have one caller, P3 none). In the real repository scan, the top placeholders have one distinct caller and no outgoing edge, so the mutant gives equal output (12 root and depth runs compared). The code is correct. Proposed fix: add a fixture where one placeholder has two callers, and assert that the closure from one caller at depth 2 does not reach the other caller.",
+    "N2 [Minor] review-a: A file_path outside the project root that starts with the root text is relativized. Root '/rg-fixture' and path '/rg-fixture2/x.ts' give '../rg-fixture2/x.ts' (in-memory probe). RA-17 and spec V3 rule 26 say the stored value stays when the path is outside the root. The cause is the shared helper paths.ts:11 (startsWith(root) without a separator). A normal scan stores only paths under the root, and existing commands print the same value through the same helper. RC-3 forbids a paths.ts change in Phase 2. Proposed fix: a tech-debt item to check root + '/' in toRelativePath, with a caller audit.",
+    "N3 [Nit] review-a: Stale plan evidence. The Phase 1 closeout gate (test-strategy.md section 2 and section 8) asks for mutation receipts M1 to M8 with the failing IDs in the log. No plan line and no file under measure/runs records them. This review ran them, and each one fails a named test (see evidence). Also, the Red task in plan.md is [x], but its 16 sub-items (EF-0 to EF-14 and 'Engine only') stay [ ]. The Green commit message is 'feat(export): add the shared export filter engine', but the plan line says 'feat(export): add shared filter engine for graph exports'.",
+    "N4 [Nit] review-a: test-strategy.md EF-12 says the distinct triple count is 'above 12 000'. The synthetic edge function has period 10 000 (edge j and edge j + 10 000 have the same source and target), so the 10k database holds exactly 10 000 distinct triples. EF-12 asserts '>= 10000' and the oracle value. The Red log (mid-red-56217b0.log:43-45) flags the mismatch, but no strategy update records it. Phase 2 ED-7 and Phase 3 EH-10 text that says '13 000 edges' must use the distinct count.",
+    "N5 [Nit] review-a: The engine accepts depth 0 and NaN without an error and returns the root only (in-memory probe). This follows RA-8, which puts the whole-number check in parseExportDotArgs and parseExportHtmlArgs. Phase 2 CC-2 must prove that the parser rejects 0, negative, decimal, '1e1' and '' before any engine call."
+  ],
+  "evidence": [
+    "HEAD = f8eb048ef9f692c7324bbdd4b6e005c427d89128 = role_base_sha = audited_head_sha (git rev-parse HEAD). Tracked files are clean. Untracked files are role logs under measure/runs/graph_visualization_export_20260528/ only.",
+    "Scope: git diff --name-only 56217b0..f8eb048 gives export-filter.ts (new, 179 lines, commit ccf1a9f), export-filter.test.ts, export-fixtures.test.ts, measure/generated/architecture.json, plan.md, verify-notes.md. git diff 56217b0..f8eb048 -- commands.ts resolve.ts contract.ts paths.ts meta.ts prints nothing. The contract types (commit 9010097, an ancestor of 56217b0) at contract.ts:193-250 match strategy section 6.1 and 6.2.",
+    "V3 rule mapping in code: pool and closure export-filter.ts:88-122 (both directions :110-111, node rows only :112, placeholders only with unresolved :113, depth default 1 and clamp with one note :101-103); placeholder by tag with JSON parse guard :34-42; node-type and package rules :48-61 (NULL package never matches :55); root kept :130; edge filter, keep rule and dangling or filtered counts :132-149; prune with --edge-type except root :151-161; distinct triples :78; byte order :30-32, :172, :175; toRelativePath only with a root and a non-empty path :169; empty note last :177; ambiguous candidates relativized :91-96; placeholder root gives none :99.",
+    "Independent oracle (scratch copy of HEAD under /home/daniebo/.cache/repo-graph-scratch/review-a-f8eb048/copy): plain SQL with a recursive CTE over UNION of both edge directions joined to nodes, a placeholder CTE through json_valid, json_type and json_each, the node-type CASE, the package rule, distinct edge triples, the kept, dangling and filtered counts, and the prune. Compared node ids and order, edge triples and order, notes, and type, name, package_id and file_path of each node. Result: checks 560, mismatches 0. tiny.db (22 nodes, 26 edges, 6 placeholders, roots alpha, run, gamma, file a.ts, placeholder interface:*:Kind) and repo.db (scan of the HEAD tree, 6736 nodes, 8722 edges, 4264 placeholders, roots printHelp, persistPartialGraph, evaluateConfigEnv, file baseline.test.ts, placeholder class:*:Error). Each root runs at depth undefined, 1 to 10, 11 and 50 with 5 filter combinations. Each database runs 17 option sets without from.",
+    "Read-only: sha256 and mtime of tiny.db and repo.db are equal before and after all 560 runs (hashSame=true mtimeSame=true). EF-14 static check and grep: export-filter.ts holds only SELECT statements.",
+    "--from against the real resolveNode: id, exact name, case-insensitive name, partial name, file id and basename give single and engine ok with the root in the output; the absolute path, 'zzz_nomatch', '%' and '_' give none at both; 'dup', 'Kind', 'main', 'selectExportGraph' and '' give ambiguous at both, with the same candidate ids in the same order and filePath relativized (for example ./src/c.ts); placeholder roots interface:*:Kind, 'Error' and class:*:Error give single in resolveNode and none in the engine; class:*:Error with nodeTypes ['unresolved'] gives ok with the root.",
+    "Scale and query count (prepare and query wrapped): synthetic 10 000 nodes and 13 000 edge rows: {} 3 queries 93 ms 10000 nodes 10000 edges; from n0 at depth 1, 4, 10, 11: 5 queries, 15 to 26 ms, the depth 11 run has one note 'Note: depth 11 clamped to 10'; edgeTypes calls 3 queries 102 ms. repo.db: {} 3 queries 21 ms; from printHelp depth 10 5 queries 25 ms; none 6 queries; ambiguous 5 queries.",
+    "Empty results on repo.db: nodeTypes widget, packages nosuch with edgeTypes calls, and edgeTypes nosuch each give kind ok, 0 nodes, 0 edges, notes equal to the empty note only.",
+    "Mutations (scratch copy, inline bun -e runner, file restored: 'restored: true'): M6 outgoing only: EF-8 (4 tests), EF-9b, EF-10 c5. Depth off by one (hop <= depth): EF-8 (3), EF-9a, EF-9b, EF-10 (4). M7 clamp at 11: EF-10 depth 11 and 100. M7 warn twice: EF-10 depth 11 and 100. M2 node filter inside the closure: EF-9a. M4 NULL package matches: EF-2 (3). M4 first package only: EF-2 web,root. Unresolved pseudo-type ignored: EF-4 (2), EF-7 placeholder roots, EF-9f. M1 no tag placeholder: 16 tests incl. EF-1, EF-4, EF-13. Edge-type prune removed: EF-5 (4), EF-6 (2), EF-9d. M5b root pruned by edge type: EF-9d, EF-9e. Dropped counts swapped: 13 tests incl. EF-1 to EF-6, EF-13. Other-type edges counted: EF-5 (3), EF-6 (2). Default string node sort: EF-1, EF-2, EF-12. No edge sort: EF-1, EF-12. M3 no dedupe: EF-9c, EF-9f, EF-12. M5 root exception removed: EF-9b, EF-9c, EF-9f. M8 query per node: EF-12. Placeholder root resolves: EF-7. No relative path: EF-1, EF-11. No empty note: EF-2, EF-3, EF-5 (2), EF-6, EF-11. Ambiguous paths not relative: EF-7 (2). Survivor: placeholders walked (N1). 22 of 23 killed. The strategy receipts M1 to M8 all fail their named tests.",
+    "Survivor check: a second module copy with export-filter.ts:113 removed gives equal node and edge counts to HEAD on repo.db for printHelp, persistPartialGraph, evaluateConfigEnv at depth 1, 2, 3, 10 and on tiny.db and repo.db for roots that call a placeholder at depth 2 and 3. SQL shows the top placeholders in repo.db have 1 distinct caller and 0 outgoing edges.",
+    "Callers (repo-graph callers on the scratch scan): selectExportGraph has no production caller at this phase; the tests reach it through importModule('export-filter'). Phase 2 adds the CLI callers.",
+    "Plan claims (A5): plan.md Green evidence 'targeted 48 pass, EXISTING_SET 316 pass, FULL 1246 pass and 7 skip, 0 fail' matches the live runs below. verify-notes.md numbers (2472 nodes, 3565 edges, 'Dropped edges: dangling=359, filtered=4264', depth 11 note) match this review's scan of the same tree (repo {} nodes 2472 edges 3565, same note).",
+    "Process note: the first targeted test command used '2>&1' to merge stderr. The brief forbids stderr redirections. All later commands used no redirection. The command only read output and changed no file.",
+    "A3/A4/A5: this phase changed no orchestration script, framework contract test or registry, so the framework-wide checks do not apply. Inside the phase, parseDroppedNote (export-fixtures.test.ts:405-411) parses labeled integers with an anchored regex, so A3 holds; EF-0 checks that the fixture holds placeholders, a doubled row and dangling targets, so A4 holds."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git diff --stat 56217b0..f8eb048; git log --oneline 56217b0..f8eb048",
+    "git diff 56217b0..f8eb048 -- graphing-tools/commands.ts graphing-tools/resolve.ts graphing-tools/contract.ts graphing-tools/paths.ts graphing-tools/meta.ts (empty)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/review-a-f8eb048/tmp-t1 CI=true bun test graphing-tools/export-filter.test.ts (48 pass, 0 fail, 210 expect calls)",
+    "bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run doctor ('=== Doctor passed ===', exit 0)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/review-a-f8eb048/tmp-es CI=true bun test <EXISTING_SET, 12 files> (316 pass, 0 fail, EXIT=0)",
+    "git archive --format=tar HEAD | tar -x -C /home/daniebo/.cache/repo-graph-scratch/review-a-f8eb048/copy",
+    "bun graphing-tools/repo-graph.ts scan <copy> <scratch>/repo.db (6736 nodes, 8722 edges); bun -e tiny project build and scan (22 nodes, 26 edges)",
+    "bun -e mutation runner in <copy> (23 mutants, 22 killed, restored: true)",
+    "bun -e SQL oracle in <copy> (checks 560, mismatches 0, hashSame=true, mtimeSame=true)",
+    "bun -e resolution, empty result, query count and scale probe in <copy>",
+    "bun -e survivor equivalence probe and sibling-prefix and depth 0 probe in <copy>",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" (1246 pass, 7 skip, 0 fail, 1253 tests across 65 files, 128.07 s)"
+  ],
+  "changed_files": [
+    "graphing-tools/export-filter.test.ts",
+    "graphing-tools/export-filter.ts",
+    "graphing-tools/export-fixtures.test.ts",
+    "measure/generated/architecture.json",
+    "measure/tracks/graph_visualization_export_20260528/plan.md",
+    "measure/tracks/graph_visualization_export_20260528/verify-notes.md"
+  ],
+  "ratings": [
+    { "axis": "correctness", "score": 4, "evidence": "The SQL oracle gives checks 560, mismatches 0 on tiny.db and repo.db; the one edge gap is the sibling-prefix path from paths.ts:11 (N2)." },
+    { "axis": "test_meaning", "score": 4, "evidence": "22 of 23 mutants fail a named EF test; 'placeholders walked' (export-filter.ts:113) survives because no fixture has a placeholder with two neighbours (N1)." },
+    { "axis": "scope_discipline", "score": 5, "evidence": "git diff 56217b0..f8eb048 adds only export-filter.ts in production and leaves commands.ts, resolve.ts, paths.ts, meta.ts and contract.ts unchanged." },
+    { "axis": "evidence_quality", "score": 4, "evidence": "plan.md counts (48, 316, 1246/7/0) match the live runs, but the M1 to M8 mutation receipts that the closeout gate asks for are not recorded (N3)." }
+  ]
+}

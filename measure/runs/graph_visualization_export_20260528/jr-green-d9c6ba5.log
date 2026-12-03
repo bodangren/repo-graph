@@ -1,0 +1,61 @@
+Green log: graph_visualization_export_20260528, Phase 1 — Contract & Filter Engine
+Role: Green for Phase 1
+
+BASES
+- phase_base_sha = 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55
+- role_base_sha = d9c6ba530f1837ff9dd1670d5060dff855058436
+- Verified `git rev-parse HEAD` at role start.
+- Red commit d9c6ba530f1837ff9dd1670d5060dff855058436 is within phase_base_sha..HEAD.
+- Preserved the pre-existing untracked run artifacts.
+
+RED RERUN
+- Command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch/green-d9c6ba5-target CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/export-filter.test.ts"`
+- Result: 48 pass, 0 fail, 210 expect() calls; exit 0.
+
+IMPLEMENTATION
+- Added `graphing-tools/export-filter.ts` with `selectExportGraph(db, options)`.
+- The engine selects packages, node types, unresolved placeholders, and edge types.
+- The engine resolves `from`, walks closure in both directions, clamps depth, and returns typed resolution results.
+- The engine deduplicates and byte-sorts graph rows. It returns ordered depth, dropped-edge, and empty-selection notes.
+- Updated the build graph with `repo-graph update ./graph.db graphing-tools/export-filter.ts`.
+- Implementation commit: ccf1a9fc76ee3e124a3f494ca3f78c3144a3d0ab.
+
+GATES
+- EXISTING_SET: 316 pass, 0 fail across 12 files; exit 0.
+- `bun run typecheck`: exit 0.
+- `bun run typecheck:compat`: exit 0.
+- `bun run lint`: exit 0.
+- `bun run generate`: exit 0.
+- `bun run doctor`: exit 0 after committing generated facts. The earlier run exited 1 because generated facts were uncommitted.
+- FULL through the heavy wrapper: 1246 pass, 7 skip, 0 fail; 1253 tests across 65 files; exit 0.
+
+COMMITS AND PLAN
+- Green implementation commit: ccf1a9fc76ee3e124a3f494ca3f78c3144a3d0ab.
+- Generated-facts commit: e00680b.
+- Plan-evidence commit: 95be1b5.
+- The Green task records implementation commit `ccf1a9f`.
+- The Red task records `6288d41 (r2 fix d9c6ba5)`.
+- The Phase 1 manual-verification task remains [ ] for the Build session, as required.
+- Updated graph facts after the structural TypeScript edit with `repo-graph update ./graph.db graphing-tools/export-filter.ts`.
+
+MECHANICAL GATE
+- Command: `env GREEN_TEST_COMMAND="TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/export-filter.test.ts" python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role jr-green --track graph_visualization_export_20260528 --phase "Phase 1 — Contract & Filter Engine" --baseline d9c6ba530f1837ff9dd1670d5060dff855058436 --log-file measure/runs/graph_visualization_export_20260528/jr-green-d9c6ba5.log`
+- Output: INFO: no heavy-run wrapper found; running gate commands directly; FAIL: current phase still has 1 non-deferred incomplete tasks; Exit code: 1
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: blocked
+track: graph_visualization_export_20260528
+phase: Phase 1 — Contract & Filter Engine
+phase_base_sha: 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55
+role_base_sha: d9c6ba530f1837ff9dd1670d5060dff855058436
+head_sha: e00680b1cbec824a722c0fb001d8ef94a5bcb3c9
+commits: ccf1a9f, 95be1b5, e00680b1cbec824a722c0fb001d8ef94a5bcb3c9
+tasks_flipped_to_x: Green Phase 1 shared filter engine; evidence commit ccf1a9fc76ee3e124a3f494ca3f78c3144a3d0ab.
+tasks_flipped_to_b: none.
+targeted_red_output: 48 pass, 0 fail, 210 expect() calls; exit 0.
+full_suite_output: 1246 pass, 7 skip, 0 fail; 1253 tests across 65 files; exit 0.
+new_files: graphing-tools/export-filter.ts; measure/runs/graph_visualization_export_20260528/jr-green-d9c6ba5.log.
+dispositions: none
+handoff: All code gates pass. The mechanical role gate fails because it counts the unchanged Build manual-verification task as incomplete. The brief requires that task to remain unchanged. The orchestrator must resolve the gate conflict before review handoff.
+END_MEASURE_AGENT_RESULT                           

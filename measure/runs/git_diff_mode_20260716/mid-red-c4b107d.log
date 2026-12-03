@@ -1,0 +1,133 @@
+# Mid-Red log — git_diff_mode_20260716 — Phase 3 retry round 2 (r2)
+
+Role: Measure Mid Red. Session: Red r2 · P3 · git_diff_mode.
+Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius.
+Phase heading: "Phase 3 — Blast Radius & Staleness Guard (D3, D4)".
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+- `phase_base_sha` (immutable, supplied): `c4b107d32488f4559b7950fd97b1e0388cd2e484`
+- `role_base_sha` (supplied): `c4b107d32488f4559b7950fd97b1e0388cd2e484`
+- Verified with `git rev-parse HEAD` before editing: `c4b107d32488f4559b7950fd97b1e0388cd2e484`.
+- `git status --short` before editing: `M measure/tracks/git_diff_mode_20260716/plan.md`
+  (Green's `[~]` to `[x]` flips on the two Phase 3 Red tasks; preserved,
+  not reverted). No other dirty path.
+
+## Scope
+
+Owned files (test setup only; no production code):
+- `graphing-tools/diff-guard.test.ts` (D4-4 fixture and assertions fixed;
+  no other test changed; all other tests keep their meaning)
+
+No production module was created or edited. `graphing-tools/diff-fixtures.ts`
+is untouched; the new constant lives inside the test file. No stray files
+left in the repo (the scratch probe directory was removed). Scratch work
+stayed under `/home/daniebo/.cache/repo-graph-scratch/` (own
+subdirectories per run).
+
+## Defect and diagnosis (Option A)
+
+Green reported that D4-4 fails against a correct reading of spec D4:
+`--strict` exits 1 when ANY changed file is stale, but the `fiveCurrentDb`
+fixture left a changed file stale. A real probe (fresh `makeDiffFixture()`,
+copy, `update` of the old five, then `isFileStale` per file of the
+`HEAD~2 --committed` file list) printed:
+
+- `src/a.ts -> current`, `src/doc.ts -> current`, `src/sp ace é.ts -> current`,
+  `src/tagged.ts -> current`
+- `src/c.tsx -> stale` (the defect: never updated in `fiveCurrentDb`)
+- added/removed files (`extra`, `gone`, `new`, `old`, `renamed`, `stable`) -> `missing`
+
+`--committed` drops `src/b.ts` and `src/staged.ts` from the diff, so the
+updated `src/b.ts` never mattered; the one stale voice was `src/c.tsx`,
+which the old `STALE_FIVE` list (a, b, doc, sp ace, tagged) did not cover.
+
+## Fix (test setup only, intent unchanged)
+
+- New `CURRENT_FIVE` constant: `src/a.ts`, `src/c.tsx`, `src/doc.ts`,
+  `src/sp ace é.ts`, `src/tagged.ts` — exactly the strategy D4-4 list
+  ("a DB copy with a.ts, c.tsx, doc.ts, sp ace é.ts, tagged.ts current")
+  and exactly the modified files of the `--committed` diff. `fiveCurrentDb`
+  now updates these five, so every changed file in the diff is either
+  current (scan-current), added, removed, or `unknown` — no stale one.
+- D4-4 preconditions, the scan-current naming assertion, and the null-count
+  assertions now use `CURRENT_FIVE`. The "five" count claim and the test
+  name are unchanged, as the orchestrator allowed.
+- FX-3 asserts `CURRENT_FIVE` current for the `fiveCurrentDb` variant
+  (plus the unchanged no-fallback guards). D4-1/D4-2 use `cCurrentDb`
+  and are untouched.
+- M21 (`--strict` fails on `scan-current`) is still killed by D4-4: with
+  the fixed fixture all in-diff files are scan-current, so M21 code exits
+  1 where the test expects 0. D4-3 is likewise still M21-proven.
+
+## Red command (run through the heavy wrapper)
+
+Command:
+`TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts"`
+
+Result: 20 tests across 2 files — 3 pass, 17 fail, 82 expect() calls
+(same totals as round 1; the only delta is the D4-4 fixture).
+
+Passing by design (3): FX-3 in `diff-blast.test.ts`, FX-3 in
+`diff-guard.test.ts`, the ARC-4 identifier check.
+
+Failing for the expected Red reasons (17): D3-1 to D3-9, T5, T6, the
+ARC-4 export check, D4-1 to D4-5. D4-4 now fails past its fixture
+preconditions (exit `0` holds; stderr is empty because the Red code
+emits no scan-current line yet) — the missing D4 behavior, not a setup
+error. D4-1/D4-2 fail exactly as in round 1 (unaffected).
+
+No failing test sits outside the two new files. No new test passes
+vacuously (see the round-1 log for the per-test non-vacuity notes; the
+reworked D4-4 asserts the `current` precondition for each of the five
+files, a non-empty stderr gate, and null counts before the mirror
+equality).
+
+## Other gates
+
+- `bun run typecheck`: exit `0`.
+- Phase 1 and Phase 2 files (focused, own TMPDIR run): 67 pass,
+  0 fail, 9176 expect() calls.
+- EXISTING_SET (strategy section 2, focused, own TMPDIR run):
+  309 pass, 0 fail, 10 files, 983 expect() calls.
+
+## Commits
+
+- Test commit: `test(diff): make the D4-4 fixture hold only current changed files`
+  (`dd44db96a755a95ddc388130bb37957d724a4dc2`: `graphing-tools/diff-guard.test.ts` only).
+- Plan commit: `measure(plan): record git_diff_mode Phase 3 Red r2 evidence`
+  (this commit: plan.md, this log, generated architecture.json).
+
+## Handoff notes for Green
+
+- D4-4's `fiveCurrentDb` updates `CURRENT_FIVE` (a, c.tsx, doc,
+  sp ace é, tagged): the full modified set of the `--committed` diff.
+  `src/b.ts` stays stale in that DB but `--committed` drops it, so it
+  warns nothing. The scan-current line must name all five in-diff files
+  and hold `repo-graph update` (strategy-literal reading, as in round 1).
+- Everything else from the round-1 handoff still stands (D3-1 b.ts
+  count 2, the `./`-prefix normalization and seed drop in D3-2, T5/T6
+  DB-seed blast radius, no helper change needed).
+- Plan state: the Tests D4 task is `[~]` with Evidence lines (round 1 plus
+  this r2 line) until Green re-verifies the fixed test — the mid-red gate
+  requires one `[~]` while phase tasks remain incomplete, and Green
+  re-flips it to `[x]` on accept. The Tests D3 task keeps Green's `[x]`.
+  Their Add sub-items stay `[ ]` for Green. The `[~]` held only while
+  editing, per the guard.
+
+```
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+baseline_sha: c4b107d32488f4559b7950fd97b1e0388cd2e484
+role_base_sha: c4b107d32488f4559b7950fd97b1e0388cd2e484
+phase_base_sha: c4b107d32488f4559b7950fd97b1e0388cd2e484
+commits: test(diff): make the D4-4 fixture hold only current changed files dd44db96a755a95ddc388130bb37957d724a4dc2 (graphing-tools/diff-guard.test.ts); measure(plan): record git_diff_mode Phase 3 Red r2 evidence (this commit: plan.md, this log, generated architecture.json)
+tests_run: RED_TEST_COMMAND through H (exit 1; 3 pass, 17 fail, 20 tests, 82 expect() calls); bun run typecheck (exit 0); Phase 1 and 2 files focused (exit 0; 67 pass, 0 fail); EXISTING_SET focused (exit 0; 309 pass, 0 fail, 10 files)
+files_changed: graphing-tools/diff-guard.test.ts; measure/runs/git_diff_mode_20260716/mid-red-c4b107d.log; measure/tracks/git_diff_mode_20260716/plan.md; measure/generated/architecture.json
+plan_updates: the Tests D4 task is [~] with an added r2 Evidence sub-bullet carrying the r2 test commit sha (stays [~] until Green re-verifies; the gate requires one [~] while phase tasks remain incomplete); the Tests D3 task keeps [x]; Add sub-items stay [ ] for Green
+known_failures: 17 intended Red failures (D3-1 to D3-9, T5, T6, ARC-4 export check, D4-1 to D4-5; pending — D3-1 to D3-9, T5, T6, ARC-4 export check, D4-1 to D4-5)
+handoff: Green implements D3+D4 per plan.md; D4-4 fixture now holds only current changed files (CURRENT_FIVE: a, c.tsx, doc, sp ace e, tagged) with no stale voice for --strict; round-1 handoff notes otherwise stand; no helper change needed
+END_MEASURE_AGENT_RESULT
+```

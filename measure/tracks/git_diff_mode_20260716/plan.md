@@ -35,7 +35,7 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 
 ---
 
-## Phase 2 — Change Classification (D2)
+## Phase 2 — Change Classification (D2) [checkpoint: a24548c]
 
 - [x] Task: Tests D2 — classification (`graphing-tools/diff-classify.test.ts`, Red) — b5e2dd6
     - Evidence: 0a5d6b5 test(diff) Red — failing-first results in measure/runs/git_diff_mode_20260716/mid-red-7c400e8.log; `bun run typecheck` pass; Phase 1 files 46 pass; EXISTING_SET 309 pass, 0 fail

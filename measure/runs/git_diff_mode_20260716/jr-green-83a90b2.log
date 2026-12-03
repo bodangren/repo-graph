@@ -1,0 +1,72 @@
+# Green log — git_diff_mode_20260716 — Phase 2 (D2)
+
+Role: Measure Jr Green. Session: Green · P2 · git_diff_mode.
+Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius.
+Phase heading: "Phase 2 — Change Classification (D2)".
+Repo: `/home/daniebo/Desktop/repo-graph` (master).
+
+- Immutable `phase_base_sha`: `7c400e81278e226ba81f72b62bea884ab2b68299`.
+- Separate `role_base_sha`: `83a90b23602ba7be635a2ff2c2d0d0d007db3b19`.
+- Verified role base at `HEAD` with a clean tree before editing.
+- Confirmed Red commit `0a5d6b5a833e32c0b02f5a29e141241105bdfccf` is in `phase_base_sha..HEAD` before implementation.
+- Committed Red test `graphing-tools/diff-classify.test.ts` stayed unchanged.
+
+## Red reproduction
+
+Command:
+`TMPDIR=<dedicated scratch> CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff-classify.test.ts"`
+
+The initial Green run reproduced Red: 16 tests, 4 pass, 12 fail, 65 expect calls. Failures were D2-1 to D2-10, D2-12, and the `edgeKey` export check in ARC-3.
+
+D2-5 follows the probe and committed test: nodes changed 2; edges added 0 and removed 0. The C1 and C2 scans both resolve the same two calls edges.
+
+## Implementation
+
+- `graphing-tools/diff.ts` reads stored node and outgoing edge rows. It compares them with an in-memory `scanProject` snapshot and never writes to the DB.
+- It classifies added, removed, modified, and unknown files. It counts node additions, removals, and changes by id, line span, summary, documentation, and tags.
+- It compares outgoing edges by `edgeKey`. `graphing-tools/persistence.ts` exports `edgeKey` without changing its body or key format.
+- It handles scan-current files, the 500-file parse budget, and the closure budget of 2000 files, depth 3, and 1000 relationship owners.
+- Human paths escape control characters. The JSON paths remain exact.
+- No D3 or D4 behavior was added. `incremental.ts` stayed unchanged.
+
+## Verification
+
+- Phase 2 targeted command through the heavy wrapper: exit 0; 16 pass, 0 fail, 3759 expect calls.
+- Phase 1 files through the heavy wrapper: exit 0; 46 pass, 0 fail, 344 expect calls.
+- EXISTING_SET through the heavy wrapper: exit 0; 309 pass, 0 fail, 983 expect calls.
+- FULL through the heavy wrapper: exit 0; 1158 pass, 7 skip, 0 fail, 27628 expect calls, 60 files.
+- `bun run typecheck`: exit 0.
+- `bun run typecheck:compat`: exit 0.
+- `bun run lint`: exit 0.
+- `bun run generate`: exit 0.
+- `bun run doctor` before generated-artifact commit: exit 1 because `architecture.json` had uncommitted generated changes. Doctor must be rerun after the generated-facts commit.
+- Updated `graph.db` for `graphing-tools/diff.ts` and `graphing-tools/persistence.ts`: 1045 to 1124 nodes, 3487 to 3586 edges.
+
+## Plan and commit evidence
+
+- Implementation commit: `be1fc38a03f988b91423f8744e9273477a44cdf8`.
+- First plan-evidence commit: `d33b273c30537c15cb0901f548c9105e436a681d`.
+- Follow-up plan status commit: `e94752fed590e68b4c83979cc5e8d5ca27286431`.
+- The plan marks the D2 Red tests and D2 Green implementation complete with SHA evidence.
+- The Phase 2 manual verification task stays blocked for Build: `[b]` with `(deferred:build)`.
+
+New file added: `measure/runs/git_diff_mode_20260716/jr-green-83a90b2.log`.
+
+```
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 2 — Change Classification (D2)
+baseline_sha: 83a90b23602ba7be635a2ff2c2d0d0d007db3b19
+role_base_sha: 83a90b23602ba7be635a2ff2c2d0d0d007db3b19
+phase_base_sha: 7c400e81278e226ba81f72b62bea884ab2b68299
+commits: feat(diff): classify changed graph state be1fc38a03f988b91423f8744e9273477a44cdf8; measure(plan): record D2 Green evidence d33b273c30537c15cb0901f548c9105e436a681d; measure(plan): close Phase 2 Red checklist e94752fed590e68b4c83979cc5e8d5ca27286431; generated facts commit pending
+ tests_run: targeted Red reproduced exit 1 (4 pass, 12 fail); targeted Green exit 0 (16 pass, 0 fail); Phase 1 exit 0 (46 pass); EXISTING_SET exit 0 (309 pass); FULL exit 0 (1158 pass, 7 skip, 0 fail); typecheck/typecheck:compat/lint/generate exit 0; doctor pending generated-facts commit
+files_changed: graphing-tools/diff.ts; graphing-tools/persistence.ts; measure/tracks/git_diff_mode_20260716/plan.md; measure/generated/architecture.json; measure/runs/git_diff_mode_20260716/jr-green-83a90b2.log
+plan_updates: Tests D2 marked [x] with Red SHA evidence; Implement D2 classification marked [x] with implementation SHA and verification evidence; manual verification marked [b] (deferred:build)
+known_failures: none
+handoff: Phase 2 behavior is implemented; D2-5 uses the committed probe-observed 0/0 edge delta; manual verification remains with Build; immutable phase_base_sha is 7c400e81278e226ba81f72b62bea884ab2b68299; final implementation HEAD is be1fc38a03f988b91423f8744e9273477a44cdf8
+ dispositions: none
+END_MEASURE_AGENT_RESULT
+```

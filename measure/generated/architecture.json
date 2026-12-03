@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T01:50:16.982Z",
+  "generated_at": "2026-12-03T02:23:13.919Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -320,7 +320,7 @@
         "type": "file",
         "path": "diff.ts",
         "extension": "ts",
-        "size": 3969
+        "size": 14121
       },
       {
         "type": "file",
@@ -596,7 +596,7 @@
         "type": "file",
         "path": "persistence.ts",
         "extension": "ts",
-        "size": 35103
+        "size": 35110
       },
       {
         "type": "file",
@@ -1464,7 +1464,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/plan.md",
                 "extension": "md",
-                "size": 8342
+                "size": 8918
               },
               {
                 "type": "file",
@@ -2332,6 +2332,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/jr-green-83a90b2.log",
+                "extension": "log",
+                "size": 4901
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/jr-green-c9b55c7.log",
                 "extension": "log",
                 "size": 3624
@@ -2418,7 +2424,7 @@
                 "type": "file",
                 "path": "runs/git_diff_mode_20260716/mid-red-7c400e8.log",
                 "extension": "log",
-                "size": 9426
+                "size": 9546
               }
             ]
           }
@@ -2450,7 +2456,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 76035
+            "size": 76372
           }
         ]
       },

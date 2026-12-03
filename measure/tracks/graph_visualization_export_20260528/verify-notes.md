@@ -50,9 +50,9 @@ Setup scanned this repository into the scratch DB through the heavy wrapper (the
 | `export-dot <db> --from no-such-function-xyz` | 1 | `(no matches): no-such-function-xyz`; stdout 0 bytes |
 | `-o <scratch>/nested/a/b/out.dot` (missing folders) | 0 | stdout empty; `Wrote /home/daniebo/.cache/repo-graph-scratch/export-verify-p2/nested/a/b/out.dot: 608 nodes, 892 edges`; file holds 263425 bytes, exactly the stdout document minus the one `console.log` newline, and validates direct |
 | rerun `-o` over junk content | 0 | file replaced, byte-equal to the first `-o` file; same `Wrote` line |
-| `-o` the database path | 2 | `Refused --output: target is the database file: ...`; stdout empty |
-| `-o` a symlink to the database | 2 | `Refused --output: target is the database file: .../link.db`; stdout empty |
-| `-o` an existing directory | 2 | `Refused --output: target is a directory: ...`; stdout empty |
+| `-o` the database path | 2 | `Refused --output .../graph.db: it is the database file.`; stdout empty |
+| `-o` a symlink to the database | 2 | `Refused --output .../link2.db: it is the database file.`; stdout empty |
+| `-o` an existing directory | 2 | `Refused --output .../adir2: it is a directory.`; stdout empty |
 | `export-dot <scratch>/absent/missing.db` | 2 | `Database not found: ...`; stdout empty; no `absent` folder created |
 | `export-dot <db> --bogus` | 2 | `Usage error: unknown option --bogus. Usage: repo-graph expor...`; stdout empty |
 | `--from a --depth 0`, `--depth abc`, `--depth 1.5` | 2 | `Usage error: --depth needs a whole number of 1 or more...`; stdout empty |

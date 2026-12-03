@@ -785,16 +785,16 @@ async function handleExportDot(args: ExportDotCommandArgs): Promise<number> {
     const dbRealPath = realpathSync(args.dbPath);
     if (existsSync(outputPath)) {
       if (statSync(outputPath).isDirectory()) {
-        console.error(`Refused --output: target is a directory: ${outputPath}`);
+        console.error(`Refused --output ${outputPath}: it is a directory.`);
         return ExitCode.Ambiguous;
       }
       if (realpathSync(outputPath) === dbRealPath) {
-        console.error(`Refused --output: target is the database file: ${outputPath}`);
+        console.error(`Refused --output ${outputPath}: it is the database file.`);
         return ExitCode.Ambiguous;
       }
     }
     if (outputPath === resolve(args.dbPath)) {
-      console.error(`Refused --output: target is the database file: ${outputPath}`);
+      console.error(`Refused --output ${outputPath}: it is the database file.`);
       return ExitCode.Ambiguous;
     }
   }

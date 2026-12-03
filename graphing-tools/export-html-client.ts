@@ -39,6 +39,13 @@ function screenToWorld(view, sx, sy) {
 function worldToScreen(view, wx, wy) {
   return { x: wx * view.k + view.x, y: wy * view.k + view.y };
 }
+function clientToCanvas(x, y, rect, canvasWidth, canvasHeight) {
+  if (!rect.width || !rect.height) return { x: x, y: y };
+  return {
+    x: (x - rect.left) * canvasWidth / rect.width,
+    y: (y - rect.top) * canvasHeight / rect.height
+  };
+}
 function zoomAt(view, sx, sy, factor, kMin, kMax) {
   var k = Math.max(kMin, Math.min(kMax, view.k * factor));
   if (k === view.k) return { x: view.x, y: view.y, k: view.k };
@@ -47,8 +54,13 @@ function zoomAt(view, sx, sy, factor, kMin, kMax) {
 }
 function fitView(xs, ys, width, height, padding) {
   if (!xs.length || !ys.length) return { x: width / 2, y: height / 2, k: 1 };
-  var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
-  var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+  var minX = xs[0], maxX = xs[0], minY = ys[0], maxY = ys[0];
+  for (var i = 1; i < xs.length; i++) {
+    if (xs[i] < minX) minX = xs[i];
+    if (xs[i] > maxX) maxX = xs[i];
+    if (ys[i] < minY) minY = ys[i];
+    if (ys[i] > maxY) maxY = ys[i];
+  }
   var spanX = maxX - minX, spanY = maxY - minY;
   var usableWidth = Math.max(1, width - padding * 2), usableHeight = Math.max(1, height - padding * 2);
   var k = Math.min(spanX ? usableWidth / spanX : Infinity, spanY ? usableHeight / spanY : Infinity);
@@ -64,10 +76,21 @@ function nodeDetails(nodes, edges, index) {
   }
   return { id: node.id, label: node.label, type: node.type, file: node.file, package: node.package, incoming: incoming, outgoing: outgoing };
 }
+function nodeColor(type) {
+  var types = ["file", "function", "class", "interface", "type_alias", "variable", "import", "export"];
+  var colors = ["#2563eb", "#059669", "#d97706", "#7c3aed", "#dc2626", "#0891b2", "#db2777", "#65a30d"];
+  var known = types.indexOf(type);
+  if (known >= 0) return colors[known];
+  var hash = 0, text = String(type);
+  for (var i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+  return colors[hash % colors.length];
+}
 function legendTypes(nodes) {
   var counts = Object.create(null);
   for (var i = 0; i < nodes.length; i++) counts[nodes[i].type] = (counts[nodes[i].type] || 0) + 1;
-  return Object.keys(counts).sort().map(function(type) { return { type: type, count: counts[type] }; });
+  return Object.keys(counts).sort().map(function(type) {
+    return { type: type, count: counts[type], color: nodeColor(type) };
+  });
 }
 `;
 
@@ -84,7 +107,7 @@ export const CLIENT_BOOT = `
   var ys = data.nodes.map(function(node) { return node.y; });
   var view = fitView(xs, ys, canvas.width, canvas.height, 36);
   var selected = -1, hoverEdge = -1, matches = [];
-  var palette = ["#2563eb", "#059669", "#d97706", "#7c3aed", "#dc2626", "#0891b2"];
+  var dragMoved = false;
   function draw() {
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.save();
@@ -99,7 +122,7 @@ export const CLIENT_BOOT = `
     for (var j = 0; j < data.nodes.length; j++) {
       var node = data.nodes[j];
       context.beginPath(); context.arc(node.x, node.y, j === selected ? 8 : 5, 0, Math.PI * 2);
-      context.fillStyle = palette[j % palette.length]; context.fill();
+      context.fillStyle = nodeColor(node.type); context.fill();
       if (matches.indexOf(j) >= 0) {
         context.beginPath(); context.arc(node.x, node.y, 10, 0, Math.PI * 2);
         context.strokeStyle = "#111827"; context.lineWidth = 1 / view.k; context.stroke();
@@ -119,14 +142,17 @@ export const CLIENT_BOOT = `
     draw();
   });
   canvas.addEventListener("click", function(event) {
+    if (dragMoved) { dragMoved = false; return; }
     var rect = canvas.getBoundingClientRect();
-    var point = screenToWorld(view, event.clientX - rect.left, event.clientY - rect.top);
+    var canvasPoint = clientToCanvas(event.clientX, event.clientY, rect, canvas.width, canvas.height);
+    var point = screenToWorld(view, canvasPoint.x, canvasPoint.y);
     selected = hitTestNode(xs, ys, point.x, point.y, 10 / view.k);
     showDetails(selected); draw();
   });
   canvas.addEventListener("pointermove", function(event) {
     var rect = canvas.getBoundingClientRect();
-    var point = screenToWorld(view, event.clientX - rect.left, event.clientY - rect.top);
+    var canvasPoint = clientToCanvas(event.clientX, event.clientY, rect, canvas.width, canvas.height);
+    var point = screenToWorld(view, canvasPoint.x, canvasPoint.y);
     hoverEdge = hitTestEdge(xs, ys, data.edges, point.x, point.y, 7 / view.k);
     if (hoverEdge >= 0) {
       var type = data.edgeTypes[data.edges[hoverEdge][2]];
@@ -136,19 +162,45 @@ export const CLIENT_BOOT = `
     draw();
   });
   canvas.addEventListener("wheel", function(event) {
-    view = zoomAt(view, event.offsetX, event.offsetY, event.deltaY < 0 ? 1.15 : 0.87, 0.1, 8);
+    var rect = canvas.getBoundingClientRect();
+    var canvasPoint = clientToCanvas(event.clientX, event.clientY, rect, canvas.width, canvas.height);
+    view = zoomAt(view, canvasPoint.x, canvasPoint.y, event.deltaY < 0 ? 1.15 : 0.87, 0.1, 8);
     draw();
   });
   canvas.addEventListener("pointerdown", function(event) {
+    var rect = canvas.getBoundingClientRect();
+    var start = clientToCanvas(event.clientX, event.clientY, rect, canvas.width, canvas.height);
     var startX = event.clientX, startY = event.clientY, originX = view.x, originY = view.y;
-    function move(next) { view.x = originX + next.clientX - startX; view.y = originY + next.clientY - startY; draw(); }
+    function move(next) {
+      var deltaX = next.clientX - startX, deltaY = next.clientY - startY;
+      if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) dragMoved = true;
+      var point = clientToCanvas(next.clientX, next.clientY, rect, canvas.width, canvas.height);
+      view.x = originX + point.x - start.x;
+      view.y = originY + point.y - start.y;
+      draw();
+    }
     function stop() { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", stop); }
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", stop);
   });
   var items = legendTypes(data.nodes);
-  legend.textContent = items.map(function(item, index) {
-    return item.type + " (" + item.count + ")";
-  }).join(" · ");
+  if (legend.appendChild && document.createElement) {
+    for (var itemIndex = 0; itemIndex < items.length; itemIndex++) {
+      var item = items[itemIndex], swatch = document.createElement("span");
+      swatch.style.display = "inline-block";
+      swatch.style.width = "0.7em";
+      swatch.style.height = "0.7em";
+      swatch.style.backgroundColor = item.color;
+      swatch.style.marginRight = "0.25em";
+      legend.appendChild(swatch);
+      var label = document.createElement("span");
+      label.textContent = item.type + " (" + item.count + ") ";
+      legend.appendChild(label);
+    }
+  } else {
+    legend.textContent = items.map(function(item) {
+      return item.type + " (" + item.count + ")";
+    }).join(" · ");
+  }
   draw();
 })();
 `;

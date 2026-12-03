@@ -27,7 +27,12 @@ export function computeLayout(
     Number.isInteger(source) && Number.isInteger(target)
     && source >= 0 && source < count && target >= 0 && target < count,
   );
-  const iterations = Math.max(2, Math.min(24, Math.floor(24000 / count)));
+  const degree = new Float64Array(count);
+  for (const [source, target] of validEdges) {
+    degree[source] += 1;
+    degree[target] += 1;
+  }
+  const iterations = Math.max(2, Math.min(24, Math.floor(240000 / count)));
   let interactions = 0;
   const cellSize = Math.max(18, Math.sqrt((radius * radius * Math.PI) / count) * 3);
 
@@ -49,20 +54,25 @@ export function computeLayout(
     for (let i = 0; i < count; i++) {
       let fx = -x[i]! * 0.0015;
       let fy = -y[i]! * 0.0015;
+      let sampled = 0;
       for (let dx = -1; dx <= 1; dx++) {
+        if (sampled >= 32) break;
         for (let dy = -1; dy <= 1; dy++) {
           const neighbors = cells.get(`${cellX[i]! + dx},${cellY[i]! + dy}`);
           if (!neighbors) continue;
           for (const j of neighbors) {
             if (j === i) continue;
             interactions++;
+            sampled++;
             const deltaX = x[i]! - x[j]!;
             const deltaY = y[i]! - y[j]!;
             const distanceSquared = deltaX * deltaX + deltaY * deltaY + 0.01;
             const force = 22 / distanceSquared;
             fx += deltaX * force;
             fy += deltaY * force;
+            if (sampled >= 32) break;
           }
+          if (sampled >= 32) break;
         }
       }
       vx[i] = (vx[i]! + fx * cooling) * 0.72;
@@ -73,7 +83,8 @@ export function computeLayout(
       const dx = x[target]! - x[source]!;
       const dy = y[target]! - y[source]!;
       const distance = Math.hypot(dx, dy) || 0.001;
-      const force = (distance - 55) * 0.0015 * cooling;
+      const degreeScale = Math.sqrt(Math.max(1, degree[source]!) * Math.max(1, degree[target]!));
+      const force = (distance - 12) * 0.8 / degreeScale;
       vx[source] += dx / distance * force;
       vy[source] += dy / distance * force;
       vx[target] -= dx / distance * force;

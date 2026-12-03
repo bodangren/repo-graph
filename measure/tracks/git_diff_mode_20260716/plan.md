@@ -76,18 +76,19 @@ Features are implemented in dependency order: git-ref discovery first, then clas
     - [x] Add: `--depth` above 10 clamps to 10 with one stderr warning — 349c4e0
     - [x] Add: D3-8 — scan-current file still computes its blast radius — 349c4e0
     - [x] Add: D3-9 — closed `--json` contract (exact key sets) — 349c4e0
-- [~] Task: Tests D4 — staleness guard (`graphing-tools/diff-guard.test.ts`, Red) — 349c4e0 (r2 fixture fix dd44db9)
+- [x] Task: Tests D4 — staleness guard (`graphing-tools/diff-guard.test.ts`, Red) — 08147af (initial Red 349c4e0; r2 fixture dd44db9)
     - Evidence: 349c4e0 test(diff) Red — failing-first results in measure/runs/git_diff_mode_20260716/mid-red-d51896d.log; `bun run typecheck` pass; Phase 1 and 2 files 67 pass, 0 fail; EXISTING_SET 309 pass, 0 fail
     - Evidence: r2 test dd44db9 fixes D4-4 fixture; Green rerun: 20 pass, 0 fail.
     - Evidence: r3 tests 08147af pin unsafe paths out of D4 (T7 to T10); failing-first results in measure/runs/git_diff_mode_20260716/mid-red-7e470d1.log
+    - Evidence: r3 targeted rerun: 20 pass, 4 fail, 24 tests; the four T7-T10 failures show the reviewed unsafe-read defect.
     - [x] Add: stale file triggers the stderr warning with real counts — 349c4e0
     - [x] Add: `--strict` exits 1 when any changed file is stale — 349c4e0
     - [x] Add: D4-3 — added/removed/`unknown` only with `--strict` exits 0 and empty stderr — 349c4e0
     - [x] Add: scan-current file warns with null counts (`scan-current`) and `--strict` does not exit 1 for it — dd44db9
     - [x] Add: warning text includes the `repo-graph update` remediation command — 349c4e0
-- [x] Task: Implement D3 + D4 (Green) — a02a6cd9fa82c39beff64a5af35b09a9744ee0cd
-    - [x] Reuse `computeAffected` per changed file with grouping, sorting, depth clamp, scope filter, and `isTestFile` split; check each file with `isFileStale` and emit both warnings plus `--strict` handling — a02a6cd9
-    - Evidence: implementation a02a6cd9fa82c39beff64a5af35b09a9744ee0cd; Phase 3 targeted tests 20 pass, 0 fail; Phase 1 and 2 tests 67 pass, 0 fail; EXISTING_SET 309 pass, 0 fail; FULL 1183 pass, 7 skip, 0 fail.
+- [x] Task: Implement D3 + D4 (Green) — 1a46fc6e3e88e43ade14c040fedd9613ab2f6aa6
+    - [x] Reuse `computeAffected` per changed file with grouping, sorting, depth clamp, scope filter, and `isTestFile` split; derive D4 from D2 classification and cache reach-table readiness once per run — 1a46fc6e
+    - Evidence: r3: 1a46fc6e3e88e43ade14c040fedd9613ab2f6aa6. Phase 3 targeted tests 24 pass, 0 fail; Phase 1 and 2 tests 67 pass, 0 fail; EXISTING_SET 309 pass, 0 fail; FULL 1187 pass, 7 skip, 0 fail.
 - [x] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
     - Evidence: verify-notes.md, 55163b2; mechanical, no human sign-off
 

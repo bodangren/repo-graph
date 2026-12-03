@@ -40,6 +40,8 @@ The command launched before implementation edits. It completed after edits began
 - Mechanical `role-gate`: PASS.
 - Updated `graph.db` for `graphing-tools/diff.ts`: 416 to 418 nodes, 1,235 to 1,237 edges.
 - Build-graph checkpoint: `no-report-warranted`; no utility or skill defect was observed.
+  Open issue search for `build-graph skill workflow` found no results.
+  Closed issue search returned #1, `Make continuous-improvement reporting an explicit workflow checkpoint`.
 
 ## Plan and commit evidence
 

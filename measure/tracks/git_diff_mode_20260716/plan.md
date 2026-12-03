@@ -51,11 +51,12 @@ Features are implemented in dependency order: git-ref discovery first, then clas
     - [ ] Add: D2-10 — over-budget closure exits 2, names the budget, and leaves stdout empty
     - [ ] Add: classification performs no DB writes (assert DB mtime unchanged)
     - [ ] Add: `--json` output matches the Phase 2 schema fields
-- [ ] Task: Implement D2 classification (Green)
-    - [ ] Compare DB nodes (`readStoredNodesForPaths`) against a fresh in-memory `scanProject` parse; never persist
-    - [ ] Apply the `changed` definition (line span, `summary`, `documentation`, `tags`); count only edges whose source node belongs to the changed file, keyed with `edgeKey` (export it from persistence.ts); keep node ids per file for D3
-    - [ ] Apply the null-count rules (`scan-current`, `over-budget` with the 500-file new-parse budget) and the staged `--json` fields
-    - [ ] Emit human summary table and `--json` report
+- [x] Task: Implement D2 classification (Green) — be1fc38
+    - [x] Compare DB nodes against a fresh in-memory `scanProject` parse; never persist
+    - [x] Apply the `changed` definition (line span, `summary`, `documentation`, `tags`); count only edges whose source node belongs to the changed file, keyed with `edgeKey` (export it from persistence.ts); keep node ids per file for D3
+    - [x] Apply the null-count rules (`scan-current`, `over-budget` with the 500-file new-parse budget) and the staged `--json` fields
+    - [x] Emit human summary table and `--json` report
+    - Evidence: implementation commit `be1fc38a03f988b91423f8744e9273477a44cdf8`; targeted Phase 2 test (16 pass, 0 fail); Phase 1 tests (46 pass, 0 fail); EXISTING_SET (309 pass, 0 fail); FULL (1158 pass, 7 skip, 0 fail).
 - [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
 ---

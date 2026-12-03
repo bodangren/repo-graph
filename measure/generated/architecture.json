@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T10:07:47.614Z",
+  "generated_at": "2026-12-03T10:54:08.030Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -452,7 +452,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 15743
+        "size": 15808
       },
       {
         "type": "file",
@@ -2578,6 +2578,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-a-correctness-f7be6f7.json",
+                "extension": "json",
+                "size": 14536
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/review-a-correctness-7ca59ec.log",
                 "extension": "log",
                 "size": 2337
@@ -2847,6 +2853,48 @@
                 "size": 6309
               },
               {
+                "type": "directory",
+                "path": "runs/git_diff_mode_20260716/review-c-f7be6f7-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-f7be6f7-tools/example-compare.ts",
+                    "extension": "ts",
+                    "size": 1690
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-f7be6f7-tools/example.ts",
+                    "extension": "ts",
+                    "size": 868
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-f7be6f7-tools/paste.ts",
+                    "extension": "ts",
+                    "size": 1733
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-f7be6f7-tools/setup.ts",
+                    "extension": "ts",
+                    "size": 5432
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-f7be6f7-tools/checks.ts",
+                    "extension": "ts",
+                    "size": 11262
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-f7be6f7-tools/unsafe.ts",
+                    "extension": "ts",
+                    "size": 2018
+                  }
+                ]
+              },
+              {
                 "type": "file",
                 "path": "runs/git_diff_mode_20260716/jr-green-c9b55c7.log",
                 "extension": "log",
@@ -2901,6 +2949,42 @@
                 "size": 8998
               },
               {
+                "type": "directory",
+                "path": "runs/git_diff_mode_20260716/review-a-f7be6f7-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-f7be6f7-tools/probe-overbudget.ts",
+                    "extension": "ts",
+                    "size": 2202
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-f7be6f7-tools/probe-docs.ts",
+                    "extension": "ts",
+                    "size": 11641
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-f7be6f7-tools/mutate-docs.ts",
+                    "extension": "ts",
+                    "size": 4470
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-f7be6f7-tools/probe-receipts.ts",
+                    "extension": "ts",
+                    "size": 3477
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-f7be6f7-tools/probe-r1-positions.ts",
+                    "extension": "ts",
+                    "size": 1528
+                  }
+                ]
+              },
+              {
                 "type": "file",
                 "path": "runs/git_diff_mode_20260716/review-c-ux-api-4d24d55.json",
                 "extension": "json",
@@ -2929,6 +3013,12 @@
                 "path": "runs/git_diff_mode_20260716/phase-acceptance-1defba0.json",
                 "extension": "json",
                 "size": 21885
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-c-ux-api-f7be6f7.json",
+                "extension": "json",
+                "size": 16957
               },
               {
                 "type": "file",
@@ -3190,6 +3280,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-c-ux-api-f7be6f7.log",
+                "extension": "log",
+                "size": 7221
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/review-c-ux-api-7ca59ec.json",
                 "extension": "json",
                 "size": 12659
@@ -3205,6 +3301,12 @@
                 "path": "runs/git_diff_mode_20260716/review-a-correctness-a24548c.log",
                 "extension": "log",
                 "size": 3779
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-a-correctness-f7be6f7.log",
+                "extension": "log",
+                "size": 3977
               },
               {
                 "type": "directory",

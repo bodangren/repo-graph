@@ -60,7 +60,7 @@ Compare changed TypeScript paths with the graph as last scanned:
 repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
 ```
 
-By default, the command compares the working tree with the git ref. `--committed` compares committed changes only. The command uses the current graph and does not rebuild the graph at <git-ref>. It reports node and edge deltas, changed paths, and dependent files. `--strict` exits 1 when a changed file is stale.
+By default, the command compares the working tree with the git ref. `--committed` compares committed changes only. The command uses the current graph and `does not rebuild the graph at <git-ref>`. It reports node and edge deltas, changed paths, and dependent files. `--strict` exits 1 when a changed file is stale. A diff usage error exits 2.
 
 Run the synthetic benchmark suite and compare its metrics with the local baseline:
 

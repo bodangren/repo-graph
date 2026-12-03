@@ -82,7 +82,7 @@ The JSON report has these top-level keys: `ref`, `committed`, `files`, `unknown`
 
 Each `files` entry has `path` and `gitStatus`. It can also have `renamedFrom`, `status`, `nodes`, `edges`, and `deltaReason`. Rename targets carry `renamedFrom`. The `nodes` counts are `added`, `removed`, and `changed`; the `edges` counts are `added` and `removed`. Counts are integers or `null`.
 
-`deltaReason` is present when the counts are null. `scan-current` means the graph already reflects the changed file. `over-budget` means the parse budget skipped that stale file. `unsafe-path` means the changed path is unsafe to read. Only `stale` files trigger `--strict`; added, removed, current, and over-budget files do not trigger it.
+`deltaReason` is present when the counts are null. `scan-current` means the graph already reflects the changed file. `over-budget` means the parse budget skipped that stale file. `unsafe-path` means the changed path is unsafe to read. Stale files trigger `--strict`, over-budget files included. Added, removed, scan-current, and unsafe-path files do not trigger it.
 
 Each `blastRadius` entry has `file`, `dependentCount`, and `dependents`. Each dependent has `path` and `group` (`source` or `test`). The count equals the number of listed dependents after scope filtering. The report sorts entries by dependent count, then path.
 
@@ -285,8 +285,8 @@ The `diff` verb uses these codes:
 |------|--------------------|
 | 0 | `diff` report completed. With `--strict`, no stale changed file was found. |
 | 1 | `diff --strict` found a stale changed file. The report is still available. |
-| 2 | `diff` usage, git ref, project root, or parse-closure budget error. |
-| 4 | `diff` runtime or database error. |
+| 2 | `diff` usage, git ref, missing database, project root, or parse-closure budget error. |
+| 4 | `diff` runtime error or unreadable (corrupt) database. |
 
 ## Schema
 

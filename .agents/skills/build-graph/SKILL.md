@@ -69,9 +69,9 @@ codes 0, 1, and 2 for pass, fail verdict, and no verdict.
 
 `diff` compares changed TypeScript paths with the graph as last scanned. By
 default, it compares the working tree with the git ref. `--committed` compares
-committed changes only. The command does not rebuild the graph at <git-ref>.
+committed changes only. The command `does not rebuild the graph at <git-ref>`.
 It reports node and edge deltas and dependent files.
-`--strict` exits 1 when a changed file is stale.
+`--strict` exits 1 when a changed file is stale. A diff usage error exits 2.
 
 `impact` uses a direction-preserving, cycle-safe BFS over persisted edges. A
 file root remains a file root and expands to every explicitly contained

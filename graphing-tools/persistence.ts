@@ -758,7 +758,7 @@ function sqlPlaceholders(values: Iterable<unknown>): string {
  * @param edge Stored or generated edge with its source, target, type, direction, weight, and metadata.
  * @returns A key that is equal for two rows with the same identity.
  */
-function edgeKey(edge: {
+export function edgeKey(edge: {
   source: string;
   target: string;
   type: string;

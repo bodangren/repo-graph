@@ -1,14 +1,33 @@
 import { Database } from "bun:sqlite";
-import { relative, resolve, sep } from "path";
-import { getProjectRoot } from "./meta";
+import { existsSync, lstatSync, realpathSync } from "fs";
+import { Project } from "ts-morph";
+import { isAbsolute, relative, resolve, sep } from "path";
+import { getProjectRoot, isFileStale } from "./meta";
 import { resolveGitRef, runGit } from "./git";
 import type { DiffCommandArgs } from "./contract";
 import { ExitCode } from "./contract";
+import { discoverIncrementalClosure } from "./incremental";
+import { scanProject } from "./scanner";
+import { edgeKey } from "./persistence";
+
+const DIFF_PARSE_BUDGET = 500;
+const DIFF_CLOSURE_BUDGET = { maxFiles: 2000, maxDepth: 3, maxRelationshipOwners: 1000 } as const;
+
+class DiffBudgetError extends Error {}
 
 interface DiffFile {
   path: string;
   gitStatus: "A" | "M" | "D" | "T";
   renamedFrom?: string;
+  status?: "modified" | "added" | "removed";
+  nodes?: { added: number | null; removed: number | null; changed: number | null };
+  edges?: { added: number | null; removed: number | null };
+  deltaReason?: "scan-current" | "over-budget";
+}
+
+interface DiffTotals {
+  nodes: { added: number; removed: number; changed: number };
+  edges: { added: number; removed: number };
 }
 
 interface DiffReport {
@@ -17,6 +36,7 @@ interface DiffReport {
   files: DiffFile[];
   unknown: number;
   ignored: number;
+  totals?: DiffTotals;
 }
 
 /** Result of one D1 git-ref discovery run. */
@@ -64,11 +84,232 @@ function parseGitDiff(projectRoot: string, text: string): { files: DiffFile[]; i
 
 function formatHuman(report: DiffReport): string {
   const lines = report.files.map((file) => {
-    const label = file.gitStatus === "A" ? "added" : file.gitStatus === "D" ? "removed" : "modified";
-    return `${file.path}: ${label}${file.renamedFrom === undefined ? "" : ` (renamed from ${file.renamedFrom})`}`;
+    const label = file.status ?? (file.gitStatus === "A" ? "added" : file.gitStatus === "D" ? "removed" : "modified");
+    return `${safeHumanPath(file.path)}: ${label}${file.renamedFrom === undefined ? "" : ` (renamed from ${safeHumanPath(file.renamedFrom)})`}${file.deltaReason === undefined ? "" : ` (${file.deltaReason})`}`;
   });
   lines.push(`Ignored: ${report.ignored}`, `Unknown: ${report.unknown}`);
+  if (report.totals) {
+    const { nodes, edges } = report.totals;
+    lines.push(`Totals: nodes added ${nodes.added}, removed ${nodes.removed}, changed ${nodes.changed}; edges added ${edges.added}, removed ${edges.removed}`);
+  }
   return lines.join("\n");
+}
+
+interface StoredNodeRow {
+  id: string;
+  file_path: string;
+  line_start: number | null;
+  line_end: number | null;
+  summary: string | null;
+  documentation: string | null;
+  tags: string | null;
+}
+
+interface StoredEdgeRow {
+  source: string;
+  target: string;
+  type: string;
+  direction: string;
+  weight: number | null;
+  metadata: string | null;
+}
+
+function storedRows(db: Database, filePath: string): { nodes: StoredNodeRow[]; edges: StoredEdgeRow[] } {
+  const nodes = db.prepare(`
+    SELECT id, file_path, line_start, line_end, summary, documentation, tags
+    FROM nodes WHERE file_path = ? ORDER BY id
+  `).all(filePath) as StoredNodeRow[];
+  const edges = db.prepare(`
+    SELECT e.source, e.target, e.type, e.direction, e.weight, e.metadata
+    FROM edges e JOIN nodes n ON n.id = e.source
+    WHERE n.file_path = ? ORDER BY e.source, e.target, e.type, e.direction
+  `).all(filePath) as StoredEdgeRow[];
+  return { nodes, edges };
+}
+
+function nodeDataEqual(stored: StoredNodeRow, fresh: {
+  lineStart?: number;
+  lineEnd?: number;
+  summary?: string;
+  documentation?: unknown;
+  tags?: string[];
+}): boolean {
+  const storedSpan = stored.line_start === null || stored.line_end === null ? null : stored.line_end - stored.line_start;
+  const freshSpan = fresh.lineStart === undefined || fresh.lineEnd === undefined ? null : fresh.lineEnd - fresh.lineStart;
+  const documentation = fresh.documentation ? JSON.stringify(fresh.documentation) : null;
+  const tags = fresh.tags ? JSON.stringify(fresh.tags) : null;
+  return storedSpan === freshSpan
+    && stored.summary === (fresh.summary ?? null)
+    && stored.documentation === documentation
+    && stored.tags === tags;
+}
+
+function safeDiskPath(projectRoot: string, filePath: string): boolean {
+  try {
+    const stats = lstatSync(filePath);
+    if (stats.isSymbolicLink()) return false;
+    const realRoot = realpathSync(projectRoot);
+    const realFile = realpathSync(filePath);
+    const rel = relative(realRoot, realFile);
+    return rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+  } catch {
+    return false;
+  }
+}
+
+function safeHumanPath(path: string): string {
+  return path.replace(/[\u0000-\u001f\u007f-\u009f]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+function nullCounts(file: DiffFile, reason: "scan-current" | "over-budget"): void {
+  file.nodes = { added: null, removed: null, changed: null };
+  file.edges = { added: null, removed: null };
+  file.deltaReason = reason;
+}
+
+function classifyFiles(db: Database, projectRoot: string, files: DiffFile[]): { unknown: number; totals: DiffTotals } {
+  const rowsByPath = new Map<string, ReturnType<typeof storedRows>>();
+  let unknown = 0;
+  const changedForClosure: Array<{ path: string; kind: "added" | "edited" | "deleted" }> = [];
+
+  for (const file of files) {
+    const absolutePath = resolve(projectRoot, file.path);
+    const stored = storedRows(db, absolutePath);
+    rowsByPath.set(file.path, stored);
+    const onDisk = existsSync(absolutePath);
+    if (!onDisk && stored.nodes.length === 0) {
+      unknown++;
+      continue;
+    }
+    file.status = onDisk ? (stored.nodes.length > 0 ? "modified" : "added") : "removed";
+    if (!onDisk) {
+      file.nodes = { added: 0, removed: stored.nodes.length, changed: 0 };
+      file.edges = { added: 0, removed: stored.edges.length };
+      continue;
+    }
+    if (!safeDiskPath(projectRoot, absolutePath)) {
+      nullCounts(file, "over-budget");
+      continue;
+    }
+    const freshness = isFileStale(db, absolutePath);
+    if (file.status === "modified" && freshness === "current") {
+      nullCounts(file, "scan-current");
+      continue;
+    }
+    changedForClosure.push({ path: absolutePath, kind: file.status === "added" ? "added" : "edited" });
+  }
+  for (let index = files.length - 1; index >= 0; index--) {
+    if (files[index]!.status === undefined) files.splice(index, 1);
+  }
+
+  const closure = discoverIncrementalClosure(db, changedForClosure, DIFF_CLOSURE_BUDGET, projectRoot);
+  if (!closure.withinBudget) {
+    throw new DiffBudgetError(`diff budget exceeded: 2000 files, depth 3, 1000 relationship owners (${closure.unsafeReason ?? "closure limit"})`);
+  }
+
+  const parseFiles = new Set<string>();
+  let staleCount = 0;
+  const overBudget: string[] = [];
+  for (const file of files) {
+    if (!file.status || file.status === "removed" || file.deltaReason) continue;
+    const abs = resolve(projectRoot, file.path);
+    if (file.status === "modified" && isFileStale(db, abs) === "current") continue;
+    if (file.status === "modified") {
+      if (staleCount >= DIFF_PARSE_BUDGET) {
+        nullCounts(file, "over-budget");
+        overBudget.push(file.path);
+        continue;
+      }
+      staleCount++;
+    }
+    parseFiles.add(abs);
+  }
+
+  const selected = new Set(parseFiles);
+  const changedPaths = new Set(changedForClosure.map((change) => change.path));
+  for (const path of closure.scannedFiles) {
+    if (!selected.has(path) && !changedPaths.has(path) && safeDiskPath(projectRoot, path)) selected.add(path);
+  }
+  if (selected.size > 0) {
+    const configPath = resolve(projectRoot, "tsconfig.json");
+    const project = existsSync(configPath)
+      ? new Project({ tsConfigFilePath: configPath, skipAddingFilesFromTsConfig: true })
+      : new Project();
+    for (const path of [...selected].sort()) {
+      if (safeDiskPath(projectRoot, path)) project.addSourceFileAtPath(path);
+    }
+    const snapshot = scanProject(project);
+    const freshNodesByPath = new Map<string, typeof snapshot.nodes>();
+    const freshNodePath = new Map(snapshot.nodes.map((node) => [node.id, node.filePath]));
+    for (const node of snapshot.nodes) {
+      const list = freshNodesByPath.get(node.filePath) ?? [];
+      list.push(node);
+      freshNodesByPath.set(node.filePath, list);
+    }
+    const freshEdgesByPath = new Map<string, typeof snapshot.edges>();
+    for (const edge of snapshot.edges) {
+      const sourcePath = freshNodePath.get(edge.source);
+      if (!sourcePath) continue;
+      const list = freshEdgesByPath.get(sourcePath) ?? [];
+      list.push(edge);
+      freshEdgesByPath.set(sourcePath, list);
+    }
+    for (const file of files) {
+      if (!file.status || file.deltaReason || file.status === "removed") continue;
+      const abs = resolve(projectRoot, file.path);
+      if (!parseFiles.has(abs)) continue;
+      const stored = rowsByPath.get(file.path)!;
+      const oldNodes = new Map(stored.nodes.map((node) => [node.id, node]));
+      const newNodes = freshNodesByPath.get(abs) ?? [];
+      const newNodeMap = new Map(newNodes.map((node) => [node.id, node]));
+      let added = 0;
+      let removed = 0;
+      let changed = 0;
+      for (const node of newNodes) {
+        const previous = oldNodes.get(node.id);
+        if (!previous) added++;
+        else if (!nodeDataEqual(previous, node)) changed++;
+      }
+      for (const node of stored.nodes) if (!newNodeMap.has(node.id)) removed++;
+      const oldEdgeKeys = new Set(stored.edges.map((edge) => edgeKey(edge)));
+      const newEdgeKeys = new Set((freshEdgesByPath.get(abs) ?? []).map((edge) => edgeKey({
+        source: edge.source,
+        target: edge.target,
+        type: edge.type,
+        direction: edge.direction,
+        weight: edge.weight,
+        metadata: edge.metadata,
+      })));
+      let edgeAdded = 0;
+      let edgeRemoved = 0;
+      for (const key of newEdgeKeys) if (!oldEdgeKeys.has(key)) edgeAdded++;
+      for (const key of oldEdgeKeys) if (!newEdgeKeys.has(key)) edgeRemoved++;
+      file.nodes = { added, removed, changed };
+      file.edges = { added: edgeAdded, removed: edgeRemoved };
+    }
+  }
+  const skippedFiles = [...new Set([
+    ...overBudget,
+    ...files.filter((file) => file.deltaReason === "over-budget").map((file) => file.path),
+  ])].sort();
+  if (skippedFiles.length > 0) {
+    console.error(`Diff parse budget ${DIFF_PARSE_BUDGET} exceeded; over-budget skipped: ${skippedFiles.map(safeHumanPath).join(", ")}`);
+  }
+
+  const totals: DiffTotals = {
+    nodes: { added: 0, removed: 0, changed: 0 },
+    edges: { added: 0, removed: 0 },
+  };
+  for (const file of files) {
+    if (!file.nodes || !file.edges || file.nodes.added === null || file.nodes.removed === null
+      || file.nodes.changed === null || file.edges.added === null || file.edges.removed === null) continue;
+    totals.nodes.added += file.nodes.added;
+    totals.nodes.removed += file.nodes.removed;
+    totals.nodes.changed += file.nodes.changed;
+    totals.edges.added += file.edges.added;
+    totals.edges.removed += file.edges.removed;
+  }
+  return { unknown, totals };
 }
 
 /**
@@ -108,6 +349,17 @@ export function runDiff(db: Database, args: DiffCommandArgs): DiffResult {
     unknown: 0,
     ignored: discovered.ignored,
   };
+  let classified: ReturnType<typeof classifyFiles>;
+  try {
+    classified = classifyFiles(db, projectRoot, report.files);
+  } catch (error) {
+    if (error instanceof DiffBudgetError) {
+      return { output: "", error: error.message, exitCode: ExitCode.Ambiguous };
+    }
+    throw error;
+  }
+  report.unknown = classified.unknown;
+  report.totals = classified.totals;
   return {
     output: args.json ? JSON.stringify(report) : formatHuman(report),
     exitCode: ExitCode.Success,

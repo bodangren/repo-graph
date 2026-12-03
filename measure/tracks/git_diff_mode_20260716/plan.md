@@ -65,28 +65,29 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 
 ## Phase 3 — Blast Radius & Staleness Guard (D3, D4)
 
-- [x] Task: Tests D3 — blast radius (`graphing-tools/diff-blast.test.ts`, Red)
+- [x] Task: Tests D3 — blast radius (`graphing-tools/diff-blast.test.ts`, Red) — 349c4e0b34dfbf5f3fc4bcba54b13d4e9f243c66
     - Evidence: 349c4e0 test(diff) Red — failing-first results in measure/runs/git_diff_mode_20260716/mid-red-d51896d.log; `bun run typecheck` pass; Phase 1 and 2 files 67 pass, 0 fail; EXISTING_SET 309 pass, 0 fail
-    - [ ] Add: default one-hop dependents grouped by file, sorted by dependent count desc then path asc
-    - [ ] Add: `--depth 3` transitive output equals `repo-graph affected` output for the same files and depth
-    - [ ] Add: D3-3 — removed files list their former importers
-    - [ ] Add: D3-4 — added files report `dependentCount` 0 with no self-entry
-    - [ ] Add: `--scope` filters reported dependent files by path prefix and never filters changed files
-    - [ ] Add: test-file dependents listed separately from source dependents via `isTestFile`
-    - [ ] Add: `--depth` above 10 clamps to 10 with one stderr warning
-    - [ ] Add: D3-8 — scan-current file still computes its blast radius
-    - [ ] Add: D3-9 — closed `--json` contract (exact key sets)
-- [~] Task: Tests D4 — staleness guard (`graphing-tools/diff-guard.test.ts`, Red)
+    - [x] Add: default one-hop dependents grouped by file, sorted by dependent count desc then path asc — 349c4e0
+    - [x] Add: `--depth 3` transitive output equals `repo-graph affected` output for the same files and depth — 349c4e0
+    - [x] Add: D3-3 — removed files list their former importers — 349c4e0
+    - [x] Add: D3-4 — added files report `dependentCount` 0 with no self-entry — 349c4e0
+    - [x] Add: `--scope` filters reported dependent files by path prefix and never filters changed files — 349c4e0
+    - [x] Add: test-file dependents listed separately from source dependents via `isTestFile` — 349c4e0
+    - [x] Add: `--depth` above 10 clamps to 10 with one stderr warning — 349c4e0
+    - [x] Add: D3-8 — scan-current file still computes its blast radius — 349c4e0
+    - [x] Add: D3-9 — closed `--json` contract (exact key sets) — 349c4e0
+- [x] Task: Tests D4 — staleness guard (`graphing-tools/diff-guard.test.ts`, Red) — 349c4e0 (r2 fixture fix dd44db9)
     - Evidence: 349c4e0 test(diff) Red — failing-first results in measure/runs/git_diff_mode_20260716/mid-red-d51896d.log; `bun run typecheck` pass; Phase 1 and 2 files 67 pass, 0 fail; EXISTING_SET 309 pass, 0 fail
-    - Evidence: r2 test: dd44db9 test(diff) — D4-4 fixture now holds only current changed files; failing-first results in measure/runs/git_diff_mode_20260716/mid-red-c4b107d.log; stays [~] until Green re-verifies
-    - [ ] Add: stale file triggers the stderr warning with real counts
-    - [ ] Add: `--strict` exits 1 when any changed file is stale
-    - [ ] Add: D4-3 — added/removed/`unknown` only with `--strict` exits 0 and empty stderr
-    - [ ] Add: scan-current file warns with null counts (`scan-current`) and `--strict` does not exit 1 for it
-    - [ ] Add: warning text includes the `repo-graph update` remediation command
-- [ ] Task: Implement D3 + D4 (Green)
-    - [ ] Reuse `computeAffected` per changed file with grouping, sorting, depth clamp, scope filter, and `isTestFile` split; check each file with `isFileStale` and emit both warnings plus `--strict` handling
-- [ ] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+    - Evidence: r2 test dd44db9 fixes D4-4 fixture; Green rerun: 20 pass, 0 fail.
+    - [x] Add: stale file triggers the stderr warning with real counts — 349c4e0
+    - [x] Add: `--strict` exits 1 when any changed file is stale — 349c4e0
+    - [x] Add: D4-3 — added/removed/`unknown` only with `--strict` exits 0 and empty stderr — 349c4e0
+    - [x] Add: scan-current file warns with null counts (`scan-current`) and `--strict` does not exit 1 for it — dd44db9
+    - [x] Add: warning text includes the `repo-graph update` remediation command — 349c4e0
+- [x] Task: Implement D3 + D4 (Green) — a02a6cd9fa82c39beff64a5af35b09a9744ee0cd
+    - [x] Reuse `computeAffected` per changed file with grouping, sorting, depth clamp, scope filter, and `isTestFile` split; check each file with `isFileStale` and emit both warnings plus `--strict` handling — a02a6cd9
+    - Evidence: implementation a02a6cd9fa82c39beff64a5af35b09a9744ee0cd; Phase 3 targeted tests 20 pass, 0 fail; Phase 1 and 2 tests 67 pass, 0 fail; EXISTING_SET 309 pass, 0 fail; FULL 1183 pass, 7 skip, 0 fail.
+- [~] Task: Phase acceptance — Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md; Build session)
 
 ---
 

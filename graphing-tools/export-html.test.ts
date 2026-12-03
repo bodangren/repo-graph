@@ -925,3 +925,684 @@ describe("HTML module boundary", () => {
     expect(entry.slice(handlerIndex, handlerIndex + 3000).includes("process.exit(")).toBe(false);
   });
 });
+
+/**
+ * Phase 3 Red r2 — pointer mapping, type colours, and edge-aware layout.
+ * Review A F1, Review C B1/N11/N12, Review B S21/S22.
+ *
+ * Contract names Green must follow (recorded for the Green role; the r2
+ * log repeats them):
+ *   `clientToCanvas(x, y, rect, canvasWidth, canvasHeight)` is a pure
+ *   `CLIENT_LOGIC` function. `rect` is `{ left, top, width, height }` from
+ *   `getBoundingClientRect`. It returns `{ x: (x - rect.left) *
+ *   canvasWidth / rect.width, y: (y - rect.top) * canvasHeight /
+ *   rect.height }`. A zero-size rect (width or height `0`) returns the
+ *   input unchanged (`{ x, y }`); this is the documented fallback.
+ *   `CLIENT_BOOT` maps every pointer event through it: click,
+ *   pointermove, wheel (from `clientX - rect.left`, never `offsetX`), and
+ *   pan deltas (a drag of `d` CSS pixels pans the view by `d` times the
+ *   scale). The boot ignores a click that ends a pan drag (the pointer
+ *   moved more than a few CSS pixels between pointerdown and the click).
+ *   `nodeColor(type)` is a pure `CLIENT_LOGIC` function from node type to
+ *   a colour string. It is stable and distinct for at least the contract
+ *   order `file, function, class, interface, type_alias, variable,
+ *   import, export`. `legendTypes` entries gain `color` equal to
+ *   `nodeColor(type)`. Each drawn node uses `nodeColor(node.type)` as its
+ *   fill. The legend shows one swatch child per type with an inline style
+ *   that holds the colour string; no `innerHTML` is used. `fitView` uses
+ *   a loop for the minimum and maximum (no `.apply(`, no spread over the
+ *   arrays). `computeLayout` pulls connected nodes together: the mean
+ *   edge length over the mean all-pair distance is below `0.6` on the
+ *   two-clique and ring fixtures and below `0.8` at 10 000 nodes.
+ *   (Known collision, flagged for the orchestrator: `legendTypes` gains
+ *   the `color` key, so the EH-8 `toEqual` row needs a Green-side update
+ *   when the contract changes.)
+ */
+
+/** Bounding rect shape of `getBoundingClientRect` (CSS pixels). */
+interface ClientRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** New pure functions Green adds to `CLIENT_LOGIC` in the r2 fix. */
+interface NewClientApi {
+  clientToCanvas: (
+    x: number,
+    y: number,
+    rect: ClientRect,
+    canvasWidth: number,
+    canvasHeight: number,
+  ) => { x: number; y: number };
+  nodeColor: (type: string) => string;
+}
+
+/**
+ * Evaluate the new `CLIENT_LOGIC` functions. It throws a `ReferenceError`
+ * that names the missing function while Green has not added it.
+ *
+ * @param logic `CLIENT_LOGIC` source text.
+ * @returns The new pure functions.
+ */
+function evalNewClientApi(logic: string): NewClientApi {
+  const factory = new Function(`${logic}; return { clientToCanvas, nodeColor };`) as () => NewClientApi;
+  return factory();
+}
+
+/** Canvas backing store of the exported page (export-html.ts writes it). */
+const BITMAP_WIDTH = 1200;
+const BITMAP_HEIGHT = 800;
+
+/** Scaled CSS boxes of the r2 event rows (never the bitmap size). */
+const RECT_HALF: ClientRect = { left: 50, top: 100, width: 600, height: 400 };
+const RECT_WIDE: ClientRect = { left: 0, top: 0, width: 1600, height: 1000 };
+const RECT_TALL: ClientRect = { left: 10, top: 20, width: 800, height: 1000 };
+
+describe("HTML pointer mapping", () => {
+  it("T1 clientToCanvas maps CSS pixels to bitmap pixels", async () => {
+    const { logic } = await loadClient();
+    const api = evalNewClientApi(logic);
+    expect(typeof api.clientToCanvas).toBe("function");
+    const rows: Array<{ point: [number, number]; rect: ClientRect; want: [number, number] }> = [
+      { point: [300, 200], rect: { left: 0, top: 0, width: 1200, height: 800 }, want: [300, 200] },
+      { point: [300, 200], rect: RECT_HALF, want: [600, 400] },
+      { point: [300, 200], rect: { left: 0, top: 0, width: 1800, height: 1200 }, want: [200, 400 / 3] },
+      { point: [300, 200], rect: { left: 0, top: 0, width: 600, height: 800 }, want: [600, 200] },
+      { point: [350, 300], rect: RECT_HALF, want: [600, 400] },
+    ];
+    for (const row of rows) {
+      const got = api.clientToCanvas(row.point[0], row.point[1], row.rect, BITMAP_WIDTH, BITMAP_HEIGHT);
+      expect(got.x).toBeCloseTo(row.want[0], 10);
+      expect(got.y).toBeCloseTo(row.want[1], 10);
+    }
+  });
+
+  it("T1 a zero-size rect returns the input unchanged without dividing by zero", async () => {
+    const { logic } = await loadClient();
+    const api = evalNewClientApi(logic);
+    for (const rect of [
+      { left: 0, top: 0, width: 0, height: 400 },
+      { left: 0, top: 0, width: 600, height: 0 },
+      { left: 5, top: 5, width: 0, height: 0 },
+    ]) {
+      const got = api.clientToCanvas(300, 200, rect, BITMAP_WIDTH, BITMAP_HEIGHT);
+      expect(got).toEqual({ x: 300, y: 200 });
+    }
+  });
+});
+
+/** One recorded canvas call or property set of the event harness. */
+interface CtxRecord {
+  name: string;
+  args: unknown[];
+}
+
+/** Pointer event fields the boot reads. */
+interface FakePointerEvent {
+  clientX: number;
+  clientY: number;
+  offsetX: number;
+  offsetY: number;
+  deltaY: number;
+  preventDefault: () => void;
+}
+
+/**
+ * Build a fake pointer event with consistent CSS and offset fields.
+ *
+ * @param clientX Client x in CSS pixels.
+ * @param clientY Client y in CSS pixels.
+ * @param rect CSS box of the canvas.
+ * @param deltaY Wheel delta (default 0).
+ * @returns The fake event.
+ */
+function fakePointer(clientX: number, clientY: number, rect: ClientRect, deltaY = 0): FakePointerEvent {
+  return {
+    clientX,
+    clientY,
+    offsetX: clientX - rect.left,
+    offsetY: clientY - rect.top,
+    deltaY,
+    preventDefault: () => {},
+  };
+}
+
+/**
+ * Run `CLIENT_LOGIC + CLIENT_BOOT` with listener recording and event
+ * dispatch. Unlike the EH-9 no-op stubs, this harness records every
+ * `addEventListener` handler, serves several CSS box sizes, and lets the
+ * test dispatch click, pointermove, wheel, and drag events. The view comes
+ * from the recorded `translate` and `scale` calls, so the test never pins
+ * the boot padding.
+ *
+ * @param logic `CLIENT_LOGIC` source text.
+ * @param boot `CLIENT_BOOT` source text.
+ * @param dataJson Data block JSON text of the boot run.
+ * @param rect CSS box served by `getBoundingClientRect`.
+ * @returns Dispatchers, readers, and the recorded calls.
+ */
+function runBootWithEvents(logic: string, boot: string, dataJson: string, rect: ClientRect): {
+  dispatchCanvas: (type: string, event: FakePointerEvent) => void;
+  dispatchWindow: (type: string, event: FakePointerEvent) => void;
+  detailsText: () => string;
+  legendChildren: () => Array<Record<string, unknown>>;
+  legendStyles: () => string[];
+  fillSequence: () => unknown[];
+  view: () => ClientView;
+  rendered: () => unknown;
+} {
+  const canvasHandlers = new Map<string, Array<(event: FakePointerEvent) => void>>();
+  const windowHandlers = new Map<string, Array<(event: FakePointerEvent) => void>>();
+  const records: CtxRecord[] = [];
+  const legendKids: Array<Record<string, unknown>> = [];
+  const legendStyles: string[] = [];
+  const remember = (store: Map<string, Array<(event: FakePointerEvent) => void>>) => {
+    return (type: unknown, fn: unknown) => {
+      const list = store.get(String(type)) ?? [];
+      list.push(fn as (event: FakePointerEvent) => void);
+      store.set(String(type), list);
+    };
+  };
+  const forget = (store: Map<string, Array<(event: FakePointerEvent) => void>>) => {
+    return (type: unknown, fn: unknown) => {
+      store.set(String(type), (store.get(String(type)) ?? []).filter((item) => item !== fn));
+    };
+  };
+  const styleRecorder = (): Record<string, unknown> =>
+    new Proxy(
+      {},
+      {
+        set(_target, prop, value) {
+          legendStyles.push(`${String(prop)}=${String(value)}`);
+          return true;
+        },
+        get() {
+          return "";
+        },
+      },
+    );
+  const childStub = (): Record<string, unknown> => {
+    const el: Record<string, unknown> = { textContent: "" };
+    el["style"] = styleRecorder();
+    el["setAttribute"] = (name: unknown, value: unknown) => {
+      legendStyles.push(`${String(name)}=${String(value)}`);
+    };
+    el["appendChild"] = (kid: unknown) => {
+      legendKids.push(kid as Record<string, unknown>);
+    };
+    el["addEventListener"] = () => {};
+    return el;
+  };
+  const ctx = new Proxy(
+    {},
+    {
+      get(_target, prop) {
+        if (prop === "measureText") return (text: unknown) => ({ width: String(text).length * 6 });
+        return (...args: unknown[]) => {
+          records.push({ name: String(prop), args });
+        };
+      },
+      set(_target, prop, value) {
+        records.push({ name: String(prop), args: [value] });
+        return true;
+      },
+    },
+  );
+  const details: Record<string, unknown> = { textContent: "" };
+  details["addEventListener"] = () => {};
+  const legend: Record<string, unknown> = { textContent: "" };
+  legend["appendChild"] = (kid: unknown) => {
+    legendKids.push(kid as Record<string, unknown>);
+  };
+  legend["addEventListener"] = () => {};
+  const search: Record<string, unknown> = { textContent: "", value: "" };
+  search["addEventListener"] = () => {};
+  const canvas: Record<string, unknown> = {
+    width: BITMAP_WIDTH,
+    height: BITMAP_HEIGHT,
+    getContext: () => ctx,
+    getBoundingClientRect: () => ({ ...rect }),
+    addEventListener: remember(canvasHandlers),
+    removeEventListener: forget(canvasHandlers),
+    style: {},
+  };
+  const dataEl: Record<string, unknown> = { textContent: dataJson };
+  dataEl["addEventListener"] = () => {};
+  const body: Record<string, unknown> = { dataset: {}, appendChild: () => {} };
+  const doc: Record<string, unknown> = {
+    body,
+    getElementById: (id: unknown) => {
+      if (id === "rg-data") return dataEl;
+      if (id === "rg-canvas") return canvas;
+      if (id === "rg-details") return details;
+      if (id === "rg-legend") return legend;
+      if (id === "rg-search") return search;
+      return childStub();
+    },
+    createElement: () => childStub(),
+    addEventListener: () => {},
+  };
+  const win: Record<string, unknown> = {
+    devicePixelRatio: 1,
+    addEventListener: remember(windowHandlers),
+    removeEventListener: forget(windowHandlers),
+  };
+  const runner = new Function("document", "window", "requestAnimationFrame", `${logic}\n${boot}`) as (
+    doc: unknown,
+    win: unknown,
+    raf: unknown,
+  ) => unknown;
+  runner(doc, win, () => 0);
+  const dispatch = (store: Map<string, Array<(event: FakePointerEvent) => void>>, label: string) => {
+    return (type: string, event: FakePointerEvent) => {
+      const handlers = store.get(type) ?? [];
+      if (handlers.length === 0) throw new Error(`T2 precondition: no ${label} handler for ${type}`);
+      for (const fn of [...handlers]) fn(event);
+    };
+  };
+  return {
+    dispatchCanvas: dispatch(canvasHandlers, "canvas"),
+    dispatchWindow: dispatch(windowHandlers, "window"),
+    detailsText: () => String(details["textContent"] ?? ""),
+    legendChildren: () => legendKids,
+    legendStyles: () => legendStyles,
+    fillSequence: () => {
+      const fills: unknown[] = [];
+      let last: unknown;
+      for (const record of records) {
+        if (record.name === "fillStyle") last = record.args[0];
+        if (record.name === "fill") fills.push(last);
+      }
+      return fills;
+    },
+    view: () => {
+      let x = 0;
+      let y = 0;
+      let k = 1;
+      for (const record of records) {
+        if (record.name === "translate" && record.args.length >= 2) {
+          x = Number(record.args[0]);
+          y = Number(record.args[1]);
+        }
+        if (record.name === "scale" && record.args.length >= 1) {
+          k = Number(record.args[0]);
+        }
+      }
+      return { x, y, k };
+    },
+    rendered: () => (body["dataset"] as Record<string, unknown>)["rendered"],
+  };
+}
+
+/**
+ * CSS position of a world point under the recorded view.
+ *
+ * @param view Recorded view from the draw calls.
+ * @param wx World x.
+ * @param wy World y.
+ * @param rect CSS box of the canvas.
+ * @returns The CSS pixel position.
+ */
+function cssOfNode(view: ClientView, wx: number, wy: number, rect: ClientRect): { x: number; y: number } {
+  return {
+    x: rect.left + (wx * view.k + view.x) * (rect.width / BITMAP_WIDTH),
+    y: rect.top + (wy * view.k + view.y) * (rect.height / BITMAP_HEIGHT),
+  };
+}
+
+/**
+ * G1 data nodes, edges, and edge types of one boot run.
+ *
+ * @param dataJson Data block JSON text.
+ * @returns The parsed nodes, edges, and edge types.
+ */
+function g1PageData(dataJson: string): HtmlData {
+  return JSON.parse(dataJson) as HtmlData;
+}
+
+describe("HTML pointer events on scaled boxes", () => {
+  for (const rect of [RECT_HALF, RECT_WIDE, RECT_TALL]) {
+    it(`T2 clicking each drawn node selects it at ${rect.width}x${rect.height}`, async () => {
+      const exportHtml = await loadHtml();
+      const { logic, boot } = await loadClient();
+      const db = new Database(fx.dbPath, { readonly: true });
+      try {
+        const selection = selectExportGraph(db, {});
+        if (selection.kind !== "ok") throw new Error("T2 precondition: the G1 selection is ok");
+        const page = g1PageData(parseHtmlDocument(exportHtml(selection.graph, {})).blockRaw);
+        expect(page.nodes.length).toBe(12);
+        const harness = runBootWithEvents(logic, boot, JSON.stringify(page), rect);
+        expect(harness.rendered()).toBe("12");
+        for (const node of page.nodes) {
+          const css = cssOfNode(harness.view(), node.x, node.y, rect);
+          harness.dispatchCanvas("click", fakePointer(css.x, css.y, rect));
+          const text = harness.detailsText();
+          expect(text.includes(node.label)).toBe(true);
+          expect(text.includes(`(${node.type})`)).toBe(true);
+        }
+      } finally {
+        db.close();
+      }
+    }, 60_000);
+
+    it(`T2 hovering each edge midpoint shows its type at ${rect.width}x${rect.height}`, async () => {
+      const exportHtml = await loadHtml();
+      const { logic, boot } = await loadClient();
+      const api = evalClientLogic(logic);
+      const db = new Database(fx.dbPath, { readonly: true });
+      try {
+        const selection = selectExportGraph(db, {});
+        if (selection.kind !== "ok") throw new Error("T2 precondition: the G1 selection is ok");
+        const page = g1PageData(parseHtmlDocument(exportHtml(selection.graph, {})).blockRaw);
+        const xs = page.nodes.map((node) => node.x);
+        const ys = page.nodes.map((node) => node.y);
+        const harness = runBootWithEvents(logic, boot, JSON.stringify(page), rect);
+        expect(harness.rendered()).toBe("12");
+        for (const edge of page.edges) {
+          const view = harness.view();
+          const midX = (xs[edge[0] as number]! + xs[edge[1] as number]!) / 2;
+          const midY = (ys[edge[0] as number]! + ys[edge[1] as number]!) / 2;
+          const oracle = api.hitTestEdge(xs, ys, page.edges as Array<[number, number]>, midX, midY, 7 / view.k);
+          expect(oracle).toBeGreaterThanOrEqual(0);
+          const want = page.edgeTypes[(page.edges[oracle] as number[])[2] as number] as string;
+          const css = cssOfNode(harness.view(), midX, midY, rect);
+          harness.dispatchCanvas("pointermove", fakePointer(css.x, css.y, rect));
+          expect(harness.detailsText().includes(want)).toBe(true);
+        }
+      } finally {
+        db.close();
+      }
+    }, 60_000);
+  }
+
+  it("T2 a wheel zoom keeps the world point under the cursor fixed", async () => {
+    const exportHtml = await loadHtml();
+    const { logic, boot } = await loadClient();
+    const api = evalClientLogic(logic);
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("T2 precondition: the G1 selection is ok");
+      const page = g1PageData(parseHtmlDocument(exportHtml(selection.graph, {})).blockRaw);
+      const harness = runBootWithEvents(logic, boot, JSON.stringify(page), RECT_WIDE);
+      const before = harness.view();
+      const node = page.nodes[1] as HtmlDataNode;
+      const css = cssOfNode(before, node.x, node.y, RECT_WIDE);
+      harness.dispatchCanvas("click", fakePointer(css.x, css.y, RECT_WIDE));
+      expect(harness.detailsText().includes(node.label)).toBe(true);
+      const bitmap = {
+        x: ((css.x - RECT_WIDE.left) * BITMAP_WIDTH) / RECT_WIDE.width,
+        y: ((css.y - RECT_WIDE.top) * BITMAP_HEIGHT) / RECT_WIDE.height,
+      };
+      const worldBefore = api.screenToWorld(before, bitmap.x, bitmap.y);
+      harness.dispatchCanvas("wheel", fakePointer(css.x, css.y, RECT_WIDE, -100));
+      const after = harness.view();
+      expect(after.k).toBeGreaterThan(before.k);
+      const worldAfter = api.screenToWorld(after, bitmap.x, bitmap.y);
+      expect(Math.abs(worldAfter.x - worldBefore.x)).toBeLessThan(1e-6);
+      expect(Math.abs(worldAfter.y - worldBefore.y)).toBeLessThan(1e-6);
+      const moved = cssOfNode(after, node.x, node.y, RECT_WIDE);
+      harness.dispatchCanvas("click", fakePointer(moved.x, moved.y, RECT_WIDE));
+      expect(harness.detailsText().includes(node.label)).toBe(true);
+    } finally {
+      db.close();
+    }
+  }, 60_000);
+
+  it("T2 a drag of d CSS pixels pans the view by d times the scale", async () => {
+    const exportHtml = await loadHtml();
+    const { logic, boot } = await loadClient();
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("T2 precondition: the G1 selection is ok");
+      const page = g1PageData(parseHtmlDocument(exportHtml(selection.graph, {})).blockRaw);
+      const harness = runBootWithEvents(logic, boot, JSON.stringify(page), RECT_HALF);
+      const node = page.nodes[1] as HtmlDataNode;
+      const start = cssOfNode(harness.view(), node.x, node.y, RECT_HALF);
+      harness.dispatchCanvas("click", fakePointer(start.x, start.y, RECT_HALF));
+      expect(harness.detailsText().includes(node.label)).toBe(true);
+      const before = harness.view();
+      harness.dispatchCanvas("pointerdown", fakePointer(start.x, start.y, RECT_HALF));
+      harness.dispatchWindow("pointermove", fakePointer(start.x + 60, start.y, RECT_HALF));
+      harness.dispatchWindow("pointerup", fakePointer(start.x + 60, start.y, RECT_HALF));
+      const after = harness.view();
+      expect(after.k).toBe(before.k);
+      expect(after.x - before.x).toBeCloseTo(60 * (BITMAP_WIDTH / RECT_HALF.width), 6);
+      expect(after.y - before.y).toBeCloseTo(0, 6);
+      const moved = cssOfNode(after, node.x, node.y, RECT_HALF);
+      harness.dispatchCanvas("click", fakePointer(moved.x, moved.y, RECT_HALF));
+      expect(harness.detailsText().includes(node.label)).toBe(true);
+    } finally {
+      db.close();
+    }
+  }, 60_000);
+
+  it("T2 a click that ends a drag does not clear the selection", async () => {
+    const exportHtml = await loadHtml();
+    const { logic, boot } = await loadClient();
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("T2 precondition: the G1 selection is ok");
+      const page = g1PageData(parseHtmlDocument(exportHtml(selection.graph, {})).blockRaw);
+      const harness = runBootWithEvents(logic, boot, JSON.stringify(page), RECT_HALF);
+      const node = page.nodes[1] as HtmlDataNode;
+      const start = cssOfNode(harness.view(), node.x, node.y, RECT_HALF);
+      harness.dispatchCanvas("click", fakePointer(start.x, start.y, RECT_HALF));
+      expect(harness.detailsText().includes(node.label)).toBe(true);
+      harness.dispatchCanvas("pointerdown", fakePointer(start.x, start.y, RECT_HALF));
+      harness.dispatchWindow("pointermove", fakePointer(start.x + 60, start.y, RECT_HALF));
+      harness.dispatchWindow("pointerup", fakePointer(start.x + 60, start.y, RECT_HALF));
+      harness.dispatchCanvas("click", fakePointer(start.x + 60, start.y, RECT_HALF));
+      expect(harness.detailsText().includes(node.label)).toBe(true);
+    } finally {
+      db.close();
+    }
+  }, 60_000);
+});
+
+describe("HTML colours follow the node type", () => {
+  it("T3 nodeColor is stable and distinct for the first eight node types", async () => {
+    const { logic } = await loadClient();
+    const api = evalNewClientApi(logic);
+    expect(typeof api.nodeColor).toBe("function");
+    const types = ["file", "function", "class", "interface", "type_alias", "variable", "import", "export"];
+    const colours = types.map((type) => api.nodeColor(type));
+    for (const colour of colours) {
+      expect(typeof colour).toBe("string");
+      expect(colour.length).toBeGreaterThan(0);
+    }
+    expect(new Set(colours).size).toBe(types.length);
+    expect(api.nodeColor("function")).toBe(colours[1]);
+  });
+
+  it("T3 legendTypes entries carry the colour of their type", async () => {
+    const exportHtml = await loadHtml();
+    const { logic } = await loadClient();
+    const api = evalClientLogic(logic);
+    const coloured = evalNewClientApi(logic);
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("T3 precondition: the G1 selection is ok");
+      const page = g1PageData(parseHtmlDocument(exportHtml(selection.graph, {})).blockRaw);
+      const legend = api.legendTypes(page.nodes);
+      expect(legend.length).toBeGreaterThan(0);
+      for (const entry of legend) {
+        expect((entry as { color?: unknown }).color).toBe(coloured.nodeColor(entry.type));
+      }
+    } finally {
+      db.close();
+    }
+  });
+
+  it("T3 every drawn node fills with nodeColor of its type", async () => {
+    const exportHtml = await loadHtml();
+    const { logic, boot } = await loadClient();
+    const coloured = evalNewClientApi(logic);
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("T3 precondition: the G1 selection is ok");
+      const page = g1PageData(parseHtmlDocument(exportHtml(selection.graph, {})).blockRaw);
+      const harness = runBootWithEvents(logic, boot, JSON.stringify(page), RECT_HALF);
+      expect(harness.rendered()).toBe("12");
+      const fills = harness.fillSequence();
+      expect(fills.length).toBe(page.nodes.length);
+      page.nodes.forEach((node, index) => {
+        expect(fills[index]).toBe(coloured.nodeColor(node.type));
+      });
+    } finally {
+      db.close();
+    }
+  });
+
+  it("T3 the legend shows one swatch child per type with the colour inline", async () => {
+    const exportHtml = await loadHtml();
+    const { logic, boot } = await loadClient();
+    const api = evalClientLogic(logic);
+    const coloured = evalNewClientApi(logic);
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("T3 precondition: the G1 selection is ok");
+      const page = g1PageData(parseHtmlDocument(exportHtml(selection.graph, {})).blockRaw);
+      const harness = runBootWithEvents(logic, boot, JSON.stringify(page), RECT_HALF);
+      const legend = api.legendTypes(page.nodes);
+      expect(harness.legendChildren().length).toBeGreaterThanOrEqual(legend.length);
+      const styles = harness.legendStyles().join("\n");
+      for (const entry of legend) {
+        expect(styles.includes(coloured.nodeColor(entry.type))).toBe(true);
+      }
+    } finally {
+      db.close();
+    }
+  });
+});
+
+/**
+ * Build the edges of two 20-node cliques joined by one edge.
+ *
+ * @returns The 381 index pairs.
+ */
+function buildCliqueEdges(): Array<[number, number]> {
+  const edges: Array<[number, number]> = [];
+  for (let i = 0; i < 20; i++) {
+    for (let j = i + 1; j < 20; j++) {
+      edges.push([i, j]);
+      edges.push([20 + i, 20 + j]);
+    }
+  }
+  edges.push([19, 20]);
+  return edges;
+}
+
+/**
+ * Build the edges of a ring of `count` nodes.
+ *
+ * @param count Node count.
+ * @returns The ring index pairs.
+ */
+function buildRingEdges(count: number): Array<[number, number]> {
+  const edges: Array<[number, number]> = [];
+  for (let i = 0; i < count; i++) edges.push([i, (i + 1) % count]);
+  return edges;
+}
+
+/**
+ * Mean edge length over mean all-pair distance. A force-directed layout
+ * pulls connected nodes together, so the ratio sits well below `1`;
+ * a layout that ignores edges keeps the start order and scores about `1`.
+ *
+ * @param x Layout x coordinates.
+ * @param y Layout y coordinates.
+ * @param edges Index pairs.
+ * @returns The edge-to-pair distance ratio.
+ */
+function meanEdgePairRatio(x: number[], y: number[], edges: Array<[number, number]>): number {
+  let edgeSum = 0;
+  for (const [source, target] of edges) {
+    const dx = x[target]! - x[source]!;
+    const dy = y[target]! - y[source]!;
+    edgeSum += Math.sqrt(dx * dx + dy * dy);
+  }
+  let pairSum = 0;
+  let pairs = 0;
+  for (let i = 0; i < x.length; i++) {
+    for (let j = i + 1; j < x.length; j++) {
+      const dx = x[j]! - x[i]!;
+      const dy = y[j]! - y[i]!;
+      pairSum += Math.sqrt(dx * dx + dy * dy);
+      pairs += 1;
+    }
+  }
+  return edgeSum / edges.length / (pairSum / pairs);
+}
+
+describe("HTML layout uses the edges", () => {
+  it("T4 two cliques joined by one edge group tightly", async () => {
+    const computeLayout = await loadLayout();
+    const edges = buildCliqueEdges();
+    const first = computeLayout(40, edges);
+    expect(first.x.length).toBe(40);
+    expect(first.y.length).toBe(40);
+    expect(meanEdgePairRatio(first.x, first.y, edges)).toBeLessThan(0.6);
+    const second = computeLayout(40, edges);
+    expect(second.x).toEqual(first.x);
+    expect(second.y).toEqual(first.y);
+    for (const value of [...first.x, ...first.y]) {
+      expect(Number.isFinite(value)).toBe(true);
+      expect(isOneDecimal(value)).toBe(true);
+    }
+  });
+
+  it("T4 a ring of 200 nodes closes the loop", async () => {
+    const computeLayout = await loadLayout();
+    const edges = buildRingEdges(200);
+    const first = computeLayout(200, edges);
+    expect(meanEdgePairRatio(first.x, first.y, edges)).toBeLessThan(0.6);
+    const second = computeLayout(200, edges);
+    expect(second.x).toEqual(first.x);
+    expect(second.y).toEqual(first.y);
+  });
+
+  it(
+    "T4 the 10 000-node graph keeps edges shorter than random pairs",
+    async () => {
+      const computeLayout = await loadLayout();
+      const edges: Array<[number, number]> = [];
+      for (let j = 0; j < 10000; j++) {
+        const s = j % 10000;
+        let t = (j * 31 + 17) % 10000;
+        if (t === s) t = (t + 1) % 10000;
+        edges.push([s, t]);
+      }
+      const layout = computeLayout(10000, edges);
+      expect(layout.interactions).toBeLessThanOrEqual(50000000);
+      expect(meanEdgePairRatio(layout.x, layout.y, edges)).toBeLessThan(0.8);
+    },
+    120_000,
+  );
+});
+
+describe("HTML fitView at scale", () => {
+  it("T5 fitView on 200 000 points does not throw and uses no apply", async () => {
+    const { logic } = await loadClient();
+    const api = evalClientLogic(logic);
+    const big = Array.from({ length: 200000 }, (_, index) => index * 0.5);
+    const view = api.fitView(big, big, BITMAP_WIDTH, BITMAP_HEIGHT, 36);
+    expect(Number.isFinite(view.x)).toBe(true);
+    expect(Number.isFinite(view.y)).toBe(true);
+    expect(Number.isFinite(view.k)).toBe(true);
+    const stripped = readTool("export-html-client.ts");
+    expect(stripped.includes(".apply(")).toBe(false);
+    const start = stripped.indexOf("function fitView");
+    const end = stripped.indexOf("\n}", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    expect(stripped.slice(start, end).includes("...")).toBe(false);
+  });
+});

@@ -4,13 +4,13 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 
 ---
 
-## Phase 1 — Contract & Git-Ref Discovery (D1)
+## Phase 1 — Contract & Git-Ref Discovery (D1) [checkpoint: 7ca59ec]
 
 - [x] Task: Define diff command contract — 24527eb
     - [x] Write the full `--json` schema in spec.md D2 as the frozen contract (emitted in stages: Phase 1 `ref`, `committed`, `files` with `path` and `gitStatus` only, `unknown`, `ignored`; Phase 2 adds `status`, `nodes`, `edges`, `totals`; Phase 3 adds `blastRadius`, `depth`, `scope`, `warnings`) — 24527eb
     - Evidence: spec.md D2 at 24527eb; test-strategy.md sections 5 and 6
 - [x] Task: Tests D1 — git-ref discovery (`graphing-tools/diff.test.ts`, `graphing-tools/diff-cli.test.ts`, helper `graphing-tools/diff-fixtures.ts`, Red) — c9b55c7
-    - Evidence: 1c85809 test(diff) Red — 46 tests, 3 pass (FX-1 by design), 43 fail for the expected missing-module/missing-verb reasons; `bun run typecheck` pass; EXISTING_SET 309 pass, 0 fail
+    - Evidence: 1c85809 test(diff) Red — 46 tests; counts in measure/runs/git_diff_mode_20260716/mid-red-26e914d.log; `bun run typecheck` pass; EXISTING_SET 309 pass, 0 fail
     - Evidence: 1c85809 added the Red tests; c9b55c7142187a930f07ac5e7c7788e2118ec619 fixed CLI-4 to compare Phase 1 fields and pin `renamedFrom`.
     - [x] Add: valid ref returns changed file list from `git diff -z --name-status -M --relative` — 1c85809
     - [x] Add: D1-1 — `--json` fields: `ref`, `committed`, ordered `files` with `path` and `gitStatus` only, `renamedFrom` on the rename target, `unknown`, `ignored` — 1c85809
@@ -31,7 +31,7 @@ Features are implemented in dependency order: git-ref discovery first, then clas
     - [x] Register the verb in `contract.ts` (`Subcommand`, args interface, `ParsedArgsHints`, `ParsedArgs`), add the strict parser and usage constant in `cli.ts`, and add the handler, `case`, help branch, and Commands list in `repo-graph.ts`, including the usage-error catch for `diff` (maps to exit 2); open the DB with `{ readonly: true }` — b8357a7
     - Evidence: helper move 8846802785c740c90b534f5361ac25ce4b0e232c; diff implementation b8357a77ea8f016f9d42852db859b0cfc0de5d2e; generated facts ef0355c0096f190fcfbe29dba374726ad905271e.
 - [x] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md) — 4049488
-    - Evidence: verify-notes.md, 4049488
+    - Evidence: verify-notes.md, 4049488 (mechanical; no human sign-off)
 
 ---
 

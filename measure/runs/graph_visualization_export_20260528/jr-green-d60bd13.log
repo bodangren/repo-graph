@@ -22,11 +22,14 @@ EXISTING_SET exited 0: 316 pass, 0 fail, 10386 expect calls, 12 files.
 `bun run lint` exited 0.
 `bun run generate` exited 0.
 FULL exited 0: 1315 pass, 7 skip, 0 fail, 34122 expect calls, 68 files.
-The final doctor gate runs after the generated facts commit.
+The doctor gate exited 0 after the generated facts commit.
+The mechanical role gate exited 0.
 
 Implementation commits:
 - Refusal text: `9d83933`
 - Node grouping: `3b8ee3c`
+Plan evidence commit: `3249f33`.
+Generated facts commit: `9efcda4`.
 
 No tasks were deferred. No company-facing facts changed.
 
@@ -37,8 +40,10 @@ track: graph_visualization_export_20260528
 phase: Phase 2 — DOT Export with CLI Wiring
 phase_base_sha: f6032a8892e643a592e748d3fddc71370f96d42a
 role_base_sha: d60bd13c904fabd6c7ef44baafd846da2e2674f3
-head_sha: 3b8ee3c
+head_sha: 9efcda4
 implementation_commits: 9d83933; 3b8ee3c
+plan_evidence_commit: 3249f33
+generated_facts_commit: 9efcda4
 targeted_red: exit 0; 69 pass, 0 fail, 578 expect calls
 phase1: exit 0; 48 pass, 0 fail
 existing_set: exit 0; 316 pass, 0 fail, 10386 expect calls, 12 files
@@ -47,9 +52,9 @@ typecheck: exit 0
 typecheck_compat: exit 0
 lint: exit 0
 generate: exit 0
-doctor: pending generated facts commit
-mechanical_role_gate: pending
-new_files: none
+doctor: exit 0
+mechanical_role_gate: exit 0; PASS: jr-green gate passed
+new_files: measure/runs/graph_visualization_export_20260528/jr-green-d60bd13.log
 deferred_tasks: none
 dispositions: F1=FIX; N1=FIX; S8=FIX
 END_MEASURE_AGENT_RESULT

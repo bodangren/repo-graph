@@ -944,8 +944,12 @@ describe("HTML module boundary", () => {
  *   `CLIENT_BOOT` maps every pointer event through it: click,
  *   pointermove, wheel (from `clientX - rect.left`, never `offsetX`), and
  *   pan deltas (a drag of `d` CSS pixels pans the view by `d` times the
- *   scale). The boot ignores a click that ends a pan drag (the pointer
- *   moved more than a few CSS pixels between pointerdown and the click).
+ *   scale). The boot suppresses a canvas click that lands within a few CSS
+ *   pixels of the point where the last drag ended (the gesture click); a
+ *   click farther away is processed normally, and any canvas click clears
+ *   the pending drag state. A drag whose pointerup happens outside the
+ *   canvas leaves no canvas click, so the next click elsewhere is
+ *   processed.
  *   `nodeColor(type)` is a pure `CLIENT_LOGIC` function from node type to
  *   a colour string. It is stable and distinct for at least the contract
  *   order `file, function, class, interface, type_alias, variable,
@@ -959,7 +963,22 @@ describe("HTML module boundary", () => {
  *   two-clique and ring fixtures and below `0.8` at 10 000 nodes.
  *   (Known collision, flagged for the orchestrator: `legendTypes` gains
  *   the `color` key, so the EH-8 `toEqual` row needs a Green-side update
- *   when the contract changes.)
+ *   when the contract changes. r4 fixed the row to allow extra keys.)
+ *   Phase 3 r5 (hub stability, spacing, hit radius, drag reset):
+ *   `computeLayout` stays bounded on hubs: every coordinate of a star
+ *   with 30, 50, 200 or 1000 leaves, a file node with 60 `contains`
+ *   children, and a 160-edge hub mixed with 160 leaf edges is finite,
+ *   has absolute value below 5000 (generous: a sane layout of `n` nodes
+ *   spans on the order of `sqrt(n)` times the spacing; the canvas is
+ *   1200 by 800), and prints without exponent form
+ *   (`/^-?\d+(\.\d)?$/`). On seeded sparse graphs the fraction of nodes
+ *   with a neighbour closer than 1.0 world unit stays below 0.10. A hub
+ *   page fits every node inside the canvas; a 2001-node tree keeps at
+ *   least 95 percent inside. A click 0.7 of the drawn unselected radius
+ *   (5 world units) off the centre selects the node. A drag that ends
+ *   outside the canvas leaves no stuck flag. Each legend swatch pairs
+ *   with its own entry colour. A click right after a drag-end is
+ *   suppressed only at the drag-end point.
  */
 
 /** Bounding rect shape of `getBoundingClientRect` (CSS pixels). */
@@ -1608,4 +1627,465 @@ describe("HTML fitView at scale", () => {
     expect(end).toBeGreaterThan(start);
     expect(stripped.slice(start, end).includes("...")).toBe(false);
   });
+});
+
+/**
+ * Phase 3 Red r5 — hub-stable layout, spacing, hit radius, drag reset.
+ * Review A F2, Review B S27/S29, Review C B2/N23/N24.
+ *
+ * Contract names Green must follow (recorded for the Green role; the r5
+ * log repeats them with reference results that prove reachability):
+ *   `computeLayout` divides each spring force by the larger endpoint
+ *   degree, multiplies it by cooling, caps each node step, and keeps a
+ *   pair-repulsion floor, so hubs stay bounded and neighbours keep their
+ *   distance. The hit radius covers the drawn node circle. The boot
+ *   suppresses only the canvas click at the drag-end point. Each legend
+ *   swatch pairs with its own entry colour.
+ */
+
+/**
+ * Build the edges of a star: one hub node with `leaves` leaf nodes.
+ *
+ * @param leaves Leaf count.
+ * @returns The hub index pairs.
+ */
+function buildStarEdges(leaves: number): Array<[number, number]> {
+  return Array.from({ length: leaves }, (_, i) => [0, i + 1] as [number, number]);
+}
+
+/**
+ * Build the hub-with-clusters graph: two 20-node cliques, each with a
+ * 40-leaf hub, joined by one edge between the hubs.
+ *
+ * @returns The node count with the index pairs.
+ */
+function buildHubClusters(): { nodeCount: number; edges: Array<[number, number]> } {
+  const edges: Array<[number, number]> = [];
+  for (let i = 0; i < 20; i++) {
+    for (let j = i + 1; j < 20; j++) {
+      edges.push([i, j]);
+      edges.push([60 + i, 60 + j]);
+    }
+  }
+  for (let i = 0; i < 40; i++) {
+    edges.push([0, 20 + i]);
+    edges.push([60, 80 + i]);
+  }
+  edges.push([0, 60]);
+  return { nodeCount: 120, edges };
+}
+
+/**
+ * Build a deterministic sparse edge list with a fixed seed (no
+ * `Math.random`, so the fixture is byte-equal on every run).
+ *
+ * @param nodeCount Node count.
+ * @param edgeCount Edge count.
+ * @returns The index pairs.
+ */
+function buildSeededEdges(nodeCount: number, edgeCount: number): Array<[number, number]> {
+  let state = 123456789;
+  const next = (): number => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  const edges: Array<[number, number]> = [];
+  for (let j = 0; j < edgeCount; j++) {
+    const s = Math.floor(next() * nodeCount) % nodeCount;
+    let t = Math.floor(next() * nodeCount) % nodeCount;
+    if (t === s) t = (t + 1) % nodeCount;
+    edges.push([s, t]);
+  }
+  return edges;
+}
+
+/**
+ * Fraction of nodes whose nearest neighbour is closer than 1.0 world
+ * unit. A pair-repulsion floor keeps this fraction near zero; a layout
+ * that stacks nodes scores above one half at 5 000 nodes.
+ *
+ * @param x Layout x coordinates.
+ * @param y Layout y coordinates.
+ * @returns The close-neighbour fraction.
+ */
+function nearFraction(x: number[], y: number[]): number {
+  let close = 0;
+  for (let i = 0; i < x.length; i++) {
+    let best = Infinity;
+    for (let j = 0; j < x.length; j++) {
+      if (j === i) continue;
+      const dx = x[j]! - x[i]!;
+      const dy = y[j]! - y[i]!;
+      const distanceSquared = dx * dx + dy * dy;
+      if (distanceSquared < best) best = distanceSquared;
+      if (best < 1.0) break;
+    }
+    if (best < 1.0) close++;
+  }
+  return close / x.length;
+}
+
+describe("HTML layout stays bounded on hubs", () => {
+  const hubCases: Array<{ name: string; nodeCount: number; edges: Array<[number, number]> }> = [
+    { name: "star of 30 leaves", nodeCount: 31, edges: buildStarEdges(30) },
+    { name: "star of 50 leaves", nodeCount: 51, edges: buildStarEdges(50) },
+    { name: "star of 200 leaves", nodeCount: 201, edges: buildStarEdges(200) },
+    { name: "star of 1000 leaves", nodeCount: 1001, edges: buildStarEdges(1000) },
+    { name: "file node with 60 contains children", nodeCount: 61, edges: buildStarEdges(60) },
+    {
+      name: "hub with 160 edges mixed with 160 leaf edges",
+      nodeCount: 322,
+      edges: [
+        ...Array.from({ length: 80 }, (_, i) => [0, i + 1] as [number, number]),
+        ...Array.from({ length: 80 }, (_, i) => [i + 81, 0] as [number, number]),
+        ...Array.from({ length: 160 }, (_, i) => [i + 161, i + 162] as [number, number]),
+      ],
+    },
+  ];
+  for (const hub of hubCases) {
+    it(`L1 ${hub.name} stays finite, bounded, and exponent-free`, async () => {
+      const computeLayout = await loadLayout();
+      const layout = computeLayout(hub.nodeCount, hub.edges);
+      expect(layout.x.length).toBe(hub.nodeCount);
+      expect(layout.y.length).toBe(hub.nodeCount);
+      for (const value of [...layout.x, ...layout.y]) {
+        expect(Number.isFinite(value)).toBe(true);
+        expect(Math.abs(value)).toBeLessThan(5000);
+        expect(JSON.stringify(value)).toMatch(/^-?\d+(\.\d)?$/);
+      }
+    });
+  }
+});
+
+describe("HTML layout keeps its spacing", () => {
+  it(
+    "L2 a seeded 5 000-node graph keeps neighbours apart within the cost bound",
+    async () => {
+      const computeLayout = await loadLayout();
+      const edges = buildSeededEdges(5000, 7500);
+      const layout = computeLayout(5000, edges);
+      expect(nearFraction(layout.x, layout.y)).toBeLessThan(0.1);
+      expect(layout.interactions).toBeLessThanOrEqual(50000000);
+    },
+    120_000,
+  );
+
+  it(
+    "L2 a seeded 10 000-node graph keeps neighbours apart within the cost bound",
+    async () => {
+      const computeLayout = await loadLayout();
+      const edges = buildSeededEdges(10000, 10000);
+      const layout = computeLayout(10000, edges);
+      expect(nearFraction(layout.x, layout.y)).toBeLessThan(0.1);
+      expect(layout.interactions).toBeLessThanOrEqual(50000000);
+    },
+    120_000,
+  );
+});
+
+describe("HTML whole page fits the canvas", () => {
+  it(
+    "L3 a hub page keeps every node inside the canvas",
+    async () => {
+      const exportHtml = await loadHtml();
+      const { logic, boot } = await loadClient();
+      const children: ExportGraph["nodes"] = Array.from({ length: 100 }, (_, i) => ({
+        id: `function:/r.ts:f${i}`,
+        type: "function",
+        name: `f${i}`,
+        file_path: "/r.ts",
+        package_id: "root" as string | null,
+      }));
+      const isolated: ExportGraph["nodes"] = Array.from({ length: 100 }, (_, i) => ({
+        id: `function:/s.ts:g${i}`,
+        type: "function",
+        name: `g${i}`,
+        file_path: "/s.ts",
+        package_id: "root" as string | null,
+      }));
+      const graph: ExportGraph = {
+        nodes: [{ id: "file:/r.ts", type: "file", name: "r.ts", file_path: "/r.ts", package_id: "root" }, ...children, ...isolated],
+        edges: children.map((node) => ({ source: "file:/r.ts", target: node.id, type: "contains" })),
+      };
+      const page = g1PageData(parseHtmlDocument(exportHtml(graph, {})).blockRaw);
+      expect(page.nodes.length).toBe(201);
+      const harness = runBootWithEvents(logic, boot, JSON.stringify(page), RECT_HALF);
+      expect(harness.rendered()).toBe("201");
+      const view = harness.view();
+      for (const node of page.nodes) {
+        const bitmapX = node.x * view.k + view.x;
+        const bitmapY = node.y * view.k + view.y;
+        expect(bitmapX).toBeGreaterThanOrEqual(0);
+        expect(bitmapX).toBeLessThanOrEqual(BITMAP_WIDTH);
+        expect(bitmapY).toBeGreaterThanOrEqual(0);
+        expect(bitmapY).toBeLessThanOrEqual(BITMAP_HEIGHT);
+      }
+    },
+    60_000,
+  );
+
+  it(
+    "L3 a 2001-node tree page draws at least 95 percent of its nodes",
+    async () => {
+      const exportHtml = await loadHtml();
+      const { logic, boot } = await loadClient();
+      const nodes: ExportGraph["nodes"] = [
+        { id: "file:/r.ts", type: "file", name: "r.ts", file_path: "/r.ts", package_id: "root" },
+      ];
+      const edges: ExportGraph["edges"] = [];
+      for (let i = 0; i < 40; i++) {
+        const childId = `function:/r.ts:c${i}`;
+        nodes.push({ id: childId, type: "function", name: `c${i}`, file_path: "/r.ts", package_id: "root" });
+        edges.push({ source: "file:/r.ts", target: childId, type: "contains" });
+        for (let j = 0; j < 49; j++) {
+          const leafId = `function:/r.ts:c${i}l${j}`;
+          nodes.push({ id: leafId, type: "function", name: `c${i}l${j}`, file_path: "/r.ts", package_id: "root" });
+          edges.push({ source: childId, target: leafId, type: "contains" });
+        }
+      }
+      const page = g1PageData(parseHtmlDocument(exportHtml({ nodes, edges }, {})).blockRaw);
+      expect(page.nodes.length).toBe(2001);
+      const harness = runBootWithEvents(logic, boot, JSON.stringify(page), RECT_HALF);
+      expect(harness.rendered()).toBe("2001");
+      const view = harness.view();
+      let inside = 0;
+      for (const node of page.nodes) {
+        const bitmapX = node.x * view.k + view.x;
+        const bitmapY = node.y * view.k + view.y;
+        if (bitmapX >= 0 && bitmapX <= BITMAP_WIDTH && bitmapY >= 0 && bitmapY <= BITMAP_HEIGHT) inside++;
+      }
+      expect(inside / page.nodes.length).toBeGreaterThanOrEqual(0.95);
+    },
+    60_000,
+  );
+});
+
+describe("HTML hub clusters group tightly", () => {
+  it(
+    "L4 two cliques with 40-leaf hubs group tightly with bounded coordinates",
+    async () => {
+      const computeLayout = await loadLayout();
+      const hub = buildHubClusters();
+      const layout = computeLayout(hub.nodeCount, hub.edges);
+      expect(layout.x.length).toBe(hub.nodeCount);
+      expect(meanEdgePairRatio(layout.x, layout.y, hub.edges)).toBeLessThan(0.6);
+      const second = computeLayout(hub.nodeCount, hub.edges);
+      expect(second.x).toEqual(layout.x);
+      expect(second.y).toEqual(layout.y);
+      for (const value of [...layout.x, ...layout.y]) {
+        expect(Number.isFinite(value)).toBe(true);
+        expect(Math.abs(value)).toBeLessThan(5000);
+      }
+    },
+    120_000,
+  );
+});
+
+describe("HTML hit radius covers the node circle", () => {
+  it("P1 a click inside a drawn node but off its centre selects that node", async () => {
+    const exportHtml = await loadHtml();
+    const { logic, boot } = await loadClient();
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("P1 precondition: the G1 selection is ok");
+      const page = g1PageData(parseHtmlDocument(exportHtml(selection.graph, {})).blockRaw);
+      const seen = new Set(page.nodes.map((node) => `${node.x},${node.y}`));
+      expect(seen.size).toBe(page.nodes.length);
+      const harness = runBootWithEvents(logic, boot, JSON.stringify(page), RECT_WIDE);
+      expect(harness.rendered()).toBe("12");
+      const view = harness.view();
+      const drawnRadiusCss = 5 * view.k * (RECT_WIDE.width / BITMAP_WIDTH);
+      const scale = RECT_WIDE.width / BITMAP_WIDTH;
+      for (const node of page.nodes) {
+        let near = -1;
+        let nearDistance = Infinity;
+        page.nodes.forEach((other, j) => {
+          if (other.id === node.id) return;
+          const distance = Math.hypot(other.x - node.x, other.y - node.y);
+          if (distance < nearDistance) {
+            nearDistance = distance;
+            near = j;
+          }
+        });
+        const away = page.nodes[near] as HtmlDataNode;
+        const length = Math.hypot(node.x - away.x, node.y - away.y) || 1;
+        const offsetWorld = 0.7 * 5;
+        const targetX = node.x + ((node.x - away.x) / length) * offsetWorld;
+        const targetY = node.y + ((node.y - away.y) / length) * offsetWorld;
+        const css = cssOfNode(view, node.x, node.y, RECT_WIDE);
+        const probe = {
+          x: css.x + ((targetX - node.x) * view.k * scale),
+          y: css.y + ((targetY - node.y) * view.k * scale),
+        };
+        expect(Math.hypot(probe.x - css.x, probe.y - css.y)).toBeCloseTo(0.7 * drawnRadiusCss, 6);
+        harness.dispatchCanvas("click", fakePointer(probe.x, probe.y, RECT_WIDE));
+        const text = harness.detailsText();
+        expect(text.includes(node.label)).toBe(true);
+        expect(text.includes(`(${node.type})`)).toBe(true);
+      }
+    } finally {
+      db.close();
+    }
+  }, 60_000);
+});
+
+describe("HTML drag state resets outside the canvas", () => {
+  it("P2 a drag that ends outside the canvas does not poison the next click", async () => {
+    const exportHtml = await loadHtml();
+    const { logic, boot } = await loadClient();
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("P2 precondition: the G1 selection is ok");
+      const page = g1PageData(parseHtmlDocument(exportHtml(selection.graph, {})).blockRaw);
+      const harness = runBootWithEvents(logic, boot, JSON.stringify(page), RECT_HALF);
+      expect(harness.rendered()).toBe("12");
+      const node = page.nodes[1] as HtmlDataNode;
+      const start = cssOfNode(harness.view(), node.x, node.y, RECT_HALF);
+      harness.dispatchCanvas("click", fakePointer(start.x, start.y, RECT_HALF));
+      expect(harness.detailsText().includes(node.label)).toBe(true);
+      const dragEnd = { x: start.x + 60, y: start.y };
+      harness.dispatchCanvas("pointerdown", fakePointer(start.x, start.y, RECT_HALF));
+      harness.dispatchWindow("pointermove", fakePointer(dragEnd.x, dragEnd.y, RECT_HALF));
+      harness.dispatchWindow("pointerup", fakePointer(dragEnd.x, dragEnd.y, RECT_HALF));
+      let target = page.nodes[0] as HtmlDataNode;
+      let targetDistance = -1;
+      for (const candidate of page.nodes) {
+        const css = cssOfNode(harness.view(), candidate.x, candidate.y, RECT_HALF);
+        const distance = Math.hypot(css.x - dragEnd.x, css.y - dragEnd.y);
+        if (distance > targetDistance) {
+          targetDistance = distance;
+          target = candidate;
+        }
+      }
+      expect(targetDistance).toBeGreaterThan(100);
+      const css = cssOfNode(harness.view(), target.x, target.y, RECT_HALF);
+      harness.dispatchCanvas("click", fakePointer(css.x, css.y, RECT_HALF));
+      const text = harness.detailsText();
+      expect(text.includes(target.label)).toBe(true);
+      expect(text.includes(`(${target.type})`)).toBe(true);
+    } finally {
+      db.close();
+    }
+  }, 60_000);
+});
+
+describe("HTML legend swatches pair with their entries", () => {
+  it("P3a each legend swatch pairs with its own type colour", async () => {
+    const exportHtml = await loadHtml();
+    const { logic, boot } = await loadClient();
+    const coloured = evalNewClientApi(logic);
+    const graph: ExportGraph = {
+      nodes: [
+        { id: "class:/p.ts:Box", type: "class", name: "Box", file_path: "./p.ts", package_id: "root" },
+        { id: "file:/p.ts", type: "file", name: "p.ts", file_path: "./p.ts", package_id: "root" },
+      ],
+      edges: [],
+    };
+    const page = g1PageData(parseHtmlDocument(exportHtml(graph, {})).blockRaw);
+    const harness = runBootWithEvents(logic, boot, JSON.stringify(page), RECT_WIDE);
+    expect(harness.rendered()).toBe("2");
+    const swatches = harness.legendStyles().filter((entry) => entry.startsWith("background"));
+    expect(swatches).toEqual([
+      `backgroundColor=${coloured.nodeColor("class")}`,
+      `backgroundColor=${coloured.nodeColor("file")}`,
+    ]);
+  });
+});
+
+describe("HTML drag-end click suppression", () => {
+  it("P3b a click immediately after a drag-end at another spot keeps the selection", async () => {
+    const exportHtml = await loadHtml();
+    const { logic, boot } = await loadClient();
+    const api = evalClientLogic(logic);
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("P3b precondition: the G1 selection is ok");
+      const page = g1PageData(parseHtmlDocument(exportHtml(selection.graph, {})).blockRaw);
+      const harness = runBootWithEvents(logic, boot, JSON.stringify(page), RECT_HALF);
+      expect(harness.rendered()).toBe("12");
+      const node = page.nodes[1] as HtmlDataNode;
+      const start = cssOfNode(harness.view(), node.x, node.y, RECT_HALF);
+      harness.dispatchCanvas("click", fakePointer(start.x, start.y, RECT_HALF));
+      expect(harness.detailsText().includes(node.label)).toBe(true);
+      const xs = page.nodes.map((item) => item.x);
+      const ys = page.nodes.map((item) => item.y);
+      const view = harness.view();
+      const bitmap = (px: number, py: number): [number, number] => [
+        ((px - RECT_HALF.left) * BITMAP_WIDTH) / RECT_HALF.width,
+        ((py - RECT_HALF.top) * BITMAP_HEIGHT) / RECT_HALF.height,
+      ];
+      const candidates = [
+        { x: RECT_HALF.left + 20, y: RECT_HALF.top + 20 },
+        { x: RECT_HALF.left + RECT_HALF.width - 20, y: RECT_HALF.top + 20 },
+        { x: RECT_HALF.left + 20, y: RECT_HALF.top + RECT_HALF.height - 20 },
+        { x: RECT_HALF.left + RECT_HALF.width - 20, y: RECT_HALF.top + RECT_HALF.height - 20 },
+      ];
+      let drag: { x: number; y: number } | null = null;
+      for (const corner of candidates) {
+        const end = { x: corner.x + 60, y: corner.y };
+        const [bx, by] = bitmap(end.x, end.y);
+        const hit = api.hitTestNode(xs, ys, bx, by, 1000);
+        if (page.nodes[hit]!.id !== node.id) {
+          drag = { x: corner.x, y: corner.y };
+          break;
+        }
+      }
+      if (drag === null) throw new Error("P3b precondition: no empty drag end found");
+      const end = { x: drag.x + 60, y: drag.y };
+      const [ebx, eby] = bitmap(end.x, end.y);
+      expect(api.hitTestNode(xs, ys, ebx, eby, 10 / view.k)).toBe(-1);
+      harness.dispatchCanvas("pointerdown", fakePointer(drag.x, drag.y, RECT_HALF));
+      harness.dispatchWindow("pointermove", fakePointer(end.x, end.y, RECT_HALF));
+      harness.dispatchWindow("pointerup", fakePointer(end.x, end.y, RECT_HALF));
+      harness.dispatchCanvas("click", fakePointer(end.x, end.y, RECT_HALF));
+      const text = harness.detailsText();
+      expect(text.includes(node.label)).toBe(true);
+      expect(text.includes(`(${node.type})`)).toBe(true);
+    } finally {
+      db.close();
+    }
+  }, 60_000);
+
+  it("P3b a click on a node after a suppressed click selects it", async () => {
+    const exportHtml = await loadHtml();
+    const { logic, boot } = await loadClient();
+    const db = new Database(fx.dbPath, { readonly: true });
+    try {
+      const selection = selectExportGraph(db, {});
+      if (selection.kind !== "ok") throw new Error("P3b precondition: the G1 selection is ok");
+      const page = g1PageData(parseHtmlDocument(exportHtml(selection.graph, {})).blockRaw);
+      const harness = runBootWithEvents(logic, boot, JSON.stringify(page), RECT_HALF);
+      expect(harness.rendered()).toBe("12");
+      const node = page.nodes[1] as HtmlDataNode;
+      const start = cssOfNode(harness.view(), node.x, node.y, RECT_HALF);
+      harness.dispatchCanvas("click", fakePointer(start.x, start.y, RECT_HALF));
+      expect(harness.detailsText().includes(node.label)).toBe(true);
+      const end = { x: RECT_HALF.left + 20 + 60, y: RECT_HALF.top + 20 };
+      harness.dispatchCanvas("pointerdown", fakePointer(RECT_HALF.left + 20, RECT_HALF.top + 20, RECT_HALF));
+      harness.dispatchWindow("pointermove", fakePointer(end.x, end.y, RECT_HALF));
+      harness.dispatchWindow("pointerup", fakePointer(end.x, end.y, RECT_HALF));
+      harness.dispatchCanvas("click", fakePointer(end.x, end.y, RECT_HALF));
+      let target = page.nodes[0] as HtmlDataNode;
+      let targetDistance = -1;
+      for (const candidate of page.nodes) {
+        const css = cssOfNode(harness.view(), candidate.x, candidate.y, RECT_HALF);
+        const distance = Math.hypot(css.x - end.x, css.y - end.y);
+        if (distance > targetDistance) {
+          targetDistance = distance;
+          target = candidate;
+        }
+      }
+      expect(targetDistance).toBeGreaterThan(100);
+      const css = cssOfNode(harness.view(), target.x, target.y, RECT_HALF);
+      harness.dispatchCanvas("click", fakePointer(css.x, css.y, RECT_HALF));
+      const text = harness.detailsText();
+      expect(text.includes(target.label)).toBe(true);
+      expect(text.includes(`(${target.type})`)).toBe(true);
+    } finally {
+      db.close();
+    }
+  }, 60_000);
 });

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync } from "fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { Database } from "bun:sqlite";
@@ -606,4 +606,267 @@ describe("diff classification architecture", () => {
       expect(source).not.toContain(name);
     }
   });
+});
+
+describe("diff unsafe paths and closure accounting (r2)", () => {
+  const r2bases: string[] = [];
+
+  afterAll(() => {
+    while (r2bases.length > 0) rmSync(r2bases.pop() as string, { recursive: true, force: true });
+  });
+
+  /** Track a scratch fixture base for removal. */
+  function trackR2(base: string): string {
+    r2bases.push(base);
+    return base;
+  }
+
+  /**
+   * Build a small repo with the given src files, committed and scanned.
+   * The caller mutates the work tree after the scan (symlinks, directories).
+   */
+  async function makeSmallFixture(entries: Record<string, string>): Promise<{ base: string; root: string; dbPath: string }> {
+    const base = trackR2(mkdtempSync(join(tmpdir(), "rg-diff-r2-")));
+    const root = join(base, "repo");
+    const dbPath = join(base, "r2.db");
+    mkdirSync(join(root, "src"), { recursive: true });
+    writeRepoFile(root, "tsconfig.json", "{\n  \"compilerOptions\": { \"strict\": true, \"target\": \"es2020\", \"module\": \"commonjs\" },\n  \"include\": [\"src/**/*.ts\"]\n}\n");
+    for (const [rel, content] of Object.entries(entries)) writeRepoFile(root, rel, content);
+    runFixtureGit(root, "init", "-q");
+    runFixtureGit(root, "add", "-A");
+    runFixtureGit(root, "commit", "-q", "-m", "base");
+    const scanCode = await runMain(["bun", "repo-graph", "scan", root, dbPath]);
+    expect(scanCode.exitCode).toBe(0);
+    return { base, root, dbPath };
+  }
+
+  it(
+    "T1 a current symlink reports scan-current with null counts and no budget line",
+    async () => {
+      const fx2 = await makeSmallFixture({
+        "src/real.ts": "/** Real entry. */\nexport function real(): number {\n  return 1;\n}\n",
+      });
+      const realAbs = join(fx2.root, "src/real.ts");
+      const targetAbs = join(fx2.root, "src/target.ts");
+      const floored = Math.floor(statSync(realAbs).mtimeMs);
+      const content = readFileSync(realAbs, "utf8");
+      rmSync(realAbs);
+      writeFileSync(targetAbs, content);
+      symlinkSync(targetAbs, realAbs);
+      utimesSync(targetAbs, new Date(floored), new Date(floored));
+      const fresh = new Database(fx2.dbPath, { readonly: true });
+      try {
+        expect(isFileStale(fresh, realAbs)).toBe("current");
+      } finally {
+        fresh.close();
+      }
+      const json = await runMain(["bun", "repo-graph", "diff", fx2.dbPath, "HEAD", "--json"]);
+      expect(json.exitCode).toBe(0);
+      const entry = byPath(parseReport(json)).get("src/real.ts");
+      expect(entry?.status).toBe("modified");
+      expect(entry?.nodes).toEqual({ added: null, removed: null, changed: null });
+      expect(entry?.edges).toEqual({ added: null, removed: null });
+      expect(entry?.deltaReason).toBe("scan-current");
+      expect(json.stderr.some((line) => line.startsWith("Diff parse budget"))).toBe(false);
+      expect(json.stderr.some((line) => line.includes("Diff skipped unsafe path:"))).toBe(false);
+      const human = await runMain(["bun", "repo-graph", "diff", fx2.dbPath, "HEAD"]);
+      expect(human.exitCode).toBe(0);
+      expect(human.stdout.some((line) => line.includes("src/real.ts") && line.includes("scan-current"))).toBe(true);
+      expect(human.stderr.some((line) => line.startsWith("Diff parse budget"))).toBe(false);
+    },
+    60_000,
+  );
+
+  it(
+    "T2 stale, outside-root, added, and control-char symlinks report unsafe-path with one skipped line each",
+    async () => {
+      const fx2 = await makeSmallFixture({
+        "src/real.ts": "/** Real entry. */\nexport function real(): number {\n  return 1;\n}\n",
+        "src/out.ts": "/** Out entry. */\nexport function out(): number {\n  return 1;\n}\n",
+        "src/other.ts": "/** Other entry. */\nexport function other(): number {\n  return 2;\n}\n",
+      });
+      const marker = "OUTSIDE-SECRET-MARKER-7391";
+      const outsideAbs = join(fx2.base, "outside-secret.txt");
+      writeFileSync(outsideAbs, marker + "\n");
+      const realAbs = join(fx2.root, "src/real.ts");
+      const outAbs = join(fx2.root, "src/out.ts");
+      rmSync(realAbs);
+      symlinkSync(join(fx2.root, "src/other.ts"), realAbs);
+      rmSync(outAbs);
+      symlinkSync(outsideAbs, outAbs);
+      const newlinkAbs = join(fx2.root, "src/newlink.ts");
+      symlinkSync(join(fx2.root, "src/other.ts"), newlinkAbs);
+      const badRel = "src/bad\nname.ts";
+      symlinkSync(join(fx2.root, "src/other.ts"), join(fx2.root, badRel));
+      runFixtureGit(fx2.root, "add", "src/newlink.ts", badRel);
+      const fresh = new Database(fx2.dbPath, { readonly: true });
+      try {
+        expect(isFileStale(fresh, realAbs)).toBe("stale");
+        expect(isFileStale(fresh, outAbs)).toBe("stale");
+        expect(isFileStale(fresh, newlinkAbs)).toBe("missing");
+      } finally {
+        fresh.close();
+      }
+      const captured = await runMain(["bun", "repo-graph", "diff", fx2.dbPath, "HEAD", "--json"]);
+      expect(captured.exitCode).toBe(0);
+      const files = byPath(parseReport(captured));
+      expect(files.get("src/real.ts")?.status).toBe("modified");
+      expect(files.get("src/out.ts")?.status).toBe("modified");
+      expect(files.get("src/newlink.ts")?.status).toBe("added");
+      expect(files.get(badRel)?.status).toBe("added");
+      for (const rel of ["src/real.ts", "src/out.ts", "src/newlink.ts", badRel]) {
+        const entry = files.get(rel);
+        expect(entry?.nodes).toEqual({ added: null, removed: null, changed: null });
+        expect(entry?.edges).toEqual({ added: null, removed: null });
+        expect(entry?.deltaReason).toBe("unsafe-path");
+      }
+      const skipped = captured.stderr.filter((line) => line.startsWith("Diff skipped unsafe path:"));
+      expect(skipped.length).toBe(4);
+      for (const rel of ["src/real.ts", "src/out.ts", "src/newlink.ts", "src/bad\\u000aname.ts"]) {
+        expect(skipped.some((line) => line.includes(rel))).toBe(true);
+      }
+      expect(captured.stderr.some((line) => line.startsWith("Diff parse budget"))).toBe(false);
+      expect(`${captured.stdout.join("\n")}\n${captured.stderr.join("\n")}`).not.toContain(marker);
+      const human = await runMain(["bun", "repo-graph", "diff", fx2.dbPath, "HEAD"]);
+      expect(human.exitCode).toBe(0);
+      expect(human.stdout.some((line) => line.includes("src/real.ts") && line.includes("unsafe-path"))).toBe(true);
+    },
+    120_000,
+  );
+
+  it(
+    "T3 more stale files than the closure budget give exit 0 with 500 integer counts and the rest over-budget",
+    async () => {
+      const n = 2001;
+      const base = trackR2(mkdtempSync(join(tmpdir(), "rg-diff-r2-")));
+      const root = join(base, "repo");
+      const dbPath = join(base, "big.db");
+      mkdirSync(join(root, "src"), { recursive: true });
+      writeRepoFile(root, "tsconfig.json", "{\n  \"compilerOptions\": { \"strict\": true, \"target\": \"es2020\", \"module\": \"commonjs\" },\n  \"include\": [\"src/**/*.ts\"]\n}\n");
+      for (let i = 0; i < n; i++) {
+        writeRepoFile(root, `src/f${String(i).padStart(5, "0")}.ts`, `/** Entry ${i}. */\nexport function f${i}(): number {\n  return ${i};\n}\n`);
+      }
+      runFixtureGit(root, "init", "-q");
+      runFixtureGit(root, "add", "-A");
+      runFixtureGit(root, "commit", "-q", "-m", "base");
+      const scanCode = await runMain(["bun", "repo-graph", "scan", root, dbPath]);
+      expect(scanCode.exitCode).toBe(0);
+      for (let i = 0; i < n; i++) appendFileSync(join(root, `src/f${String(i).padStart(5, "0")}.ts`), "// churn\n");
+      const captured = await runMain(["bun", "repo-graph", "diff", dbPath, "HEAD", "--json"]);
+      expect(captured.exitCode).toBe(0);
+      const report = parseReport(captured);
+      expect(report.files.length).toBe(n);
+      const files = byPath(report);
+      let integers = 0;
+      for (let i = 0; i < 500; i++) {
+        const entry = files.get(`src/f${String(i).padStart(5, "0")}.ts`);
+        expect(entry?.status).toBe("modified");
+        expect(typeof entry?.nodes?.added).toBe("number");
+        expect(typeof entry?.nodes?.removed).toBe("number");
+        expect(typeof entry?.nodes?.changed).toBe("number");
+        expect(typeof entry?.edges?.added).toBe("number");
+        expect(typeof entry?.edges?.removed).toBe("number");
+        expect("deltaReason" in (entry as unknown as Record<string, unknown>)).toBe(false);
+        integers += 1;
+      }
+      expect(integers).toBe(500);
+      let over = 0;
+      for (let i = 500; i < n; i++) {
+        if (files.get(`src/f${String(i).padStart(5, "0")}.ts`)?.deltaReason === "over-budget") over += 1;
+      }
+      expect(over).toBe(1501);
+      for (const rel of ["src/f00500.ts", "src/f02000.ts"]) {
+        const entry = files.get(rel);
+        expect(entry?.status).toBe("modified");
+        expect(entry?.nodes).toEqual({ added: null, removed: null, changed: null });
+        expect(entry?.edges).toEqual({ added: null, removed: null });
+        expect(entry?.deltaReason).toBe("over-budget");
+      }
+      expect(captured.stderr.some(
+        (line) => line.includes("over-budget") && line.includes("500") && line.includes("src/f00500.ts"),
+      )).toBe(true);
+    },
+    300_000,
+  );
+
+  it(
+    "T3 importers of the one skipped file do not count toward the closure budget",
+    async () => {
+      const n = 501;
+      const base = trackR2(mkdtempSync(join(tmpdir(), "rg-diff-r2-")));
+      const root = join(base, "repo");
+      const dbPath = join(base, "mid.db");
+      mkdirSync(join(root, "src"), { recursive: true });
+      writeRepoFile(root, "tsconfig.json", "{\n  \"compilerOptions\": { \"strict\": true, \"target\": \"es2020\", \"module\": \"commonjs\" },\n  \"include\": [\"src/**/*.ts\"]\n}\n");
+      for (let i = 0; i < n; i++) {
+        writeRepoFile(root, `src/f${String(i).padStart(5, "0")}.ts`, `/** Entry ${i}. */\nexport function f${i}(): number {\n  return ${i};\n}\n`);
+      }
+      runFixtureGit(root, "init", "-q");
+      runFixtureGit(root, "add", "-A");
+      runFixtureGit(root, "commit", "-q", "-m", "base");
+      const scanCode = await runMain(["bun", "repo-graph", "scan", root, dbPath]);
+      expect(scanCode.exitCode).toBe(0);
+      for (let i = 0; i < n; i++) appendFileSync(join(root, `src/f${String(i).padStart(5, "0")}.ts`), "// churn\n");
+      const copyPath = join(base, "mid-importers.db");
+      copyFileSync(dbPath, copyPath);
+      const db = new Database(copyPath);
+      try {
+        const insertNode = db.prepare("INSERT INTO nodes (id, type, name, file_path) VALUES (?, ?, ?, ?)");
+        const insertEdge = db.prepare(
+          "INSERT INTO edges (source, target, type, direction, weight, metadata) VALUES (?, ?, ?, ?, ?, ?)",
+        );
+        for (let i = 0; i < 1001; i++) {
+          const synth = `${root}/src/synth${i}.ts`;
+          insertNode.run(`file:${synth}`, "file", `synth${i}`, synth);
+          insertEdge.run(`file:${synth}`, `file:${root}/src/f00500.ts`, "imports", "forward", 1, null);
+        }
+      } finally {
+        db.close();
+      }
+      const captured = await runMain(["bun", "repo-graph", "diff", copyPath, "HEAD", "--json"]);
+      expect(captured.exitCode).toBe(0);
+      const files = byPath(parseReport(captured));
+      let integers = 0;
+      for (let i = 0; i < 500; i++) {
+        const entry = files.get(`src/f${String(i).padStart(5, "0")}.ts`);
+        expect(entry?.status).toBe("modified");
+        expect(typeof entry?.nodes?.added).toBe("number");
+        expect("deltaReason" in (entry as unknown as Record<string, unknown>)).toBe(false);
+        integers += 1;
+      }
+      expect(integers).toBe(500);
+      const last = files.get("src/f00500.ts");
+      expect(last?.status).toBe("modified");
+      expect(last?.nodes).toEqual({ added: null, removed: null, changed: null });
+      expect(last?.edges).toEqual({ added: null, removed: null });
+      expect(last?.deltaReason).toBe("over-budget");
+    },
+    180_000,
+  );
+
+  it(
+    "T4 a directory in place of a tracked file reports unsafe-path, not exit 4",
+    async () => {
+      const fx2 = await makeSmallFixture({
+        "src/x.ts": "/** X entry. */\nexport function x(): number {\n  return 1;\n}\n",
+      });
+      const xAbs = join(fx2.root, "src/x.ts");
+      rmSync(xAbs);
+      mkdirSync(xAbs);
+      expect(statSync(xAbs).isDirectory()).toBe(true);
+      const captured = await runMain(["bun", "repo-graph", "diff", fx2.dbPath, "HEAD", "--json"]);
+      expect(captured.exitCode).toBe(0);
+      const files = byPath(parseReport(captured));
+      const entry = files.get("src/x.ts");
+      expect(entry?.status).toBe("modified");
+      expect(entry?.nodes).toEqual({ added: null, removed: null, changed: null });
+      expect(entry?.edges).toEqual({ added: null, removed: null });
+      expect(entry?.deltaReason).toBe("unsafe-path");
+      expect(captured.stderr.some((line) => line.startsWith("Diff skipped unsafe path:") && line.includes("src/x.ts"))).toBe(true);
+      const human = await runMain(["bun", "repo-graph", "diff", fx2.dbPath, "HEAD"]);
+      expect(human.exitCode).toBe(0);
+      expect(human.stdout.some((line) => line.includes("src/x.ts") && line.includes("unsafe-path"))).toBe(true);
+    },
+    60_000,
+  );
 });

@@ -288,9 +288,9 @@ Risk: `medium` (traversal reuse, and the `--strict` exit contract). Review appli
 | D4-5 | Mirror. For `HEAD~2 --depth 11 --json` on the partition DB, the non-empty stderr lines equal `warnings` (same text, same order). | fails | A warning that skips the JSON, or a progress line on stderr. |
 | ARC-4 | `computeAffected` is exported from `affected.ts` and `computeAffected(db, [abs], { depth: 1, testsOnly: false, filter: undefined, projectRoot })` returns entries with `path`. After comment stripping, `diff.ts` holds neither `getStaleFiles` nor `buildFreshnessBlock`. | fails for the export; the identifier check passes | A copied traversal; a hash of every file in the DB. |
 
-Mutation receipts: M16 drop the self-entry filter (D3-4 fails). M17 classify tests with the bare word `test` (D3-6 fails). M18 apply `--scope` to the changed files (D3-5 fails). M19 sort by path only (D3-1 fails). M20 clamp at 11 or warn twice (D3-7 fails). M21 make `--strict` fail on `missing` or `scan-current` (D4-3 and D4-4 fail). M22 skip the traversal for a current file (D3-8 fails).
+Mutation receipts: M16 drop the self-entry filter (the real kill is D3-2; D3-4 fails only with the added-file short circuit removed too). M17 classify tests with the bare word `test` (D3-6 fails). M18 apply `--scope` to the changed files (D3-5 fails). M19 sort by path only (D3-1 fails). M20 clamp at 11 or warn twice (D3-7 fails). M21 make `--strict` fail on `missing` or `scan-current` (D4-3 and D4-4 fail). M22 skip the traversal for a current file (D3-8 fails).
 
-Receipt RC-5 after Green: `git diff -U0 <phase_base_sha>..HEAD -- graphing-tools/affected.ts | grep -E '^-[^-]'` prints one line (the old `function computeAffected(` signature).
+Receipt RC-5 after Green: `git diff -U0 <phase_base_sha>..HEAD -- graphing-tools/affected.ts | grep -E '^-[^-]'` prints two lines (the old `function computeAffected(` export line and the reach-table cache change).
 
 ## 11. Phase 4 — acceptance and hardening
 

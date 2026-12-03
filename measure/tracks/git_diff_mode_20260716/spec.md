@@ -101,6 +101,9 @@ Check each changed file on disk with `isFileStale`. Do not call `getStaleFiles` 
 - Scan-current changed file: warn on stderr that the counts are null (say `scan-current`). It never triggers `--strict`.
 - Every warning names the stale or scan-current files and the `repo-graph update` command that refreshes them.
 - Only `stale` is stale: added and removed files get no warning, never trigger `--strict`, and take no budget slot; added files always parse (RA-1).
+- A changed file whose D2 result holds real counts is stale.
+- A modified file with DB nodes but no files row also counts as stale; it warns and trips `--strict`.
+- An over-budget stale file prints null counts in its stale line.
 
 ---
 

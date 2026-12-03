@@ -12,14 +12,13 @@ import {
   type G1Fixture,
 } from "./export-fixtures.test";
 import {
-  capLabel,
   captureMain,
   defineCommonCliTests,
   HOSTILE_NAMES,
   LABEL_CAP_CASES,
   makeHostileDb,
 } from "./export-cli-common.test";
-import { loadDot, parseDotDocument } from "./export-dot.test";
+import { loadDot, parseDotDocument, dotExpectedLabel } from "./export-dot.test";
 
 /**
  * Phase 2 Red — failing CLI wiring tests for `export-dot` (`CC-*` through
@@ -129,7 +128,7 @@ describe("export-dot real scan and hostile database", () => {
         const names = HOSTILE_NAMES.filter((name) => !name.includes(String.fromCharCode(0)));
         expect(parsed.nodes.length).toBe(names.length);
         for (const name of names) {
-          const found = parsed.nodes.find((node) => node.label === capLabel(name));
+          const found = parsed.nodes.find((node) => node.label === dotExpectedLabel(name));
           if (found === undefined) throw new Error(`CD-3 lost hostile name: ${name.slice(0, 40)}`);
         }
         const longNode = parsed.nodes.find((node) => node.label.length >= 199 && node.label.endsWith("…"));

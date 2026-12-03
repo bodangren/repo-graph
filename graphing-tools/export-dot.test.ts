@@ -242,6 +242,19 @@ function shapeOf(type: string): string | undefined {
   return undefined;
 }
 
+/**
+ * Expected DOT label of one raw name: drop NUL, apply the RA-12 cap, then
+ * collapse every line break (`\r\n`, `\r`, `\n`) to one `\n` (spec lines
+ * 60 to 62). Ids follow the same rule minus the cap: NUL dropped, never
+ * truncated.
+ *
+ * @param name Raw node display name.
+ * @returns The label text a spec-following document holds.
+ */
+export function dotExpectedLabel(name: string): string {
+  return capLabel(name).replaceAll("\r\n", "\n").replaceAll("\r", "\n");
+}
+
 let fx: G1Fixture;
 let base = "";
 
@@ -310,19 +323,25 @@ describe("DOT export", () => {
       expect(lines[0]).toBe("digraph repo_graph {");
       expect(lines[lines.length - 1]).toBe("}");
       expect(document.endsWith("\n")).toBe(false);
-      expect(parsed.nodes.map((node) => node.id)).toEqual(selection.graph.nodes.map((node) => node.id));
-      expect(isByteSorted(parsed.nodes.map((node) => node.id))).toBe(true);
-      for (let i = 0; i < selection.graph.nodes.length; i++) {
-        const want = selection.graph.nodes[i] as ExportGraph["nodes"][number];
-        const got = parsed.nodes[i] as DotParsedNode;
-        expect(got.label).toBe(want.name);
-        expect(got.shape).toBe(shapeOf(want.type));
-      }
       const byId = new Map(selection.graph.nodes.map((node) => [node.id, node] as const));
+      const grouped = new Map<string, string[]>();
+      for (const node of selection.graph.nodes) {
+        const list = grouped.get(node.file_path) ?? [];
+        list.push(node.id);
+        grouped.set(node.file_path, list);
+      }
+      const expectedOrder: string[] = [];
+      for (const path of [...grouped.keys()].filter((path) => path !== "").sort(byteCompare)) {
+        expectedOrder.push(...(grouped.get(path) as string[]).sort(byteCompare));
+      }
+      expectedOrder.push(...((grouped.get("") ?? []).sort(byteCompare)));
+      expect(parsed.nodes.map((node) => node.id)).toEqual(expectedOrder);
       for (const node of parsed.nodes) {
-        const source = byId.get(node.id);
-        if (source === undefined) throw new Error(`ED-1 unknown node: ${node.id}`);
-        if (source.type === "file" || source.type === "param") expect(node.shape).toBeUndefined();
+        const want = byId.get(node.id);
+        if (want === undefined) throw new Error(`ED-1 unknown node: ${node.id}`);
+        expect(node.label).toBe(want.name);
+        expect(node.shape).toBe(shapeOf(want.type));
+        if (want.type === "file" || want.type === "param") expect(node.shape).toBeUndefined();
       }
       expect(parsed.edges).toEqual(
         selection.graph.edges.map((edge) => ({ source: edge.source, target: edge.target, label: edge.type })),
@@ -345,10 +364,11 @@ describe("DOT export", () => {
     expect(parsed.nodes.length).toBe(graph.nodes.length);
     for (let i = 0; i < graph.nodes.length; i++) {
       const want = graph.nodes[i] as ExportGraph["nodes"][number];
-      const got = parsed.nodes.find((node) => node.id === want.id);
+      const wantId = want.id.replaceAll(NUL_CHAR, "");
+      const got = parsed.nodes.find((node) => node.id === wantId);
       if (got === undefined) throw new Error(`ED-2 lost node: ${want.id.slice(0, 60)}`);
-      expect(got.label).toBe(capLabel(want.name));
-      expect(got.id).toBe(want.id);
+      expect(got.label).toBe(dotExpectedLabel(want.name));
+      expect(got.id).toBe(wantId);
     }
     expect(document.includes('"trail\\\\"')).toBe(true);
     expect(document.includes('"\\\\N"')).toBe(true);
@@ -377,11 +397,22 @@ describe("DOT export", () => {
     expect([...capLabel("a".repeat(199))].length).toBe(199);
     const astral = capLabel(`${"f".repeat(200)}😀`);
     expect(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(astral)).toBe(false);
-    const nulText = `g${NUL_CHAR}${"h".repeat(199)}${NUL_CHAR}i`;
-    expect([...capLabel(nulText)].length).toBe(199);
-    expect(capLabel(nulText).includes(NUL_CHAR)).toBe(false);
-    const nulCase = LABEL_CAP_CASES.find((row) => row.label === "NUL pair does not truncate")!.text;
-    expect(capLabel(nulCase)).toBe(`g${"h".repeat(199)}i`);
+    const wholeAfterNul = `g${NUL_CHAR}${"h".repeat(198)}${NUL_CHAR}i`;
+    expect([...capLabel(wholeAfterNul)].length).toBe(200);
+    expect(capLabel(wholeAfterNul).includes(NUL_CHAR)).toBe(false);
+    expect(capLabel(wholeAfterNul).endsWith("…")).toBe(false);
+    const overAfterNul = `g${NUL_CHAR}${"h".repeat(199)}${NUL_CHAR}i`;
+    const overParsed = parseDotDocument(
+      exportDot({
+        nodes: [
+          { id: "function:/cap.ts:n", type: "function", name: overAfterNul, file_path: "/cap.ts", package_id: "root" },
+        ],
+        edges: [],
+      }),
+    );
+    expect(overParsed.nodes.length).toBe(1);
+    expect(overParsed.nodes[0]!.label).toBe(`g${"h".repeat(198)}…`);
+    expect([...overParsed.nodes[0]!.label].length).toBe(200);
   });
 
   it("ED-4 clusters run in byte order with placeholders last", async () => {

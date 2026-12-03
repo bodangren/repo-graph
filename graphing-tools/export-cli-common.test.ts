@@ -84,7 +84,7 @@ export const LABEL_CAP_CASES: ReadonlyArray<{ label: string; text: string }> = [
   { label: "5000 ASCII truncates", text: "d".repeat(5000) },
   { label: "astral straddle stays whole", text: `${"e".repeat(199)}😀` },
   { label: "astral overrun truncates", text: `${"f".repeat(200)}😀` },
-  { label: "NUL pair does not truncate", text: `g${NUL}${"h".repeat(199)}${NUL}i` },
+  { label: "NUL pair does not truncate", text: `g${NUL}${"h".repeat(198)}${NUL}i` },
 ];
 
 /**

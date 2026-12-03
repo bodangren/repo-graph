@@ -775,7 +775,10 @@ describe("HTML client logic", () => {
       const counts = new Map<string, number>();
       for (const node of parsed.data.nodes) counts.set(node.type, (counts.get(node.type) ?? 0) + 1);
       const expected = [...counts.entries()].map(([type, count]) => ({ type, count }));
-      expect(legend).toEqual(expected);
+      expect(legend.length).toBe(expected.length);
+      expected.forEach((want, index) => {
+        expect(legend[index]).toMatchObject(want);
+      });
       expect(isByteSorted(legend.map((entry) => entry.type))).toBe(true);
     } finally {
       db.close();

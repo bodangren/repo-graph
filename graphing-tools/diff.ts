@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { existsSync, lstatSync, realpathSync } from "fs";
+import { existsSync, lstatSync, realpathSync, statSync } from "fs";
 import { Project } from "ts-morph";
 import { isAbsolute, relative, resolve, sep } from "path";
 import { getProjectRoot, isFileStale } from "./meta";
@@ -22,7 +22,7 @@ interface DiffFile {
   status?: "modified" | "added" | "removed";
   nodes?: { added: number | null; removed: number | null; changed: number | null };
   edges?: { added: number | null; removed: number | null };
-  deltaReason?: "scan-current" | "over-budget";
+  deltaReason?: "scan-current" | "over-budget" | "unsafe-path";
 }
 
 interface DiffTotals {
@@ -147,7 +147,7 @@ function nodeDataEqual(stored: StoredNodeRow, fresh: {
 function safeDiskPath(projectRoot: string, filePath: string): boolean {
   try {
     const stats = lstatSync(filePath);
-    if (stats.isSymbolicLink()) return false;
+    if (stats.isSymbolicLink() || !stats.isFile()) return false;
     const realRoot = realpathSync(projectRoot);
     const realFile = realpathSync(filePath);
     const rel = relative(realRoot, realFile);
@@ -161,7 +161,20 @@ function safeHumanPath(path: string): string {
   return path.replace(/[\u0000-\u001f\u007f-\u009f]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
 }
 
-function nullCounts(file: DiffFile, reason: "scan-current" | "over-budget"): void {
+function symlinkIsCurrent(db: Database, filePath: string): boolean {
+  try {
+    const stats = statSync(filePath);
+    if (!stats.isFile()) return false;
+    const stored = db.prepare("SELECT modified_at, size FROM files WHERE path = ?").get(filePath) as
+      | { modified_at: number; size: number }
+      | undefined;
+    return stored !== undefined && Math.floor(stats.mtimeMs) === stored.modified_at && stats.size === stored.size;
+  } catch {
+    return false;
+  }
+}
+
+function nullCounts(file: DiffFile, reason: "scan-current" | "over-budget" | "unsafe-path"): void {
   file.nodes = { added: null, removed: null, changed: null };
   file.edges = { added: null, removed: null };
   file.deltaReason = reason;
@@ -170,13 +183,22 @@ function nullCounts(file: DiffFile, reason: "scan-current" | "over-budget"): voi
 function classifyFiles(db: Database, projectRoot: string, files: DiffFile[]): { unknown: number; totals: DiffTotals } {
   const rowsByPath = new Map<string, ReturnType<typeof storedRows>>();
   let unknown = 0;
-  const changedForClosure: Array<{ path: string; kind: "added" | "edited" | "deleted" }> = [];
+  const unsafePaths: string[] = [];
+  const parseFiles = new Set<string>();
+  let staleCount = 0;
+  const overBudget: string[] = [];
 
   for (const file of files) {
     const absolutePath = resolve(projectRoot, file.path);
     const stored = storedRows(db, absolutePath);
     rowsByPath.set(file.path, stored);
-    const onDisk = existsSync(absolutePath);
+    let onDisk = false;
+    try {
+      lstatSync(absolutePath);
+      onDisk = true;
+    } catch {
+      // Treat broken links as present so the unsafe-path rule can classify them.
+    }
     if (!onDisk && stored.nodes.length === 0) {
       unknown++;
       continue;
@@ -187,33 +209,26 @@ function classifyFiles(db: Database, projectRoot: string, files: DiffFile[]): { 
       file.edges = { added: 0, removed: stored.edges.length };
       continue;
     }
+    let symbolicLink = false;
+    try {
+      symbolicLink = lstatSync(absolutePath).isSymbolicLink();
+    } catch {
+      // A path that disappears during classification is unsafe to parse.
+    }
+    if (file.status === "modified") {
+      const current = symbolicLink
+        ? symlinkIsCurrent(db, absolutePath)
+        : safeDiskPath(projectRoot, absolutePath) && isFileStale(db, absolutePath) === "current";
+      if (current) {
+        nullCounts(file, "scan-current");
+        continue;
+      }
+    }
     if (!safeDiskPath(projectRoot, absolutePath)) {
-      nullCounts(file, "over-budget");
+      nullCounts(file, "unsafe-path");
+      unsafePaths.push(file.path);
       continue;
     }
-    const freshness = isFileStale(db, absolutePath);
-    if (file.status === "modified" && freshness === "current") {
-      nullCounts(file, "scan-current");
-      continue;
-    }
-    changedForClosure.push({ path: absolutePath, kind: file.status === "added" ? "added" : "edited" });
-  }
-  for (let index = files.length - 1; index >= 0; index--) {
-    if (files[index]!.status === undefined) files.splice(index, 1);
-  }
-
-  const closure = discoverIncrementalClosure(db, changedForClosure, DIFF_CLOSURE_BUDGET, projectRoot);
-  if (!closure.withinBudget) {
-    throw new DiffBudgetError(`diff budget exceeded: 2000 files, depth 3, 1000 relationship owners (${closure.unsafeReason ?? "closure limit"})`);
-  }
-
-  const parseFiles = new Set<string>();
-  let staleCount = 0;
-  const overBudget: string[] = [];
-  for (const file of files) {
-    if (!file.status || file.status === "removed" || file.deltaReason) continue;
-    const abs = resolve(projectRoot, file.path);
-    if (file.status === "modified" && isFileStale(db, abs) === "current") continue;
     if (file.status === "modified") {
       if (staleCount >= DIFF_PARSE_BUDGET) {
         nullCounts(file, "over-budget");
@@ -222,13 +237,24 @@ function classifyFiles(db: Database, projectRoot: string, files: DiffFile[]): { 
       }
       staleCount++;
     }
-    parseFiles.add(abs);
+    parseFiles.add(absolutePath);
+  }
+  for (let index = files.length - 1; index >= 0; index--) {
+    if (files[index]!.status === undefined) files.splice(index, 1);
+  }
+
+  const changedForClosure = [...parseFiles].map((path) => ({
+    path,
+    kind: files.find((file) => resolve(projectRoot, file.path) === path)?.status === "added" ? "added" as const : "edited" as const,
+  }));
+  const closure = discoverIncrementalClosure(db, changedForClosure, DIFF_CLOSURE_BUDGET, projectRoot);
+  if (!closure.withinBudget) {
+    throw new DiffBudgetError(`diff budget exceeded: 2000 files, depth 3, 1000 relationship owners (${closure.unsafeReason ?? "closure limit"})`);
   }
 
   const selected = new Set(parseFiles);
-  const changedPaths = new Set(changedForClosure.map((change) => change.path));
   for (const path of closure.scannedFiles) {
-    if (!selected.has(path) && !changedPaths.has(path) && safeDiskPath(projectRoot, path)) selected.add(path);
+    if (!selected.has(path) && safeDiskPath(projectRoot, path)) selected.add(path);
   }
   if (selected.size > 0) {
     const configPath = resolve(projectRoot, "tsconfig.json");
@@ -288,12 +314,12 @@ function classifyFiles(db: Database, projectRoot: string, files: DiffFile[]): { 
       file.edges = { added: edgeAdded, removed: edgeRemoved };
     }
   }
-  const skippedFiles = [...new Set([
-    ...overBudget,
-    ...files.filter((file) => file.deltaReason === "over-budget").map((file) => file.path),
-  ])].sort();
+  const skippedFiles = [...new Set(overBudget)].sort();
   if (skippedFiles.length > 0) {
     console.error(`Diff parse budget ${DIFF_PARSE_BUDGET} exceeded; over-budget skipped: ${skippedFiles.map(safeHumanPath).join(", ")}`);
+  }
+  for (const path of unsafePaths.sort()) {
+    console.error(`Diff skipped unsafe path: ${safeHumanPath(path)}`);
   }
 
   const totals: DiffTotals = {

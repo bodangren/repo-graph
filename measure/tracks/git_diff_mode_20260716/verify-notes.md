@@ -54,3 +54,19 @@ Git truth for `HEAD~1` is `M a.ts`, `A bad<newline>name.ts`, `D del.ts`, `D del2
 | Symlink `link.ts -> /etc/hostname` in the changed set | 0 | `link.ts: modified (over-budget)` with null counts; no crash; human and JSON hold no target content |
 
 Results match spec D2. `a.ts` showed real counts before update and null `scan-current` after update. `del.ts` showed `removed` with its former 2 nodes and 1 edge. `del2.ts` counted in `unknown` with no entry. The newline name stayed on one human line and stayed exact in JSON. The symlink reported `over-budget` and leaked no content. The DB did not change across diff runs.
+
+### Phase 2 addendum (post fix round)
+
+This addendum records mechanical verification. It claims no human sign-off.
+
+Base HEAD is `0fdd6ed`. The tree held only the `[~]` marker. Scratch root is `/home/daniebo/.cache/repo-graph-scratch/diff-verify-p2-addendum`. No file went to `/tmp`.
+
+Setup built a scratch git repo with 2 commits. Commit 1 added `a.ts` and `tsconfig.json`. Scan wrote the DB to the scratch root. Commit 2 added `link.ts` as a symlink to `/etc/hostname`. The DB predates the symlink, so the DB is stale for it.
+
+| Command | Exit | Excerpt |
+|---|---|---|
+| `bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts diff <db> HEAD~1` | 0 | `link.ts: added (unsafe-path)`; stderr `Diff skipped unsafe path: link.ts`; no budget line |
+| `bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts diff <db> HEAD~1 --json` | 0 | `link.ts` `added` null counts `deltaReason unsafe-path`; stderr holds only the unsafe-path line |
+| `grep` of the `/etc/hostname` content in the JSON report | 1, no match | No target content leaks into human output, JSON, or stderr |
+
+The main-table receipt above (`link.ts: modified (over-budget)`) is superseded by fix `baedb9b`. The symlink now reports `unsafe-path` with one stderr line, no budget line, and no content leak. The result matches spec D2.

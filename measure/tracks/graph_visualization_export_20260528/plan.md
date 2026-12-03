@@ -98,7 +98,8 @@ DOT renderer plus the `export-dot` verb wiring.
 
 Self-contained Canvas page plus the `export-html` verb wiring.
 
-- [x] Task: Red Phase 3 — HTML and CLI tests (`export-html.test.ts`, `export-html-cli.test.ts`) — 319bdbaf33164b701251bbcbbe3787efe7c025b0
+- [~] Task: Red Phase 3 — HTML and CLI tests (`export-html.test.ts`, `export-html-cli.test.ts`) — 319bdbaf33164b701251bbcbbe3787efe7c025b0 (r2 fix round in progress)
+    - Evidence: r2 tests: 408f929a6ac66fd0f2d6fc9afa2a93150c10cd8e
     - Evidence: Red tests committed as 319bdbaf33164b701251bbcbbe3787efe7c025b0 (CC-3 anchored row passes by design; EH-1 to EH-10, ARC-3, the export-html CC suite, HC-1 to HC-4, refusal-exact, prototype-path fail on the absent modules and verb)
     - [x] Add EH-1: one data block, one renderer script, no external URL
     - [x] Add EH-2: hostile `</script>` name stays inert with escaped block

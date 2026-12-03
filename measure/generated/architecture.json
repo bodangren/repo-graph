@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T21:59:51.127Z",
+  "generated_at": "2026-12-03T22:24:20.950Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -470,7 +470,7 @@
         "type": "file",
         "path": "export-html-client.ts",
         "extension": "ts",
-        "size": 7250
+        "size": 9412
       },
       {
         "type": "file",
@@ -602,7 +602,7 @@
         "type": "file",
         "path": "export-html.test.ts",
         "extension": "ts",
-        "size": 63613
+        "size": 63727
       },
       {
         "type": "file",
@@ -734,7 +734,7 @@
         "type": "file",
         "path": "export-layout.ts",
         "extension": "ts",
-        "size": 3355
+        "size": 3752
       },
       {
         "type": "file",
@@ -1584,7 +1584,7 @@
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/plan.md",
                 "extension": "md",
-                "size": 12968
+                "size": 13035
               },
               {
                 "type": "file",
@@ -2863,6 +2863,12 @@
                 "path": "runs/graph_visualization_export_20260528/review-b-security-1d63224.json",
                 "extension": "json",
                 "size": 21936
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/mid-red-1477a62.log",
+                "extension": "log",
+                "size": 11020
               },
               {
                 "type": "directory",
@@ -4532,7 +4538,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 146864
+            "size": 156790
           }
         ]
       },

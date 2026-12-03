@@ -70,3 +70,36 @@ Setup built a scratch git repo with 2 commits. Commit 1 added `a.ts` and `tsconf
 | `grep` of the `/etc/hostname` content in the JSON report | 1, no match | No target content leaks into human output, JSON, or stderr |
 
 The main-table receipt above (`link.ts: modified (over-budget)`) is superseded by fix `baedb9b`. The symlink now reports `unsafe-path` with one stderr line, no budget line, and no content leak. The result matches spec D2.
+
+## Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+
+This section records mechanical verification. It claims no human sign-off.
+
+Base HEAD is `0e3c3f8`. The tree was clean. Scratch root is `/home/daniebo/.cache/repo-graph-scratch/diff-verify-p3`. No file went to `/tmp`.
+
+Setup built a scratch git repo with 6 commits. Commit 1 added the base files and a 505-file import chain. `a.ts` imports `b.ts` and `c.ts`; `c.ts`, `x.test.ts`, `__tests__/t.test.ts`, and `decl.d.ts` import `b.ts`; `app.ts` imports `a.ts`. Each `gNNN.ts` file imports the previous one, down to standalone `g000.ts`. Scan wrote the DB to the scratch root. Commit 2 appended a function to `b.ts`. Commit 3 deleted `c.ts` and added `new.ts`. Commit 4 added `link.ts` as a symlink to `/etc/hostname`. Commit 5 fixed the `t.test.ts` import (see note). Commit 6 appended a function to every `g` file.
+
+Note on setup: the first attempt at commit 3 wrote a `new.ts` so similar to `c.ts` that git reported a rename. The run rebuilt commit 3 with a dissimilar `new.ts`, so `c.ts` reports `removed` and `new.ts` reports `added`. Note on setup: commit 1 first wrote `t.test.ts` with `./b` (a dangling import from `__tests__/`). Commit 5 fixed it to `../b`. Receipts before the update row show the DB baseline (no `t.test.ts` edge yet). Receipts after it show the refreshed edge.
+
+Rows R1 ran at commit three, and rows R2 ran at commit five. Rows R3 ran after the update row, and the depth-3 assert row and row R4 ran at commit six. Every `diff` row uses `bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts diff <db>`.
+
+| Command | Exit | Excerpt |
+|---|---|---|
+| `scan <repo> <verify.db>` | 0 | `Scanned 1025 nodes, 1533 edges in 957ms` |
+| R1 `diff <db> HEAD~1 --committed --strict` | 0 | `c.ts: removed`, `new.ts: added`; stderr holds 0 bytes |
+| R1 `diff <db> HEAD~1 --committed --json` | 0 | Top keys `blastRadius committed depth files ignored ref totals unknown warnings`; `warnings: []`; `depth: 1` |
+| R1 `diff <db> HEAD~1 --committed --depth 11` | 0 | Exactly one stderr line `Diff depth exceeds 10; clamped to 10.`; `--json` gives `depth: 10` |
+| R2 `diff <db> HEAD~4` | 0 | `b.ts: modified`, `c.ts: removed`, `link.ts: added (unsafe-path)`, `new.ts: added`; `b.ts: 4 dependents` with `source (3)` and `tests (1)`; entry order `b.ts 4, c.ts 1` then zeros alphabetically |
+| R2 `diff <db> HEAD~4 --strict` | 1 | Exit 1 with stale `b.ts` and stale `t.test.ts` |
+| R2 `diff <db> HEAD~4 --json` plus `python3 -I` parse | 0 | File keys `edges gitStatus nodes path status`; blast keys `dependentCount dependents file`; `warnings` equals the 3 stderr lines; `link.ts` blast entry holds `dependentCount 0` |
+| R2/R4 `diff <db> HEAD~5 --depth 3 --json` (at commit six, after update) and `affected <db> b.ts --depth 3 --json` | 0 | Machine assert: diff `b.ts` dependents equal affected paths minus the seed (True) |
+| R2 `affected <db> b.ts --depth 3` | 0 | `Changed ./b.ts`; `tests` holds `x.test.ts` (plus `t.test.ts` after update); `other` holds `a.ts app.ts decl.d.ts` (plus `c.ts` before update) |
+| R2 `diff <db> HEAD~4 --scope x.test` (also `--scope __tests__`) | 0 | `x.test` scope: `b.ts: 1 dependents` with only `x.test.ts`; `__tests__` scope: all entries 0; both list all 5 changed files; `--json` echoes the scope value |
+| `update <db> b.ts __tests__/t.test.ts` | 0 | `Updated 2 files (14 → 13 nodes, 20 → 18 edges)` |
+| R3 `diff <db> HEAD~4` | 0 | Both modified entries read `modified (scan-current)`; `c.ts` moved to `Unknown: 1`; stderr holds the unsafe-path line plus one scan-current line |
+| R3 `diff <db> HEAD~4 --strict` | 0 | Exit 0 with scan-current files only |
+| R3 `diff <db> HEAD~4 --json` plus `python3 -I` parse | 0 | `warnings` equals the 2 stderr lines |
+| R4 `diff <db> HEAD~1 --json` (505 stale files) | 0 | `g500.ts` to `g504.ts` report `over-budget`; their blast entries read `g501.ts`, `g502.ts`, `g503.ts`, `g504.ts`, and empty; `warnings` equals all 506 stderr lines; run took 1.9 s |
+| `sha256sum` and `stat %Y` of the DB around every diff run | 0 | Hash `c1e7f2bb` before the update row and `b1ed09f5` after it; both stayed fixed across all diff runs; no `*.db` sidecar in the scratch repo |
+
+Results match spec D3 and D4. Blast entries sort by dependent count desc then path asc. Each entry excludes its own file. Test dependents list apart from source dependents. The pre-update `b.ts` entry lists removed `c.ts` because the DB still holds its edge; that is the baseline design, not a leak. Depth 3 output equals `affected` output minus the seed file. Scope filters dependents only. Removed `c.ts` lists former importer `a.ts`. Added `new.ts` holds count 0 with no self entry. Stale files warn with real counts and the `repo-graph update` command; `--strict` exits 1. Scan-current files warn with null counts; `--strict` exits 0. Added-only and removed-only ranges exit 0 with empty stderr under `--strict`. Totals sum files with non-null counts only. The unsafe-path symlink and the over-budget files keep DB-seeded blast entries. The DB did not change across any diff run.

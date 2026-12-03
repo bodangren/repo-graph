@@ -9,21 +9,29 @@ Features are implemented in dependency order: shared filter engine first, then D
 Shared selection pipeline before any exporter.
 
 - [ ] Task: Add export options to contract
-    - [ ] Add `ExportGraphNode` and `ExportGraphEdge` selection types to `contract.ts`
+    - [ ] Add `ExportGraphNode`, `ExportGraphEdge`, `ExportGraph`, `ExportSelectOptions`, and `ExportSelection` to `contract.ts` with the fields of test-strategy section 6.1 and 6.2
     - [ ] Add `ExportDotCommandArgs` and `ExportHtmlCommandArgs` interfaces to `contract.ts`
     - [ ] Extend `Subcommand`, `ParsedArgsHints`, and `ParsedArgs` for both verbs
+    - [ ] Keep `file_path` project-relative through `toRelativePath`
+    - [ ] Commit: `feat(export): add the export contract types`
 
-- [ ] Task: Red Phase 1 — filter engine tests (`export-filter.test.ts`)
-    - [ ] Add: `--package` selects only nodes with the given `package_id`
-    - [ ] Add: `--node-type` selects only nodes of the given types
-    - [ ] Add: placeholders drop by default and stay with `--node-type unresolved`
-    - [ ] Add: `--edge-type` keeps only matching edges among selected nodes
-    - [ ] Add: combined `--node-type` plus `--edge-type` resolves per the V3 pipeline
-    - [ ] Add: dangling `external-module:` targets drop with one stderr count line
-    - [ ] Add: `--from` resolves id, unique name, ambiguous name, and no match
-    - [ ] Add: depth 1 versus depth 2 closures, both edge directions
-    - [ ] Add: `--depth` without `--from` is a usage error; depth above 10 clamps with one warning
-    - [ ] Add: empty result is a valid empty document with exit 0 and a stderr note
+- [ ] Task: Red Phase 1 — filter engine tests (`export-fixtures.test.ts`, `export-filter.test.ts`)
+    - [ ] Add EF-0: fixture control (15 nodes, 13 rows, 3 placeholders, doubled `e1`, dangling targets, backward `e8`)
+    - [ ] Add EF-1: default selection with byte order and the dropped-edge note
+    - [ ] Add EF-2: `packages` filter with NULL-package rule
+    - [ ] Add EF-3: `nodeTypes` filter with unknown-type empty result
+    - [ ] Add EF-4: placeholder pseudo-type `unresolved`
+    - [ ] Add EF-5: `edgeTypes` filter with empty-result notes
+    - [ ] Add EF-6: combined `--node-type` plus `--edge-type` pipeline
+    - [ ] Add EF-7: `from` resolution (id, exact, partial, file id, basename, ambiguous, no match)
+    - [ ] Add EF-8: closure depths 1 to 4 on G1, both directions
+    - [ ] Add EF-9: closure with filters (root kept, closure-first order)
+    - [ ] Add EF-10: depth clamp on the chain with one warning
+    - [ ] Add EF-11: bare database, G2 paths, missing project root
+    - [ ] Add EF-12: 10 000-node scale with bounded query count
+    - [ ] Add EF-13: real-scan placeholder and dangling preconditions
+    - [ ] Add EF-14: engine static shape (`selectExportGraph`, no I/O, reuses `resolve`, `paths`, `meta`)
+    - [ ] Engine only: assert notes, never exit codes or stderr text
 
 - [ ] Task: Green Phase 1 — shared filter engine
     - [ ] Create `graphing-tools/export-filter.ts` with `selectExportGraph(db, options)`
@@ -40,22 +48,37 @@ Shared selection pipeline before any exporter.
 
 DOT renderer plus the `export-dot` verb wiring.
 
-- [ ] Task: Red Phase 2 — DOT and CLI tests (`export-dot.test.ts`, `export-cli.test.ts`)
-    - [ ] Add: `exportDot` produces a directed graph with quoted ids and labels
-    - [ ] Add: hostile-name fixture (quote, backslash, newline, 15000-character name, non-ASCII)
-    - [ ] Add: labels above 200 characters truncate with an ellipsis
-    - [ ] Add: nodes group by source file into `subgraph cluster_<k>` with the path as label
-    - [ ] Add: byte-equality determinism test (nodes by id; edges by source, target, type)
-    - [ ] Add: small DOT syntax validator in the test as the validity oracle
-    - [ ] Add: CLI usage errors, `-o` alias, repeatable options, and `--output` edge cases
-    - [ ] Add: `--output` equal to the database path is refused with exit 2
+- [ ] Task: Red Phase 2 — DOT and CLI tests (`export-cli-common.test.ts`, `export-dot.test.ts`, `export-cli.test.ts`)
+    - [ ] Add ED-0: validator controls (one valid, five invalid documents)
+    - [ ] Add ED-1: G1 selection through `exportDot` with shapes and order
+    - [ ] Add ED-2: hostile graph escaping round trip
+    - [ ] Add ED-3: label-cap table (199, 200, 201, 5000, astral, NUL)
+    - [ ] Add ED-4: file clusters in byte order with placeholders last
+    - [ ] Add ED-5: byte-equality determinism with UTF-8 order and shifted clock
+    - [ ] Add ED-6: empty graph gives exactly `digraph repo_graph {\n}`
+    - [ ] Add ED-7: 10 000-node DOT with 10 000 node statements
+    - [ ] Add CC-1: parser shape for `export-dot`
+    - [ ] Add CC-2: usage-error table rows for `export-dot`
+    - [ ] Add CC-3: help and `Commands:` rows for `export-dot`
+    - [ ] Add CC-4: Criterion 1 through `main` with notes intact
+    - [ ] Add CC-5: `-o` write with missing folders, replace, and byte equality
+    - [ ] Add CC-6: refusal rows (database path, alias, symlink, directory, missing database)
+    - [ ] Add CC-7: real-process stdout, relative `-o`, exit codes, write failure, pipe scale
+    - [ ] Add CC-8: read-only proof (hash, mtime, no `-wal`/`-shm`/`-journal`)
+    - [ ] Add CC-9: `--from` exit codes in process
+    - [ ] Add CD-1: Criterion 1 on the real scan database
+    - [ ] Add CD-2: `export-dot` rejects `--title`; `--node-type function` gives `shape=box`
+    - [ ] Add CD-3: hostile database through the CLI
+    - [ ] Add ARC-1: `exportDot` purity and no `process.exit` in the handler
+    - [ ] Add ARC-2: handler opens the database read-only
 
 - [ ] Task: Green Phase 2 — DOT export and CLI wiring
     - [ ] Create `graphing-tools/export-dot.ts` with `exportDot(graph)`
     - [ ] Add the `export-dot` usage constant and strict parser
-    - [ ] Wire the help branch, Commands line, switch case, and usage-error catch in `repo-graph.ts`
+    - [ ] Add `export` to `printDisambiguation` in `commands.ts` with no other change
+    - [ ] Create `handleExportDot` in `repo-graph.ts` with help branch, Commands row, switch case, and usage-error catch
     - [ ] Open the database read-only
-    - [ ] Implement atomic `--output` writes (temp file plus rename) and stdout behavior
+    - [ ] Write stdout with `console.log` and implement atomic `--output` writes
     - [ ] Run `bun test`; confirm Phase 2 tests pass
     - [ ] Commit: `feat(export): add Graphviz DOT export command`
 
@@ -67,18 +90,28 @@ DOT renderer plus the `export-dot` verb wiring.
 
 Self-contained Canvas page plus the `export-html` verb wiring.
 
-- [ ] Task: Red Phase 3 — HTML and CLI tests (`export-html.test.ts`, `export-cli.test.ts`)
-    - [ ] Add: one renderer script, one JSON data block, and no external URL
-    - [ ] Add: node named `'</script><script>alert(1)</script>'` stays inert
-    - [ ] Add: title with `<b>&"` escapes in `<title>` and in the heading
-    - [ ] Add: JSON block parses back to the exact node and edge set
-    - [ ] Add: label cap at 200 characters and edges as index triples
-    - [ ] Add: client logic (search filter, hit test, zoom math) as pure testable functions
-    - [ ] Add: CLI usage errors, `--title`, repeatable options, and `--output` edge cases
-    - [ ] Add: page uses `textContent` and never `innerHTML`
+- [ ] Task: Red Phase 3 — HTML and CLI tests (`export-html.test.ts`, `export-html-cli.test.ts`)
+    - [ ] Add EH-1: one data block, one renderer script, no external URL
+    - [ ] Add EH-2: hostile `</script>` name stays inert with escaped block
+    - [ ] Add EH-3: title escaping in `<title>` and `<h1>`
+    - [ ] Add EH-4: data block round trip with indexes, order, and one-decimal coordinates
+    - [ ] Add EH-5: label-cap table through the page
+    - [ ] Add EH-6: byte equality with shifted clock and unseeded-randomness static check
+    - [ ] Add EH-7: layout cost bound (`interactions` at or below 50 000 000)
+    - [ ] Add EH-8: pure client functions from `CLIENT_LOGIC` with boundary rows
+    - [ ] Add EH-9: fake-DOM harness sets `dataset.rendered` with `textContent` only
+    - [ ] Add EH-10: renderer text under 100 KB; 10 000-node file under 20 971 520 bytes
+    - [ ] Add HC-1: Criterion 2 on G1 through `main`
+    - [ ] Add HC-2: `--title` escaping through the CLI
+    - [ ] Add HC-3: `--node-type function` through the CLI
+    - [ ] Add HC-4: hostile database through the CLI
+    - [ ] Add ARC-3: `exportHtml` purity, client string exports, read-only handler
+    - [ ] Add the CC suite for `export-html` (`defineCommonCliTests`) in the new file
 
 - [ ] Task: Green Phase 3 — HTML export and CLI wiring
     - [ ] Create `graphing-tools/export-html.ts` with `exportHtml(graph, options)`
+    - [ ] Create `graphing-tools/export-html-client.ts` with `CLIENT_LOGIC` and `CLIENT_BOOT`
+    - [ ] Create `graphing-tools/export-layout.ts` with `computeLayout(nodeCount, edges)`
     - [ ] Inline the hand-written Canvas 2D renderer as a TypeScript string constant
     - [ ] Compute the deterministic force-directed layout at export time with a fixed seed and iteration cap
     - [ ] Embed coordinates, pan, zoom, search by label, node details, edge hover, and legend
@@ -102,13 +135,14 @@ Receipts, docs, docs test, performance, size, coverage, binary, and generated do
 
 - [ ] Task: Green Phase 4 — acceptance and hardening
     - [ ] Update `README.md`, `graphing-tools/README.md`, and the build-graph skill
-    - [ ] Record receipt R1: DOT time on a synthetic 10k-node and 13k-edge database (target 5 s, advisory)
-    - [ ] Keep the HTML file size below 20 MB on the synthetic 10k-node graph (test)
-    - [ ] Record receipt R2: headless Chrome opens a 5k-node page with the network off and sets `document.body.dataset.rendered`
+    - [ ] Record receipt R1: DOT time on the synthetic 10 000-node database (target 5 s, advisory)
+    - [ ] Record receipt R2: headless Chrome opens the 5k-node page with the network off and `data-rendered` matches
     - [ ] Record receipt R3: per-file line coverage of the new modules from `bun test --coverage` (target 80 percent, advisory)
-    - [ ] Run `bun test` (0 failures), `bun run check`, and the compiled-binary smoke test
-    - [ ] Commit the regenerated `measure/generated/architecture.json`, then judge by moved paths with `git diff --exit-code measure/generated/`
-    - [ ] Run `./measure/doctor.sh`, rebuild, install, and smoke-test DOT and HTML exports
+    - [ ] Record receipt R4: pipe smoke (`| wc -c` equals file size plus 1) with the HTML time
+    - [ ] Record receipt R5: compiled-binary smoke (`bun run build`, DOT and HTML exits, refusal keeps the copy hash)
+    - [ ] Record receipt R6: optional `dot -Tsvg` (record `absent, skipped` when `dot` is missing)
+    - [ ] Record receipt R7: run `bun run generate`, commit `measure/generated/architecture.json`, then run `bun run check` and `git diff --exit-code measure/generated/`
+    - [ ] Run `bun test` (0 failures), rebuild, install, and smoke-test DOT and HTML exports
     - [ ] Commit: `feat(export): harden graph visualization export`
 
 - [ ] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md)

@@ -45,10 +45,16 @@ For each changed file, classify the graph delta from disk state and DB state. Re
 - Count only edges whose source node belongs to the changed file. Key edges with `edgeKey`, which Green exports from persistence.ts.
 - The D2 result keeps the node ids of each changed file for D3. A changed file with no DB nodes yields `dependentCount` 0 and `dependents: []` (RA-3).
 - For a changed file the DB already reflects (`isFileStale` says current), report the nodes/edges delta as null with reason `scan-current` instead of `0/0/0`. Still compute its blast radius.
-- New-parse budget: at most 500 stale changed files get fresh in-memory parses, so a 500-file diff completes within the 30s budget. Above it, skip the remaining files, report their counts null with reason `over-budget`, and print a stderr message that names the budget and lists the skipped files. The exit code stays 0 (unless `--strict` finds a stale file).
+- When `isFileStale` says the file is current, `deltaReason` is `scan-current` even for a symlink. No parse is needed in that case.
+- A stale or unscanned changed path that is unsafe gets null counts with `deltaReason` `unsafe-path` and never gets `over-budget`. Unsafe means a symlink, a path that resolves outside the project root, or an entry that is not a regular file.
+- `over-budget` means only that the 500-file parse budget skipped the file.
+- The budget stderr line lists only files the budget skipped. A separate stderr line `Diff skipped unsafe path: <path>` names each unsafe path, with control characters escaped.
+- Files that get no parse (`over-budget` or `unsafe-path`) do not count toward the closure budget. The closure budget counts only files that were parsed plus their importers.
+- The Phase 3 `warnings` array mirrors both stderr lines in order.
+- New-parse budget: at most 500 stale changed files get fresh in-memory parses, so a 500-file diff completes within the 30s budget. Above it, skip the remaining files, report their counts null with reason `over-budget`, and print a stderr message that names the budget and lists only the files the budget skipped. The exit code stays 0 (unless `--strict` finds a stale file).
 - Parse closure: uses `discoverIncrementalClosure` with a diff budget of 2000 files, depth 3, and 1000 relationship owners. Above it, diff exits 2 and names the budget. Diff never persists, so the 512-file update budget does not apply.
 - Two budgets apply: parse (above 500 stale files, null `over-budget`, exit 0) and closure (above 2000 files, depth 3, 1000 owners, exit 2) (RA-5).
-- `totals` sums only files with non-null counts, and `warnings` mirrors the stderr lines in order (RA-6).
+- `totals` sums only files with non-null counts, and `warnings` mirrors both stderr lines in order (RA-6).
 
 **Output (human):** per-file summary table plus totals (nodes added/removed/changed, edges added/removed). Null deltas print with their reason.
 
@@ -69,7 +75,7 @@ For each changed file, classify the graph delta from disk state and DB state. Re
 }
 ```
 
-Counts are `number | null`. `deltaReason` is absent for real counts, `scan-current` when the DB already holds the change, and `over-budget` when the file lost its fresh parse. `renamedFrom` appears only on rename targets. `scope` appears only when `--scope` is passed.
+Counts are `number | null`. `deltaReason` is absent for real counts. It is `scan-current` when the DB already holds the change. It is `over-budget` when the parse budget skipped the file. It is `unsafe-path` when the path is unsafe to read. `renamedFrom` appears only on rename targets. `scope` appears only when `--scope` is passed.
 
 ### D3 — Blast-Radius Traversal
 

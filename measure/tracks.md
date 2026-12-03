@@ -92,7 +92,7 @@ This file tracks all major tracks for the project.
 ## In Progress
 
 - [~] **Track: Graph Visualization Export (DOT & HTML)**
-  *Link: [./tracks/graph_visualization_export_20260528/](./tracks/graph_visualization_export_20260528/)* — Export the knowledge graph to Graphviz DOT format and an interactive HTML page with D3.js or Cytoscape.js.
+  *Link: [./tracks/graph_visualization_export_20260528/](./tracks/graph_visualization_export_20260528/)* — Export the knowledge graph to Graphviz DOT format and a self-contained interactive HTML page.
   *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion; visualization must consume its direction-preserving relationships.*
 
 ## Upcoming Tracks

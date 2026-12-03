@@ -5,7 +5,7 @@
   "created_at": "2026-05-28T00:00:00Z",
   "updated_at": "2026-12-03T00:00:00Z",
   "lane": "light",
-  "description": "Graph Visualization Export (DOT & HTML) — export knowledge graph to Graphviz DOT and interactive HTML with D3.js or Cytoscape.js",
+  "description": "Graph Visualization Export (DOT & HTML) — export knowledge graph to Graphviz DOT and a self-contained interactive HTML page",
   "estimated_tasks": 18,
   "actual_tasks": null,
   "deviation_notes": "PM 2026-12-03: light gates. One Red/Green cycle per phase, one review pass per phase, at most one fix round, then phase acceptance and final acceptance. Heavy commands run inside heavy-run.sh."

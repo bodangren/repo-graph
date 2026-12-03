@@ -8,12 +8,13 @@ Features are implemented in dependency order: shared filter engine first, then D
 
 Shared selection pipeline before any exporter.
 
-- [ ] Task: Add export options to contract
-    - [ ] Add `ExportGraphNode`, `ExportGraphEdge`, `ExportGraph`, `ExportSelectOptions`, and `ExportSelection` to `contract.ts` with the fields of test-strategy section 6.1 and 6.2
-    - [ ] Add `ExportDotCommandArgs` and `ExportHtmlCommandArgs` interfaces to `contract.ts`
-    - [ ] Extend `Subcommand`, `ParsedArgsHints`, and `ParsedArgs` for both verbs
-    - [ ] Keep `file_path` project-relative through `toRelativePath`
-    - [ ] Commit: `feat(export): add the export contract types`
+- [x] Task: Add export options to contract
+    - [x] Add `ExportGraphNode`, `ExportGraphEdge`, `ExportGraph`, `ExportSelectOptions`, and `ExportSelection` to `contract.ts` with the fields of test-strategy section 6.1 and 6.2
+    - [x] Add `ExportDotCommandArgs` and `ExportHtmlCommandArgs` interfaces to `contract.ts`
+    - [x] Extend `Subcommand`, `ParsedArgsHints`, and `ParsedArgs` for both verbs
+    - [x] Keep `file_path` project-relative through `toRelativePath`
+    - [x] Commit: `feat(export): add the export contract types`
+    - Evidence: `bun run typecheck` exit 0; `bun run typecheck:compat` exit 0; focused `bun test` 126 pass 0 fail; `bun run lint` exit 0; union change breaks no exhaustive switch.
 
 - [ ] Task: Red Phase 1 — filter engine tests (`export-fixtures.test.ts`, `export-filter.test.ts`)
     - [ ] Add EF-0: fixture control (15 nodes, 13 rows, 3 placeholders, doubled `e1`, dangling targets, backward `e8`)

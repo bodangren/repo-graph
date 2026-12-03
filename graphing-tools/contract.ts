@@ -8,7 +8,7 @@
 // ── Subcommands ────────────────────────────────────────────────────────────
 
 /** Supported repo-graph subcommands. */
-export type Subcommand = "init" | "scan" | "update" | "query" | "search" | "deps" | "callers" | "path" | "stats" | "files" | "help" | "version" | "inspect" | "audit" | "config" | "explore" | "affected" | "impact" | "verify" | "install-hooks" | "benchmark" | "diff";
+export type Subcommand = "init" | "scan" | "update" | "query" | "search" | "deps" | "callers" | "path" | "stats" | "files" | "help" | "version" | "inspect" | "audit" | "config" | "explore" | "affected" | "impact" | "verify" | "install-hooks" | "benchmark" | "diff" | "export-dot" | "export-html";
 
 // ── Per-subcommand argument shapes ─────────────────────────────────────────
 
@@ -189,9 +189,69 @@ export interface DiffCommandArgs {
   strict: boolean;
 }
 
+/** One selected export graph node with a project-relative file path. */
+export interface ExportGraphNode {
+  id: string;
+  type: string;
+  name: string;
+  file_path: string;
+  package_id: string | null;
+}
+
+/** One selected export graph edge as a distinct triple. */
+export interface ExportGraphEdge {
+  source: string;
+  target: string;
+  type: string;
+}
+
+/** Selected export graph with nodes sorted by id and edges sorted by triple. */
+export interface ExportGraph {
+  nodes: ExportGraphNode[];
+  edges: ExportGraphEdge[];
+}
+
+/** Selection options for the shared export filter engine. */
+export interface ExportSelectOptions {
+  packages?: string[];
+  nodeTypes?: string[];
+  edgeTypes?: string[];
+  from?: string;
+  depth?: number;
+}
+
+/** Result of the shared export filter engine. */
+export type ExportSelection =
+  | { kind: "ok"; graph: ExportGraph; notes: string[] }
+  | { kind: "none"; query: string }
+  | { kind: "ambiguous"; query: string; candidates: SearchResult[] };
+
+/** Arguments for the export-dot verb. */
+export interface ExportDotCommandArgs {
+  dbPath: string;
+  output?: string;
+  packages: string[];
+  nodeTypes: string[];
+  edgeTypes: string[];
+  from?: string;
+  depth?: number;
+}
+
+/** Arguments for the export-html verb. */
+export interface ExportHtmlCommandArgs {
+  dbPath: string;
+  output?: string;
+  packages: string[];
+  nodeTypes: string[];
+  edgeTypes: string[];
+  from?: string;
+  depth?: number;
+  title?: string;
+}
+
 // ── Union of all possible parsed argument sets ─────────────────────────────
 
-type ParsedArgsHints = Partial<Omit<InitArgs & ScanArgs & UpdateArgs & InstallHooksArgs & QueryArgs & DepsArgs & CallersArgs & PathArgs & StatsArgs & FilesArgs & SearchArgs & HelpArgs & InspectArgs & AuditArgs & ExploreArgs & AffectedArgs & ImpactArgs & VerifyCommandArgs & BenchmarkCommandArgs & DiffCommandArgs, "files">> & { files?: string[] | number };
+type ParsedArgsHints = Partial<Omit<InitArgs & ScanArgs & UpdateArgs & InstallHooksArgs & QueryArgs & DepsArgs & CallersArgs & PathArgs & StatsArgs & FilesArgs & SearchArgs & HelpArgs & InspectArgs & AuditArgs & ExploreArgs & AffectedArgs & ImpactArgs & VerifyCommandArgs & BenchmarkCommandArgs & DiffCommandArgs & ExportDotCommandArgs & ExportHtmlCommandArgs, "files">> & { files?: string[] | number };
 type ParsedArgsFor<T> = T & ParsedArgsHints;
 
 /** Discriminated union produced by CLI argument parsing. */
@@ -216,6 +276,8 @@ export type ParsedArgs =
   | { subcommand: "verify"; args: ParsedArgsFor<VerifyCommandArgs> }
   | { subcommand: "benchmark"; args: ParsedArgsFor<BenchmarkCommandArgs> }
   | { subcommand: "diff"; args: ParsedArgsFor<DiffCommandArgs> }
+  | { subcommand: "export-dot"; args: ParsedArgsFor<ExportDotCommandArgs> }
+  | { subcommand: "export-html"; args: ParsedArgsFor<ExportHtmlCommandArgs> }
   | { subcommand: "install-hooks"; args: ParsedArgsFor<InstallHooksArgs> }
   | { subcommand: "config"; args: ParsedArgsFor<{}> };
 

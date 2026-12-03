@@ -30,3 +30,44 @@ Setup scanned this repository into the scratch DB. The scan found 6736 nodes and
 Notes on the rows. The bare name `selectExportGraph` is ambiguous because `resolveNode` matches case-insensitively against the test alias, so depth rows use the full node id. Depth counts grow 11, 54, 356 across depths 1, 2, 3. Both directions walk: depth 1 from the root reaches the containing file node (reverse `contains`) and the called helpers (forward `calls`), plus sibling helpers through the file node. Depth 11 carries exactly one depth note, then the dropped-edge note. The dropped-edge note appears on every selection that drops edges. Two runs give byte-equal JSON. The DB hash and mtime never moved.
 
 Results match spec V3 for the engine scope. Filters combine with AND. The root stays selected. The closure runs first in both directions. Ambiguity and no-match return typed results, never throw. The one gap is the CLI: exit codes, stderr text, and stdout rules belong to Phase 2 and this run proves none of them.
+
+## Phase 2 — DOT Export with CLI Wiring
+
+This section records mechanical verification. It claims no human sign-off.
+
+Base HEAD is `c66db8a`. Green built the DOT exporter and the `export-dot` wiring in `6951703`. The tree held one untracked file (`measure/runs/graph_visualization_export_20260528/mid-red-f6032a8.log`). Scratch root is `/home/daniebo/.cache/repo-graph-scratch/export-verify-p2`. No file went to `/tmp`. Direct import of the project DOT validator is not possible: `graphing-tools/export-dot.test.ts` runs `beforeAll` at import time, so bun refuses it outside the test runner (exit 1). A standalone script mirrors its rules instead (header line, closing brace, no trailing newline inside the document, every middle line a `;` statement or a cluster brace, edge statements carry a `label`). It passes on a probe document.
+
+Setup scanned this repository into the scratch DB through the heavy wrapper (the wrapper waited on a foreign lock, then ran; exit 0). The scan found 7201 nodes and 9384 edges. Package ids are `repo-graph` (2533 nodes) and NULL (4668 nodes). Node types are mostly `function` (5421). Edge types are mostly `calls` (6207).
+
+| Command | Exit | Excerpt |
+|---|---|---|
+| heavy `scan /home/daniebo/Desktop/repo-graph <scratch>/graph.db` | 0 | `Scanned 7201 nodes, 9384 edges in 4358ms` |
+| `export-dot <db> --package repo-graph --edge-type calls > crit1.dot` | 0 | `Dropped edges: dangling=0, filtered=4653`; stdout 263426 bytes; body valid: 78 clusters, 608 nodes, 892 edges, all `box`; all 892 edges carry `label="calls"` |
+| `export-dot <db> --node-type function` | 0 | `Dropped edges: dangling=0, filtered=6760`; body valid: 90 clusters, 767 nodes, every shape `box` |
+| `export-dot <db> --edge-type calls` | 0 | `Dropped edges: dangling=0, filtered=4653` |
+| `export-dot <db> --from <function id> --depth 2` | 0 | `Dropped edges: dangling=4, filtered=6`; body valid: 1 cluster, 9 nodes, 8 edges |
+| `export-dot <db> --from main` | 2 | `Ambiguous name — multiple nodes match:` with 2 candidates (both `main` functions); stdout empty |
+| `export-dot <db> --from no-such-function-xyz` | 1 | `(no matches): no-such-function-xyz`; stdout 0 bytes |
+| `-o <scratch>/nested/a/b/out.dot` (missing folders) | 0 | stdout empty; `Wrote /home/daniebo/.cache/repo-graph-scratch/export-verify-p2/nested/a/b/out.dot: 608 nodes, 892 edges`; file holds 263425 bytes, exactly the stdout document minus the one `console.log` newline, and validates direct |
+| rerun `-o` over junk content | 0 | file replaced, byte-equal to the first `-o` file; same `Wrote` line |
+| `-o` the database path | 2 | `Refused --output: target is the database file: ...`; stdout empty |
+| `-o` a symlink to the database | 2 | `Refused --output: target is the database file: .../link.db`; stdout empty |
+| `-o` an existing directory | 2 | `Refused --output: target is a directory: ...`; stdout empty |
+| `export-dot <scratch>/absent/missing.db` | 2 | `Database not found: ...`; stdout empty; no `absent` folder created |
+| `export-dot <db> --bogus` | 2 | `Usage error: unknown option --bogus. Usage: repo-graph expor...`; stdout empty |
+| `--from a --depth 0`, `--depth abc`, `--depth 1.5` | 2 | `Usage error: --depth needs a whole number of 1 or more...`; stdout empty |
+| `--from a --depth -1` | 2 | `Usage error: --depth needs a value...`; stdout empty |
+| `--from ""` | 2 | `Usage error: --from needs a value...`; stdout empty |
+| `--title x` | 2 | `Usage error: unknown option --title...`; stdout empty |
+| `-o a.dot --output b.dot` | 2 | `Usage error: --output was given more than once...`; stdout empty |
+| `help export-dot` | 0 | prints the usage constant and every option (`--output`, `-o`, `--package`, `--node-type`, `--edge-type`, `--from`, `--depth`) |
+| `help` Commands block | 0 | holds the row `export-dot <db> [options]            Export a graph as Graphviz DOT` |
+| two Criterion 1 runs byte-compared | 0 | `DETERMINISTIC_IDENTICAL`; sha `6dd6e228…` |
+| `sha256sum` and `stat %Y` before and after every run | 0 | Hash `163a5fbf…` and mtime `1796322255` both fixed; no `-wal`, `-shm`, or `-journal` file |
+| hostile DB through the CLI | 0 | stderr empty; body valid: 2 clusters, 3 nodes, 1 edge; the hostile line reads `"function:HOSTILE:say \"hi\" back\\slash\nnewline </script>" [label="say \"hi\" back\\slash\nnewline </script>", shape=box]` |
+| full repository `export-dot <db>` timing | 0 | 280 ms wall; 1040869 bytes; `Dropped edges: dangling=376, filtered=4663`; body valid: 114 clusters, 2538 nodes, 3674 edges |
+| `which dot` | 1 | binary absent; rendering is not verified (recorded as skipped) |
+
+Notes on the rows. The CLI stdout carries the document plus exactly one newline from `console.log`; the `-o` file holds the document exactly with no trailing newline, so the `-o` file is one byte shorter than the redirect and validates without stripping. One early refusal probe misread exit 0 because a `$(...)` inside the same `echo` clobbered `$?`; a clean rerun gives exit 2 for all three refusal targets. The hostile name round-trips: `"` becomes `\"`, `\` becomes `\\`, the raw newline collapses to the two-character escape `\n`, and `</script>` stays inert text inside the quoted DOT string. The ambiguous `main` row shows only 2 candidates, under any cap. The full-export shape counts show `box` 767, `diamond` 248, `hexagon` 61, `ellipse` 4, and 1458 nodes with no shape (file and param nodes).
+
+Results match spec Criterion 1 and the Phase 2 CLI contract. Every receipt passes; no row failed. The one gap is rendering: the `dot` binary is absent here, so no SVG output was produced or checked.

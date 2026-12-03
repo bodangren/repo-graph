@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T02:24:38.692Z",
+  "generated_at": "2026-12-03T02:29:27.104Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1464,7 +1464,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/plan.md",
                 "extension": "md",
-                "size": 8918
+                "size": 8985
               },
               {
                 "type": "file",
@@ -1476,7 +1476,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/verify-notes.md",
                 "extension": "md",
-                "size": 2997
+                "size": 6401
               }
             ]
           }

@@ -41,6 +41,7 @@ D2-5 follows the probe and committed test: nodes changed 2; edges added 0 and re
 - `bun run generate`: exit 0.
 - `bun run doctor` after generated-facts commit `12b331b95f4dd3d034b2b63df9938ed442ce078c`: exit 0.
 - Updated `graph.db` for `graphing-tools/diff.ts` and `graphing-tools/persistence.ts`: 1045 to 1124 nodes, 3487 to 3586 edges.
+- Build-graph checkpoint: `no-report-warranted`. This run showed no defect in the repo-graph utility or the build-graph skill.
 
 ## Plan and commit evidence
 

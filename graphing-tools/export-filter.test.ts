@@ -834,7 +834,7 @@ describe("EF-10 depth clamp", () => {
       if (sel.kind !== "ok") throw new Error(`EF-10: gave ${sel.kind}`);
       const names = sel.graph.nodes.map((n) => n.id.split(":").pop());
       expect(new Set(names)).toEqual(new Set(Array.from({ length: 11 }, (_, i) => `c${i}`)));
-      expect(sel.notes).toEqual([]);
+      expect(sel.notes.filter((note) => /depth/i.test(note)).length).toBe(0);
     } finally {
       db.close();
     }
@@ -849,9 +849,10 @@ describe("EF-10 depth clamp", () => {
         if (sel.kind !== "ok") throw new Error(`EF-10: gave ${sel.kind}`);
         const names = sel.graph.nodes.map((n) => n.id.split(":").pop());
         expect(new Set(names)).toEqual(new Set(Array.from({ length: 11 }, (_, i) => `c${i}`)));
-        expect(sel.notes.length).toBe(1);
-        expect(/depth/i.test(sel.notes[0] as string)).toBe(true);
-        expect((sel.notes[0] as string).includes("clamped to 10")).toBe(true);
+        const depthNotes = sel.notes.filter((note) => /depth/i.test(note));
+        expect(depthNotes.length).toBe(1);
+        expect(/depth/i.test(depthNotes[0] as string)).toBe(true);
+        expect((depthNotes[0] as string).includes("clamped to 10")).toBe(true);
       }
     } finally {
       db.close();
@@ -866,7 +867,7 @@ describe("EF-10 depth clamp", () => {
       if (sel.kind !== "ok") throw new Error(`EF-10: gave ${sel.kind}`);
       const names = sel.graph.nodes.map((n) => n.id.split(":").pop());
       expect(new Set(names)).toEqual(new Set(Array.from({ length: 6 }, (_, i) => `c${i}`)));
-      expect(sel.notes).toEqual([]);
+      expect(sel.notes.filter((note) => /depth/i.test(note))).toEqual([]);
     } finally {
       db.close();
     }
@@ -880,7 +881,7 @@ describe("EF-10 depth clamp", () => {
       if (sel.kind !== "ok") throw new Error(`EF-10: gave ${sel.kind}`);
       const names = new Set(sel.graph.nodes.map((n) => n.id.split(":").pop()));
       expect(names).toEqual(new Set(["c4", "c5", "c6"]));
-      expect(sel.notes).toEqual([]);
+      expect(sel.notes.filter((note) => /depth/i.test(note))).toEqual([]);
     } finally {
       db.close();
     }

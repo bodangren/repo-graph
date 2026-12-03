@@ -4,7 +4,7 @@ Features are implemented in dependency order: shared filter engine first, then D
 
 ---
 
-## Phase 1 — Contract & Filter Engine
+## Phase 1 — Contract & Filter Engine [checkpoint: f8eb048]
 
 Shared selection pipeline before any exporter.
 

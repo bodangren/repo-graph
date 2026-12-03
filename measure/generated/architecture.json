@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T23:57:34.755Z",
+  "generated_at": "2026-12-03T01:14:02.049Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1458,13 +1458,13 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/plan.md",
                 "extension": "md",
-                "size": 8308
+                "size": 8342
               },
               {
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/metadata.json",
                 "extension": "json",
-                "size": 663
+                "size": 1131
               },
               {
                 "type": "file",
@@ -1480,7 +1480,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 15937
+        "size": 17239
       },
       {
         "type": "file",
@@ -2242,9 +2242,57 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-b-security-7ca59ec.json",
+                "extension": "json",
+                "size": 16767
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/spec-review-4189856.json",
                 "extension": "json",
                 "size": 23062
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-b-security-7ca59ec.log",
+                "extension": "log",
+                "size": 2550
+              },
+              {
+                "type": "directory",
+                "path": "runs/git_diff_mode_20260716/phase-acceptance-7ca59ec-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/phase-acceptance-7ca59ec-tools/probe-unmerged.ts",
+                    "extension": "ts",
+                    "size": 2376
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/phase-acceptance-7ca59ec-tools/mutate.ts",
+                    "extension": "ts",
+                    "size": 4479
+                  }
+                ]
+              },
+              {
+                "type": "directory",
+                "path": "runs/git_diff_mode_20260716/review-a-7ca59ec-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-7ca59ec-tools/probe-git.ts",
+                    "extension": "ts",
+                    "size": 4232
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-7ca59ec-tools/mutate.ts",
+                    "extension": "ts",
+                    "size": 6765
+                  }
+                ]
               },
               {
                 "type": "file",
@@ -2254,9 +2302,27 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/phase-acceptance-7ca59ec.log",
+                "extension": "log",
+                "size": 4709
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-a-correctness-7ca59ec.log",
+                "extension": "log",
+                "size": 2337
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/spec-review-24527eb.json",
                 "extension": "json",
                 "size": 16795
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-a-correctness-7ca59ec.json",
+                "extension": "json",
+                "size": 11972
               },
               {
                 "type": "file",
@@ -2272,15 +2338,75 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/phase-acceptance-7ca59ec.json",
+                "extension": "json",
+                "size": 15342
+              },
+              {
+                "type": "directory",
+                "path": "runs/git_diff_mode_20260716/review-b-7ca59ec-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7ca59ec-tools/p4-db-limits.ts",
+                    "extension": "ts",
+                    "size": 5377
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7ca59ec-tools/p5-env-pollution.ts",
+                    "extension": "ts",
+                    "size": 1383
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7ca59ec-tools/lib.ts",
+                    "extension": "ts",
+                    "size": 3171
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7ca59ec-tools/p3-paths.ts",
+                    "extension": "ts",
+                    "size": 5709
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7ca59ec-tools/p2-hostile.ts",
+                    "extension": "ts",
+                    "size": 5383
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7ca59ec-tools/p1-refs.ts",
+                    "extension": "ts",
+                    "size": 2690
+                  }
+                ]
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/mid-red-26e914d.log",
                 "extension": "log",
                 "size": 7276
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-c-ux-api-7ca59ec.log",
+                "extension": "log",
+                "size": 8608
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/strategy-24527eb.log",
                 "extension": "log",
                 "size": 5116
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-c-ux-api-7ca59ec.json",
+                "extension": "json",
+                "size": 12659
               }
             ]
           }
@@ -2312,7 +2438,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 71050
+            "size": 71252
           }
         ]
       },

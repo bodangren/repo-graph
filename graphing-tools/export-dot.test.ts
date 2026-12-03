@@ -243,16 +243,36 @@ function shapeOf(type: string): string | undefined {
 }
 
 /**
+ * Collapse every line break (`\r\n`, lone `\r`, lone `\n`) to one `\n`,
+ * as the DOT escaping step does (spec lines 60 to 62).
+ *
+ * @param text Raw id or label text with NUL already dropped.
+ * @returns The text with one `\n` per line break.
+ */
+function collapseBreaks(text: string): string {
+  return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
+}
+
+/**
+ * Expected parsed id of one stored id: NUL dropped, then every line break
+ * collapsed to one `\n`, never truncated (spec lines 61, 62, and 64).
+ *
+ * @param id Stored node id.
+ * @returns The id text a spec-following document holds.
+ */
+export function dotExpectedId(id: string): string {
+  return collapseBreaks(id.replaceAll(NUL_CHAR, ""));
+}
+
+/**
  * Expected DOT label of one raw name: drop NUL, apply the RA-12 cap, then
- * collapse every line break (`\r\n`, `\r`, `\n`) to one `\n` (spec lines
- * 60 to 62). Ids follow the same rule minus the cap: NUL dropped, never
- * truncated.
+ * collapse every line break to one `\n` (spec lines 60 to 62).
  *
  * @param name Raw node display name.
  * @returns The label text a spec-following document holds.
  */
 export function dotExpectedLabel(name: string): string {
-  return capLabel(name).replaceAll("\r\n", "\n").replaceAll("\r", "\n");
+  return collapseBreaks(capLabel(name));
 }
 
 let fx: G1Fixture;
@@ -364,7 +384,7 @@ describe("DOT export", () => {
     expect(parsed.nodes.length).toBe(graph.nodes.length);
     for (let i = 0; i < graph.nodes.length; i++) {
       const want = graph.nodes[i] as ExportGraph["nodes"][number];
-      const wantId = want.id.replaceAll(NUL_CHAR, "");
+      const wantId = dotExpectedId(want.id);
       const got = parsed.nodes.find((node) => node.id === wantId);
       if (got === undefined) throw new Error(`ED-2 lost node: ${want.id.slice(0, 60)}`);
       expect(got.label).toBe(dotExpectedLabel(want.name));

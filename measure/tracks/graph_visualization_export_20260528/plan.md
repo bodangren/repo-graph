@@ -87,7 +87,8 @@ DOT renderer plus the `export-dot` verb wiring.
     - [x] Run `bun test`; confirm Phase 2 tests pass — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
     - [x] Commit: `feat(export): add Graphviz DOT export command` — 6951703ac6a7b3be58a5afee05efbe85edb8fe12
 
-- [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md) — bd89ba7
+    - Evidence: verify-notes.md; mechanical, no human sign-off.
 
 ---
 

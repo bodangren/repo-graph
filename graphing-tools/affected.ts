@@ -182,6 +182,7 @@ interface ComputeOptions {
   testsOnly: boolean;
   filter: string | undefined;
   projectRoot: string | undefined;
+  reachTableReady?: boolean;
 }
 
 /**
@@ -203,7 +204,7 @@ export function computeAffected(
   // the changed file's nodes are the target. Collect every distinct
   // file that depends on it (directly or transitively).
   const placeholders = IMPACT_TRAVERSAL_EDGE_TYPES.map(() => "?").join(",");
-  const useReach = canUseReachTable(db, opts.depth);
+  const useReach = opts.reachTableReady ?? canUseReachTable(db, opts.depth);
   const seen = new Map<string, AffectedFileEntry>();
 
   for (const changed of changedFiles) {

@@ -10,6 +10,7 @@ import { discoverIncrementalClosure } from "./incremental";
 import { scanProject } from "./scanner";
 import { edgeKey } from "./persistence";
 import { computeAffected, isTestFile } from "./affected";
+import { canUseReachTable } from "./reach";
 
 const DIFF_PARSE_BUDGET = 500;
 const DIFF_CLOSURE_BUDGET = { maxFiles: 2000, maxDepth: 3, maxRelationshipOwners: 1000 } as const;
@@ -373,12 +374,14 @@ function blastRadius(
   depth: number,
   scope: string | undefined,
 ): BlastRadiusEntry[] {
+  const reachTableReady = files.some((file) => file.status !== "added") && canUseReachTable(db, depth);
   return files.map((file) => {
     const dependents = file.status === "added" ? [] : computeAffected(db, [resolve(projectRoot, file.path)], {
       depth,
       testsOnly: false,
       filter: undefined,
       projectRoot,
+      reachTableReady,
     })
       .map((entry) => entry.path.replace(/^\.\//, ""))
       .filter((path) => path !== file.path && (scope === undefined || path.startsWith(scope)))
@@ -446,14 +449,19 @@ export function runDiff(db: Database, args: DiffCommandArgs): DiffResult {
   const currentFiles: DiffFile[] = [];
   for (const file of report.files) {
     if (file.status !== "modified") continue;
-    const freshness = isFileStale(db, resolve(projectRoot, file.path));
-    if (freshness === "stale") {
+    if (file.deltaReason === "unsafe-path") continue;
+    if (file.deltaReason === "scan-current") {
+      currentFiles.push(file);
+    } else if (file.deltaReason === "over-budget") {
+      staleFiles.push(file);
+      warnings.push(`Diff stale file ${safeHumanPath(file.path)}; counts: nodes added null, removed null, changed null; edges added null, removed null. The graph may miss other changes. Refresh with repo-graph update ${shellQuote(args.dbPath)} ${shellQuote(resolve(projectRoot, file.path))}.`);
+    } else if (typeof file.nodes?.added === "number" && typeof file.nodes.removed === "number"
+      && typeof file.nodes.changed === "number" && typeof file.edges?.added === "number"
+      && typeof file.edges.removed === "number") {
       staleFiles.push(file);
       const nodes = file.nodes!;
       const edges = file.edges!;
       warnings.push(`Diff stale file ${safeHumanPath(file.path)}; counts: nodes added ${nodes.added}, removed ${nodes.removed}, changed ${nodes.changed}; edges added ${edges.added}, removed ${edges.removed}. The graph may miss other changes. Refresh with repo-graph update ${shellQuote(args.dbPath)} ${shellQuote(resolve(projectRoot, file.path))}.`);
-    } else if (freshness === "current") {
-      currentFiles.push(file);
     }
   }
   if (currentFiles.length > 0) {

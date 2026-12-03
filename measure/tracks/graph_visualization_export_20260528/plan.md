@@ -100,34 +100,35 @@ Self-contained Canvas page plus the `export-html` verb wiring.
 
 - [x] Task: Red Phase 3 — HTML and CLI tests (`export-html.test.ts`, `export-html-cli.test.ts`) — 319bdbaf33164b701251bbcbbe3787efe7c025b0
     - Evidence: Red tests committed as 319bdbaf33164b701251bbcbbe3787efe7c025b0 (CC-3 anchored row passes by design; EH-1 to EH-10, ARC-3, the export-html CC suite, HC-1 to HC-4, refusal-exact, prototype-path fail on the absent modules and verb)
-    - [ ] Add EH-1: one data block, one renderer script, no external URL
-    - [ ] Add EH-2: hostile `</script>` name stays inert with escaped block
-    - [ ] Add EH-3: title escaping in `<title>` and `<h1>`
-    - [ ] Add EH-4: data block round trip with indexes, order, and one-decimal coordinates
-    - [ ] Add EH-5: label-cap table through the page
-    - [ ] Add EH-6: byte equality with shifted clock and unseeded-randomness static check
-    - [ ] Add EH-7: layout cost bound (`interactions` at or below 50 000 000)
-    - [ ] Add EH-8: pure client functions from `CLIENT_LOGIC` with boundary rows
-    - [ ] Add EH-9: fake-DOM harness sets `dataset.rendered` with `textContent` only
-    - [ ] Add EH-10: renderer text under 100 KB; 10 000-node file under 20 971 520 bytes
-    - [ ] Add HC-1: Criterion 2 on G1 through `main`
-    - [ ] Add HC-2: `--title` escaping through the CLI
-    - [ ] Add HC-3: `--node-type function` through the CLI
-    - [ ] Add HC-4: hostile database through the CLI
-    - [ ] Add ARC-3: `exportHtml` purity, client string exports, read-only handler
-    - [ ] Add the CC suite for `export-html` (`defineCommonCliTests`) in the new file
-    - [ ] Add refusal-text, grouping-key, and M13 gate rows: the full stderr line of every `--output` refusal row equals the spec text for both verbs (Review A N6, Review C N10); a prototype-key `file_path` case for the grouping (Review B S19); the mutated-handler gate reads pass and fail counts, not the exit code (M13)
+    - [x] Add EH-1: one data block, one renderer script, no external URL
+    - [x] Add EH-2: hostile `</script>` name stays inert with escaped block
+    - [x] Add EH-3: title escaping in `<title>` and `<h1>`
+    - [x] Add EH-4: data block round trip with indexes, order, and one-decimal coordinates
+    - [x] Add EH-5: label-cap table through the page
+    - [x] Add EH-6: byte equality with shifted clock and unseeded-randomness static check
+    - [x] Add EH-7: layout cost bound (`interactions` at or below 50 000 000)
+    - [x] Add EH-8: pure client functions from `CLIENT_LOGIC` with boundary rows
+    - [x] Add EH-9: fake-DOM harness sets `dataset.rendered` with `textContent` only
+    - [x] Add EH-10: renderer text under 100 KB; 10 000-node file under 20 971 520 bytes
+    - [x] Add HC-1: Criterion 2 on G1 through `main`
+    - [x] Add HC-2: `--title` escaping through the CLI
+    - [x] Add HC-3: `--node-type function` through the CLI
+    - [x] Add HC-4: hostile database through the CLI
+    - [x] Add ARC-3: `exportHtml` purity, client string exports, read-only handler
+    - [x] Add the CC suite for `export-html` (`defineCommonCliTests`) in the new file
+    - [x] Add refusal-text, grouping-key, and M13 gate rows: the full stderr line of every `--output` refusal row equals the spec text for both verbs (Review A N6, Review C N10); a prototype-key `file_path` case for the grouping (Review B S19); the mutated-handler gate reads pass and fail counts, not the exit code (M13)
 
-- [~] Task: Green Phase 3 — HTML export and CLI wiring
-    - [ ] Create `graphing-tools/export-html.ts` with `exportHtml(graph, options)`
-    - [ ] Create `graphing-tools/export-html-client.ts` with `CLIENT_LOGIC` and `CLIENT_BOOT`
-    - [ ] Create `graphing-tools/export-layout.ts` with `computeLayout(nodeCount, edges)`
-    - [ ] Inline the hand-written Canvas 2D renderer as a TypeScript string constant
-    - [ ] Compute the deterministic force-directed layout at export time with a fixed seed and iteration cap
-    - [ ] Embed coordinates, pan, zoom, search by label, node details, edge hover, and legend
-    - [ ] Wire `export-html` like Phase 2 (usage, parser, help, case, catch, read-only open); the Commands row at `repo-graph.ts:210` already lists it
-    - [ ] Run `bun test`; confirm Phase 3 tests pass
-    - [ ] Commit: `feat(export): add interactive HTML visualization export`
+- [x] Task: Green Phase 3 — HTML export and CLI wiring — 7420e074b9c3f7d7a0e7df71632e2e3f0f98a6c5
+    - [x] Create `graphing-tools/export-html.ts` with `exportHtml(graph, options)`
+    - [x] Create `graphing-tools/export-html-client.ts` with `CLIENT_LOGIC` and `CLIENT_BOOT`
+    - [x] Create `graphing-tools/export-layout.ts` with `computeLayout(nodeCount, edges)`
+    - [x] Inline the hand-written Canvas 2D renderer as a TypeScript string constant
+    - [x] Compute the deterministic force-directed layout at export time with a fixed seed and iteration cap
+    - [x] Embed coordinates, pan, zoom, search by label, node details, edge hover, and legend
+    - [x] Wire `export-html` like Phase 2 (usage, parser, help, case, catch, read-only open); the Commands row at `repo-graph.ts:210` already lists it
+    - [x] Run `bun test`; confirm Phase 3 tests pass
+    - [x] Commit: `feat(export): add interactive HTML visualization export`
+    - Evidence: targeted Red command 87 pass, 0 fail; Phase 1–3 export files 206 pass, 0 fail; EXISTING_SET 316 pass, 0 fail; FULL 1,404 pass, 7 skip, 0 fail. `bun run typecheck`, `bun run typecheck:compat`, `bun run lint`, `bun run generate`, and `bun run doctor` exited 0.
 
 - [ ] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
 

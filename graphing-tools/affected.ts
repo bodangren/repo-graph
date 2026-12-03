@@ -184,7 +184,15 @@ interface ComputeOptions {
   projectRoot: string | undefined;
 }
 
-function computeAffected(
+/**
+ * Compute files that depend on the supplied changed files.
+ *
+ * @param db Graph database to traverse.
+ * @param changedFiles Absolute or database file paths used as seeds.
+ * @param opts Traversal, filtering, and project-root options.
+ * @returns Distinct dependent files with their existing affected groups.
+ */
+export function computeAffected(
   db: Database,
   changedFiles: string[],
   opts: ComputeOptions

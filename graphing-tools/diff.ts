@@ -9,6 +9,7 @@ import { ExitCode } from "./contract";
 import { discoverIncrementalClosure } from "./incremental";
 import { scanProject } from "./scanner";
 import { edgeKey } from "./persistence";
+import { computeAffected, isTestFile } from "./affected";
 
 const DIFF_PARSE_BUDGET = 500;
 const DIFF_CLOSURE_BUDGET = { maxFiles: 2000, maxDepth: 3, maxRelationshipOwners: 1000 } as const;
@@ -37,6 +38,16 @@ interface DiffReport {
   unknown: number;
   ignored: number;
   totals?: DiffTotals;
+  blastRadius?: BlastRadiusEntry[];
+  depth?: number;
+  scope?: string;
+  warnings?: string[];
+}
+
+interface BlastRadiusEntry {
+  file: string;
+  dependentCount: number;
+  dependents: Array<{ path: string; group: "source" | "test" }>;
 }
 
 /** Result of one D1 git-ref discovery run. */
@@ -91,6 +102,19 @@ function formatHuman(report: DiffReport): string {
   if (report.totals) {
     const { nodes, edges } = report.totals;
     lines.push(`Totals: nodes added ${nodes.added}, removed ${nodes.removed}, changed ${nodes.changed}; edges added ${edges.added}, removed ${edges.removed}`);
+  }
+  for (const entry of report.blastRadius ?? []) {
+    lines.push(`${safeHumanPath(entry.file)}: ${entry.dependentCount} dependents`);
+    const sources = entry.dependents.filter((dependent) => dependent.group === "source");
+    const tests = entry.dependents.filter((dependent) => dependent.group === "test");
+    if (sources.length > 0) {
+      lines.push(`source (${sources.length}):`);
+      for (const dependent of sources) lines.push(`  ${safeHumanPath(dependent.path)}`);
+    }
+    if (tests.length > 0) {
+      lines.push(`tests (${tests.length}):`);
+      for (const dependent of tests) lines.push(`  ${safeHumanPath(dependent.path)}`);
+    }
   }
   return lines.join("\n");
 }
@@ -180,7 +204,7 @@ function nullCounts(file: DiffFile, reason: "scan-current" | "over-budget" | "un
   file.deltaReason = reason;
 }
 
-function classifyFiles(db: Database, projectRoot: string, files: DiffFile[]): { unknown: number; totals: DiffTotals } {
+function classifyFiles(db: Database, projectRoot: string, files: DiffFile[]): { unknown: number; totals: DiffTotals; warnings: string[] } {
   const rowsByPath = new Map<string, ReturnType<typeof storedRows>>();
   let unknown = 0;
   const unsafePaths: string[] = [];
@@ -243,9 +267,10 @@ function classifyFiles(db: Database, projectRoot: string, files: DiffFile[]): { 
     if (files[index]!.status === undefined) files.splice(index, 1);
   }
 
+  const filesByAbsolutePath = new Map(files.map((file) => [resolve(projectRoot, file.path), file]));
   const changedForClosure = [...parseFiles].map((path) => ({
     path,
-    kind: files.find((file) => resolve(projectRoot, file.path) === path)?.status === "added" ? "added" as const : "edited" as const,
+    kind: filesByAbsolutePath.get(path)?.status === "added" ? "added" as const : "edited" as const,
   }));
   const closure = discoverIncrementalClosure(db, changedForClosure, DIFF_CLOSURE_BUDGET, projectRoot);
   if (!closure.withinBudget) {
@@ -315,11 +340,10 @@ function classifyFiles(db: Database, projectRoot: string, files: DiffFile[]): { 
     }
   }
   const skippedFiles = [...new Set(overBudget)].sort();
-  if (skippedFiles.length > 0) {
-    console.error(`Diff parse budget ${DIFF_PARSE_BUDGET} exceeded; over-budget skipped: ${skippedFiles.map(safeHumanPath).join(", ")}`);
-  }
+  const warnings: string[] = [];
+  if (skippedFiles.length > 0) warnings.push(`Diff parse budget ${DIFF_PARSE_BUDGET} exceeded; over-budget skipped: ${skippedFiles.map(safeHumanPath).join(", ")}`);
   for (const path of unsafePaths.sort()) {
-    console.error(`Diff skipped unsafe path: ${safeHumanPath(path)}`);
+    warnings.push(`Diff skipped unsafe path: ${safeHumanPath(path)}`);
   }
 
   const totals: DiffTotals = {
@@ -335,7 +359,33 @@ function classifyFiles(db: Database, projectRoot: string, files: DiffFile[]): { 
     totals.edges.added += file.edges.added;
     totals.edges.removed += file.edges.removed;
   }
-  return { unknown, totals };
+  return { unknown, totals, warnings };
+}
+
+function shellQuote(value: string): string {
+  return `'${safeHumanPath(value).replace(/'/g, "'\\''")}'`;
+}
+
+function blastRadius(
+  db: Database,
+  projectRoot: string,
+  files: DiffFile[],
+  depth: number,
+  scope: string | undefined,
+): BlastRadiusEntry[] {
+  return files.map((file) => {
+    const dependents = file.status === "added" ? [] : computeAffected(db, [resolve(projectRoot, file.path)], {
+      depth,
+      testsOnly: false,
+      filter: undefined,
+      projectRoot,
+    })
+      .map((entry) => entry.path.replace(/^\.\//, ""))
+      .filter((path) => path !== file.path && (scope === undefined || path.startsWith(scope)))
+      .map((path) => ({ path, group: isTestFile(path) ? "test" as const : "source" as const }))
+      .sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+    return { file: file.path, dependentCount: dependents.length, dependents };
+  }).sort((a, b) => b.dependentCount - a.dependentCount || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 }
 
 /**
@@ -386,8 +436,37 @@ export function runDiff(db: Database, args: DiffCommandArgs): DiffResult {
   }
   report.unknown = classified.unknown;
   report.totals = classified.totals;
+  const warnings = classified.warnings.slice();
+  let effectiveDepth = args.depth ?? 1;
+  if (effectiveDepth > 10) {
+    effectiveDepth = 10;
+    warnings.push("Diff depth exceeds 10; clamped to 10.");
+  }
+  const staleFiles: DiffFile[] = [];
+  const currentFiles: DiffFile[] = [];
+  for (const file of report.files) {
+    if (file.status !== "modified") continue;
+    const freshness = isFileStale(db, resolve(projectRoot, file.path));
+    if (freshness === "stale") {
+      staleFiles.push(file);
+      const nodes = file.nodes!;
+      const edges = file.edges!;
+      warnings.push(`Diff stale file ${safeHumanPath(file.path)}; counts: nodes added ${nodes.added}, removed ${nodes.removed}, changed ${nodes.changed}; edges added ${edges.added}, removed ${edges.removed}. The graph may miss other changes. Refresh with repo-graph update ${shellQuote(args.dbPath)} ${shellQuote(resolve(projectRoot, file.path))}.`);
+    } else if (freshness === "current") {
+      currentFiles.push(file);
+    }
+  }
+  if (currentFiles.length > 0) {
+    const paths = currentFiles.map((file) => safeHumanPath(file.path)).join(", ");
+    warnings.push(`Diff scan-current files ${paths}; counts are null. Refresh with repo-graph update ${shellQuote(args.dbPath)} ${currentFiles.map((file) => shellQuote(resolve(projectRoot, file.path))).join(" ")}.`);
+  }
+  for (const warning of warnings) console.error(warning);
+  report.blastRadius = blastRadius(db, projectRoot, report.files, effectiveDepth, args.scope);
+  report.depth = effectiveDepth;
+  if (args.scope !== undefined) report.scope = args.scope;
+  report.warnings = warnings;
   return {
     output: args.json ? JSON.stringify(report) : formatHuman(report),
-    exitCode: ExitCode.Success,
+    exitCode: args.strict && staleFiles.length > 0 ? ExitCode.NotFound : ExitCode.Success,
   };
 }

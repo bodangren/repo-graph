@@ -130,7 +130,8 @@ Self-contained Canvas page plus the `export-html` verb wiring.
     - [x] Commit: `feat(export): add interactive HTML visualization export`
     - Evidence: targeted Red command 87 pass, 0 fail; Phase 1–3 export files 206 pass, 0 fail; EXISTING_SET 316 pass, 0 fail; FULL 1,404 pass, 7 skip, 0 fail. `bun run typecheck`, `bun run typecheck:compat`, `bun run lint`, `bun run generate`, and `bun run doctor` exited 0.
 
-- [ ] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md) — 5a08c7e
+    - Evidence: verify-notes.md; mechanical, no human sign-off.
 
 ---
 

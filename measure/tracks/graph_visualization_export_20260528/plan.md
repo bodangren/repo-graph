@@ -98,7 +98,7 @@ DOT renderer plus the `export-dot` verb wiring.
 
 Self-contained Canvas page plus the `export-html` verb wiring.
 
-- [~] Task: Red Phase 3 — HTML and CLI tests (`export-html.test.ts`, `export-html-cli.test.ts`)
+- [x] Task: Red Phase 3 — HTML and CLI tests (`export-html.test.ts`, `export-html-cli.test.ts`) — 319bdbaf33164b701251bbcbbe3787efe7c025b0
     - Evidence: Red tests committed as 319bdbaf33164b701251bbcbbe3787efe7c025b0 (CC-3 anchored row passes by design; EH-1 to EH-10, ARC-3, the export-html CC suite, HC-1 to HC-4, refusal-exact, prototype-path fail on the absent modules and verb)
     - [ ] Add EH-1: one data block, one renderer script, no external URL
     - [ ] Add EH-2: hostile `</script>` name stays inert with escaped block
@@ -118,7 +118,7 @@ Self-contained Canvas page plus the `export-html` verb wiring.
     - [ ] Add the CC suite for `export-html` (`defineCommonCliTests`) in the new file
     - [ ] Add refusal-text, grouping-key, and M13 gate rows: the full stderr line of every `--output` refusal row equals the spec text for both verbs (Review A N6, Review C N10); a prototype-key `file_path` case for the grouping (Review B S19); the mutated-handler gate reads pass and fail counts, not the exit code (M13)
 
-- [ ] Task: Green Phase 3 — HTML export and CLI wiring
+- [~] Task: Green Phase 3 — HTML export and CLI wiring
     - [ ] Create `graphing-tools/export-html.ts` with `exportHtml(graph, options)`
     - [ ] Create `graphing-tools/export-html-client.ts` with `CLIENT_LOGIC` and `CLIENT_BOOT`
     - [ ] Create `graphing-tools/export-layout.ts` with `computeLayout(nodeCount, edges)`

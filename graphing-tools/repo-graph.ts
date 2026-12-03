@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 import { Database } from "bun:sqlite";
 import { Project } from "ts-morph";
-import { existsSync, mkdirSync, realpathSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "fs";
+import { existsSync, readdirSync, statSync } from "fs";
 import { join, resolve } from "path";
-import { parseArgs, EXPORT_DOT_USAGE } from "./cli";
+import { parseArgs, EXPORT_DOT_USAGE, EXPORT_HTML_USAGE } from "./cli";
 import { createSchema } from "./schema";
 import { createIndexes } from "./indexes";
 import { scanProject } from "./scanner";
@@ -32,9 +32,10 @@ import {
 import { scanProjectBatches } from "./batched-scan";
 import { selectExportGraph } from "./export-filter";
 import { exportDot } from "./export-dot";
-import { randomUUID } from "crypto";
-import type { ExportDotCommandArgs } from "./contract";
+import type { ExportDotCommandArgs, ExportHtmlCommandArgs } from "./contract";
 import type { ScanStageDiagnostic } from "./scanner-core";
+import { exportHtml } from "./export-html";
+import { resolveExportOutput, writeExportOutput } from "./export-output";
 export { scanProjectBatches } from "./batched-scan";
 
 const VERSION = "0.1.0";
@@ -59,6 +60,15 @@ function printHelp(subcommand?: string): void {
     console.log("  --edge-type <type>          Keep edges of this type (repeatable).");
     console.log("  --from <node>               Select the neighborhood of a node.");
     console.log("  --depth <n>                 Set neighborhood depth from 1 to 10.");
+  } else if (subcommand === "export-html") {
+    console.log(EXPORT_HTML_USAGE);
+    console.log("  --output <file>, -o <file>  Write HTML to a file instead of stdout.");
+    console.log("  --package <id>              Keep nodes from this package (repeatable).");
+    console.log("  --node-type <type>          Keep nodes of this type (repeatable).");
+    console.log("  --edge-type <type>          Keep edges of this type (repeatable).");
+    console.log("  --from <node>               Select the neighborhood of a node.");
+    console.log("  --depth <n>                 Set neighborhood depth from 1 to 10.");
+    console.log("  --title <title>             Set the page title.");
   } else if (subcommand === "benchmark") {
     console.log(BENCHMARK_USAGE);
     console.log("  Run the five synthetic-project benchmarks and compare them with the baseline.");
@@ -781,20 +791,10 @@ async function handleExportDot(args: ExportDotCommandArgs): Promise<number> {
   }
   let outputPath: string | undefined;
   if (args.output !== undefined) {
-    outputPath = resolve(args.output);
-    const dbRealPath = realpathSync(args.dbPath);
-    if (existsSync(outputPath)) {
-      if (statSync(outputPath).isDirectory()) {
-        console.error(`Refused --output ${outputPath}: it is a directory.`);
-        return ExitCode.Ambiguous;
-      }
-      if (realpathSync(outputPath) === dbRealPath) {
-        console.error(`Refused --output ${outputPath}: it is the database file.`);
-        return ExitCode.Ambiguous;
-      }
-    }
-    if (outputPath === resolve(args.dbPath)) {
-      console.error(`Refused --output ${outputPath}: it is the database file.`);
+    const checked = resolveExportOutput(args.dbPath, args.output);
+    outputPath = checked.path;
+    if (checked.refusal !== undefined) {
+      console.error(checked.refusal);
       return ExitCode.Ambiguous;
     }
   }
@@ -815,15 +815,52 @@ async function handleExportDot(args: ExportDotCommandArgs): Promise<number> {
       console.log(document);
       return ExitCode.Success;
     }
-    const outputDir = dirname(outputPath);
-    mkdirSync(outputDir, { recursive: true });
-    const temporaryPath = join(outputDir, `.repo-graph-${randomUUID()}.tmp`);
-    try {
-      writeFileSync(temporaryPath, document, "utf8");
-      renameSync(temporaryPath, outputPath);
-    } finally {
-      rmSync(temporaryPath, { force: true });
+    writeExportOutput(outputPath, document);
+    console.error(`Wrote ${outputPath}: ${selection.graph.nodes.length} nodes, ${selection.graph.edges.length} edges`);
+    return ExitCode.Success;
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Export a read-only graph selection as self-contained HTML.
+ *
+ * @param args Validated HTML export arguments.
+ * @returns The process exit code.
+ */
+async function handleExportHtml(args: ExportHtmlCommandArgs): Promise<number> {
+  if (!existsSync(args.dbPath)) {
+    console.error(`Database not found: ${args.dbPath}`);
+    return ExitCode.Ambiguous;
+  }
+  let outputPath: string | undefined;
+  if (args.output !== undefined) {
+    const checked = resolveExportOutput(args.dbPath, args.output);
+    outputPath = checked.path;
+    if (checked.refusal !== undefined) {
+      console.error(checked.refusal);
+      return ExitCode.Ambiguous;
     }
+  }
+  const db = new Database(args.dbPath, { readonly: true });
+  try {
+    const selection = selectExportGraph(db, args);
+    if (selection.kind === "none") {
+      console.error(`(no matches): ${selection.query}`);
+      return ExitCode.NotFound;
+    }
+    if (selection.kind === "ambiguous") {
+      printDisambiguation(selection.candidates, undefined);
+      return ExitCode.Ambiguous;
+    }
+    for (const note of selection.notes) console.error(note);
+    const document = exportHtml(selection.graph, { title: args.title });
+    if (outputPath === undefined) {
+      console.log(document);
+      return ExitCode.Success;
+    }
+    writeExportOutput(outputPath, document);
     console.error(`Wrote ${outputPath}: ${selection.graph.nodes.length} nodes, ${selection.graph.edges.length} edges`);
     return ExitCode.Success;
   } finally {
@@ -877,6 +914,10 @@ export async function main(argv: string[]): Promise<number> {
       return ExitCode.Ambiguous;
     }
     if (argv[2] === "export-dot" && err instanceof Error && err.message.startsWith("Usage")) {
+      console.error(err.message);
+      return ExitCode.Ambiguous;
+    }
+    if (argv[2] === "export-html" && err instanceof Error && err.message.startsWith("Usage")) {
       console.error(err.message);
       return ExitCode.Ambiguous;
     }
@@ -938,6 +979,8 @@ export async function main(argv: string[]): Promise<number> {
       return await handleDiff(parsed.args);
     case "export-dot":
       return await handleExportDot(parsed.args);
+    case "export-html":
+      return await handleExportHtml(parsed.args);
     case "help":
       printHelp(parsed.args.subcommand);
       break;

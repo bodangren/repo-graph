@@ -82,6 +82,10 @@ export const DIFF_USAGE =
 export const EXPORT_DOT_USAGE =
   "Usage: repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]";
 
+/** Usage line of the HTML export verb. */
+export const EXPORT_HTML_USAGE =
+  "Usage: repo-graph export-html <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>] [--title <title>]";
+
 /**
  * Parse the strict arguments of the DOT export verb.
  *
@@ -90,7 +94,29 @@ export const EXPORT_DOT_USAGE =
  * @throws Error whose message starts with `Usage`.
  */
 export function parseExportDotArgs(rest: string[]): import("./contract").ExportDotCommandArgs {
-  const usageError = (problem: string): Error => new Error(`Usage error: ${problem}. ${EXPORT_DOT_USAGE}`);
+  const parsed = parseExportArgs(rest, EXPORT_DOT_USAGE, false);
+  return {
+    dbPath: parsed.dbPath,
+    output: parsed.output,
+    packages: parsed.packages,
+    nodeTypes: parsed.nodeTypes,
+    edgeTypes: parsed.edgeTypes,
+    from: parsed.from,
+    depth: parsed.depth,
+  };
+}
+
+/** Parse the strict arguments of the HTML export verb. */
+export function parseExportHtmlArgs(rest: string[]): import("./contract").ExportHtmlCommandArgs {
+  return parseExportArgs(rest, EXPORT_HTML_USAGE, true);
+}
+
+function parseExportArgs(
+  rest: string[],
+  usage: string,
+  includeTitle: boolean,
+): import("./contract").ExportHtmlCommandArgs {
+  const usageError = (problem: string): Error => new Error(`Usage error: ${problem}. ${usage}`);
   const positional: string[] = [];
   const seen = new Set<string>();
   const packages: string[] = [];
@@ -99,11 +125,12 @@ export function parseExportDotArgs(rest: string[]): import("./contract").ExportD
   let output: string | undefined;
   let from: string | undefined;
   let depth: number | undefined;
+  let title: string | undefined;
   for (let i = 0; i < rest.length; i++) {
     const arg = rest[i]!;
     const flag = arg === "-o" ? "--output" : arg;
     const list = flag === "--package" ? packages : flag === "--node-type" ? nodeTypes : flag === "--edge-type" ? edgeTypes : undefined;
-    if (list !== undefined || flag === "--output" || flag === "--from" || flag === "--depth") {
+    if (list !== undefined || flag === "--output" || flag === "--from" || flag === "--depth" || (includeTitle && flag === "--title")) {
       if (list === undefined && seen.has(flag)) throw usageError(`${flag} was given more than once`);
       if (list === undefined) seen.add(flag);
       const value = rest[i + 1];
@@ -112,12 +139,12 @@ export function parseExportDotArgs(rest: string[]): import("./contract").ExportD
       if (list !== undefined) list.push(value);
       else if (flag === "--output") output = value;
       else if (flag === "--from") from = value;
-      else {
+      else if (flag === "--depth") {
         if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
           throw usageError("--depth needs a whole number of 1 or more");
         }
         depth = Number(value);
-      }
+      } else title = value;
     } else if (arg.startsWith("-")) {
       throw usageError(arg.includes("=") ? `${arg.split("=")[0]} does not take --flag=value` : `unknown option ${arg}`);
     } else {
@@ -128,7 +155,7 @@ export function parseExportDotArgs(rest: string[]): import("./contract").ExportD
     throw usageError(positional.length === 0 ? "a database is required" : `unexpected argument ${positional[1]}`);
   }
   if (depth !== undefined && from === undefined) throw usageError("--depth requires --from");
-  return { dbPath: positional[0]!, output, packages, nodeTypes, edgeTypes, from, depth };
+  return { dbPath: positional[0]!, output, packages, nodeTypes, edgeTypes, from, depth, title };
 }
 
 /**
@@ -421,6 +448,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
       return { subcommand: "diff", args: parseDiffArgs(args.slice(1)) };
     case "export-dot":
       return { subcommand: "export-dot", args: parseExportDotArgs(args.slice(1)) };
+    case "export-html":
+      return { subcommand: "export-html", args: parseExportHtmlArgs(args.slice(1)) };
     case "help": {
       return { subcommand: "help", args: { subcommand: args[1] as Subcommand | undefined } };
     }

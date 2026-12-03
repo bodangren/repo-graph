@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T20:40:52.033Z",
+  "generated_at": "2026-12-03T20:52:24.144Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -434,7 +434,7 @@
         "type": "file",
         "path": "cli.ts",
         "extension": "ts",
-        "size": 20106
+        "size": 21224
       },
       {
         "type": "file",
@@ -465,6 +465,12 @@
         "path": "files.test.ts",
         "extension": "ts",
         "size": 3961
+      },
+      {
+        "type": "file",
+        "path": "export-html-client.ts",
+        "extension": "ts",
+        "size": 7250
       },
       {
         "type": "file",
@@ -600,6 +606,12 @@
       },
       {
         "type": "file",
+        "path": "export-output.ts",
+        "extension": "ts",
+        "size": 1572
+      },
+      {
+        "type": "file",
         "path": "diff-blast.test.ts",
         "extension": "ts",
         "size": 27520
@@ -660,6 +672,12 @@
       },
       {
         "type": "file",
+        "path": "export-html.ts",
+        "extension": "ts",
+        "size": 4300
+      },
+      {
+        "type": "file",
         "path": "persistence.ts",
         "extension": "ts",
         "size": 35110
@@ -680,7 +698,7 @@
         "type": "file",
         "path": "repo-graph.ts",
         "extension": "ts",
-        "size": 38759
+        "size": 40534
       },
       {
         "type": "file",
@@ -711,6 +729,12 @@
         "path": "integration.test.ts",
         "extension": "ts",
         "size": 2649
+      },
+      {
+        "type": "file",
+        "path": "export-layout.ts",
+        "extension": "ts",
+        "size": 3355
       },
       {
         "type": "file",
@@ -1560,7 +1584,7 @@
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/plan.md",
                 "extension": "md",
-                "size": 12252
+                "size": 12543
               },
               {
                 "type": "file",
@@ -2113,6 +2137,12 @@
                 "path": "runs/graph_visualization_export_20260528/mid-red-f6032a8.log",
                 "extension": "log",
                 "size": 4829
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/mid-red-6edf2cb.log",
+                "extension": "log",
+                "size": 8649
               },
               {
                 "type": "file",
@@ -4262,7 +4292,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 145661
+            "size": 146644
           }
         ]
       },

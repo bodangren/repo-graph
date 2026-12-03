@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T09:13:51.836Z",
+  "generated_at": "2026-12-03T09:43:41.279Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -452,7 +452,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 12676
+        "size": 15743
       },
       {
         "type": "file",
@@ -543,6 +543,12 @@
         "path": "schema.test.ts",
         "extension": "ts",
         "size": 14912
+      },
+      {
+        "type": "file",
+        "path": "diff-docs.test.ts",
+        "extension": "ts",
+        "size": 6659
       },
       {
         "type": "file",
@@ -1476,7 +1482,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/plan.md",
                 "extension": "md",
-                "size": 10614
+                "size": 10796
               },
               {
                 "type": "file",
@@ -2847,6 +2853,12 @@
                 "size": 3624
               },
               {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/mid-red-ee76a93.log",
+                "extension": "log",
+                "size": 5571
+              },
+              {
                 "type": "directory",
                 "path": "runs/git_diff_mode_20260716/review-c-a24548c-tools",
                 "children": [
@@ -3290,7 +3302,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 99730
+            "size": 108963
           }
         ]
       },

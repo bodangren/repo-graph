@@ -66,6 +66,42 @@ repo-graph search <db> <keyword>
 
 Other verbs: `repo-graph deps <db> <node> [--downstream]`, `repo-graph callers <db> <function>`, `repo-graph path <db> <from> <to>`, `repo-graph stats <db>`, `repo-graph files <db> [pattern]`, `repo-graph inspect <db> <name>`, and `repo-graph install-hooks [--path <git-dir>]`.
 
+### Diff (changed nodes and blast radius)
+
+Compare changed TypeScript paths with the graph as last scanned:
+
+```text
+repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
+```
+
+By default, the command compares the working tree with the git ref. `--committed` compares committed changes only. The verb does not write to the database. It reports changed files, node and edge counts, totals, and dependent files.
+
+With `--scope <dir>`, the verb keeps dependent paths that start with the literal string `<dir>`. This is a literal prefix, so `src` also matches `src2/`. The scope does not filter changed files. `--depth N` sets the dependent traversal depth; the default is 1 and values above 10 clamp to 10.
+
+The JSON report has these top-level keys: `ref`, `committed`, `files`, `unknown`, `ignored`, `totals`, `blastRadius`, `depth`, and `warnings`. It includes `scope` only when `--scope` is set.
+
+Each `files` entry has `path` and `gitStatus`. It can also have `renamedFrom`, `status`, `nodes`, `edges`, and `deltaReason`. Rename targets carry `renamedFrom`. The `nodes` counts are `added`, `removed`, and `changed`; the `edges` counts are `added` and `removed`. Counts are integers or `null`.
+
+`deltaReason` is present when the counts are null. `scan-current` means the graph already reflects the changed file. `over-budget` means the parse budget skipped that stale file. `unsafe-path` means the changed path is unsafe to read. Only `stale` files trigger `--strict`; added, removed, current, and over-budget files do not trigger it.
+
+Each `blastRadius` entry has `file`, `dependentCount`, and `dependents`. Each dependent has `path` and `group` (`source` or `test`). The count equals the number of listed dependents after scope filtering. The report sorts entries by dependent count, then path.
+
+Example JSON from a scratch repository with one changed file:
+
+```json
+{
+  "ref": "HEAD",
+  "committed": false,
+  "files": [{"path": "src/greet.ts", "gitStatus": "M", "status": "modified", "nodes": {"added": 2, "removed": 0, "changed": 1}, "edges": {"added": 2, "removed": 0}}],
+  "unknown": 0,
+  "ignored": 0,
+  "totals": {"nodes": {"added": 2, "removed": 0, "changed": 1}, "edges": {"added": 2, "removed": 0}},
+  "blastRadius": [{"file": "src/greet.ts", "dependentCount": 0, "dependents": []}],
+  "depth": 1,
+  "warnings": ["Diff stale file src/greet.ts; counts: nodes added 2, removed 0, changed 1; edges added 2, removed 0. The graph may miss other changes. Refresh with repo-graph update '/home/daniebo/.cache/repo-graph-scratch/diff-doc-example/graph.db' '/home/daniebo/.cache/repo-graph-scratch/diff-doc-example/project/src/greet.ts'."]
+}
+```
+
 Run the synthetic benchmarks and compare their metrics with the local baseline:
 
 ```bash
@@ -242,6 +278,15 @@ Each rule needs a text `id` and a `kind` of `co-change` or `boundary`. `when`, `
 | 4 | Runtime error (file not found, parse error, SQLite failure) |
 
 The `verify` verb reuses codes 0, 1, and 2 for pass, fail verdict, and no verdict. See the Verify section above.
+
+The `diff` verb uses these codes:
+
+| Code | Meaning for `diff` |
+|------|--------------------|
+| 0 | `diff` report completed. With `--strict`, no stale changed file was found. |
+| 1 | `diff --strict` found a stale changed file. The report is still available. |
+| 2 | `diff` usage, git ref, project root, or parse-closure budget error. |
+| 4 | `diff` runtime or database error. |
 
 ## Schema
 

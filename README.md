@@ -52,6 +52,16 @@ repo-graph stats graph.db
 
 Other verbs: `repo-graph explore <db> <query>` for agent graph search, `repo-graph affected <db> [file...]` for changed-file downstream impact, `repo-graph impact <db> <node-or-file>` for symbol blast radius, and `repo-graph install-hooks [--path <git-dir>]` for git hook setup.
 
+### Diff (changed nodes and blast radius)
+
+Compare changed TypeScript paths with the graph as last scanned:
+
+```text
+repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
+```
+
+By default, the command compares the working tree with the git ref. `--committed` compares committed changes only. The command uses the current graph and does not rebuild the graph at <git-ref>. It reports node and edge deltas, changed paths, and dependent files. `--strict` exits 1 when a changed file is stale.
+
 Run the synthetic benchmark suite and compare its metrics with the local baseline:
 
 ```bash

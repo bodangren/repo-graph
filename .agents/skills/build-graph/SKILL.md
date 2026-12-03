@@ -59,12 +59,19 @@ repo-graph affected <db> [file ...] [--stdin] [--json] [--depth N] [--tests-only
 repo-graph impact <db> <node-or-file> [--json] [--depth N] [--edge-type T]
 repo-graph audit <db> [--json] [--docs] [--include-internal]
 repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
+repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
 repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
 ```
 
 `--json` is the machine-readable form. Exit codes are 0 success, 1 not
 found/issues, 2 ambiguous, 3 misuse, and 4 runtime failure. `verify` reuses
 codes 0, 1, and 2 for pass, fail verdict, and no verdict.
+
+`diff` compares changed TypeScript paths with the graph as last scanned. By
+default, it compares the working tree with the git ref. `--committed` compares
+committed changes only. The command does not rebuild the graph at <git-ref>.
+It reports node and edge deltas and dependent files.
+`--strict` exits 1 when a changed file is stale.
 
 `impact` uses a direction-preserving, cycle-safe BFS over persisted edges. A
 file root remains a file root and expands to every explicitly contained

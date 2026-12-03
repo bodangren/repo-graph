@@ -78,6 +78,59 @@ export const BENCHMARK_USAGE = "Usage: repo-graph benchmark [--output <file>] [-
 export const DIFF_USAGE =
   "Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]";
 
+/** Usage line of the DOT export verb. */
+export const EXPORT_DOT_USAGE =
+  "Usage: repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]";
+
+/**
+ * Parse the strict arguments of the DOT export verb.
+ *
+ * @param rest Arguments after `export-dot`.
+ * @returns Validated DOT export arguments.
+ * @throws Error whose message starts with `Usage`.
+ */
+export function parseExportDotArgs(rest: string[]): import("./contract").ExportDotCommandArgs {
+  const usageError = (problem: string): Error => new Error(`Usage error: ${problem}. ${EXPORT_DOT_USAGE}`);
+  const positional: string[] = [];
+  const seen = new Set<string>();
+  const packages: string[] = [];
+  const nodeTypes: string[] = [];
+  const edgeTypes: string[] = [];
+  let output: string | undefined;
+  let from: string | undefined;
+  let depth: number | undefined;
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i]!;
+    const flag = arg === "-o" ? "--output" : arg;
+    const list = flag === "--package" ? packages : flag === "--node-type" ? nodeTypes : flag === "--edge-type" ? edgeTypes : undefined;
+    if (list !== undefined || flag === "--output" || flag === "--from" || flag === "--depth") {
+      if (list === undefined && seen.has(flag)) throw usageError(`${flag} was given more than once`);
+      if (list === undefined) seen.add(flag);
+      const value = rest[i + 1];
+      if (value === undefined || value === "" || value.startsWith("-")) throw usageError(`${flag} needs a value`);
+      i++;
+      if (list !== undefined) list.push(value);
+      else if (flag === "--output") output = value;
+      else if (flag === "--from") from = value;
+      else {
+        if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+          throw usageError("--depth needs a whole number of 1 or more");
+        }
+        depth = Number(value);
+      }
+    } else if (arg.startsWith("-")) {
+      throw usageError(arg.includes("=") ? `${arg.split("=")[0]} does not take --flag=value` : `unknown option ${arg}`);
+    } else {
+      positional.push(arg);
+    }
+  }
+  if (positional.length !== 1) {
+    throw usageError(positional.length === 0 ? "a database is required" : `unexpected argument ${positional[1]}`);
+  }
+  if (depth !== undefined && from === undefined) throw usageError("--depth requires --from");
+  return { dbPath: positional[0]!, output, packages, nodeTypes, edgeTypes, from, depth };
+}
+
 /**
  * Parse benchmark flags strictly.
  *
@@ -366,6 +419,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
       return { subcommand: "benchmark", args: parseBenchmarkArgs(args.slice(1)) };
     case "diff":
       return { subcommand: "diff", args: parseDiffArgs(args.slice(1)) };
+    case "export-dot":
+      return { subcommand: "export-dot", args: parseExportDotArgs(args.slice(1)) };
     case "help": {
       return { subcommand: "help", args: { subcommand: args[1] as Subcommand | undefined } };
     }

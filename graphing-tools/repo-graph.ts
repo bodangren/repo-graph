@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 import { Database } from "bun:sqlite";
 import { Project } from "ts-morph";
-import { existsSync, readdirSync, statSync } from "fs";
+import { existsSync, mkdirSync, realpathSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "fs";
 import { join, resolve } from "path";
-import { parseArgs } from "./cli";
+import { parseArgs, EXPORT_DOT_USAGE } from "./cli";
 import { createSchema } from "./schema";
 import { createIndexes } from "./indexes";
 import { scanProject } from "./scanner";
@@ -11,7 +11,7 @@ import { dirname, basename } from "path";
 import { runQuery, formatTable, formatJson } from "./query";
 import { searchNodes } from "./search";
 import { runUpdate } from "./update";
-import { runDeps, runCallers, runPath, runStats, runFiles, runInspect } from "./commands";
+import { runDeps, runCallers, runPath, runStats, runFiles, runInspect, printDisambiguation } from "./commands";
 import { runAudit } from "./audit";
 import { runExplore } from "./explore";
 import { runAffected } from "./affected";
@@ -30,6 +30,10 @@ import {
   type GraphSnapshot,
 } from "./persistence";
 import { scanProjectBatches } from "./batched-scan";
+import { selectExportGraph } from "./export-filter";
+import { exportDot } from "./export-dot";
+import { randomUUID } from "crypto";
+import type { ExportDotCommandArgs } from "./contract";
 import type { ScanStageDiagnostic } from "./scanner-core";
 export { scanProjectBatches } from "./batched-scan";
 
@@ -47,7 +51,15 @@ function writeScanDiagnostic(
 }
 
 function printHelp(subcommand?: string): void {
-  if (subcommand === "benchmark") {
+  if (subcommand === "export-dot") {
+    console.log(EXPORT_DOT_USAGE);
+    console.log("  --output <file>, -o <file>  Write DOT to a file instead of stdout.");
+    console.log("  --package <id>              Keep nodes from this package (repeatable).");
+    console.log("  --node-type <type>          Keep nodes of this type (repeatable).");
+    console.log("  --edge-type <type>          Keep edges of this type (repeatable).");
+    console.log("  --from <node>               Select the neighborhood of a node.");
+    console.log("  --depth <n>                 Set neighborhood depth from 1 to 10.");
+  } else if (subcommand === "benchmark") {
     console.log(BENCHMARK_USAGE);
     console.log("  Run the five synthetic-project benchmarks and compare them with the baseline.");
     console.log("  --output <file>       Write the JSON report to this path.");
@@ -194,6 +206,8 @@ function printHelp(subcommand?: string): void {
     console.log("  verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards");
     console.log("  diff     <db> <git-ref>                Discover changed TypeScript files from git");
     console.log("  benchmark [--output <file>]          Run benchmark suite and compare baseline");
+    console.log("  export-dot <db> [options]            Export a graph as Graphviz DOT");
+    console.log("  export-html <db> [options]           Export a graph as interactive HTML");
     console.log("  version                               Print the executable version");
     console.log("  help     [command]                    Show help for a command");
     console.log("");
@@ -754,6 +768,69 @@ async function handleBenchmark(args: BenchmarkCommandArgs): Promise<number> {
   return result.exitCode;
 }
 
+/**
+ * Export a read-only graph selection as DOT.
+ *
+ * @param args Validated DOT export arguments.
+ * @returns The process exit code.
+ */
+async function handleExportDot(args: ExportDotCommandArgs): Promise<number> {
+  if (!existsSync(args.dbPath)) {
+    console.error(`Database not found: ${args.dbPath}`);
+    return ExitCode.Ambiguous;
+  }
+  let outputPath: string | undefined;
+  if (args.output !== undefined) {
+    outputPath = resolve(args.output);
+    const dbRealPath = realpathSync(args.dbPath);
+    if (existsSync(outputPath)) {
+      if (statSync(outputPath).isDirectory()) {
+        console.error(`Refused --output: target is a directory: ${outputPath}`);
+        return ExitCode.Ambiguous;
+      }
+      if (realpathSync(outputPath) === dbRealPath) {
+        console.error(`Refused --output: target is the database file: ${outputPath}`);
+        return ExitCode.Ambiguous;
+      }
+    }
+    if (outputPath === resolve(args.dbPath)) {
+      console.error(`Refused --output: target is the database file: ${outputPath}`);
+      return ExitCode.Ambiguous;
+    }
+  }
+  const db = new Database(args.dbPath, { readonly: true });
+  try {
+    const selection = selectExportGraph(db, args);
+    if (selection.kind === "none") {
+      console.error(`(no matches): ${selection.query}`);
+      return ExitCode.NotFound;
+    }
+    if (selection.kind === "ambiguous") {
+      printDisambiguation(selection.candidates, undefined);
+      return ExitCode.Ambiguous;
+    }
+    for (const note of selection.notes) console.error(note);
+    const document = exportDot(selection.graph);
+    if (outputPath === undefined) {
+      console.log(document);
+      return ExitCode.Success;
+    }
+    const outputDir = dirname(outputPath);
+    mkdirSync(outputDir, { recursive: true });
+    const temporaryPath = join(outputDir, `.repo-graph-${randomUUID()}.tmp`);
+    try {
+      writeFileSync(temporaryPath, document, "utf8");
+      renameSync(temporaryPath, outputPath);
+    } finally {
+      rmSync(temporaryPath, { force: true });
+    }
+    console.error(`Wrote ${outputPath}: ${selection.graph.nodes.length} nodes, ${selection.graph.edges.length} edges`);
+    return ExitCode.Success;
+  } finally {
+    db.close();
+  }
+}
+
 async function handleImpact(
   dbPath: string,
   nodeOrFile: string,
@@ -796,6 +873,10 @@ export async function main(argv: string[]): Promise<number> {
       return ExitCode.Ambiguous;
     }
     if (argv[2] === "diff" && err instanceof Error && err.message.startsWith("Usage")) {
+      console.error(err.message);
+      return ExitCode.Ambiguous;
+    }
+    if (argv[2] === "export-dot" && err instanceof Error && err.message.startsWith("Usage")) {
       console.error(err.message);
       return ExitCode.Ambiguous;
     }
@@ -855,6 +936,8 @@ export async function main(argv: string[]): Promise<number> {
     }
     case "diff":
       return await handleDiff(parsed.args);
+    case "export-dot":
+      return await handleExportDot(parsed.args);
     case "help":
       printHelp(parsed.args.subcommand);
       break;

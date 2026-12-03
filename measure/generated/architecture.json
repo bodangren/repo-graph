@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T16:14:32.228Z",
+  "generated_at": "2026-12-03T17:59:46.836Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -57,6 +57,12 @@
         "path": "audit.test.ts",
         "extension": "ts",
         "size": 28691
+      },
+      {
+        "type": "file",
+        "path": "export-cli-common.test.ts",
+        "extension": "ts",
+        "size": 31048
       },
       {
         "type": "file",
@@ -144,6 +150,12 @@
       },
       {
         "type": "file",
+        "path": "export-dot.test.ts",
+        "extension": "ts",
+        "size": 20669
+      },
+      {
+        "type": "file",
         "path": "reach.ts",
         "extension": "ts",
         "size": 22184
@@ -165,6 +177,12 @@
         "path": "index.ts",
         "extension": "ts",
         "size": 202
+      },
+      {
+        "type": "file",
+        "path": "export-cli.test.ts",
+        "extension": "ts",
+        "size": 7629
       },
       {
         "type": "file",
@@ -416,7 +434,7 @@
         "type": "file",
         "path": "cli.ts",
         "extension": "ts",
-        "size": 17510
+        "size": 20106
       },
       {
         "type": "file",
@@ -618,6 +636,12 @@
       },
       {
         "type": "file",
+        "path": "export-dot.ts",
+        "extension": "ts",
+        "size": 2324
+      },
+      {
+        "type": "file",
         "path": "diff.test.ts",
         "extension": "ts",
         "size": 16407
@@ -650,7 +674,7 @@
         "type": "file",
         "path": "repo-graph.ts",
         "extension": "ts",
-        "size": 35241
+        "size": 38771
       },
       {
         "type": "file",
@@ -692,7 +716,7 @@
         "type": "file",
         "path": "commands.ts",
         "extension": "ts",
-        "size": 28286
+        "size": 28438
       },
       {
         "type": "file",
@@ -1524,7 +1548,7 @@
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/plan.md",
                 "extension": "md",
-                "size": 9939
+                "size": 10162
               },
               {
                 "type": "file",
@@ -2035,6 +2059,12 @@
                 "path": "runs/graph_visualization_export_20260528/phase-acceptance-f8eb048.json",
                 "extension": "json",
                 "size": 21543
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/mid-red-f6032a8.log",
+                "extension": "log",
+                "size": 4829
               },
               {
                 "type": "file",
@@ -3842,7 +3872,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 122368
+            "size": 130222
           }
         ]
       },

@@ -11,7 +11,13 @@ function rel(path: string, root: string | undefined): string {
   return root ? toRelativePath(path, root) : path;
 }
 
-function printDisambiguation(matches: SearchResult[], root: string | undefined): void {
+/**
+ * Print an ambiguity table for resolved nodes.
+ *
+ * @param matches Candidate nodes.
+ * @param root Project root used to shorten paths.
+ */
+export function printDisambiguation(matches: SearchResult[], root: string | undefined): void {
   console.error("Ambiguous name — multiple nodes match:");
   const columns = ["type", "name", "file_path"];
   const rows = matches.map((m) => [m.type, m.name, rel(m.filePath, root)]);

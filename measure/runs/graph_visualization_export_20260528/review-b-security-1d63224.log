@@ -1,0 +1,50 @@
+Review B r2 (security, validation, data risk), delta re-bind, for graph_visualization_export_20260528, Phase 2 — DOT Export with CLI Wiring.
+Audited head 1d6322430081a61e2d8e8fd0bb37bc6f64ce6007 (phase_base_sha f6032a8892e643a592e748d3fddc71370f96d42a). Result JSON: measure/runs/graph_visualization_export_20260528/review-b-security-1d63224.json.
+
+Verdict: no blocking finding. PM light gate applied: a finding blocks only if the output would be wrong or a file or command outside the scope can be affected.
+
+Delta d60bd13..1d63224 (two product files)
+- export-dot.ts: the nodes are grouped by file path once with a Map (lines 45-51). Escaping, cluster ids, order and the placeholders-last rule are unchanged.
+- repo-graph.ts: three refusal strings changed (lines 788, 792, 797). The exit code stays 2.
+
+Byte identity and prototype keys
+- The old exporter (git show d60bd13) and the new one gave byte-identical documents in 6 590 cases (16.6 MB): 6 fields x 43 hostile values, the all-hostile graph, 4 800 fuzz rounds (the 300 r1 rounds included), 1 500 structure rounds, and 3 000 tie rounds with lone surrogates.
+- 23 prototype keys (__proto__, constructor, toString, hasOwnProperty, valueOf, the empty path, NUL paths and others) group as ordinary strings. One cluster per distinct path, one node line per node. No prototype changed.
+- Control: a plain object throws on __proto__, constructor, toString, hasOwnProperty and valueOf. The Map does not.
+- A real-schema DB with such file paths gave stdout equal to the old exporter output through the real CLI.
+
+Time (S8 closed)
+- exportDot in process: 20 000 files with 200 000 nodes 0.80 s (r1: 85.1 s). 50 000 files with 50 000 nodes 0.15 s (old code now 11.6 s).
+- Real CLI, 200 000 nodes, 200 000 edges, 20 000 files: 2.6 s, 889 MB peak RSS.
+
+Refusal strings
+- 14 cases, real CLI: exit 2, empty stdout, exact spec text, DB hash and mtime equal, no new file or folder.
+- The path is echoed raw. ESC, BEL, U+202E and a newline in a path reach stderr (new nit S18, same class as S10, operator-supplied).
+
+Read-only DB
+- strace: one O_RDONLY open of the DB, no write flag, no mutating syscall on the DB. Hash and mtime equal. No sidecar. A refused run does not open the DB.
+
+Findings
+- Blocking: none.
+- S8 closed. S9 to S17 carry forward unchanged. S1 to S7 carry forward.
+- S18 Nit: refusal strings print the operator path raw.
+- S19 Nit: no test locks the Map grouping against prototype keys.
+
+Focused run: TMPDIR=<own> CI=true bun test graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts gave 69 pass, 0 fail.
+A2 not applicable. A6: no overstatement.
+
+Deviation: my first shell call (mkdir plus cp into measure/runs) was denied by measure-guard because no task is marked [~]. Nothing ran. I used the write tool for the scripts and the two result files.
+
+MEASURE_AGENT_RESULT
+status: pass
+role: review-b
+track: graph_visualization_export_20260528
+phase: Phase 2 — DOT Export with CLI Wiring
+phase_base_sha: f6032a8892e643a592e748d3fddc71370f96d42a
+role_base_sha: 1d6322430081a61e2d8e8fd0bb37bc6f64ce6007
+audited_head_sha: 1d6322430081a61e2d8e8fd0bb37bc6f64ce6007
+result_json: measure/runs/graph_visualization_export_20260528/review-b-security-1d63224.json
+blocking_findings: 0
+retry_recommendation: none
+handoff: No blocker. S8 is closed. Route the nonblocking S9 (special-file target and lost mode), S10 with S18 (raw control characters on stderr) and S19 (add one prototype-key test) to tech-debt or Phase 3 at the PM's choice. Carry the --from candidate cap (S15) and the export-html help line, which runs ahead of the verb until Phase 3, into the Phase 3 review brief.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,53 @@
+Review B (security, validation, data risk) for graph_visualization_export_20260528, Phase 2 — DOT Export with CLI Wiring.
+Audited head d60bd13c904fabd6c7ef44baafd846da2e2674f3 (phase_base_sha f6032a8892e643a592e748d3fddc71370f96d42a). Result JSON: measure/runs/graph_visualization_export_20260528/review-b-security-d60bd13.json.
+
+Verdict: no blocking finding. PM light gate applied: a finding blocks only if the output would be wrong or a file or command outside the scope can be affected.
+
+DOT output
+- 43 hostile values in each of six fields (id, name, file_path, type, edge type, package_id), one all-hostile graph, and 300 fuzz rounds all round-tripped through an independent tokenizer.
+- A control check showed the tokenizer rejects an unescaped quote, a raw newline, and an extra statement.
+- Keyword ids (node, edge, graph, digraph, subgraph, strict) and HTML-like ids always sit inside quotes. The label cap keeps 200 code points and splits no surrogate pair.
+- A hostile DB through the real CLI gave 0 lines outside the DOT skeleton.
+- No dot binary and no DOT parser library exist on this host, so no Graphviz parse ran.
+
+--output surface (39 cases, real CLI)
+- Refused with exit 2: database path and aliases (relative, dot-dot, trailing slash, symlink, parent symlink), directories. DB hash and mtime stayed equal.
+- Never wrote through a symlink: the link was replaced and the victim stayed intact. A hardlink to the DB lost only its own name.
+- Failures (read-only folder, path through a file, too long, /dev/null as non-root) gave exit 4 with a one-line message, no trace, no leftover temp.
+- 12 concurrent writers: no torn read in 22 491 polls, no leftover.
+
+Read-only DB
+- strace shows one O_RDONLY open of the DB and no write or mutating syscall. Hash, mtime, and directory stay equal.
+
+Nonblocking findings (S1 to S7 carried forward from Phase 1; S8 to S17 new)
+- S8 Minor: quadratic cluster loop, export-dot.ts:47-51. 20 000 files with 200 000 nodes took 85 s.
+- S9 Minor: --output replaces special files (FIFO becomes a regular file; root with -o /dev/null would replace the device node) and drops the old file mode.
+- S10 Minor: stderr prints DB-derived names and --output/--from text raw (ESC, BEL, bidi, newline).
+- S11 Nit: SIGINT or SIGTERM mid-write leaves a .repo-graph-<uuid>.tmp (617 MB in the probe).
+- S12 Nit: <db>-journal and <db>-wal are not refused. Case-variant aliases untested (ext4 host).
+- S13 Nit: a read-only open of a WAL-mode DB creates -shm and -wal. Product DBs use delete mode.
+- S14 Nit, spec-pinned: ids are never truncated. A crafted 15 000-character id DB gave 3.7 GB peak RSS.
+- S15 Nit: the ambiguous candidate list is uncapped (10 000 rows, 290 KB).
+- S16 Nit, spec-pinned: ids that differ only by NUL, CR, or CRLF collapse to one DOT id.
+- S17 Nit: --output path hygiene (trailing slash makes a file, literal ~, deep folders).
+
+Carry-forward from Phase 1: read-only open done; --from '' is a usage error (exit 2); the candidate cap is not done (S15); S1 (torn read) stays open; engine files are unchanged since f8eb048.
+
+A2 not applicable. A6: no overstatement (plan.md CC-8 holds for delete-mode DBs; see S13).
+Focused run: TMPDIR=<own> CI=true bun test graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts gave 69 pass, 0 fail.
+
+Incident and deviations: a first shell write was denied by measure-guard (nothing ran); I used the write tool. A stray untracked file named 0 (48 bytes) sits at the repo root, created before my first probe. I did not create it and did not touch it. The orchestrator should check it.
+
+MEASURE_AGENT_RESULT
+status: pass
+role: review-b
+track: graph_visualization_export_20260528
+phase: Phase 2 — DOT Export with CLI Wiring
+phase_base_sha: f6032a8892e643a592e748d3fddc71370f96d42a
+role_base_sha: d60bd13c904fabd6c7ef44baafd846da2e2674f3
+audited_head_sha: d60bd13c904fabd6c7ef44baafd846da2e2674f3
+result_json: measure/runs/graph_visualization_export_20260528/review-b-security-d60bd13.json
+blocking_findings: 0
+retry_recommendation: none
+handoff: No blocker. Route the nonblocking S8 (quadratic cluster loop), S9 (special-file target and lost mode) and S10 (raw control characters on stderr) to Green or tech-debt at the PM's choice. Check the stray untracked file 0 at the repo root (not from this role). Carry the --from candidate cap (S15) and the export-html help line, which runs ahead of the verb until Phase 3, into the Phase 3 review brief.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,28 @@
+Review A (correctness and architecture) — graph_visualization_export_20260528 Phase 2.
+HEAD d60bd13 = role_base_sha = audited_head_sha. Range f6032a8..d60bd13.
+
+Gates: targeted 117 pass 0 fail; EXISTING_SET 316 pass 0 fail; typecheck 0; typecheck:compat 0; doctor passed; FULL 1315 pass 7 skip 0 fail (68 files, 177.96 s).
+DOT oracle (own tokenizer and parser, review-a-d60bd13-tools/oracle.ts): 40 option sets on a repository scan (7201 nodes, 9384 edges), 0 failures; 6 negative controls rejected; database unchanged.
+Real-process probes (review-a-d60bd13-tools/probe.ts): exit 0, 1, 2 and 4 are right; stdout is empty on every non-zero exit; the database hash and mtime do not change.
+Mutations (review-a-d60bd13-tools/mut.ts): 20 of 25 killed. Survivors: M12b split pair, loose nodes first, no type tiebreak, dash value accepted, direct write and temp cleanup. M13 and M13c give exit 0 with no summary.
+Blocking: F1, the --output refusal text differs from spec.md:205-206 and RA-15.
+Guard note: the measure-guard hook blocked shell writes with the repository as working directory. Scratch writes ran with the working directory in ~/.cache. No repository file outside measure/runs changed.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: fail
+track: graph_visualization_export_20260528
+phase: Phase 2 — DOT Export with CLI Wiring
+baseline_sha: f6032a8892e643a592e748d3fddc71370f96d42a
+role_base_sha: d60bd13c904fabd6c7ef44baafd846da2e2674f3
+phase_base_sha: f6032a8892e643a592e748d3fddc71370f96d42a
+audited_head_sha: d60bd13c904fabd6c7ef44baafd846da2e2674f3
+commits: none (audit only)
+tests_run: targeted (export-dot, export-cli, export-filter) 117 pass 0 fail; EXISTING_SET 316 pass 0 fail; typecheck 0; typecheck:compat 0; doctor passed; FULL 1315 pass 7 skip 0 fail (68 files); DOT oracle 40 sets 0 failures, 6 controls rejected; real-process probes all expected codes; 25 mutants, 20 killed, plus M13b and M13c
+files_changed: measure/runs/graph_visualization_export_20260528/review-a-correctness-d60bd13.json; measure/runs/graph_visualization_export_20260528/review-a-correctness-d60bd13.log; measure/runs/graph_visualization_export_20260528/review-a-d60bd13-tools/{mut.ts,oracle.ts,probe.ts}
+blocking_findings: F1 [Major] --output refusal lines print 'Refused --output: target is the database file: <path>' and 'Refused --output: target is a directory: <path>' (repo-graph.ts:788, :792, :797); spec.md:205-206 and RA-15 pin 'Refused --output <path>: it is the database file.' and 'Refused --output <path>: it is a directory.'; CC-6 checks substrings only; verify-notes.md:73 claims a contract match (A5)
+nonblocking_findings: N1 [Tech-debt] survivors with correct code: M12b split pair (no ED-3 row puts an astral pair across the cut), loose nodes first (ED-4 checks no position), no type tiebreak (no fixture with two types on one pair), dash value accepted (CC-2 dash rows fail on the extra positional), direct write and temp cleanup (tested failures happen before the temp file exists); N2 [Minor] M13 and M13c give exit 0 with no summary because process.exit ends the in-process bun test run, so only count-reading gates catch it; N3 [Minor] help lists export-html (repo-graph.ts:210) that exits 4 'Unknown subcommand' until Phase 3; N4 [Tech-debt] O(files x nodes) cluster loop (export-dot.ts:50, :55): 50 000 nodes in 50 000 files 19.6 s, 10 000 nodes well under 5 s; N5 [Nit] no M9 to M17 receipts recorded; RC-2 holds an extra JSDoc block, explained in the Green log
+retry_recommendation: retry_implementation
+confidence: high
+handoff: Green fix round (one, light gate): in graphing-tools/repo-graph.ts change the three refusal literals to `Refused --output ${outputPath}: it is the database file.` and `Refused --output ${outputPath}: it is a directory.`; correct verify-notes.md:53-55 and :73; no test change, CC-6 stays green. Send N1, N2, N4 and N5 to measure/tech-debt.md. Phase 3 Green keeps the export-html Commands row (N3).
+END_MEASURE_AGENT_RESULT

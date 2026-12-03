@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "graph_visualization_export_20260528",
+  "phase": "Phase 2 — DOT Export with CLI Wiring",
+  "baseline_sha": "f6032a8892e643a592e748d3fddc71370f96d42a",
+  "role_base_sha": "1d6322430081a61e2d8e8fd0bb37bc6f64ce6007",
+  "phase_base_sha": "f6032a8892e643a592e748d3fddc71370f96d42a",
+  "audited_head_sha": "1d6322430081a61e2d8e8fd0bb37bc6f64ce6007",
+  "status": "pass",
+  "summary": "r2 delta review. F1 is fixed. In real processes, each --output refusal line (database path, two relative aliases, a symlink to the database, the database given through a symlink, a directory with and without a trailing slash) is byte-equal to spec.md:205-206 and RA-15. The missing-database line is byte-equal to spec.md:179. The diff d60bd13..1d63224 changes only the three refusal literals in repo-graph.ts and the node grouping in export-dot.ts. The new grouping gives output byte-identical to the d60bd13 renderer on 40 of 40 repository option sets, on 5 hostile and loose-node graphs, and on synthetic graphs. The time for 50 000 nodes in 50 000 files falls from 9 259 ms (old code, this run) to 140 to 232 ms. 13 of 14 grouping mutants fail a named test. The exact refusal text has no test (N6, nonblocking). Targeted 117 pass; EXISTING_SET 316 pass; typecheck, typecheck:compat and doctor exit 0; FULL 1315 pass, 7 skip, 0 fail.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/opus#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Tech-debt] review-a (carried; r2 re-ran parts b and c): Five mutants survive; the code is correct for each one. (a) Strategy M12 'split a pair' survives: no ED-3 row puts a surrogate pair across the cut. Proposed row: 'x'x198 + emoji + 'yy'. (b) Loose nodes emitted before the clusters survive; r2 mutant G7 on the new grouping code also survives (69 pass, 0 fail). ED-4 checks the set and the order of looseIds, not their position after the last cluster. (c) The edge sort without the type tiebreak (export-dot.ts:43) survives again in r2 (69 pass, 0 fail). (d) Removing the dash-value rule (cli.ts value.startsWith('-')) survives. Proposed row: '<db> --from -x'. (e) A direct write without the temp file, and a removed temp cleanup, survive. RC-1 forbids edits to Phase 2 test files, so put the rows in a new test file or in measure/tech-debt.md.",
+    "N2 [Minor] review-a (carried unchanged): Strategy M13 (process.stdout.write plus process.exit in the handler) gives exit 0 for the targeted command with no pass or fail summary, because captureMain runs main in process. A gate that reads only the exit code passes this mutant (A4). Proposed fix: let each closeout gate parse the labeled 'N pass', 'N skip', 'N fail' lines and reject a run without them.",
+    "N3 [Minor] review-a (carried unchanged): The help 'Commands:' block lists 'export-html <db> [options]' (graphing-tools/repo-graph.ts:210), but at this HEAD 'export-dot' is the only new verb. Phase 3 adds the verb. Phase 3 Green must not drop this row.",
+    "N5 [Nit] review-a (carried unchanged): The Phase 2 closeout gate (test-strategy.md:30) asks for mutation receipts M9 to M17. jr-green-8fda2b9.log, jr-green-d60bd13.log and plan.md record none. Review A r1 and r2 ran them (see evidence). The RC-2 JSDoc deviation in commands.ts is recorded and acceptable.",
+    "N6 [Tech-debt] review-a (new in r2): No test pins the exact refusal text, so F1 can come back without a failing test. CC-6 checks only the substrings 'Refused --output' plus 'database file' or 'directory' (export-cli-common.test.ts:565). Mutant R1 (the r1 wording restored in all three lines) and mutant R2 (the path dropped from the directory line) survive with 69 pass, 0 fail. Mutant R3 (the database text on the directory refusal) fails CC-6. Proposed fix: in Phase 3, assert the full lines 'Refused --output <abs>: it is the database file.' and 'Refused --output <abs>: it is a directory.' in a new test file, or in export-cli-common.test.ts if Phase 3 may change it, so that export-dot and export-html both get the check."
+  ],
+  "evidence": [
+    "HEAD = 1d6322430081a61e2d8e8fd0bb37bc6f64ce6007 = role_base_sha = audited_head_sha (git rev-parse HEAD). git status shows no tracked change; untracked files are role artifacts under measure/runs/graph_visualization_export_20260528/ only.",
+    "N4 withdrawn: the r1 cost O(files x nodes) is gone. export-dot.ts:45-51 builds one Map from file_path to the sorted nodes in one pass, and export-dot.ts:56 and :61 read the groups. review-a-1d63224-tools/compare.ts: 10 000 nodes in 200 files 27, 23, 25 ms; 10 000 nodes in 10 000 files 31, 27, 28 ms; 50 000 nodes in 50 000 files 232, 180, 162 ms. A direct run of both renderers on 50 000 nodes in 50 000 files: new 140 ms, d60bd13 9 259 ms, output equal: true. r1 recorded 19 645 ms.",
+    "F1 fixed, diff read: git diff d60bd13..1d63224 -- graphing-tools changes export-dot.ts (+9 -3, grouping only) and repo-graph.ts (3 lines, the refusal literals at :788, :792, :797). No other string, signature, import or export changed, so the callers of exportDot (handleExportDot only) and of handleExportDot are unaffected. A grep of *.ts and *.md finds no remaining 'target is the database' or 'target is a directory' text; verify-notes.md:53-55 now records the spec text (aaeaa5c).",
+    "Real-process refusal probes (review-a-1d63224-tools/probe.ts, cwd in the scratch folder, exact compare of stderr to the expected line plus one newline, stdout 0 B): exit 2 'Refused --output <db>: it is the database file.' for -o <db>, -o ../repo.db, -o ./../probe/../repo.db, -o link.db (symlink to the db, path shown as <W>/link.db), and the db given as the symlink with -o the real file; exit 2 'Refused --output <W>/dir: it is a directory.' for -o dir and -o <W>/dir/; exit 2 'Database not found: <path>' with and without -o, and no 'absent' folder or out.dot made; exit 0 nested -o with 'Wrote <abs>/n/out.dot: 608 nodes, 892 edges' last; exit 4 -o under a regular file. 'probe failures 0'. Database sha256 and mtime unchanged; no -wal, -shm or -journal file.",
+    "Byte identity (review-a-1d63224-tools/compare.ts, imports HEAD export-dot.ts and the d60bd13 export-dot.ts from git archive): 'repo sets 40 byte-identical to d60bd13 40; sets with loose nodes 4', each also byte-equal on reversed input. Hostile graph (NUL, quote, backslash, CRLF, CR, LF, astral, 250-char and 201-emoji names, paths ' ', '\"q\".ts', '\\back\\.ts', 'line\\nbreak.ts', '😀.ts', mixed case), the same graph reversed, only loose nodes, no loose nodes, and the empty graph: new==old true for all 5. Cluster labels run in UTF-8 byte order (' ', '\"q\".ts', 'B.ts', 'Z.ts', '\\back\\.ts', 'a/b.ts', 'line\\nbreak.ts', 'z/é.ts', '😀.ts'); the 3 loose nodes (one placeholder, two unresolved) come after the last cluster in byte order of the id.",
+    "r1 oracle rerun (review-a-d60bd13-tools/oracle.ts against HEAD, same scan repo.db, 7201 nodes, 9384 edges): 'sets 40 failures 0; db unchanged: true'. All 6 broken-document controls are rejected.",
+    "Mutations (review-a-1d63224-tools/mut.ts on a git-archive copy of HEAD; baseline 69 pass, 0 fail; 'tar -d' against the HEAD archive reports only uid, gid and mtime). Killed: G1 group by package_id -> ED-1, ED-2, ED-4. G1b group by type -> ED-1, ED-2, ED-4. G2 loose loop removed -> ED-4, ED-5. G2b empty-path nodes skipped while grouping -> ED-4, ED-5. G3 no path sort (insertion order) -> ED-1. G3b grouping from the unsorted input -> ED-5. G4 empty path kept as a cluster -> ED-4, ED-5. G4b the same with the loose loop removed -> ED-4. G5 first group dropped -> 7 tests. G6 cluster order reversed -> ED-1, ED-4. G8 last node of each group dropped -> 7 tests. G9 group keeps only its last node -> 8 tests. R3 database text on the directory refusal -> CC-6. Survived: G7 loose nodes first and the edge sort without the type tiebreak (N1 b, c); R1 r1 wording restored and R2 path dropped (N6). 13 of 17 killed; 13 of 14 on the grouping change.",
+    "Gates at HEAD with TMPDIR under the scratch folder: 'bun test export-filter.test.ts export-dot.test.ts export-cli.test.ts' 117 pass, 0 fail, 788 expect calls, 3 files; EXISTING_SET 316 pass, 0 fail, 10386 expect calls, 12 files; 'bun run typecheck' exit 0; 'bun run typecheck:compat' exit 0; 'bun run doctor' exit 0 ('Doctor passed', ESLint boundaries and generated docs fresh); FULL through heavy-run.sh: 1315 pass, 7 skip, 0 fail, 34122 expect calls, 1322 tests across 68 files.",
+    "Plan claims (A5): plan.md:89-90 cite 9d83933 and 3b8ee3c, and both commits hold the named change. jr-green-d60bd13.log claims targeted 69 pass, phase1 48 pass, EXISTING_SET 316 pass and FULL 1315 pass, 7 skip, 0 fail, 68 files; the counts of this review agree (117 = 69 + 48). verify-notes.md:73 'Results match ... the Phase 2 CLI contract' is now true for the refusal rows.",
+    "A3/A4/A5 framework checks: this fix round changed no orchestration script, contract test or registry, so the framework-wide checks do not apply. N2 (A4 risk of exit-code-only gates) is unchanged.",
+    "Process note: one gate command used '2>&1' with tail, against the brief rule on stderr redirection. It wrote no file. All other commands used no redirection. Scratch: /home/daniebo/.cache/repo-graph-scratch/review-a-1d63224/ with its own TMPDIR. No repository file outside measure/runs changed."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain --untracked-files=no; git diff --stat d60bd13..1d63224; git log --oneline d60bd13..1d63224",
+    "git diff d60bd13..1d63224 -- graphing-tools measure/tracks",
+    "git -C /home/daniebo/Desktop/repo-graph archive -o <scratch>/head.tar HEAD; tar -xf <scratch>/head.tar -C <scratch>/copy",
+    "git -C /home/daniebo/Desktop/repo-graph archive -o <scratch>/old.tar d60bd13 graphing-tools/export-dot.ts; tar -xf <scratch>/old.tar -C <scratch>/old",
+    "TMPDIR=<scratch>/tmp bun measure/runs/graph_visualization_export_20260528/review-a-1d63224-tools/compare.ts <scratch>/repo.db",
+    "TMPDIR=<scratch>/tmp bun measure/runs/graph_visualization_export_20260528/review-a-d60bd13-tools/oracle.ts <scratch>/repo.db",
+    "TMPDIR=<scratch>/tmp bun -e (exportDot HEAD versus d60bd13 on 50 000 nodes in 50 000 files)",
+    "TMPDIR=<scratch>/tmp bun measure/runs/graph_visualization_export_20260528/review-a-1d63224-tools/probe.ts",
+    "TMPDIR=<scratch>/tmp CI=true bun test graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts (cwd <scratch>/copy, baseline)",
+    "TMPDIR=<scratch>/tmp bun measure/runs/graph_visualization_export_20260528/review-a-1d63224-tools/mut.ts",
+    "TMPDIR=<scratch>/tmp CI=true bun test graphing-tools/export-filter.test.ts graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts",
+    "TMPDIR=<scratch>/tmp CI=true bun test EXISTING_SET (12 files from test-strategy.md:22)",
+    "bun run typecheck",
+    "bun run typecheck:compat",
+    "TMPDIR=<scratch>/tmp bun run doctor",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\""
+  ],
+  "changed_files": [
+    "measure/runs/graph_visualization_export_20260528/review-a-correctness-1d63224.json",
+    "measure/runs/graph_visualization_export_20260528/review-a-correctness-1d63224.log",
+    "measure/runs/graph_visualization_export_20260528/review-a-1d63224-tools/compare.ts",
+    "measure/runs/graph_visualization_export_20260528/review-a-1d63224-tools/probe.ts",
+    "measure/runs/graph_visualization_export_20260528/review-a-1d63224-tools/mut.ts"
+  ],
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "probe.ts gives 'probe failures 0' with exact refusal lines, and compare.ts gives 40 of 40 repository sets plus 5 hostile graphs byte-identical to d60bd13."},
+    {"axis": "test_meaning", "score": 3, "evidence": "13 of 14 grouping mutants fail a named test, but mutants R1 and R2 on the refusal text and G7 loose-first survive with 69 pass (N1, N6)."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff d60bd13..1d63224 -- graphing-tools changes only the three refusal literals (repo-graph.ts:788, :792, :797) and the grouping in export-dot.ts:45-61."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "jr-green-d60bd13.log counts match this review's runs and verify-notes.md:53-55 now show the spec text, but no M9 to M17 receipt is recorded by Green (N5)."}
+  ]
+}

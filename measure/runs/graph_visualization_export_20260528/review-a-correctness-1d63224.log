@@ -1,0 +1,33 @@
+# Review A r2 (correctness) — Phase 2 delta round
+
+Track: graph_visualization_export_20260528
+Phase: Phase 2 — DOT Export with CLI Wiring
+phase_base_sha: f6032a8892e643a592e748d3fddc71370f96d42a
+role_base_sha = audited_head_sha: 1d6322430081a61e2d8e8fd0bb37bc6f64ce6007
+Result JSON: measure/runs/graph_visualization_export_20260528/review-a-correctness-1d63224.json
+Tools: measure/runs/graph_visualization_export_20260528/review-a-1d63224-tools/ (compare.ts, probe.ts, mut.ts)
+
+- F1 fixed. Every refusal line is byte-equal to spec.md:205-206 and RA-15 in real processes (probe failures 0).
+- Diff d60bd13..1d63224 changes only the 3 refusal literals and the export-dot.ts grouping.
+- Grouping: 40 of 40 repository sets and 5 hostile or loose-node graphs are byte-identical to d60bd13.
+- 50 000 nodes in 50 000 files: 140 to 232 ms now; the d60bd13 code took 9 259 ms in this run.
+- Mutations: 13 of 14 grouping mutants killed; refusal-text mutants R1 and R2 survive (N6).
+- Gates: targeted 117 pass; EXISTING_SET 316 pass; typecheck 0; typecheck:compat 0; doctor 0; FULL 1315 pass, 7 skip, 0 fail.
+- N4 withdrawn (fixed). N1, N2, N3, N5 carried. N6 new, nonblocking.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: pass
+track: graph_visualization_export_20260528
+phase: Phase 2 — DOT Export with CLI Wiring
+phase_base_sha: f6032a8892e643a592e748d3fddc71370f96d42a
+role_base_sha: 1d6322430081a61e2d8e8fd0bb37bc6f64ce6007
+audited_head_sha: 1d6322430081a61e2d8e8fd0bb37bc6f64ce6007
+result_path: measure/runs/graph_visualization_export_20260528/review-a-correctness-1d63224.json
+retry_recommendation: none
+blocking_findings: none
+nonblocking_findings: N1 (carried; G7 and tiebreak survive again); N2, N3, N5 (carried unchanged); N6 (new: no test pins the exact refusal text; mutants R1, R2 survive)
+withdrawn: N4 withdrawn: one-pass Map grouping; 50 000 nodes in 50 000 files 140 to 232 ms, output byte-identical to d60bd13
+gates: targeted 117 pass 0 fail; EXISTING_SET 316 pass 0 fail; typecheck exit 0; typecheck:compat exit 0; doctor exit 0; FULL 1315 pass, 7 skip, 0 fail
+handoff: F1 is fixed and verified; the phase can close; carry N6 into Phase 3 Red as an exact refusal-text test for both verbs
+END_MEASURE_AGENT_RESULT

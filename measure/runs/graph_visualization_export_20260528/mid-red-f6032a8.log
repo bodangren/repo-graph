@@ -1,0 +1,92 @@
+# Mid-Red log — graph_visualization_export_20260528 Phase 2
+
+Role: Red for Phase 2 ("Phase 2 — DOT Export with CLI Wiring").
+Repo: /home/daniebo/Desktop/repo-graph (master).
+phase_base_sha: f6032a8892e643a592e748d3fddc71370f96d42a (verified with git rev-parse HEAD before edits; tracked files clean).
+role_base_sha: f6032a8892e643a592e748d3fddc71370f96d42a (same value, resolves).
+
+## Scope and dirty paths
+
+Before edits `git status --short` showed only the plan.md `[~]` mark
+(own Measure edit). No production source changed. New files only:
+graphing-tools/export-cli-common.test.ts (helper, exports only, registers
+no test on import), graphing-tools/export-dot.test.ts,
+graphing-tools/export-cli.test.ts. Unrelated user work: none present.
+
+## Derived values (strategy section 7.5)
+
+Probe run before pinning (real scan via makeTinyScanProject, read with
+plain SQL): package ids `["root", null]` (root confirmed); placeholder
+nodes present (`unresolved-call:...` rows); dangling edge targets present
+(1 distinct: `external-module:fs`). No mismatch with the strategy, so no
+orchestrator report was needed. Values pinned in CD-1 preconditions.
+
+## Red runs (all through the heavy wrapper, own TMPDIR per run)
+
+1. Red command:
+   TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash
+   /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c
+   "bun test graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts"
+   First run: 8 pass, 61 fail, 69 tests. Audit found CC-7d and CC-8
+   passing vacuously at Red (A4): the absent verb exits 4 in a real
+   process (top-level RuntimeError catch) without touching the database,
+   so the exit-code-only and non-mutation assertions held for the wrong
+   reason. Tightened both: CC-7d now asserts stderr holds no
+   "Unknown subcommand"; CC-8 now asserts the per-path exit codes
+   (0, 0, 1, 2, 0), which fail as 3 at Red.
+2. Second run after tightening: 6 pass, 63 fail, 69 tests, 27 expect()
+   calls. Passing by id (pass at Red by design): ED-0 validator controls
+   (1 valid plus 5 invalid documents). Failing by id: ED-1, ED-2, ED-3,
+   ED-4, ED-5, ED-6, ED-7; CC-1 (5 parser rows), CC-2 (34 usage rows),
+   CC-3 (2 help rows), CC-4, CC-5, CC-6, CC-9, CC-7a, CC-7b, CC-7c, CC-7d,
+   CC-7e, CC-8; CD-1, CD-2, CD-3; ARC-1, ARC-2.
+   Fail reasons: `Cannot find module './export-dot'` (ED, ARC-1),
+   `Unknown subcommand: export-dot` thrown from parseArgs through main
+   (CC-1 to CC-6, CC-9, CD), real-process exit 3 instead of the pinned
+   code (CC-7, CC-8), and absent `handleExportDot` (ARC-2).
+3. Guard runs: `bun run typecheck` exit 0; `bun run typecheck:compat`
+   exit 0; `bun run lint` exit 0.
+4. Focused existing set (own TMPDIR): `bun test
+   graphing-tools/export-filter.test.ts graphing-tools/export-fixtures.test.ts`
+   plus EXISTING_SET (11 files): 364 pass, 0 fail, 10594 expect() calls,
+   14 files. Phase 1 file and EXISTING_SET still pass.
+
+## Commits
+
+- c5eeb93a09e1545d471d755351ed6e46af38201b
+  "test(export): add Phase 2 Red tests for the DOT export and CLI"
+- c7a76cf3ab6186604240fddaccff9e97661d3ee8 (HEAD)
+  "measure(plan): record graph_visualization_export Phase 2 Red evidence"
+  (plan.md keeps the Red task `[~]` with the test commit sha as Evidence)
+
+## Handoff to Green
+
+Contract names Green must follow: `graphing-tools/export-dot.ts`
+exports `exportDot(graph)`; `cli.ts` gains `EXPORT_DOT_USAGE`,
+`parseExportDotArgs`, and the `export-dot` case; `repo-graph.ts` gains
+`handleExportDot` (read-only open, `console.log` stdout, atomic `-o`
+write, usage-error catch), the help branch, and the Commands row;
+`commands.ts` `printDisambiguation` gains `export` with no other change.
+Review carry-overs honoured: CC-2 covers depth 0, NaN, negative, and
+fractional values plus `--from ""` as a usage error; the ambiguous
+candidate list stays capped (engine reuses printDisambiguation).
+
+MEASURE_AGENT_RESULT
+status: pass
+role: mid-red
+track: graph_visualization_export_20260528
+phase: Phase 2 — DOT Export with CLI Wiring
+baseline_sha: f6032a8892e643a592e748d3fddc71370f96d42a
+head_sha: c7a76cf3ab6186604240fddaccff9e97661d3ee8
+test_commit_sha: c5eeb93a09e1545d471d755351ed6e46af38201b
+tests: graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts
+test_files: graphing-tools/export-cli-common.test.ts graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts
+red_counts: 6 pass, 63 fail, 69 tests
+passing_ids: ED-0
+failing_ids: ED-1, ED-2, ED-3, ED-4, ED-5, ED-6, ED-7, CC-1, CC-2, CC-3, CC-4, CC-5, CC-6, CC-7, CC-8, CC-9, CD-1, CD-2, CD-3, ARC-1, ARC-2
+existing_set: 364 pass, 0 fail
+typecheck: pass
+typecheck_compat: pass
+lint: pass
+remaining_failures: ED-1, ED-2, ED-3, ED-4, ED-5, ED-6, ED-7, CC-1, CC-2, CC-3, CC-4, CC-5, CC-6, CC-7, CC-8, CC-9, CD-1, CD-2, CD-3, ARC-1, ARC-2
+END_MEASURE_AGENT_RESULT

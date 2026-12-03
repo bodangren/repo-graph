@@ -18,21 +18,21 @@ Shared selection pipeline before any exporter.
 
 - [x] Task: Red Phase 1 — filter engine tests (`export-fixtures.test.ts`, `export-filter.test.ts`) — 6288d41 (r2 fix d9c6ba5)
     - Evidence: Red tests committed as 6288d415d08bdbb7be43ee66c2a1b48cc2b47c43 (EF-0 passes; EF-1 to EF-14 fail on the absent engine)
-    - [ ] Add EF-0: fixture control (15 nodes, 13 rows, 3 placeholders, doubled `e1`, dangling targets, backward `e8`)
-    - [ ] Add EF-1: default selection with byte order and the dropped-edge note
-    - [ ] Add EF-2: `packages` filter with NULL-package rule
-    - [ ] Add EF-3: `nodeTypes` filter with unknown-type empty result
-    - [ ] Add EF-4: placeholder pseudo-type `unresolved`
-    - [ ] Add EF-5: `edgeTypes` filter with empty-result notes
-    - [ ] Add EF-6: combined `--node-type` plus `--edge-type` pipeline
-    - [ ] Add EF-7: `from` resolution (id, exact, partial, file id, basename, ambiguous, no match)
-    - [ ] Add EF-8: closure depths 1 to 4 on G1, both directions
-    - [ ] Add EF-9: closure with filters (root kept, closure-first order)
-    - [ ] Add EF-10: depth clamp on the chain with one warning
-    - [ ] Add EF-11: bare database, G2 paths, missing project root
-    - [ ] Add EF-12: 10 000-node scale with bounded query count
-    - [ ] Add EF-13: real-scan placeholder and dangling preconditions
-    - [ ] Add EF-14: engine static shape (`selectExportGraph`, no I/O, reuses `resolve`, `paths`, `meta`)
+    - [x] Add EF-0: fixture control (15 nodes, 13 rows, 3 placeholders, doubled `e1`, dangling targets, backward `e8`)
+    - [x] Add EF-1: default selection with byte order and the dropped-edge note
+    - [x] Add EF-2: `packages` filter with NULL-package rule
+    - [x] Add EF-3: `nodeTypes` filter with unknown-type empty result
+    - [x] Add EF-4: placeholder pseudo-type `unresolved`
+    - [x] Add EF-5: `edgeTypes` filter with empty-result notes
+    - [x] Add EF-6: combined `--node-type` plus `--edge-type` pipeline
+    - [x] Add EF-7: `from` resolution (id, exact, partial, file id, basename, ambiguous, no match)
+    - [x] Add EF-8: closure depths 1 to 4 on G1, both directions
+    - [x] Add EF-9: closure with filters (root kept, closure-first order)
+    - [x] Add EF-10: depth clamp on the chain with one warning
+    - [x] Add EF-11: bare database, G2 paths, missing project root
+    - [x] Add EF-12: 10 000-node scale with bounded query count
+    - [x] Add EF-13: real-scan placeholder and dangling preconditions
+    - [x] Add EF-14: engine static shape (`selectExportGraph`, no I/O, reuses `resolve`, `paths`, `meta`)
     - [ ] Engine only: assert notes, never exit codes or stderr text
 
 - [x] Task: Green Phase 1 — shared filter engine — ccf1a9f
@@ -40,7 +40,7 @@ Shared selection pipeline before any exporter.
     - [x] Implement the V3 selection pipeline including the `--from` closure
     - [x] Reuse `resolveNode`, `toRelativePath`, and the unresolved-tag parse
     - [x] Run `bun test`; confirm Phase 1 tests pass
-    - [x] Commit: `feat(export): add shared filter engine for graph exports`
+    - [x] Commit: `feat(export): add the shared export filter engine`
     - Evidence: implementation ccf1a9fc76ee3e124a3f494ca3f78c3144a3d0ab; targeted 48 pass, EXISTING_SET 316 pass, FULL 1246 pass and 7 skip, 0 fail; typecheck, typecheck:compat, lint, generate, and doctor exit 0.
 
 - [x] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md) — 5827bd7
@@ -60,9 +60,9 @@ DOT renderer plus the `export-dot` verb wiring.
     - [ ] Add ED-4: file clusters in byte order with placeholders last
     - [ ] Add ED-5: byte-equality determinism with UTF-8 order and shifted clock
     - [ ] Add ED-6: empty graph gives exactly `digraph repo_graph {\n}`
-    - [ ] Add ED-7: 10 000-node DOT with 10 000 node statements
+    - [ ] Add ED-7: 10 000-node DOT with 10 000 node statements and 10 000 edge triples
     - [ ] Add CC-1: parser shape for `export-dot`
-    - [ ] Add CC-2: usage-error table rows for `export-dot`
+    - [ ] Add CC-2: usage-error table rows for `export-dot` (depth 0, NaN, negative and fractional values rejected by the parser; Review A N5)
     - [ ] Add CC-3: help and `Commands:` rows for `export-dot`
     - [ ] Add CC-4: Criterion 1 through `main` with notes intact
     - [ ] Add CC-5: `-o` write with missing folders, replace, and byte equality

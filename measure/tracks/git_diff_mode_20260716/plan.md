@@ -87,7 +87,8 @@ Features are implemented in dependency order: git-ref discovery first, then clas
 - [x] Task: Implement D3 + D4 (Green) — a02a6cd9fa82c39beff64a5af35b09a9744ee0cd
     - [x] Reuse `computeAffected` per changed file with grouping, sorting, depth clamp, scope filter, and `isTestFile` split; check each file with `isFileStale` and emit both warnings plus `--strict` handling — a02a6cd9
     - Evidence: implementation a02a6cd9fa82c39beff64a5af35b09a9744ee0cd; Phase 3 targeted tests 20 pass, 0 fail; Phase 1 and 2 tests 67 pass, 0 fail; EXISTING_SET 309 pass, 0 fail; FULL 1183 pass, 7 skip, 0 fail.
-- [~] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+    - Evidence: verify-notes.md, 55163b2; mechanical, no human sign-off
 
 ---
 

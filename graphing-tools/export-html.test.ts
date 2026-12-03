@@ -1010,7 +1010,7 @@ describe("HTML pointer mapping", () => {
     expect(typeof api.clientToCanvas).toBe("function");
     const rows: Array<{ point: [number, number]; rect: ClientRect; want: [number, number] }> = [
       { point: [300, 200], rect: { left: 0, top: 0, width: 1200, height: 800 }, want: [300, 200] },
-      { point: [300, 200], rect: RECT_HALF, want: [600, 400] },
+      { point: [300, 200], rect: RECT_HALF, want: [500, 200] },
       { point: [300, 200], rect: { left: 0, top: 0, width: 1800, height: 1200 }, want: [200, 400 / 3] },
       { point: [300, 200], rect: { left: 0, top: 0, width: 600, height: 800 }, want: [600, 200] },
       { point: [350, 300], rect: RECT_HALF, want: [600, 400] },

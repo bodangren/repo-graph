@@ -76,9 +76,10 @@ Features are implemented in dependency order: git-ref discovery first, then clas
     - [x] Add: `--depth` above 10 clamps to 10 with one stderr warning — 349c4e0
     - [x] Add: D3-8 — scan-current file still computes its blast radius — 349c4e0
     - [x] Add: D3-9 — closed `--json` contract (exact key sets) — 349c4e0
-- [x] Task: Tests D4 — staleness guard (`graphing-tools/diff-guard.test.ts`, Red) — 349c4e0 (r2 fixture fix dd44db9)
+- [~] Task: Tests D4 — staleness guard (`graphing-tools/diff-guard.test.ts`, Red) — 349c4e0 (r2 fixture fix dd44db9)
     - Evidence: 349c4e0 test(diff) Red — failing-first results in measure/runs/git_diff_mode_20260716/mid-red-d51896d.log; `bun run typecheck` pass; Phase 1 and 2 files 67 pass, 0 fail; EXISTING_SET 309 pass, 0 fail
     - Evidence: r2 test dd44db9 fixes D4-4 fixture; Green rerun: 20 pass, 0 fail.
+    - Evidence: r3 tests 08147af pin unsafe paths out of D4 (T7 to T10); failing-first results in measure/runs/git_diff_mode_20260716/mid-red-7e470d1.log
     - [x] Add: stale file triggers the stderr warning with real counts — 349c4e0
     - [x] Add: `--strict` exits 1 when any changed file is stale — 349c4e0
     - [x] Add: D4-3 — added/removed/`unknown` only with `--strict` exits 0 and empty stderr — 349c4e0

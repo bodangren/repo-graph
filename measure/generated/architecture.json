@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T07:29:54.448Z",
+  "generated_at": "2026-12-03T08:05:10.585Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -488,7 +488,7 @@
         "type": "file",
         "path": "diff-guard.test.ts",
         "extension": "ts",
-        "size": 9475
+        "size": 20092
       },
       {
         "type": "file",
@@ -1476,7 +1476,7 @@
                 "type": "file",
                 "path": "tracks/git_diff_mode_20260716/plan.md",
                 "extension": "md",
-                "size": 10276
+                "size": 10430
               },
               {
                 "type": "file",
@@ -2356,6 +2356,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-c-ux-api-7e470d1.log",
+                "extension": "log",
+                "size": 7280
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/mid-red-c4b107d.log",
                 "extension": "log",
                 "size": 7589
@@ -2410,6 +2416,18 @@
               },
               {
                 "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-a-correctness-7e470d1.log",
+                "extension": "log",
+                "size": 4425
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-b-security-7e470d1.json",
+                "extension": "json",
+                "size": 19891
+              },
+              {
+                "type": "file",
                 "path": "runs/git_diff_mode_20260716/spec-review-4189856.log",
                 "extension": "log",
                 "size": 16427
@@ -2451,10 +2469,64 @@
                 "size": 4709
               },
               {
+                "type": "directory",
+                "path": "runs/git_diff_mode_20260716/review-a-7e470d1-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-7e470d1-tools/probe-symlink-d4.sh",
+                    "extension": "sh",
+                    "size": 1214
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-7e470d1-tools/probe-guard.sh",
+                    "extension": "sh",
+                    "size": 2134
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-7e470d1-tools/mutate.ts",
+                    "extension": "ts",
+                    "size": 7289
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-7e470d1-tools/probe-blast.ts",
+                    "extension": "ts",
+                    "size": 9896
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-7e470d1-tools/probe-s15.ts",
+                    "extension": "ts",
+                    "size": 4592
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-a-7e470d1-tools/setup-heads.ts",
+                    "extension": "ts",
+                    "size": 920
+                  }
+                ]
+              },
+              {
                 "type": "file",
                 "path": "runs/git_diff_mode_20260716/review-a-correctness-7ca59ec.log",
                 "extension": "log",
                 "size": 2337
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-b-security-7e470d1.log",
+                "extension": "log",
+                "size": 6629
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-c-ux-api-7e470d1.json",
+                "extension": "json",
+                "size": 21087
               },
               {
                 "type": "file",
@@ -2499,10 +2571,82 @@
                 "size": 4432
               },
               {
+                "type": "directory",
+                "path": "runs/git_diff_mode_20260716/review-c-7e470d1-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-7e470d1-tools/verify.ts",
+                    "extension": "ts",
+                    "size": 10287
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-7e470d1-tools/run.ts",
+                    "extension": "ts",
+                    "size": 960
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-7e470d1-tools/real.ts",
+                    "extension": "ts",
+                    "size": 1726
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-7e470d1-tools/paste.ts",
+                    "extension": "ts",
+                    "size": 3566
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-7e470d1-tools/setup.ts",
+                    "extension": "ts",
+                    "size": 6376
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-7e470d1-tools/base-fifo.ts",
+                    "extension": "ts",
+                    "size": 1459
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-7e470d1-tools/mass.ts",
+                    "extension": "ts",
+                    "size": 2185
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-7e470d1-tools/fifo.ts",
+                    "extension": "ts",
+                    "size": 1891
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-7e470d1-tools/verify2.ts",
+                    "extension": "ts",
+                    "size": 2157
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-c-7e470d1-tools/paste-period.ts",
+                    "extension": "ts",
+                    "size": 1583
+                  }
+                ]
+              },
+              {
                 "type": "file",
                 "path": "runs/git_diff_mode_20260716/review-a-correctness-a24548c.json",
                 "extension": "json",
                 "size": 12109
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/review-a-correctness-7e470d1.json",
+                "extension": "json",
+                "size": 13859
               },
               {
                 "type": "file",
@@ -2587,6 +2731,12 @@
                     "size": 5353
                   }
                 ]
+              },
+              {
+                "type": "file",
+                "path": "runs/git_diff_mode_20260716/mid-red-7e470d1.log",
+                "extension": "log",
+                "size": 8998
               },
               {
                 "type": "file",
@@ -2803,6 +2953,78 @@
                 "path": "runs/git_diff_mode_20260716/review-a-correctness-a24548c.log",
                 "extension": "log",
                 "size": 3779
+              },
+              {
+                "type": "directory",
+                "path": "runs/git_diff_mode_20260716/review-b-7e470d1-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7e470d1-tools/p1-guard-unsafe.ts",
+                    "extension": "ts",
+                    "size": 3600
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7e470d1-tools/p3-args-names.ts",
+                    "extension": "ts",
+                    "size": 4784
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7e470d1-tools/p2-readopen.ts",
+                    "extension": "ts",
+                    "size": 2550
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7e470d1-tools/watch.ts",
+                    "extension": "ts",
+                    "size": 2208
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7e470d1-tools/inspect-db.ts",
+                    "extension": "ts",
+                    "size": 785
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7e470d1-tools/p4-scale-gen.ts",
+                    "extension": "ts",
+                    "size": 2214
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7e470d1-tools/p4b-time.ts",
+                    "extension": "ts",
+                    "size": 1879
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7e470d1-tools/lib.ts",
+                    "extension": "ts",
+                    "size": 5261
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7e470d1-tools/p5-hostile-db.ts",
+                    "extension": "ts",
+                    "size": 3597
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7e470d1-tools/p7-added-scale.ts",
+                    "extension": "ts",
+                    "size": 742
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/git_diff_mode_20260716/review-b-7e470d1-tools/p6-escape-readonly.ts",
+                    "extension": "ts",
+                    "size": 5886
+                  }
+                ]
               }
             ]
           }
@@ -2834,7 +3056,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 90844
+            "size": 90845
           }
         ]
       },

@@ -1,0 +1,156 @@
+# Mid-Red log — git_diff_mode_20260716 — Phase 3 retry round 3 (r3)
+
+Role: Measure Mid Red. Session: Red r3 · P3 · git_diff_mode.
+Track: Git Diff Mode — Changed Nodes/Edges and Blast Radius.
+Phase heading: "Phase 3 — Blast Radius & Staleness Guard (D3, D4)".
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+- `phase_base_sha` (immutable, supplied): `7e470d12b8eb36ff1b3151e366d6f1e231b2ad`
+- `role_base_sha` (supplied): `7e470d12b8eb36ff1b3151e366d6f1e231b2ad`
+- Verified with `git rev-parse HEAD` before editing: `7e470d12b8eb36ff1b3151e366d6f1e231b2ad`.
+- `git status --short` before editing: `M measure/tracks/git_diff_mode_20260716/plan.md`
+  (my own `[~]` marker from the previous turn; kept). Untracked review
+  artifacts under `measure/runs/git_diff_mode_20260716/` are fine.
+
+## Scope
+
+Owned files (new tests and test helpers only; no production code):
+- `graphing-tools/diff-guard.test.ts` (appended: the `diff D4 unsafe
+  paths (r3)` block with T7 to T10 plus two file-local helpers;
+  extended imports only; no existing test changed, all older tests keep
+  their meaning)
+
+No production module was created or edited. `graphing-tools/diff-fixtures.ts`
+is untouched (all new helpers live inside the test file). No stray files
+left in the repo. Scratch work stayed under
+`/home/daniebo/.cache/repo-graph-scratch/` (own subdirectories per run).
+
+## Defect (one blocking finding, all three reviews)
+
+The Phase 3 D4 loop (`graphing-tools/diff.ts:449`) runs `isFileStale` on
+every `modified` file and ignores the D2 result. `isFileStale`
+(`meta.ts`) stats and reads through symlinks, so: a FIFO in place of a
+tracked file hangs the verb (review-a F1 proof 1, review-b S18 cases
+1-3, review-c N9); a symlink to `/dev/zero` grows the process to
+1.26 GB in 1.4 s (S18); a symlink to an outside regular file is read
+and hashed, reported as `Diff stale file` with null counts, and
+`--strict` exits 1 (S18 cases 4-5); a tracked symlink retargeted to a
+new file with equal size and mtime reports `scan-current` in the JSON
+but still prints a stale line and `--strict` exits 1 (F1 proof 2). At
+the Phase 2 head (`a24548c`) all of these exit 0 quickly.
+
+Orchestrator decision on the D4 rules (Build records it in spec.md D4):
+D4 derives freshness from the D2 classification and never runs
+`isFileStale` (or any read) on a path that `safeDiskPath` refuses. A
+changed file with real counts is stale (stale warning, `--strict` exits
+1). A file with `deltaReason` `scan-current` gets the scan-current
+warning with null counts and never triggers `--strict` (also for a
+symlink that `symlinkIsCurrent` judged current). A file with
+`deltaReason` `unsafe-path` gets no D4 warning (the Phase 2
+`Diff skipped unsafe path` line already reports it) and never triggers
+`--strict`. Over-budget files keep their current D4 behaviour.
+
+## New tests (append-only; existing tests unchanged)
+
+- Shared helper `runDiffChild`: spawns the real CLI
+  (`process.execPath` plus `graphing-tools/repo-graph.ts`) with piped
+  output, a 10 s hard timeout, and an RSS watchdog (800 MB, polled from
+  `/proc/<pid>/status` every 50 ms); kills with SIGKILL on breach. A
+  hang fails the test and cannot hang the suite; the watchdog keeps the
+  `/dev/zero` case from exhausting memory.
+- Shared helper `makeUnsafeFixture`: a committed and scanned repo whose
+  tracked `src/real.ts` is imported by `src/user.ts`.
+- T7 FIFO: a tracked file replaced by a FIFO, and a symlink to an
+  outside FIFO. Expects: no kill, exit 0 with `--strict`, under 10 s,
+  peak RSS under 800 MB, JSON `modified` with `unsafe-path`, one
+  `Diff skipped unsafe path` line, no `Diff stale file` line for the
+  path. Fails at head: the run hangs and the watchdog kills it at 10 s.
+- T8 retargeted symlink with equal size and mtime: `src/link.ts`
+  committed and scanned as a regular file, then replaced by a symlink
+  to `src/target.ts` with identical size and floored mtime (DB holds it
+  current). Expects: exit 0 with `--strict`, JSON null counts with
+  `scan-current`, a scan-current line naming the file with the update
+  command, no stale line. Fails at head: exit 1 (the stale line
+  triggers `--strict`); the review probes confirm the JSON already
+  labels it `scan-current`, so the failure is purely the D4 defect.
+- T9 symlink to an outside regular file with a known marker: expects
+  exit 0 with `--strict`, `unsafe-path` with null counts, exactly one
+  unsafe-path line, no stale line for the path, and the marker absent
+  from both streams. Fails at head: exit 1 with the stale line.
+- T10 symlink to `/dev/zero`: expects no kill, exit 0, under 10 s,
+  peak RSS under 800 MB, `unsafe-path`, no stale line. Fails at head:
+  the watchdog kills the run at 800 MB RSS.
+
+## Red command (run through the heavy wrapper)
+
+Command:
+`TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts"`
+
+Result: 24 tests across 2 files — 20 pass, 4 fail, 557 expect() calls.
+
+Passing (20): every Phase 3 test Green made pass still passes (D3-1 to
+D3-9, T5, T6, ARC-4 x2, FX-3, D4-1 to D4-5).
+
+Failing for the expected Red reasons (4), each the reviewed D4 defect
+and not a fixture or syntax error:
+- T7: killed `timeout` at 10 s (the verb hangs on the FIFO).
+- T8: exit 1, expected 0 (stale line triggers `--strict` for a
+  `scan-current` file).
+- T9: exit 1, expected 0 (outside file read and hashed, stale line).
+- T10: killed `rss` at 800 MB (the verb reads `/dev/zero`).
+
+No failing test sits outside `diff-guard.test.ts`. No new test passes
+vacuously: T7 and T10 assert the kill reason, exit code, elapsed time,
+RSS peak, JSON entry, and both stderr lines; T8 asserts the
+`scan-current` JSON label before the warning assertions; T9 asserts the
+exact unsafe-path line count, the JSON label, and marker absence. A hang
+kills only the child, never the suite.
+
+## Other gates
+
+- `bun run typecheck`: exit `0`. New tests touch no missing module; the
+  child is spawned by path at run time.
+- Phase 1 and Phase 2 files (focused, own TMPDIR run): 67 pass,
+  0 fail, 9176 expect() calls.
+- EXISTING_SET (strategy section 2, focused, own TMPDIR run):
+  309 pass, 0 fail, 10 files, 983 expect() calls.
+
+## Commits
+
+- Test commit: `test(diff): pin unsafe paths out of the D4 staleness guard`
+  (`08147af40db21036e74381ddc474e9ae2ed7020b`: `graphing-tools/diff-guard.test.ts` only).
+- Plan commit: `measure(plan): record git_diff_mode Phase 3 Red r3 evidence`
+  (this commit: plan.md, this log, generated architecture.json).
+
+## Handoff notes for Green
+
+- The fix is the orchestrator decision above: derive D4 from the D2
+  result (`file.nodes`/`deltaReason`), never call `isFileStale` on a
+  path that `safeDiskPath` refuses. The `runDiffChild` helper (10 s
+  timeout, 800 MB RSS watchdog, SIGKILL) stays useful as a regression
+  harness; keep or adapt it.
+- T8 needs the `scan-current` JSON label to keep holding for a
+  retargeted equal-size/mtime symlink (D2 `symlinkIsCurrent` path).
+- M21 (`--strict` on `scan-current` exits 1) is still killed by D4-4.
+  Over-budget D4 behaviour is unchanged by these tests (N10 stays open).
+- Plan state: the Tests D4 task keeps `[~]` with round-1, r2, and r3
+  Evidence lines until Green re-verifies; the Green task state is
+  untouched for the orchestrator to re-open.
+
+```
+MEASURE_AGENT_RESULT
+role: measure-mid-red
+status: complete
+track: git_diff_mode_20260716
+phase: Phase 3 — Blast Radius & Staleness Guard (D3, D4)
+baseline_sha: 7e470d12b8eb36ff1b3151e366d6f1e231b2ad
+role_base_sha: 7e470d12b8eb36ff1b3151e366d6f1e231b2ad
+phase_base_sha: 7e470d12b8eb36ff1b3151e366d6f1e231b2ad
+commits: test(diff): pin unsafe paths out of the D4 staleness guard 08147af40db21036e74381ddc474e9ae2ed7020b (graphing-tools/diff-guard.test.ts); measure(plan): record git_diff_mode Phase 3 Red r3 evidence (this commit: plan.md, this log, generated architecture.json)
+tests_run: RED_TEST_COMMAND through H (exit 1; 20 pass, 4 fail, 24 tests, 557 expect() calls); bun run typecheck (exit 0); Phase 1 and 2 files focused (exit 0; 67 pass, 0 fail); EXISTING_SET focused (exit 0; 309 pass, 0 fail, 10 files)
+files_changed: graphing-tools/diff-guard.test.ts; measure/runs/git_diff_mode_20260716/mid-red-7e470d1.log; measure/tracks/git_diff_mode_20260716/plan.md; measure/generated/architecture.json
+plan_updates: the Tests D4 task keeps [~] with an added r3 Evidence sub-bullet carrying the r3 test commit sha; the Green task state is untouched
+known_failures: 4 intended Red failures (T7 killed timeout on the FIFO hang, T8 exit 1 on the scan-current stale line, T9 exit 1 on the hashed outside file, T10 killed rss on the /dev/zero read; pending — T7, T8, T9, T10)
+handoff: Green derives D4 from the D2 result per the orchestrator decision and never reads through a path safeDiskPath refuses; T8 needs the scan-current JSON label to hold; no helper change needed
+END_MEASURE_AGENT_RESULT
+```

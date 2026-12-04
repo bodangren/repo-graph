@@ -1,0 +1,62 @@
+# Green evidence — Phase 2
+
+Role baseline: `95cb7e036a69f02aa06befb9f471788d9879079d`.
+Immutable phase base: `30da05d2dd7b84423becc9bc9f63f9112d317947`.
+Red commit: `9f8e52388bca1a1c35bcf68580b4c4b0ea80c0db`.
+The Red commit is inside `phase_base_sha..HEAD`.
+
+## Targeted Red command
+
+Command: `bun test graphing-tools/update-memory.test.ts`
+
+Output: 7 pass, 0 fail, 37 expect calls; exit 0.
+
+## Gates
+
+- Targeted regressions: 7 pass, 0 fail, 37 expect calls.
+- Focused scanner and persistence regressions: 73 pass, 0 fail, 237 expect calls.
+- EXISTING_SET: 682 pass, 0 fail, 29,725 expect calls across 30 files.
+- `bun run typecheck`: exit 0.
+- `bun run typecheck:compat`: exit 0.
+- `bun run lint`: exit 0.
+- `bun run generate`: exit 0.
+- `bun run doctor`: exit 0 after staging the generated artifact.
+- FULL suite: 1,446 pass, 7 skip, 0 fail, 46,686 expect calls across 71 files.
+
+## Receipts
+
+R1 command: 7-file update on a copy of the monorepo graph database through `heavy-run.sh`.
+Result: exit 0; peak RSS 583,908 kB; elapsed 6:33.61; scanned 621 files in 23 batches.
+The JSON reported 420 affected files, 170,864 nodes, 229,568 edges, and 6,050 files.
+The R1 database passed `PRAGMA integrity_check` and matched those row counts.
+
+R2 command: full scan of the monorepo into a fresh scratch database through `heavy-run.sh`.
+Result: exit 0; peak RSS 1,947,680 kB; elapsed 1:26.65; 220 batches.
+Batch 20 RSS was 326 MiB. Batch 200 RSS was 422 MiB. The increase was 96 MiB.
+The R2 database passed `PRAGMA integrity_check`; it held 169,359 nodes, 229,699 edges, 6,052 files, and 169,359 FTS rows.
+
+## Commits and files
+
+Implementation commit: `a4345e9c196a6bc40457b5b2dc58a92c42c67448`.
+Plan-evidence commit: `519de3ada07f0e7a4e08b609e0a958acbe8c4991`.
+Plan-task evidence commit: `ab7b99f99e80dace650c92506300aacc5e7d36f4`.
+Verification handoff commit: `50c229bfec0304f9499f28d94637159c58d721e1`.
+Final Green HEAD before bookkeeping: `50c229bfec0304f9499f28d94637159c58d721e1`.
+New files added: `measure/runs/update_memory_bug_20261204/jr-green-95cb7e0.log`.
+Implementation files changed: `graphing-tools/batched-scan.ts`, `graphing-tools/persistence.ts`, `graphing-tools/repo-graph.ts`, `graphing-tools/scanner-core.ts`, and `graphing-tools/update.ts`.
+Generated facts changed: `measure/generated/architecture.json`.
+The worktree's pre-existing visualization artifacts and Red log remain untouched.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: partial
+track: update_memory_bug_20261204
+phase: Phase 2 — Fix the unbounded growth
+commits: a4345e9c196a6bc40457b5b2dc58a92c42c67448; 519de3ada07f0e7a4e08b609e0a958acbe8c4991; ab7b99f99e80dace650c92506300aacc5e7d36f4; 50c229bfec0304f9499f28d94637159c58d721e1
+tests_run: targeted Red 7 pass/0 fail; EXISTING_SET 682 pass/0 fail; FULL 1446 pass/7 skip/0 fail; typecheck, typecheck:compat, lint, generate, doctor exited 0; R1 and R2 exited 0; role-gate reports one non-deferred incomplete task
+files_changed: bounded fallback, batched scan staging, scanner and persistence memory release, generated architecture facts, spec root-cause correction, Phase 2 plan evidence, Green run log
+plan_updates: Green Phase 2 and its receipt fields marked [x] with implementation SHA a4345e9c196a6bc40457b5b2dc58a92c42c67448 in separate plan-evidence commit
+known_failures: role-gate output: FAIL: current phase still has 1 non-deferred incomplete tasks
+handoff: Tasks marked [x]: Green Phase 2 and its two checklist items; task lines carry commit SHAs. No task was marked [b]. The Phase 2 manual-verification task remains [ ] for Build. The exact remaining role-gate message is: FAIL: current phase still has 1 non-deferred incomplete tasks. Targeted output was 7 pass, 0 fail, 37 expect calls. R1 peak was 583,908 kB. R2 peak was 1,947,680 kB; batch RSS increased 96 MiB from batch 20 to batch 200. Immutable phase_base_sha is 30da05d2dd7b84423becc9bc9f63f9112d317947. Final Green HEAD before bookkeeping is 50c229bfec0304f9499f28d94637159c58d721e1. No implementation test files were added.
+dispositions: none
+END_MEASURE_AGENT_RESULT

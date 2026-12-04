@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T17:22:00.949Z",
+  "generated_at": "2026-12-04T17:56:42.773Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -132,6 +132,12 @@
       },
       {
         "type": "file",
+        "path": "memory-guard.test.ts",
+        "extension": "ts",
+        "size": 23549
+      },
+      {
+        "type": "file",
         "path": "cli.test.ts",
         "extension": "ts",
         "size": 19333
@@ -188,7 +194,7 @@
         "type": "file",
         "path": "impact.ts",
         "extension": "ts",
-        "size": 25089
+        "size": 25182
       },
       {
         "type": "directory",
@@ -356,7 +362,7 @@
         "type": "file",
         "path": "update.ts",
         "extension": "ts",
-        "size": 39326
+        "size": 40775
       },
       {
         "type": "file",
@@ -368,7 +374,7 @@
         "type": "file",
         "path": "scanner-core.ts",
         "extension": "ts",
-        "size": 34845
+        "size": 34932
       },
       {
         "type": "file",
@@ -518,7 +524,7 @@
         "type": "file",
         "path": "affected.ts",
         "extension": "ts",
-        "size": 19770
+        "size": 19938
       },
       {
         "type": "file",
@@ -686,7 +692,7 @@
         "type": "file",
         "path": "persistence.ts",
         "extension": "ts",
-        "size": 35325
+        "size": 35453
       },
       {
         "type": "file",
@@ -704,7 +710,7 @@
         "type": "file",
         "path": "repo-graph.ts",
         "extension": "ts",
-        "size": 40623
+        "size": 41527
       },
       {
         "type": "file",
@@ -729,6 +735,12 @@
         "path": "hooks.ts",
         "extension": "ts",
         "size": 6345
+      },
+      {
+        "type": "file",
+        "path": "memory-guard.ts",
+        "extension": "ts",
+        "size": 2720
       },
       {
         "type": "file",
@@ -1626,7 +1638,7 @@
                 "type": "file",
                 "path": "tracks/update_memory_bug_20261204/plan.md",
                 "extension": "md",
-                "size": 4816
+                "size": 5892
               },
               {
                 "type": "file",
@@ -3487,6 +3499,12 @@
                 "path": "runs/update_memory_bug_20261204/jr-green-95cb7e0.log",
                 "extension": "log",
                 "size": 4071
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/mid-red-7f50ab6.log",
+                "extension": "log",
+                "size": 7271
               },
               {
                 "type": "file",

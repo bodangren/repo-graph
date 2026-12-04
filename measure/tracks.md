@@ -91,6 +91,8 @@ This file tracks all major tracks for the project.
 
 ## In Progress
 
+- [ ] **Track: Fix repo-graph update OOM growth and add a memory guard**
+  *Link: [./tracks/update_memory_bug_20261204/](./tracks/update_memory_bug_20261204/)* — On 2026-12-04 the OOM killer stopped `repo-graph update` at 12.3 GB RSS on the Reading Advantage monorepo. Find the root cause, fix the unbounded growth, add a hard RSS guard, and reinstall the binary.
 - [~] **Track: Graph Visualization Export (DOT & HTML)**
   *Link: [./tracks/graph_visualization_export_20260528/](./tracks/graph_visualization_export_20260528/)* — Export the knowledge graph to Graphviz DOT format and a self-contained interactive HTML page.
   *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion; visualization must consume its direction-preserving relationships.*

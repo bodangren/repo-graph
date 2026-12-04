@@ -46,7 +46,8 @@ The fix removes the growth found in Phase 1.
 
 The binary stops before it exhausts memory.
 
-- [ ] Task: Red Phase 3 — guard tests in `graphing-tools/memory-guard.test.ts` (G1 to G7; mutations MU6 to MU10; `REPO_GRAPH_MAX_RELATIONSHIP_OWNERS`)
+- [~] Task: Red Phase 3 — guard tests in `graphing-tools/memory-guard.test.ts` (G1 to G7; mutations MU6 to MU10; `REPO_GRAPH_MAX_RELATIONSHIP_OWNERS`)
+    - Evidence: Red tests committed in e2db7c9a86af0047a5977f224c6c44b32e120974; Red run: 1 pass (G4), 12 fail (G1, G2, G3, G5, G5b, G6, G7, S1, S2, S3, S4, S5); typecheck clean; EXISTING_SET 682 pass, 0 fail; Phase 2 file 7 pass, 0 fail.
     - [ ] G1: tiny limit stops with exit 4 and the exact message, DB unchanged.
     - [ ] G2: hash, mtime, and file count unchanged after the stop, no sidecar file.
     - [ ] G3: default limit passes with `memoryLimitMiB === 4096`.
@@ -54,6 +55,13 @@ The binary stops before it exhausts memory.
     - [ ] G5: invalid values are usage errors with exit 2 and `Usage:` text; empty string means unset.
     - [ ] G6: unit tests of the parser and of `checkMemoryBudget`.
     - [ ] G7: static check of the guard call sites.
+    - [ ] S1: the scan verb stops at the `scan-batch` stage.
+    - [ ] S2: the update verb stops at the `update-load` stage.
+    - [ ] S3: the affected verb stops at the `affected-depth` stage.
+    - [ ] S4: the impact verb stops at the `impact-depth` stage.
+    - [ ] S5: every limit band stops with the same message contract.
+    - Note: G6 finds the guard module by its exports, so no module name is pinned. The assumed contract: `parseMemoryLimit(raw)` returns MiB or `null` for a disabled guard. `checkMemoryBudget(stage, { limitBytes, readRss })` throws the exact message.
+    - Note: `update-scan` and `reach-rebuild` have no cheap live test. The extraction peak RSS (about 166 MiB) sits at or above the RSS at both later sites. Any limit that reaches them stops earlier at `scan-batch`. G7 pins those two call sites.
 - [ ] Task: Green Phase 3 — guard in scan, update and long verbs
     - [ ] Validation table (RA-8, RA-9): unset means 4096; `0` or `off` disables; a positive integer sets the limit; any other non-empty value is a usage error with exit 2; an empty string means unset.
     - [ ] Stage strings (RA-10): `scan-batch`, `update-load`, `update-scan`, `reach-rebuild`, `affected-depth`, `impact-depth`.

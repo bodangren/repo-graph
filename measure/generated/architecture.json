@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T18:23:09.386Z",
+  "generated_at": "2026-12-04T19:46:58.080Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -134,7 +134,7 @@
         "type": "file",
         "path": "memory-guard.test.ts",
         "extension": "ts",
-        "size": 23549
+        "size": 30699
       },
       {
         "type": "file",
@@ -194,7 +194,7 @@
         "type": "file",
         "path": "impact.ts",
         "extension": "ts",
-        "size": 25182
+        "size": 25334
       },
       {
         "type": "directory",
@@ -362,7 +362,7 @@
         "type": "file",
         "path": "update.ts",
         "extension": "ts",
-        "size": 40775
+        "size": 40809
       },
       {
         "type": "file",
@@ -494,13 +494,13 @@
         "type": "file",
         "path": "update-memory.test.ts",
         "extension": "ts",
-        "size": 12133
+        "size": 27199
       },
       {
         "type": "file",
         "path": "batched-scan.ts",
         "extension": "ts",
-        "size": 20493
+        "size": 20590
       },
       {
         "type": "file",
@@ -524,7 +524,7 @@
         "type": "file",
         "path": "affected.ts",
         "extension": "ts",
-        "size": 19938
+        "size": 20432
       },
       {
         "type": "file",
@@ -1638,7 +1638,7 @@
                 "type": "file",
                 "path": "tracks/update_memory_bug_20261204/plan.md",
                 "extension": "md",
-                "size": 6448
+                "size": 6782
               },
               {
                 "type": "file",
@@ -3496,9 +3496,39 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-c-ux-api-0ed2987.json",
+                "extension": "json",
+                "size": 18126
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-b-security-0ed2987.json",
+                "extension": "json",
+                "size": 17112
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-a-correctness-0ed2987.log",
+                "extension": "log",
+                "size": 4990
+              },
+              {
+                "type": "file",
                 "path": "runs/update_memory_bug_20261204/jr-green-95cb7e0.log",
                 "extension": "log",
                 "size": 4071
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-a-correctness-0ed2987.json",
+                "extension": "json",
+                "size": 16537
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-b-security-0ed2987.log",
+                "extension": "log",
+                "size": 4893
               },
               {
                 "type": "file",
@@ -3513,10 +3543,154 @@
                 "size": 4303
               },
               {
+                "type": "directory",
+                "path": "runs/update_memory_bug_20261204/review-b-0ed2987-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-b-0ed2987-tools/p6-bigfile.ts",
+                    "extension": "ts",
+                    "size": 3154
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-b-0ed2987-tools/p7-env-ceiling.ts",
+                    "extension": "ts",
+                    "size": 2443
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-b-0ed2987-tools/p4b-concurrency-errors.ts",
+                    "extension": "ts",
+                    "size": 1611
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-b-0ed2987-tools/p3-kill.ts",
+                    "extension": "ts",
+                    "size": 4678
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-b-0ed2987-tools/p8-batch-curve.ts",
+                    "extension": "ts",
+                    "size": 3004
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-b-0ed2987-tools/p1-parse.ts",
+                    "extension": "ts",
+                    "size": 4461
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-b-0ed2987-tools/p2-cli-env.ts",
+                    "extension": "ts",
+                    "size": 3995
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-b-0ed2987-tools/lib.ts",
+                    "extension": "ts",
+                    "size": 8224
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-b-0ed2987-tools/p4-robustness.ts",
+                    "extension": "ts",
+                    "size": 3594
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-b-0ed2987-tools/p3b-persist-kill.ts",
+                    "extension": "ts",
+                    "size": 4100
+                  }
+                ]
+              },
+              {
+                "type": "directory",
+                "path": "runs/update_memory_bug_20261204/review-c-0ed2987-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-0ed2987-tools/fixture-large.ts",
+                    "extension": "ts",
+                    "size": 1290
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-0ed2987-tools/probe2.ts",
+                    "extension": "ts",
+                    "size": 9825
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-0ed2987-tools/probe5.ts",
+                    "extension": "ts",
+                    "size": 2558
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-0ed2987-tools/fixture.ts",
+                    "extension": "ts",
+                    "size": 1750
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-0ed2987-tools/probe.ts",
+                    "extension": "ts",
+                    "size": 9318
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-0ed2987-tools/fixture-huge.ts",
+                    "extension": "ts",
+                    "size": 1298
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-0ed2987-tools/probe3.ts",
+                    "extension": "ts",
+                    "size": 7201
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-0ed2987-tools/link-deps.ts",
+                    "extension": "ts",
+                    "size": 691
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-0ed2987-tools/probe4.ts",
+                    "extension": "ts",
+                    "size": 4717
+                  }
+                ]
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-a-mutants-0ed2987.ts",
+                "extension": "ts",
+                "size": 6757
+              },
+              {
                 "type": "file",
                 "path": "runs/update_memory_bug_20261204/mid-red-30da05d.log",
                 "extension": "log",
                 "size": 4752
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/mid-red-0ed2987.log",
+                "extension": "log",
+                "size": 8903
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-c-ux-api-0ed2987.log",
+                "extension": "log",
+                "size": 11655
               },
               {
                 "type": "file",
@@ -4838,7 +5012,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 167934
+            "size": 174810
           }
         ]
       },

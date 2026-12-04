@@ -5,6 +5,7 @@ import { toRelativePath } from "./paths";
 import { resolveNode, type ResolvedNode } from "./resolve";
 import { buildSnippet } from "./explore";
 import { checkMemoryBudget } from "./memory-guard";
+import type { MemoryBudgetOptions } from "./memory-guard";
 import { TEST_FILE_PATTERNS } from "./contract";
 import {
   type ImpactOutput,
@@ -34,6 +35,7 @@ interface ImpactOptions {
   edgeType?: string;
   includeSource?: boolean;
   projectRoot?: string;
+  memory?: MemoryBudgetOptions;
   json?: boolean;
   fromPackage?: string;
   toPackage?: string;
@@ -93,6 +95,7 @@ export function runImpact(
     limit,
     options.fromPackage,
     options.toPackage,
+    options.memory,
   );
   const {
     relationships,
@@ -373,7 +376,8 @@ function walkImpact(
   onlyEdgeType: string | undefined,
   limit: number,
   fromPackage?: string,
-  toPackage?: string
+  toPackage?: string,
+  memory?: MemoryBudgetOptions,
 ): WalkResult {
   const edgeFilter = onlyEdgeType
     ? [onlyEdgeType]
@@ -472,7 +476,7 @@ function walkImpact(
   {
     let frontier: FrontierItem[] = seeds.map((seed) => ({ ...seed, depth: 0 }));
     while (frontier.length > 0 && maxDepth > 0 && !truncated) {
-      checkMemoryBudget("impact-depth");
+      checkMemoryBudget("impact-depth", memory);
       const next: FrontierItem[] = [];
       for (const current of frontier) {
         next.push(...processCurrent(current, readImpactRows(

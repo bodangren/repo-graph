@@ -4,6 +4,7 @@ import { getProjectRoot } from "./meta";
 import { toRelativePath } from "./paths";
 import { canUseReachTable, reachRoutes, readReachDerivations, readReachSources } from "./reach";
 import { checkMemoryBudget } from "./memory-guard";
+import type { MemoryBudgetOptions } from "./memory-guard";
 import {
   type AffectedOutput,
   type AffectedGroup,
@@ -29,6 +30,7 @@ interface AffectedOptions {
   testsOnly?: boolean;
   filter?: string;
   projectRoot?: string;
+  memory?: MemoryBudgetOptions;
   json?: boolean;
   /** When true, the `files` argument is treated as newline-delimited
    * stdin content. */
@@ -116,6 +118,7 @@ export function runAffected(
     testsOnly,
     filter,
     projectRoot,
+    memory: options.memory,
   });
 
   const output: AffectedOutput = {
@@ -183,6 +186,7 @@ interface ComputeOptions {
   testsOnly: boolean;
   filter: string | undefined;
   projectRoot: string | undefined;
+  memory?: MemoryBudgetOptions;
   reachTableReady?: boolean;
 }
 
@@ -200,10 +204,6 @@ export function computeAffected(
   opts: ComputeOptions
 ): AffectedFileEntry[] {
   if (changedFiles.length === 0) return [];
-  for (let depthLevel = 0; depthLevel < opts.depth; depthLevel += 1) {
-    checkMemoryBudget("affected-depth");
-  }
-
   // For each changed file, run a reverse traversal over edges where
   // the changed file's nodes are the target. Collect every distinct
   // file that depends on it (directly or transitively).
@@ -267,28 +267,32 @@ export function computeAffected(
         SELECT DISTINCT n.file_path AS file_path, u.path AS path, u.depth AS depth
         FROM upstream u
         JOIN nodes n ON n.id = u.id
-        WHERE n.type = 'file' AND u.depth > 0
+        WHERE n.type = 'file' AND u.depth = ?
       )
       ORDER BY depth, path
     `;
-    const rows = db
-      .prepare(sql)
-      .all(
-        ...seedList,
-        opts.depth,
-        ...IMPACT_TRAVERSAL_EDGE_TYPES
-      ) as Array<{ file_path: string; path: string }>;
+    for (let depthLevel = 1; depthLevel <= opts.depth; depthLevel += 1) {
+      checkMemoryBudget("affected-depth", opts.memory);
+      const rows = db
+        .prepare(sql)
+        .all(
+          ...seedList,
+          depthLevel,
+          ...IMPACT_TRAVERSAL_EDGE_TYPES,
+          depthLevel
+        ) as Array<{ file_path: string; path: string }>;
 
-    for (const row of rows) {
-      const entry = makeAffectedEntry(db, row.file_path, opts, row.path);
-      if (!entry) continue;
-      if (opts.testsOnly && entry.group !== "tests") continue;
-      if (opts.filter && !matchesGlob(row.file_path, opts.filter)) continue;
-      const existing = seen.get(entry.path);
-      if (!existing) {
-        seen.set(entry.path, entry);
-      } else if (entry.paths.length > 0) {
-        for (const p of entry.paths) existing.paths.push(p);
+      for (const row of rows) {
+        const entry = makeAffectedEntry(db, row.file_path, opts, row.path);
+        if (!entry) continue;
+        if (opts.testsOnly && entry.group !== "tests") continue;
+        if (opts.filter && !matchesGlob(row.file_path, opts.filter)) continue;
+        const existing = seen.get(entry.path);
+        if (!existing) {
+          seen.set(entry.path, entry);
+        } else if (entry.paths.length > 0) {
+          for (const p of entry.paths) existing.paths.push(p);
+        }
       }
     }
   }
@@ -366,7 +370,14 @@ function emitReachAffected(
   opts: ComputeOptions,
   seen: Map<string, AffectedFileEntry>
 ): boolean {
-  const derivations = readReachDerivations(db, seedList, opts.depth);
+  const derivations: ReturnType<typeof readReachDerivations> = [];
+  for (let depthLevel = 1; depthLevel <= opts.depth; depthLevel += 1) {
+    checkMemoryBudget("affected-depth", opts.memory);
+    derivations.push(
+      ...readReachDerivations(db, seedList, depthLevel)
+        .filter((row) => row.depth === depthLevel),
+    );
+  }
   if (derivations.length === 0) return true;
   const sourceIds = [...new Set(derivations.map((row) => row.source))].sort();
   const fileOf = new Map<string, string>();

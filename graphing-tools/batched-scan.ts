@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "fs";
 import { basename, dirname, join, resolve } from "path";
 import { tmpdir } from "os";
 import { Database } from "bun:sqlite";
@@ -265,7 +265,9 @@ function createModuleResolver(
     const target = resolvedModule
       ? resolve(resolvedModule.resolvedFileName)
       : undefined;
-    const result = target && plannedFiles.has(target) ? target : undefined;
+    const result = target && (plannedFiles.has(target) || existsSync(target))
+      ? target
+      : undefined;
     memo.set(key, result);
     return result;
   };
@@ -519,6 +521,7 @@ export function scanSourceFilesInBatches(
   maxActiveProjects: number;
 } {
   const plan = planProjectBatches(projectRoot);
+  const plannedFiles = new Set(plan.filePaths);
   const selected = [...new Set(filePaths.map((path) => resolve(path)))].sort();
   const selectedSet = new Set(selected);
   const configByFile = new Map<string, ProjectBatch>();
@@ -546,7 +549,7 @@ export function scanSourceFilesInBatches(
     contractUnresolved: {},
   };
   for (const group of groups.values()) {
-    const resolver = createModuleResolver(group.compilerOptions, selectedSet);
+    const resolver = createModuleResolver(group.compilerOptions, plannedFiles);
     for (let offset = 0; offset < group.files.length; offset += MAX_SOURCE_FILES_PER_BATCH) {
       const paths = group.files.slice(offset, offset + MAX_SOURCE_FILES_PER_BATCH);
       const project = new Project({

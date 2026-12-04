@@ -42,3 +42,29 @@ Each receipt used a fresh copy. The 7 incident files are the investigation list 
 Notes on the rows. R1 command: `/usr/bin/time -v timeout -k 10 900 bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts update <fresh verify2-r1.db> <7 absolute incident paths> --json` with output to `verify2-r1.json`. R2 command: `/usr/bin/time -v timeout -k 10 1500 bun .../repo-graph.ts scan /home/daniebo/Desktop/rama-worktrees/reading-standard-base <new verify2-r2.db>`. R2 differs from the 170,864 and 229,568 pre-fix counts because the worktree changed since: the file count moved from 6,050 to 6,052, and Green R2 holds the same 169,359 and 229,699 values. R3 first ran with only the ceiling and exited 0; the ceiling guards only the fallback path, so the receipt records the honest form with the owner-cap hook. R5 used `git archive 95cb7e0` into `verify2-r5/pre` with `node_modules` symlinked from HEAD; both scans targeted the HEAD tree. The `heavy-run.sh` null-byte warnings on R1 and R4 are wrapper noise; both runs exit 0.
 
 Results match the Phase 2 plan. No row failed, none skipped.
+
+## Phase 3 — Memory guard
+
+This section records mechanical verification. It claims no human sign-off.
+
+Base HEAD is `1a5aac7`. Green HEAD is `a6d2fc4`.
+Nothing was written into the worktree (reads only; every DB copy lives in scratch).
+Large runs went through `TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "<cmd>"`.
+Small runs used HEAD source directly: `bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts ...`.
+The small project holds a hub plus 39 leaves (40 files) under `/home/daniebo/.cache/repo-graph-scratch/verify3-guard/repo`, scanned into `guard.db`.
+Each receipt used a fresh copy. Monorepo DB copies come from `graph-4g-installed.db`.
+
+| Check | Result | Receipt |
+|---|---|---|
+| (a) default limit: small scan and 1-file monorepo update pass | Pass | Scan exit 0; peak 282,608 kB (276 MiB); wall 0:00.60; 41 nodes, 40 edges. Update exit 0; peak 256,712 kB (251 MiB); wall 0:03.77; `mode: incremental`; 8 scanned, 2 affected; `benchmark.memoryLimitMiB: 4096` |
+| (b) `REPO_GRAPH_MAX_RSS_MB=64` scan of the small project | Pass | Exit 4; stdout empty; stderr `memory budget exceeded at scan-batch: RSS 160 MiB > limit 64 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`; peak 163,732 kB (160 MiB); wall 0:00.26; no database file left behind |
+| (c) the same stop with `--json` on the small DB | Pass | Exit 4; stdout `{"error":{"code":"memory-budget","stage":"update-load","rssMiB":138,"limitMiB":64}}`; stderr `memory budget exceeded at update-load: RSS 138 MiB > limit 64 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`; peak 141,124 kB (138 MiB); wall 0:00.22; DB sha256 unchanged; no `-journal`/`-wal`/`-shm` |
+| (d) `REPO_GRAPH_MAX_RSS_MB=200` on the 7-file incident update | Pass | Exit 4; stage `scan-batch`; stderr `memory budget exceeded at scan-batch: RSS 365 MiB > limit 200 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`; stdout `{"error":{"code":"memory-budget","stage":"scan-batch","rssMiB":365,"limitMiB":200}}`; peak 374,668 kB (366 MiB); wall 0:03.13; DB sha256 `5392d0d1fa2525eeba0e4deb2d96c9b37ff20770e3e476dc55e9ea2ba3817057` unchanged; no journal |
+| (e) `0`, `off`, `OFF` disable; empty means unset | Pass | `0`, `off`, `OFF`: exit 0, `memoryLimitMiB: null`. Empty value: exit 0, `memoryLimitMiB: 4096` |
+| (f) invalid values are usage errors | Pass | `abc`, `-1`, `64.5`, `64abc`, `1e3`: exit 2 each; stderr starts `Usage: REPO_GRAPH_MAX_RSS_MB must be a positive integer, 0,`; stdout empty each |
+| (g) `affected` and `impact` stop at their depth stages | Pass | `affected` exit 4; stderr `memory budget exceeded at affected-depth: RSS 136 MiB > limit 64 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`; peak 139,104 kB; wall 0:00.21; stdout empty; DB unchanged. `impact` exit 4; stderr `memory budget exceeded at impact-depth: RSS 137 MiB > limit 64 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`; peak 139,608 kB; wall 0:00.21; stdout empty; DB unchanged |
+| (h) guard cost on the 1-file update | Pass | Guard on: CPU 3.71 s, wall 0:03.77, peak 256,712 kB. Guard `off`: CPU 3.75 s, wall 0:28.63, peak 250,112 kB, `memoryLimitMiB: null`, exit 0. CPU time differs by 0.04 s, so the guard cost is within noise; the wall gap is machine wait (13% CPU on the `off` run) |
+
+Notes on the rows. (a) update command: `/usr/bin/time -v timeout -k 10 280 bun .../repo-graph.ts update <fresh verify3-a.db> <tables.ts> --json` inside heavy-run. (d) command: `REPO_GRAPH_MAX_RSS_MB=200 /usr/bin/time -v timeout -k 10 600 bun .../repo-graph.ts update <fresh verify3-d.db> <7 absolute incident paths> --json` inside heavy-run; stdout and stderr were split to `verify3-d.out` and `verify3-d.err`. (b) ran scan to a new path so absence of the file proves atomicity; (c), (d), and (g) ran against existing DBs so unchanged sha256 plus missing sidecars prove it. (c) used the update verb because scan has no `--json` flag; the guard contract is verb-independent and the message plus JSON shapes match RA-11.
+
+Results match the Phase 3 plan. No row failed, none skipped.

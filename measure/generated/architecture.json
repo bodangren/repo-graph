@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T16:46:35.657Z",
+  "generated_at": "2026-12-04T16:52:23.346Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1626,7 +1626,7 @@
                 "type": "file",
                 "path": "tracks/update_memory_bug_20261204/plan.md",
                 "extension": "md",
-                "size": 4296
+                "size": 4592
               },
               {
                 "type": "file",

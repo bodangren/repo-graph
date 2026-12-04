@@ -22,7 +22,7 @@ Root cause and fix design come first.
 
 The fix removes the growth found in Phase 1.
 
-- [~] Task: Red Phase 2 — regression test in `graphing-tools/update-memory.test.ts` (FX-M1, M1 to M6; mutations MU1 to MU6)
+- [x] Task: Red Phase 2 — regression test in `graphing-tools/update-memory.test.ts` (FX-M1, M1 to M6; mutations MU1 to MU6)
     - Evidence: Red tests committed in 9f8e52388bca1a1c35bcf68580b4c4b0ea80c0db; Red run: 2 pass (FX-M1, M3), 5 fail (M1, M2, M4, M5, M6); typecheck clean; EXISTING_SET 682 pass, 0 fail.
     - [ ] FX-M1: fixture control (hub with 301 importers, closure over budget).
     - [ ] M1: child update takes the bounded fallback (exit 0, `batches >= 2`, `maxActiveProjects === 1`).
@@ -31,9 +31,10 @@ The fix removes the growth found in Phase 1.
     - [ ] M4: 1-file bounded update (`mode: incremental`, `batches === 1`).
     - [ ] M5: static check (`updateFiles` stays, no `ensureFullProject` in the fallback).
     - [ ] M6: ceiling (`REPO_GRAPH_UPDATE_MAX_FILES=32` on a 64-file closure, exit 4, DB unchanged).
-- [ ] Task: Green Phase 2 — the fix for the unbounded growth
-    - [ ] Additive `benchmark` fields: `batches`, `maxActiveProjects`, `memoryLimitMiB` (RA-12).
-    - [ ] `updateFiles` stays (RA-3).
+- [x] Task: Green Phase 2 — the fix for the unbounded growth
+    - Evidence: implementation commit a4345e9c196a6bc40457b5b2dc58a92c42c67448; targeted Red command: 7 pass, 0 fail; EXISTING_SET: 682 pass, 0 fail; FULL: 1446 pass, 7 skip, 0 fail; R1: 583,908 kB peak, 621 files, 23 batches; R2: 1,947,680 kB peak, batch 20 at 326 MiB and batch 200 at 422 MiB.
+    - [x] Additive `benchmark` fields: `batches`, `maxActiveProjects`, `memoryLimitMiB` (RA-12).
+    - [x] `updateFiles` stays (RA-3).
 - [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
 ---

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T17:56:42.773Z",
+  "generated_at": "2026-12-04T18:14:24.471Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -740,7 +740,7 @@
         "type": "file",
         "path": "memory-guard.ts",
         "extension": "ts",
-        "size": 2720
+        "size": 2850
       },
       {
         "type": "file",
@@ -1638,7 +1638,7 @@
                 "type": "file",
                 "path": "tracks/update_memory_bug_20261204/plan.md",
                 "extension": "md",
-                "size": 5892
+                "size": 6372
               },
               {
                 "type": "file",
@@ -4832,7 +4832,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 167261
+            "size": 167724
           }
         ]
       },

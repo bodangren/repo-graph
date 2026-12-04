@@ -22,7 +22,8 @@ Root cause and fix design come first.
 
 The fix removes the growth found in Phase 1.
 
-- [ ] Task: Red Phase 2 — regression test in `graphing-tools/update-memory.test.ts` (FX-M1, M1 to M6; mutations MU1 to MU6)
+- [~] Task: Red Phase 2 — regression test in `graphing-tools/update-memory.test.ts` (FX-M1, M1 to M6; mutations MU1 to MU6)
+    - Evidence: Red tests committed in 9f8e52388bca1a1c35bcf68580b4c4b0ea80c0db; Red run: 2 pass (FX-M1, M3), 5 fail (M1, M2, M4, M5, M6); typecheck clean; EXISTING_SET 682 pass, 0 fail.
     - [ ] FX-M1: fixture control (hub with 301 importers, closure over budget).
     - [ ] M1: child update takes the bounded fallback (exit 0, `batches >= 2`, `maxActiveProjects === 1`).
     - [ ] M2: batch count matches the chunking.

@@ -63,6 +63,22 @@ repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>
 repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
 ```
 
+`REPO_GRAPH_MAX_RSS_MB` sets the process RSS limit in MiB (default `4096`).
+Set `0` or `off` to disable the guard. An empty value uses the default; an
+invalid value is a usage error with exit code `2`. A memory stop exits with
+code `4` and reports `memory budget exceeded at <stage>`. With `--json`, stdout
+contains `{ "error": { "code": "memory-budget", "stage": ..., "rssMiB": ...,
+"limitMiB": ... } }`; stderr contains the message.
+
+`REPO_GRAPH_UPDATE_MAX_FILES` limits the update closure (default `10000`).
+Above the limit, update exits with code `4`, leaves the database unchanged;
+run repo-graph scan.
+
+Large change sets are scanned in bounded batches and may take longer than a
+small update. Run large scans inside a memory-capped wrapper. The update
+`benchmark` receipt includes `batches`, `maxActiveProjects`, and
+`memoryLimitMiB`.
+
 `--json` is the machine-readable form. Exit codes are 0 success, 1 not
 found/issues, 2 ambiguous, 3 misuse, and 4 runtime failure. `verify` reuses
 codes 0, 1, and 2 for pass, fail verdict, and no verdict.

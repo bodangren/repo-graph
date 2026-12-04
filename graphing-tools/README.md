@@ -40,6 +40,33 @@ Example:
 repo-graph update ./graph.db src/auth.ts src/utils.ts
 ```
 
+Large change sets that exceed the relationship-owner budget are scanned in
+bounded batches and may take longer than a small update. Run large scans inside
+a memory-capped wrapper.
+
+`REPO_GRAPH_UPDATE_MAX_FILES` limits the update closure (default `10000`).
+Above the limit, update exits with code `4`, leaves the database unchanged;
+run repo-graph scan.
+
+`REPO_GRAPH_MAX_RSS_MB` sets the process RSS limit in MiB (default `4096`).
+Set `0` or `off` to disable the guard. An empty value uses the default; an
+invalid value is a usage error with exit code `2`. A guard stop exits with code
+`4` and reports:
+
+```text
+memory budget exceeded at <stage>: RSS <n> MiB > limit <m> MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope
+```
+
+With `--json`, stdout contains
+`{ "error": { "code": "memory-budget", "stage": ..., "rssMiB": ..., "limitMiB": ... } }`;
+stderr contains the message.
+
+The guard stages are `scan-batch`, `update-load`, `update-scan`,
+`reach-rebuild`, `affected-depth`, and `impact-depth`.
+
+The `benchmark` receipt includes `batches`, `maxActiveProjects`, and
+`memoryLimitMiB`.
+
 After you change build-graph.config.json or use a custom edge type with the name of a scanner edge type, run a full scan. A bounded update can keep or lose these edges.
 
 ### Query the database

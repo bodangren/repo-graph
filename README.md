@@ -305,9 +305,25 @@ The normal result has `mode: "incremental"` and
 - `benchmark`: `repositoryFileCount`, `graphFileCount`,
   `changedFileCount`, `affectedFileCount`, `scannedFileCount`, `elapsedMs`,
   `peakRssBytes`, persisted `rowCounts` (`nodes`, `edges`, `files`,
-  `ftsRows`), and `fallback`;
+  `ftsRows`), `fallback`, `batches`, `maxActiveProjects`, and
+  `memoryLimitMiB`;
 - `atomicity`: transaction, rollback, unchanged-row, and mutation-count
   receipts.
+
+Large change sets that exceed the relationship-owner budget are scanned in
+bounded batches. This can take longer than a small update. Run large scans
+inside a memory-capped wrapper.
+
+`REPO_GRAPH_UPDATE_MAX_FILES` sets the update closure limit (default `10000`).
+An update above the limit exits with code `4`, leaves the database unchanged;
+run repo-graph scan.
+
+`REPO_GRAPH_MAX_RSS_MB` sets the process RSS limit in MiB (default `4096`).
+Set it to `0` or `off` to disable the guard. An empty value uses the default;
+an invalid value is a usage error with exit code `2`. A memory stop exits with
+code `4` and reports `memory budget exceeded at <stage>`.
+With `--json`, stdout contains `{ "error": { "code": "memory-budget",
+"stage": ..., "rssMiB": ..., "limitMiB": ... } }`; stderr contains the message.
 
 Use the file-count denominators to verify proportional work:
 `scannedFileCount` and `affectedFileCount` should reflect the bounded closure,

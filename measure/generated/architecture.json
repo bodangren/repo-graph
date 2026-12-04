@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T21:57:38.512Z",
+  "generated_at": "2026-12-04T22:34:20.831Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1644,13 +1644,13 @@
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/test-strategy.md",
                 "extension": "md",
-                "size": 69825
+                "size": 70315
               },
               {
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/plan.md",
                 "extension": "md",
-                "size": 13555
+                "size": 13892
               },
               {
                 "type": "file",
@@ -1672,7 +1672,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 27433
+        "size": 31191
       },
       {
         "type": "file",
@@ -2176,6 +2176,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/graph_visualization_export_20260528/review-c-ux-api-e4738e1.log",
+                "extension": "log",
+                "size": 2935
+              },
+              {
+                "type": "file",
                 "path": "runs/graph_visualization_export_20260528/review-a-correctness-d60bd13.json",
                 "extension": "json",
                 "size": 16531
@@ -2221,6 +2227,12 @@
                     "size": 1879
                   }
                 ]
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.log",
+                "extension": "log",
+                "size": 5851
               },
               {
                 "type": "file",
@@ -2530,6 +2542,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/graph_visualization_export_20260528/review-b-security-e4738e1.log",
+                "extension": "log",
+                "size": 4937
+              },
+              {
+                "type": "file",
                 "path": "runs/graph_visualization_export_20260528/jr-green-76341a8.log",
                 "extension": "log",
                 "size": 3567
@@ -2698,9 +2716,45 @@
               },
               {
                 "type": "file",
+                "path": "runs/graph_visualization_export_20260528/review-c-ux-api-e4738e1.json",
+                "extension": "json",
+                "size": 16257
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.json",
+                "extension": "json",
+                "size": 22486
+              },
+              {
+                "type": "file",
                 "path": "runs/graph_visualization_export_20260528/review-b-security-1477a62.json",
                 "extension": "json",
                 "size": 26679
+              },
+              {
+                "type": "directory",
+                "path": "runs/graph_visualization_export_20260528/review-c-e4738e1-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-c-e4738e1-tools/phone.ts",
+                    "extension": "ts",
+                    "size": 4269
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-c-e4738e1-tools/overlap.ts",
+                    "extension": "ts",
+                    "size": 2540
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-c-e4738e1-tools/smallfixture.ts",
+                    "extension": "ts",
+                    "size": 1610
+                  }
+                ]
               },
               {
                 "type": "directory",
@@ -2749,6 +2803,36 @@
                 "path": "runs/graph_visualization_export_20260528/review-a-correctness-d60bd13.log",
                 "extension": "log",
                 "size": 3974
+              },
+              {
+                "type": "directory",
+                "path": "runs/graph_visualization_export_20260528/review-b-e4738e1-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-e4738e1-tools/h1-hostile.ts",
+                    "extension": "ts",
+                    "size": 4994
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-e4738e1-tools/l2-real.ts",
+                    "extension": "ts",
+                    "size": 1549
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-e4738e1-tools/l1-layout.ts",
+                    "extension": "ts",
+                    "size": 2878
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-b-e4738e1-tools/o2-output.ts",
+                    "extension": "ts",
+                    "size": 6217
+                  }
+                ]
               },
               {
                 "type": "directory",
@@ -2923,6 +3007,12 @@
                 "path": "runs/graph_visualization_export_20260528/review-b-security-d60bd13.json",
                 "extension": "json",
                 "size": 21258
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/review-a-correctness-e4738e1.log",
+                "extension": "log",
+                "size": 3546
               },
               {
                 "type": "file",
@@ -3106,6 +3196,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/graph_visualization_export_20260528/review-a-correctness-e4738e1.json",
+                "extension": "json",
+                "size": 11452
+              },
+              {
+                "type": "file",
                 "path": "runs/graph_visualization_export_20260528/review-b-security-f8eb048.log",
                 "extension": "log",
                 "size": 3125
@@ -3123,10 +3219,28 @@
                 "size": 21936
               },
               {
+                "type": "directory",
+                "path": "runs/graph_visualization_export_20260528/phase-acceptance-e4738e1-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/phase-acceptance-e4738e1-tools/probe.ts",
+                    "extension": "ts",
+                    "size": 12001
+                  }
+                ]
+              },
+              {
                 "type": "file",
                 "path": "runs/graph_visualization_export_20260528/review-b-security-a2626a5.log",
                 "extension": "log",
                 "size": 2876
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/review-b-security-e4738e1.json",
+                "extension": "json",
+                "size": 16134
               },
               {
                 "type": "file",
@@ -3211,6 +3325,24 @@
                 "path": "runs/graph_visualization_export_20260528/review-b-security-a2626a5.json",
                 "extension": "json",
                 "size": 22567
+              },
+              {
+                "type": "directory",
+                "path": "runs/graph_visualization_export_20260528/review-a-e4738e1-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-a-e4738e1-tools/mut3.ts",
+                    "extension": "ts",
+                    "size": 6216
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/graph_visualization_export_20260528/review-a-e4738e1-tools/layout-check.ts",
+                    "extension": "ts",
+                    "size": 6656
+                  }
+                ]
               },
               {
                 "type": "file",
@@ -5246,7 +5378,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 183039
+            "size": 183699
           }
         ]
       },

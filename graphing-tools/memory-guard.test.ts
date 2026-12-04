@@ -43,6 +43,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createHash } from "crypto";
 import {
+  appendFileSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -604,4 +605,166 @@ describe("memory guard — Phase 3 Red", () => {
     expect(observed.length).toBeGreaterThan(0);
     console.log(`S5 observed guard stages: ${[...new Set(observed)].join(", ")}`);
   }, CHILD_TIMEOUT_MS * 3);
+});
+
+describe("memory guard — fix-round per-depth and update-scan checks (r2: D1-D2)", () => {
+  /**
+   * R2 tests for Review A N2 (affected checks once, not per depth;
+   * Review B N1) and N1 (the update-scan removal mutant survives).
+   *
+   * Contract Green must provide (smallest stateable design, optional so
+   * current callers keep working):
+   * - `runAffected(db, files, { depth, projectRoot?, memory?: { limitBytes:
+   *   number | null; readRss?: number | (() => number) } })` — the
+   *   affected walk calls `checkMemoryBudget("affected-depth",
+   *   { limitBytes, readRss })` once per depth level with the injected
+   *   reader when `memory` is present.
+   * - `runImpact(db, target, { depth, projectRoot?, memory?: {
+   *   limitBytes; readRss } })` — the same, with stage `"impact-depth"`,
+   *   checked inside the per-depth loop.
+   * - `runUpdate(dbOrPath, project, files, { memory?: { limitBytes;
+   *   readRss } })` (and the same key on RunUpdateOptions, threaded to the
+   *   `update-scan` check after `scanProject`/`scanSourceFilesInBatches`) —
+   *   the injected reader feeds the `update-scan` check so a test can force
+   *   the `update-scan` stage without touching the process RSS.
+   * The tests use `await import(...)` with `any` casts so typecheck stays
+   * green until Green adds the optional keys.
+   */
+
+  const MIB = 1024 * 1024;
+
+  /** Build a 7-file import chain ch0 <- ch1 <- ... <- ch6 and scan it. */
+  async function makeChainFixture(tag: string): Promise<{ base: string; root: string; dbPath: string; seed: string }> {
+    const base = mkdtempSync(join(tmpdir(), `rg-mem-guard-${tag}-`));
+    fixtureBases.push(base);
+    const root = join(base, "repo");
+    mkdirSync(root, { recursive: true });
+    writeFileSync(join(root, "ch0.ts"), "/** Chain base. */\nexport function ch0(): number {\n  return 0;\n}\n");
+    for (let i = 1; i <= 6; i += 1) {
+      writeFileSync(
+        join(root, `ch${i}.ts`),
+        `import { ch${i - 1} } from "./ch${i - 1}";\n/** Chain link ${i}. */\nexport function ch${i}(): number {\n  return ch${i - 1}() + 1;\n}\n`,
+      );
+    }
+    const dbPath = join(base, "graph.db");
+    const scanned = await runChild(["scan", root, dbPath], {}, CHILD_TIMEOUT_MS);
+    if (scanned.exitCode !== 0) throw new Error(`chain fixture scan failed: ${scanned.stderr}`);
+    return { base, root, dbPath, seed: join(root, "ch0.ts") };
+  }
+
+  it("D1a: the affected walk checks the budget once per depth level", async () => {
+    const chain = await makeChainFixture("d1a");
+    const affectedHref = pathToFileURL(join(import.meta.dir, "affected.ts")).href;
+    const affectedMod = (await import(affectedHref)) as any;
+    const db = new Database(chain.dbPath, { readonly: true });
+    try {
+      let reads = 0;
+      const readRss = (): number => {
+        reads += 1;
+        return reads < 3 ? 10 * MIB : 200 * MIB;
+      };
+      const limitBytes = 100 * MIB;
+      let thrown: any = null;
+      try {
+        affectedMod.runAffected(db, [chain.seed], {
+          depth: 6,
+          projectRoot: chain.root,
+          memory: { limitBytes, readRss },
+        });
+      } catch (error) {
+        thrown = error;
+      }
+      // At HEAD the `memory` option has no injection point: the reader is
+      // never called and nothing throws, so both assertions fail here.
+      expect(thrown).not.toBeNull();
+      expect(String(thrown?.message ?? thrown)).toContain("affected-depth");
+      expect(reads).toBe(3);
+    } finally {
+      db.close();
+    }
+  }, CHILD_TIMEOUT_MS);
+
+  it("D1b: the impact walk checks the budget once per depth level", async () => {
+    const chain = await makeChainFixture("d1b");
+    const impactHref = pathToFileURL(join(import.meta.dir, "impact.ts")).href;
+    const impactMod = (await import(impactHref)) as any;
+    const db = new Database(chain.dbPath, { readonly: true });
+    try {
+      let reads = 0;
+      const readRss = (): number => {
+        reads += 1;
+        return reads < 3 ? 10 * MIB : 200 * MIB;
+      };
+      const limitBytes = 100 * MIB;
+      let thrown: any = null;
+      try {
+        impactMod.runImpact(db, chain.seed, {
+          depth: 6,
+          projectRoot: chain.root,
+          memory: { limitBytes, readRss },
+        });
+      } catch (error) {
+        thrown = error;
+      }
+      // At HEAD the `memory` option has no injection point: the reader is
+      // never called and nothing throws, so both assertions fail here.
+      expect(thrown).not.toBeNull();
+      expect(String(thrown?.message ?? thrown)).toContain("impact-depth");
+      expect(reads).toBe(3);
+    } finally {
+      db.close();
+    }
+  }, CHILD_TIMEOUT_MS);
+
+  it("D2: the update-scan check fires with an injected reader and leaves the DB unchanged", async () => {
+    // Small hub fixture: the update takes the bounded path, whose second
+    // check is the `update-scan` stage. The reader stays low for the load
+    // check and passes the limit at the scan check.
+    const base = mkdtempSync(join(tmpdir(), "rg-mem-guard-d2-"));
+    fixtureBases.push(base);
+    const root = join(base, "repo");
+    mkdirSync(root, { recursive: true });
+    const hubPath = join(root, "hub.ts");
+    writeFileSync(hubPath, "/** Hub. */\nexport function hub(): number {\n  return 1;\n}\n");
+    for (let i = 0; i < 5; i += 1) {
+      writeFileSync(
+        join(root, `leaf${i}.ts`),
+        `import { hub } from "./hub";\n/** Leaf ${i}. */\nexport const leaf${i}: number = hub();\n`,
+      );
+    }
+    const dbPath = join(base, "graph.db");
+    const scanned = await runChild(["scan", root, dbPath], {}, CHILD_TIMEOUT_MS);
+    if (scanned.exitCode !== 0) throw new Error(`D2 fixture scan failed: ${scanned.stderr}`);
+    const pristine = join(base, "graph-pristine.db");
+    copyFileSync(dbPath, pristine);
+    appendFileSync(hubPath, "/** Probe export. */\nexport function hubProbe(): number {\n  return 2;\n}\n");
+    const before = snapshotDb(dbPath);
+    const updateHref = pathToFileURL(join(import.meta.dir, "update.ts")).href;
+    const updateMod = (await import(updateHref)) as any;
+    const tsMorph = (await import("ts-morph")) as any;
+    const project = new tsMorph.Project();
+    let calls = 0;
+    const readRss = (): number => {
+      calls += 1;
+      return calls <= 1 ? 10 * MIB : 200 * MIB;
+    };
+    let thrown: any = null;
+    try {
+      updateMod.runUpdate(dbPath, project, [hubPath], {
+        memory: { limitBytes: 100 * MIB, readRss },
+      });
+    } catch (error) {
+      thrown = error;
+    } finally {
+      copyFileSync(pristine, dbPath);
+      for (const suffix of ["-journal", "-wal", "-shm"]) rmSync(`${dbPath}${suffix}`, { force: true });
+    }
+    // At HEAD the `memory` option has no injection point: the reader is
+    // never called, the update exits normally, and the DB is rewritten, so
+    // the stage assertion and the read-count assertion fail here.
+    expect(thrown).not.toBeNull();
+    expect(String(thrown?.message ?? thrown)).toContain("update-scan");
+    expect(calls).toBeGreaterThanOrEqual(2);
+    expect(snapshotDb(dbPath).sha256).toBe(before.sha256);
+  }, CHILD_TIMEOUT_MS);
 });

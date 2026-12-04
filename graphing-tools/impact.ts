@@ -4,6 +4,7 @@ import { getStaleFiles, getProjectRoot, getMetadata } from "./meta";
 import { toRelativePath } from "./paths";
 import { resolveNode, type ResolvedNode } from "./resolve";
 import { buildSnippet } from "./explore";
+import { checkMemoryBudget } from "./memory-guard";
 import { TEST_FILE_PATTERNS } from "./contract";
 import {
   type ImpactOutput,
@@ -471,6 +472,7 @@ function walkImpact(
   {
     let frontier: FrontierItem[] = seeds.map((seed) => ({ ...seed, depth: 0 }));
     while (frontier.length > 0 && maxDepth > 0 && !truncated) {
+      checkMemoryBudget("impact-depth");
       const next: FrontierItem[] = [];
       for (const current of frontier) {
         next.push(...processCurrent(current, readImpactRows(

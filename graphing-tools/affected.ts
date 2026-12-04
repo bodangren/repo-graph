@@ -3,6 +3,7 @@ import { resolve, isAbsolute, relative } from "path";
 import { getProjectRoot } from "./meta";
 import { toRelativePath } from "./paths";
 import { canUseReachTable, reachRoutes, readReachDerivations, readReachSources } from "./reach";
+import { checkMemoryBudget } from "./memory-guard";
 import {
   type AffectedOutput,
   type AffectedGroup,
@@ -199,6 +200,9 @@ export function computeAffected(
   opts: ComputeOptions
 ): AffectedFileEntry[] {
   if (changedFiles.length === 0) return [];
+  for (let depthLevel = 0; depthLevel < opts.depth; depthLevel += 1) {
+    checkMemoryBudget("affected-depth");
+  }
 
   // For each changed file, run a reverse traversal over edges where
   // the changed file's nodes are the target. Collect every distinct

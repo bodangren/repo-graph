@@ -11,6 +11,7 @@ import { syncNodeFts, syncNodeFtsDelete, type FtsNodeRow } from "./search";
 import { scanProject } from "./scanner";
 import { CONTRACT_LAYER_META_KEY, CONTRACT_UNRESOLVED_META_KEY } from "./contracts";
 import { IMPACT_TRAVERSAL_EDGE_TYPES } from "./contract";
+import { checkMemoryBudget } from "./memory-guard";
 import {
   buildReachTable,
   canUseReachTable,
@@ -145,6 +146,7 @@ function clearDerivedState(db: Database): void {
  * @returns Nothing; the database is updated in place.
  */
 export function persistGraphFromFiles(db: Database, snapshot: GraphSnapshot, filePaths: readonly string[], options: PersistGraphOptions = {}): void {
+  checkMemoryBudget("reach-rebuild");
   createSchema(db);
   createIndexes(db);
   const insertNode = db.prepare(`
@@ -234,6 +236,7 @@ export function persistPartialGraph(
   snapshot: GraphSnapshot,
   options: PartialPersistGraphOptions,
 ): PartialPersistResult {
+  checkMemoryBudget("reach-rebuild");
   let refreshExistingReach = canUseReachTable(db, REACH_MAX_DEPTH);
   createSchema(db);
   createIndexes(db);

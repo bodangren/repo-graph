@@ -27,6 +27,7 @@ import {
   scanStringLiterals,
 } from "./scanner";
 import { extractCodeContracts, extractEnvFileContracts } from "./contracts";
+import { checkMemoryBudget } from "./memory-guard";
 
 interface SymbolRecord {
   declaration: TsMorphNode;
@@ -723,6 +724,7 @@ export function extractProjectGraph(
   observeStage?: ScanStageObserver,
   projectRoot?: string,
 ): ProjectGraphFragment {
+  checkMemoryBudget("scan-batch");
   const primaryStarted = performance.now();
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];

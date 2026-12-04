@@ -36,6 +36,11 @@ import type { ExportDotCommandArgs, ExportHtmlCommandArgs } from "./contract";
 import type { ScanStageDiagnostic } from "./scanner-core";
 import { exportHtml } from "./export-html";
 import { resolveExportOutput, writeExportOutput } from "./export-output";
+import {
+  checkMemoryBudget,
+  MemoryBudgetError,
+  parseMemoryLimit,
+} from "./memory-guard";
 export { scanProjectBatches } from "./batched-scan";
 
 const VERSION = "0.1.0";
@@ -384,6 +389,7 @@ async function handleScan(
         console.error(
           `Batch ${diagnostic.batchIndex}/${diagnostic.batchCount}: ${diagnostic.fileCount} files from ${diagnostic.tsConfigPath} in ${diagnostic.elapsedMs}ms; RSS ${Math.round(diagnostic.rssBytes / 1024 / 1024)} MiB`,
         );
+        checkMemoryBudget("scan-batch");
       },
       onStageCompleted: (diagnostic) => {
         const scope = diagnostic.batchIndex && diagnostic.batchCount
@@ -454,6 +460,7 @@ async function handleScan(
 
   const nodeCount = snapshot.nodes.length;
   const edgeCount = snapshot.edges.length;
+  checkMemoryBudget("reach-rebuild");
   const persistenceStarted = performance.now();
   persistSnapshotFromFilesAtomically(dbPath, snapshot, sourceFilePaths, {
     projectRoot: absProjectDir,
@@ -509,7 +516,12 @@ async function handleSearch(dbPath: string, keyword: string, json: boolean, limi
   }
 }
 
-async function handleUpdate(dbPath: string, filePaths: string[], json?: boolean): Promise<void> {
+async function handleUpdate(
+  dbPath: string,
+  filePaths: string[],
+  json?: boolean,
+  memoryLimitMiB?: number | null,
+): Promise<void> {
   const projectRootFromMeta = await (async () => {
     try {
       const db = new Database(dbPath);
@@ -534,6 +546,7 @@ async function handleUpdate(dbPath: string, filePaths: string[], json?: boolean)
   const result = runUpdate(dbPath, project, filePaths, {
     projectRoot: resolve(projectRootFromMeta),
     customEdgeDefs: config?.customEdges,
+    memoryLimitMiB,
     onDiagnostic: (event) => {
       if (event.status === "started" || event.status === "completed" || event.status === "fallback") {
         const details = event.message ? ` — ${event.message}` : "";
@@ -927,6 +940,15 @@ export async function main(argv: string[]): Promise<number> {
     throw err;
   }
 
+  let memoryLimitMiB: number | null;
+  try {
+    memoryLimitMiB = parseMemoryLimit(process.env.REPO_GRAPH_MAX_RSS_MB);
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    return ExitCode.Ambiguous;
+  }
+
+  try {
   switch (parsed.subcommand) {
     case "init":
       await handleInit(parsed.args.dbPath);
@@ -941,7 +963,7 @@ export async function main(argv: string[]): Promise<number> {
       await handleSearch(parsed.args.dbPath, parsed.args.keyword, parsed.args.json ?? false, parsed.args.limit, parsed.args.type);
       break;
     case "update":
-      await handleUpdate(parsed.args.dbPath, parsed.args.filePaths, parsed.args.json);
+      await handleUpdate(parsed.args.dbPath, parsed.args.filePaths, parsed.args.json, memoryLimitMiB);
       break;
     case "deps":
       return await handleDeps(parsed.args.dbPath, parsed.args.name, parsed.args.downstream, parsed.args.json ?? false, parsed.args.limit, parsed.args.depth, parsed.args.fromPackage, parsed.args.toPackage);
@@ -999,6 +1021,21 @@ export async function main(argv: string[]): Promise<number> {
   }
 
   return ExitCode.Success;
+  } catch (err) {
+    if (!(err instanceof MemoryBudgetError)) throw err;
+    if (argv.includes("--json") || argv.includes("-j")) {
+      console.log(JSON.stringify({
+        error: {
+          code: err.code,
+          stage: err.stage,
+          rssMiB: err.rssMiB,
+          limitMiB: err.limitMiB,
+        },
+      }));
+    }
+    console.error(err.message);
+    return ExitCode.RuntimeError;
+  }
 }
 
 if (import.meta.main) {

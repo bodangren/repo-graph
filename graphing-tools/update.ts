@@ -37,6 +37,7 @@ import type {
   UpdateFallbackReason,
 } from "./contract";
 import { DEFAULT_RECONCILIATION_CLOSURE_BUDGET, SCANNER_EDGE_TYPES } from "./contract";
+import { checkMemoryBudget, parseMemoryLimit } from "./memory-guard";
 
 /** Options controlling graph update mode and persistence. */
 export interface RunUpdateOptions {
@@ -60,6 +61,13 @@ export interface RunUpdateOptions {
   closureBudget?: ReconciliationClosureBudget;
   /** Optional observer for stderr-only lifecycle diagnostics. */
   onDiagnostic?: UpdateDiagnosticObserver;
+  /** Effective RSS limit reported in the benchmark receipt. */
+  memoryLimitMiB?: number | null;
+}
+
+interface UpdateCounts {
+  nodes: number;
+  edges: number;
 }
 
 /** Counts and mode returned by a graph update. */
@@ -236,6 +244,11 @@ export function runUpdate(
   options: RunUpdateOptions = {}
 ): RunUpdateResult {
   const startedAt = performance.now();
+  const memoryLimitMiB = options.memoryLimitMiB === undefined
+    ? parseMemoryLimit(process.env.REPO_GRAPH_MAX_RSS_MB)
+    : options.memoryLimitMiB;
+  options = { ...options, memoryLimitMiB };
+  checkMemoryBudget("update-load", { limitBytes: bytesForMemoryLimit(memoryLimitMiB) });
   const currentVersion = options.currentVersion ?? SCHEMA_VERSION;
   const isPath = typeof dbOrPath === "string";
   const dbPath = isPath ? String(dbOrPath) : undefined;
@@ -434,12 +447,15 @@ function runBoundedUpdate(
   options: RunUpdateOptions,
   currentVersion: string,
   projectRoot: string,
-  previous: { nodes: number; edges: number },
+  previous: UpdateCounts,
   graphFileCount: number,
   repositoryFileCount: number,
   conflict: boolean,
   startedAt: number,
 ): RunUpdateResult {
+  checkMemoryBudget("update-load", {
+    limitBytes: bytesForMemoryLimit(options.memoryLimitMiB),
+  });
   const scanPaths = closure.scannedFiles.filter((filePath) => existsSync(filePath));
   const reconcilePaths = closure.affectedFiles.map((entry) => entry.path);
   prepareBoundedProject(project, scanPaths);
@@ -456,6 +472,9 @@ function runBoundedUpdate(
     filesScanned: scanPaths.length,
   });
   const snapshot = scanProject(project, packageMap, () => undefined, projectRoot) as GraphSnapshot;
+  checkMemoryBudget("update-scan", {
+    limitBytes: bytesForMemoryLimit(options.memoryLimitMiB),
+  });
   // The configured custom edges are rebuilt from the current nodes of the whole
   // project. The stored rows of their types follow this set.
   const customEdges = appendCustomEdges(
@@ -489,6 +508,9 @@ function runBoundedUpdate(
       ? { configuredEdges: { types: configuredEdgeTypes, edges: customEdges } }
       : {}),
   };
+  checkMemoryBudget("reach-rebuild", {
+    limitBytes: bytesForMemoryLimit(options.memoryLimitMiB),
+  });
   const persistenceStartedAt = performance.now();
   emitDiagnostic(options, {
     stage: "persistence",
@@ -521,6 +543,7 @@ function runBoundedUpdate(
     startedAt,
     dbOrPath,
     batches: 1,
+    memoryLimitMiB: options.memoryLimitMiB ?? null,
   });
   emitDiagnostic(options, {
     stage: "complete",
@@ -541,7 +564,7 @@ function runFullScanUpdate(
   options: RunUpdateOptions,
   currentVersion: string,
   projectRoot: string,
-  previous: { nodes: number; edges: number },
+  previous: UpdateCounts,
   graphFileCount: number,
   repositoryFileCount: number,
   conflict: boolean,
@@ -550,6 +573,9 @@ function runFullScanUpdate(
   candidateAffectedFiles: readonly string[],
   startedAt: number,
 ): RunUpdateResult {
+  checkMemoryBudget("update-load", {
+    limitBytes: bytesForMemoryLimit(options.memoryLimitMiB),
+  });
   const requestedPaths = candidateFiles.length > 0
     ? candidateFiles
     : [...project.getSourceFiles().map((sourceFile) => sourceFile.getFilePath()), ...files];
@@ -575,6 +601,9 @@ function runFullScanUpdate(
     message: `full-scan fallback: ${fallbackReason}`,
   });
   const scan = scanSourceFilesInBatches(sourceFiles, projectRoot, packageMap);
+  checkMemoryBudget("update-scan", {
+    limitBytes: bytesForMemoryLimit(options.memoryLimitMiB),
+  });
   const snapshot = scan.snapshot;
   const customEdges = appendCustomEdges(
     snapshot,
@@ -597,6 +626,9 @@ function runFullScanUpdate(
       ? { configuredEdges: { types: configuredEdgeTypes, edges: customEdges } }
       : {}),
   };
+  checkMemoryBudget("reach-rebuild", {
+    limitBytes: bytesForMemoryLimit(options.memoryLimitMiB),
+  });
   const counts = typeof dbOrPath === "string"
     ? persistPartialSnapshotAtomically(dbOrPath, snapshot, persistOptions)
     : persistPartialGraph(dbOrPath, snapshot, persistOptions);
@@ -614,6 +646,7 @@ function runFullScanUpdate(
     startedAt,
     dbOrPath,
     batches: scan.batches,
+    memoryLimitMiB: options.memoryLimitMiB ?? null,
   });
   emitDiagnostic(options, {
     stage: "complete",
@@ -822,6 +855,7 @@ function makeUpdateResult(input: {
   startedAt: number;
   dbOrPath: Database | string;
   batches: number;
+  memoryLimitMiB: number | null;
 }): RunUpdateResult {
   const counts = input.counts;
   const fallback = input.fallbackReason
@@ -873,7 +907,7 @@ function makeUpdateResult(input: {
       fallback: !!input.fallbackReason,
       batches: input.batches,
       maxActiveProjects: 1,
-      memoryLimitMiB: null,
+      memoryLimitMiB: input.memoryLimitMiB,
     },
     atomicity: {
       transactionallyPublished: true,
@@ -887,6 +921,11 @@ function makeUpdateResult(input: {
     result.fallbackReason = fallback.reason;
   }
   return result;
+}
+
+function bytesForMemoryLimit(limitMiB: number | null | undefined): number | null {
+  if (limitMiB === undefined || limitMiB === null) return limitMiB ?? null;
+  return limitMiB * 1024 * 1024;
 }
 
 function inspectUpdateStats(db: Database, files: string[]): { nodes: number; edges: number } {

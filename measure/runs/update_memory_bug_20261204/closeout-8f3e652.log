@@ -42,7 +42,7 @@ role: closeout
 status: complete
 track: update_memory_bug_20261204
 phase: closeout
-commits: <filled below>
+commits: 6a2cb81 (archive and closeout commit)
 tests_run: bun run lint (pass), bun run typecheck (pass), bun run typecheck:compat (pass), bun run doctor (pass), bun test through heavy-run (1476 pass, 7 skip, 0 fail), closeout checker (pass), role-gate closeout (pass), audit-result closeout (pass)
 files_changed: measure/archive/update_memory_bug_20261204/ (moved from measure/tracks/), measure/tracks.md, measure/lessons-learned.md, measure/generated/architecture.json, measure/runs/update_memory_bug_20261204/ role artifacts
 plan_updates: the 19 indented test sub-items set [x] under their parent Green evidence; no other plan text changed

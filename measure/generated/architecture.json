@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T21:53:07.477Z",
+  "generated_at": "2026-12-04T21:57:38.512Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1357,6 +1357,12 @@
                 "path": "archive/update_memory_bug_20261204/plan.md",
                 "extension": "md",
                 "size": 8166
+              },
+              {
+                "type": "file",
+                "path": "archive/update_memory_bug_20261204/automation-supervisor-closeout-manifest.json",
+                "extension": "json",
+                "size": 9145
               },
               {
                 "type": "file",
@@ -3886,6 +3892,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/update_memory_bug_20261204/closeout-8f3e652.json",
+                "extension": "json",
+                "size": 8592
+              },
+              {
+                "type": "file",
                 "path": "runs/update_memory_bug_20261204/final-acceptance-glm-8f3e652.json",
                 "extension": "json",
                 "size": 15870
@@ -3913,6 +3925,12 @@
                 "path": "runs/update_memory_bug_20261204/jr-green-b0bab35.log",
                 "extension": "log",
                 "size": 3755
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/closeout-8f3e652.log",
+                "extension": "log",
+                "size": 3759
               }
             ]
           },
@@ -5236,7 +5254,7 @@
         "type": "file",
         "path": "lessons-learned.md",
         "extension": "md",
-        "size": 5923
+        "size": 6256
       },
       {
         "type": "file",

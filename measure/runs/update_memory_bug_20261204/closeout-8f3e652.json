@@ -27,28 +27,28 @@
     "A10 check: bun run generate refreshed measure/generated/architecture.json for the moved paths and the new run artifacts; bun run doctor exits 0 on the clean tree after the generated facts are committed."
   ],
   "commands": [
-    "git rev-parse HEAD — exit 0, 8f3e652a7680e374abe612c8cf2cc5d86b869c07",
-    "git status --short — tracked files clean; untracked only under measure/runs/",
-    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run generate\" — exit 0",
-    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run doctor\" — exit 0 on the clean tree after the archive commit",
-    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run lint\" — exit 0",
-    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run typecheck && bun run typecheck:compat\" — exit 0",
-    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" — exit 0, 1476 pass, 7 skip, 0 fail, 46922 expect() calls across 73 files",
-    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo . --track update_memory_bug_20261204 --runner /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh — exit 0, PASS: closeout checks passed",
-    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo . --role closeout --track update_memory_bug_20261204 --phase closeout --result-file measure/runs/update_memory_bug_20261204/closeout-8f3e652.json --log-file measure/runs/update_memory_bug_20261204/closeout-8f3e652.log --runner /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh — exit 0, PASS: closeout gate passed",
-    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role closeout --file measure/runs/update_memory_bug_20261204/closeout-8f3e652.json — exit 0, PASS: audit result is valid"
+    "git rev-parse HEAD \u2014 exit 0, 8f3e652a7680e374abe612c8cf2cc5d86b869c07",
+    "git status --short \u2014 tracked files clean; untracked only under measure/runs/",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run generate\" \u2014 exit 0",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run doctor\" \u2014 exit 0 on the clean tree after the archive commit",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run lint\" \u2014 exit 0",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run typecheck && bun run typecheck:compat\" \u2014 exit 0",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" \u2014 exit 0, 1476 pass, 7 skip, 0 fail, 46922 expect() calls across 73 files",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo . --track update_memory_bug_20261204 --runner /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh \u2014 exit 0, PASS: closeout checks passed",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo . --role closeout --track update_memory_bug_20261204 --phase closeout --result-file measure/runs/update_memory_bug_20261204/closeout-8f3e652.json --log-file measure/runs/update_memory_bug_20261204/closeout-8f3e652.log --runner /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh \u2014 exit 0, PASS: closeout gate passed",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role closeout --file measure/runs/update_memory_bug_20261204/closeout-8f3e652.json \u2014 exit 0, PASS: audit result is valid"
   ],
   "changed_files": [
-    "measure/archive/update_memory_bug_20261204/ — the track folder moved from measure/tracks/ with git mv",
-    "measure/archive/update_memory_bug_20261204/plan.md — the 19 indented test sub-items set [x] under the parent Green evidence",
-    "measure/archive/update_memory_bug_20261204/metadata.json — status done, completed date, actual task count, closure record, deviation_notes",
-    "measure/archive/update_memory_bug_20261204/automation-supervisor-closeout-manifest.json — new",
-    "measure/tracks.md — the entry moved to Archived with the final acceptance sha and the light-lane state",
-    "measure/lessons-learned.md — one lesson on marking every plan checkbox before closeout",
-    "measure/generated/architecture.json — refreshed after the archive move and the board edit",
-    "measure/runs/update_memory_bug_20261204/ — the mid-red, review-a/b/c, phase-acceptance, final-acceptance, and closeout role artifacts",
-    "measure/runs/update_memory_bug_20261204/closeout-8f3e652.json — this result",
-    "measure/runs/update_memory_bug_20261204/closeout-8f3e652.log — the role log with the result block"
+    "measure/archive/update_memory_bug_20261204/ \u2014 the track folder moved from measure/tracks/ with git mv",
+    "measure/archive/update_memory_bug_20261204/plan.md \u2014 the 19 indented test sub-items set [x] under the parent Green evidence",
+    "measure/archive/update_memory_bug_20261204/metadata.json \u2014 status done, completed date, actual task count, closure record, deviation_notes",
+    "measure/archive/update_memory_bug_20261204/automation-supervisor-closeout-manifest.json \u2014 new",
+    "measure/tracks.md \u2014 the entry moved to Archived with the final acceptance sha and the light-lane state",
+    "measure/lessons-learned.md \u2014 one lesson on marking every plan checkbox before closeout",
+    "measure/generated/architecture.json \u2014 refreshed after the archive move and the board edit",
+    "measure/runs/update_memory_bug_20261204/ \u2014 the mid-red, review-a/b/c, phase-acceptance, final-acceptance, and closeout role artifacts",
+    "measure/runs/update_memory_bug_20261204/closeout-8f3e652.json \u2014 this result",
+    "measure/runs/update_memory_bug_20261204/closeout-8f3e652.log \u2014 the role log with the result block"
   ],
   "test_strategy_violations": [],
   "live_contract_violations": [],
@@ -57,6 +57,6 @@
   "retry_recommendation": "none",
   "confidence": "high",
   "commits": [
-    "PENDING — measure(closeout): archive track update_memory_bug_20261204"
+    "6a2cb81 \u2014 measure(closeout): archive track update_memory_bug_20261204"
   ]
 }

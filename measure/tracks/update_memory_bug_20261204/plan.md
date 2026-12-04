@@ -37,7 +37,7 @@ The fix removes the growth found in Phase 1.
         - Evidence: a4345e9c196a6bc40457b5b2dc58a92c42c67448.
     - [x] `updateFiles` stays (RA-3).
         - Evidence: a4345e9c196a6bc40457b5b2dc58a92c42c67448.
-- [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+- [~] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
 ---
 

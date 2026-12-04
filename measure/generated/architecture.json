@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T16:58:04.122Z",
+  "generated_at": "2026-12-04T17:03:32.365Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -3486,7 +3486,7 @@
                 "type": "file",
                 "path": "runs/update_memory_bug_20261204/jr-green-95cb7e0.log",
                 "extension": "log",
-                "size": 3617
+                "size": 3895
               },
               {
                 "type": "file",

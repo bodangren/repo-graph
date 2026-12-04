@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T19:55:31.869Z",
+  "generated_at": "2026-12-04T20:50:52.020Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -432,6 +432,12 @@
       },
       {
         "type": "file",
+        "path": "update-memory-docs.test.ts",
+        "extension": "ts",
+        "size": 5933
+      },
+      {
+        "type": "file",
         "path": "paths.ts",
         "extension": "ts",
         "size": 504
@@ -488,7 +494,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 15808
+        "size": 16918
       },
       {
         "type": "file",
@@ -1638,7 +1644,7 @@
                 "type": "file",
                 "path": "tracks/update_memory_bug_20261204/plan.md",
                 "extension": "md",
-                "size": 7702
+                "size": 7954
               },
               {
                 "type": "file",
@@ -3496,9 +3502,39 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-a-mutants-13a65ab.ts",
+                "extension": "ts",
+                "size": 2943
+              },
+              {
+                "type": "file",
                 "path": "runs/update_memory_bug_20261204/review-c-ux-api-0ed2987.json",
                 "extension": "json",
                 "size": 18126
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-c-ux-api-13a65ab.log",
+                "extension": "log",
+                "size": 11539
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/jr-green-263a18c.log",
+                "extension": "log",
+                "size": 2983
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/phase-acceptance-p3-13a65ab.log",
+                "extension": "log",
+                "size": 6499
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab.json",
+                "extension": "json",
+                "size": 14510
               },
               {
                 "type": "file",
@@ -3507,10 +3543,106 @@
                 "size": 17112
               },
               {
+                "type": "directory",
+                "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/fixture-large.ts",
+                    "extension": "ts",
+                    "size": 1290
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/probe2.ts",
+                    "extension": "ts",
+                    "size": 9825
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/probe5.ts",
+                    "extension": "ts",
+                    "size": 2558
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/fixture.ts",
+                    "extension": "ts",
+                    "size": 1750
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/probe.ts",
+                    "extension": "ts",
+                    "size": 9318
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/prepare.ts",
+                    "extension": "ts",
+                    "size": 1171
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/probe8.ts",
+                    "extension": "ts",
+                    "size": 3185
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/probe9.ts",
+                    "extension": "ts",
+                    "size": 3894
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/probe7.ts",
+                    "extension": "ts",
+                    "size": 4338
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/fixture-huge.ts",
+                    "extension": "ts",
+                    "size": 1298
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/probe6.ts",
+                    "extension": "ts",
+                    "size": 11153
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/probe3.ts",
+                    "extension": "ts",
+                    "size": 7201
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-c-13a65ab-tools/link-deps.ts",
+                    "extension": "ts",
+                    "size": 691
+                  }
+                ]
+              },
+              {
                 "type": "file",
                 "path": "runs/update_memory_bug_20261204/review-a-correctness-0ed2987.log",
                 "extension": "log",
                 "size": 4990
+              },
+              {
+                "type": "directory",
+                "path": "runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab-tools/receipt-probe.ts",
+                    "extension": "ts",
+                    "size": 4738
+                  }
+                ]
               },
               {
                 "type": "file",
@@ -3529,6 +3661,18 @@
                 "path": "runs/update_memory_bug_20261204/review-b-security-0ed2987.log",
                 "extension": "log",
                 "size": 4893
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-b-security-13a65ab.log",
+                "extension": "log",
+                "size": 4650
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-a-correctness-13a65ab.json",
+                "extension": "json",
+                "size": 9757
               },
               {
                 "type": "file",
@@ -3615,6 +3759,12 @@
                 ]
               },
               {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-a-correctness-13a65ab.log",
+                "extension": "log",
+                "size": 3985
+              },
+              {
                 "type": "directory",
                 "path": "runs/update_memory_bug_20261204/review-c-0ed2987-tools",
                 "children": [
@@ -3676,6 +3826,30 @@
               },
               {
                 "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-c-ux-api-13a65ab.json",
+                "extension": "json",
+                "size": 16767
+              },
+              {
+                "type": "directory",
+                "path": "runs/update_memory_bug_20261204/review-b-13a65ab-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-b-13a65ab-tools/p10-resolver-outside.ts",
+                    "extension": "ts",
+                    "size": 4398
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/update_memory_bug_20261204/review-b-13a65ab-tools/p9-depth.ts",
+                    "extension": "ts",
+                    "size": 2145
+                  }
+                ]
+              },
+              {
+                "type": "file",
                 "path": "runs/update_memory_bug_20261204/review-a-mutants-0ed2987.ts",
                 "extension": "ts",
                 "size": 6757
@@ -3688,15 +3862,39 @@
               },
               {
                 "type": "file",
+                "path": "runs/update_memory_bug_20261204/phase-acceptance-p3-13a65ab.json",
+                "extension": "json",
+                "size": 14774
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/mid-red-13a65ab.log",
+                "extension": "log",
+                "size": 5322
+              },
+              {
+                "type": "file",
                 "path": "runs/update_memory_bug_20261204/mid-red-0ed2987.log",
                 "extension": "log",
                 "size": 8903
               },
               {
                 "type": "file",
+                "path": "runs/update_memory_bug_20261204/review-b-security-13a65ab.json",
+                "extension": "json",
+                "size": 13317
+              },
+              {
+                "type": "file",
                 "path": "runs/update_memory_bug_20261204/review-c-ux-api-0ed2987.log",
                 "extension": "log",
                 "size": 11655
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab.log",
+                "extension": "log",
+                "size": 6743
               },
               {
                 "type": "file",
@@ -5018,7 +5216,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 174810
+            "size": 182374
           }
         ]
       },

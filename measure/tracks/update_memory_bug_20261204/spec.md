@@ -98,6 +98,7 @@ In plain words: the whole repo is loaded into one ts-morph Project.
 The 7-file change set touches hub files, so the reverse-importer closure exceeds the owner cap.
 The cap is `maxRelationshipOwners` 256 (`contract.ts:399-403`).
 The capped 7-file probe stops at affected 262 and scanned 468, with `withinBudget: false`.
+The capped discovery stops at 468 scanned and 262 affected files; the full reverse-importer closure of the 7 files is 621 files.
 The full reverse-importer closure contains 621 files; the owner cap triggers bounded batching but does not truncate the rescan.
 
 `runUpdate` then takes the `runFullScanUpdate` fallback (`update.ts:344-360`, `update.ts:487`).

@@ -74,7 +74,7 @@ These readings are the smallest that fit `spec.md`. Where the spec speaks, the r
 | RA-15 | F19 | `--output` details. | `Wrote <path>` shows the path resolved against the working directory (absolute). The database check uses `realpathSync` when both paths exist, else `path.resolve`; a symlink to the database is refused. A failed write removes its temp file. Refusal texts: `Refused --output <path>: it is the database file.` and `Refused --output <path>: it is a directory.` | `spec.md:143-147` | CC-5, CC-6, CC-7 | Yes (absolute path). |
 | RA-16 | F19 | Other nits. | `export-docs.test.ts` joins the test list. The contract task gets a commit step. The Phase 4 order is: run `bun run generate`, commit `architecture.json`, then run the check. Section 18 lists the edits. | `spec.md:108`, `plan.md:11-14`, `:110` | none | No |
 | RA-17 | strategy | Who relativizes `file_path`. | `selectExportGraph` converts each node `file_path` with `toRelativePath` (`./src/a.ts`) when the database holds a project root and the path lies inside it. An empty path stays empty. Otherwise the stored value stays. Exporters do no path work. Ids keep the stored absolute path. | `plan.md:30` (Green reuses `toRelativePath`), `spec.md:47` | EF-1, EF-11 | No |
-| RA-18 | strategy | Phase 3 CLI test file. | Phase 3 Red adds the new file `export-html-cli.test.ts` and appends nothing to `export-cli.test.ts`. A shared helper (section 7.3) holds the CLI suite that both verbs run. This keeps receipt RC-1 clean. | `plan.md:70` | RC-1 | No |
+| RA-18 | strategy | Phase 3 CLI test file. | Phase 3 Red adds the new file `export-html-cli.test.ts` and appends nothing to `export-cli.test.ts`. A shared helper (section 7.3) holds the CLI suite that both verbs run. This keeps receipt RC-1 clean. Amendment (Phase 3 acceptance F1): Phase 3 added the three named rows (refusal-exact, prototype-key, M13 gate) additively to `export-cli.test.ts` and `export-cli-common.test.ts` — 48 added and 2 replaced import lines in the helper, 57 added and 2 replaced import lines in the test file; no assertion was removed or weakened. | `plan.md:70` | RC-1 | No |
 
 ## 6. Observable pins
 
@@ -378,7 +378,7 @@ The files are `$S/synthetic-10000.db`, `$S/synthetic-5000.db`, and `$S/hostile.d
 | R6 | Optional `dot -Tsvg` on `$S/g.dot`. `dot` is absent at `db149fc`: record `absent, skipped`. |
 | R7 | `bun run generate`; commit `measure/generated/architecture.json`; then `bun run check` exits `0`; then `git diff --exit-code measure/generated/` is empty. `generated_at` changes on each run, so judge by moved paths (lesson 2026-12-03). |
 
-Receipt RC-1 at every closeout: `git diff --name-status --diff-filter=MD <phase_base_sha>..HEAD -- '*.test.ts'` prints nothing (no existing test file changed or deleted).
+Receipt RC-1 at every closeout: `git diff --name-status --diff-filter=MD <phase_base_sha>..HEAD -- '*.test.ts'` prints nothing (no existing test file changed or deleted). Amendment (Phase 3 acceptance F1): the three Phase 3 rows in `export-cli.test.ts` and `export-cli-common.test.ts` are additive rows; no earlier assertion weakens.
 
 ## 12. Acceptance-criteria matrix
 

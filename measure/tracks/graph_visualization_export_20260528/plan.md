@@ -33,7 +33,7 @@ Shared selection pipeline before any exporter.
     - [x] Add EF-12: 10 000-node scale with bounded query count
     - [x] Add EF-13: real-scan placeholder and dangling preconditions
     - [x] Add EF-14: engine static shape (`selectExportGraph`, no I/O, reuses `resolve`, `paths`, `meta`)
-    - [ ] Engine only: assert notes, never exit codes or stderr text
+    - [x] Engine only: assert notes, never exit codes or stderr text — honored at HEAD (`export-filter.test.ts` holds no exit-code or stderr assertion; the one `exitCode` read in `export-fixtures.test.ts:338` is a fixture-setup guard, not an engine assertion)
 
 - [x] Task: Green Phase 1 — shared filter engine — ccf1a9f
     - [x] Create `graphing-tools/export-filter.ts` with `selectExportGraph(db, options)`
@@ -130,7 +130,7 @@ Self-contained Canvas page plus the `export-html` verb wiring.
     - [x] Wire `export-html` like Phase 2 (usage, parser, help, case, catch, read-only open); the Commands row at `repo-graph.ts:210` already lists it
     - [x] Run `bun test`; confirm Phase 3 tests pass
     - [x] Commit: `feat(export): add interactive HTML visualization export`
-    - Evidence: second remediation `dcb49ec2c461dbb72b0d84d304db6e2d604a902a`; Red 122 pass, 0 fail; Phase 1–2 119 pass, 0 fail; EXISTING_SET 316 pass, 0 fail; FULL 1,439 pass, 7 skip, 0 fail. Typecheck, compatibility typecheck, lint, and generate exited 0. Chrome at 1600x1000 rendered 2643/2643 repository nodes, 22/22 small-graph nodes, and 257/257 selection nodes; canvas nontransparent pixels were 187792, 183402, and 232421. Ten clicks selected ten matching repository nodes. Dense 2100-node layout: 22720000 interactions.
+    - Evidence: second remediation `dcb49ec2c461dbb72b0d84d304db6e2d604a902a`; Red 122 pass, 0 fail; Phase 1–2 119 pass, 0 fail; EXISTING_SET 316 pass, 0 fail; FULL 1,439 pass, 7 skip, 0 fail at the Green head (confirmed in `jr-green-19913ed.log`); HEAD full suite 1,476 pass, 7 skip (37 tests from another track). Typecheck, compatibility typecheck, lint, and generate exited 0. Chrome at 1600x1000 rendered 2643/2643 repository nodes, 22/22 small-graph nodes, and 257/257 selection nodes; canvas nontransparent pixels were 187792, 183402, and 232421. Ten clicks selected ten matching repository nodes. Dense 2100-node layout: 22720000 interactions.
 
 - [x] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md) — 5a08c7e
     - Evidence: verify-notes.md; mechanical, no human sign-off.

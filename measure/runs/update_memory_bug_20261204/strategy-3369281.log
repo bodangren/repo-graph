@@ -66,7 +66,7 @@ role: measure-strategy
 status: complete
 track: update_memory_bug_20261204
 phase: Phase 1 — Investigation
-commits: pending
+commits: 65705b0
 tests_run: bun test = 1439 pass, 7 skip, 0 fail (140 s, 70 files); scan/update/reach probes through heavy-run measured as recorded above
 files_changed: measure/tracks/update_memory_bug_20261204/test-strategy.md; measure/runs/update_memory_bug_20261204/strategy-3369281.log
 plan_updates: none applied; plan amendments P1 to P8 are owed and listed in test-strategy.md section 18

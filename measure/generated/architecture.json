@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T13:29:43.156Z",
+  "generated_at": "2026-12-04T16:46:35.657Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -356,7 +356,7 @@
         "type": "file",
         "path": "update.ts",
         "extension": "ts",
-        "size": 35684
+        "size": 39326
       },
       {
         "type": "file",
@@ -368,7 +368,7 @@
         "type": "file",
         "path": "scanner-core.ts",
         "extension": "ts",
-        "size": 34538
+        "size": 34845
       },
       {
         "type": "file",
@@ -486,9 +486,15 @@
       },
       {
         "type": "file",
+        "path": "update-memory.test.ts",
+        "extension": "ts",
+        "size": 12133
+      },
+      {
+        "type": "file",
         "path": "batched-scan.ts",
         "extension": "ts",
-        "size": 13901
+        "size": 20493
       },
       {
         "type": "file",
@@ -680,7 +686,7 @@
         "type": "file",
         "path": "persistence.ts",
         "extension": "ts",
-        "size": 35110
+        "size": 35325
       },
       {
         "type": "file",
@@ -698,7 +704,7 @@
         "type": "file",
         "path": "repo-graph.ts",
         "extension": "ts",
-        "size": 40534
+        "size": 40623
       },
       {
         "type": "file",
@@ -1608,19 +1614,31 @@
                 "type": "file",
                 "path": "tracks/update_memory_bug_20261204/spec.md",
                 "extension": "md",
-                "size": 3171
+                "size": 7630
+              },
+              {
+                "type": "file",
+                "path": "tracks/update_memory_bug_20261204/test-strategy.md",
+                "extension": "md",
+                "size": 37162
               },
               {
                 "type": "file",
                 "path": "tracks/update_memory_bug_20261204/plan.md",
                 "extension": "md",
-                "size": 1835
+                "size": 4296
               },
               {
                 "type": "file",
                 "path": "tracks/update_memory_bug_20261204/metadata.json",
                 "extension": "json",
                 "size": 452
+              },
+              {
+                "type": "file",
+                "path": "tracks/update_memory_bug_20261204/verify-notes.md",
+                "extension": "md",
+                "size": 2215
               }
             ]
           }
@@ -1654,6 +1672,18 @@
         "type": "directory",
         "path": "runs",
         "children": [
+          {
+            "type": "directory",
+            "path": "runs/oom_update_20261204",
+            "children": [
+              {
+                "type": "file",
+                "path": "runs/oom_update_20261204/investigation.md",
+                "extension": "md",
+                "size": 13637
+              }
+            ]
+          },
           {
             "type": "directory",
             "path": "runs/query_performance_benchmarks_20260528",
@@ -3450,6 +3480,24 @@
           },
           {
             "type": "directory",
+            "path": "runs/update_memory_bug_20261204",
+            "children": [
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/strategy-3369281.log",
+                "extension": "log",
+                "size": 4303
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/mid-red-30da05d.log",
+                "extension": "log",
+                "size": 4752
+              }
+            ]
+          },
+          {
+            "type": "directory",
             "path": "runs/git_diff_mode_20260716",
             "children": [
               {
@@ -4760,7 +4808,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 165372
+            "size": 167051
           }
         ]
       },

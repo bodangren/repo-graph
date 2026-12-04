@@ -37,6 +37,8 @@ export interface PersistGraphOptions {
   extraFiles?: string[];
   sourceFilePaths?: string[];
   schemaVersion?: string;
+  /** Release scanner rows after the transaction inserts them. */
+  releaseSnapshot?: boolean;
 }
 
 /** Options for transactionally reconciling a bounded graph closure. */
@@ -187,9 +189,11 @@ export function persistGraphFromFiles(db: Database, snapshot: GraphSnapshot, fil
         });
       }
     }
+    if (options.releaseSnapshot) snapshot.nodes.length = 0;
     for (const edge of snapshot.edges) {
       insertEdge.run(edge.source, edge.target, edge.type, edge.direction, edge.weight ?? 0.5, edge.metadata ?? null);
     }
+    if (options.releaseSnapshot) snapshot.edges.length = 0;
     buildReachTable(db);
 
     for (const filePath of Array.from(new Set(filePaths)).sort()) {

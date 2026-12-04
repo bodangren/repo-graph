@@ -1,5 +1,7 @@
-import { readFileSync, readdirSync } from "fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "fs";
 import { basename, dirname, join, resolve } from "path";
+import { tmpdir } from "os";
+import { Database } from "bun:sqlite";
 import { Project, ts } from "ts-morph";
 import {
   extractProjectGraph,
@@ -285,20 +287,67 @@ function forceGarbageCollection(): void {
 function mergeFragment(
   target: ProjectGraphFragment,
   fragment: ProjectGraphFragment,
-  nodes: Map<string, GraphNode>,
-  edges: Map<string, GraphEdge>,
+  includeGraphRows = true,
+  includeResolutionRows = true,
 ): void {
-  for (const node of fragment.nodes) nodes.set(node.id, node);
-  for (const edge of fragment.edges) {
-    const key = `${edge.source}\u0000${edge.target}\u0000${edge.type}\u0000${edge.metadata ?? ""}`;
-    edges.set(key, edge);
+  if (includeGraphRows) {
+    target.nodes.push(...fragment.nodes);
+    target.edges.push(...fragment.edges);
   }
-  target.symbolLookups.push(...fragment.symbolLookups);
-  target.importBindings.push(...fragment.importBindings);
-  target.deferredCalls.push(...fragment.deferredCalls);
+  if (includeResolutionRows) {
+    target.symbolLookups.push(...fragment.symbolLookups);
+    target.importBindings.push(...fragment.importBindings);
+    target.deferredCalls.push(...fragment.deferredCalls);
+  }
   for (const [filePath, count] of Object.entries(fragment.contractUnresolved)) {
     target.contractUnresolved[filePath] = (target.contractUnresolved[filePath] ?? 0) + count;
   }
+}
+
+function storeGraphRows(
+  db: Database,
+  nodes: readonly GraphNode[],
+  edges: readonly GraphEdge[],
+): void {
+  const insertNode = db.prepare("INSERT OR REPLACE INTO scan_nodes (id, file_path, payload) VALUES (?, ?, ?)");
+  const insertEdge = db.prepare("INSERT OR REPLACE INTO scan_edges (edge_key, payload) VALUES (?, ?)");
+  db.transaction(() => {
+    for (const node of nodes) insertNode.run(node.id, node.filePath, JSON.stringify(node));
+    for (const edge of edges) {
+      const key = `${edge.source}\u0000${edge.target}\u0000${edge.type}\u0000${edge.metadata ?? ""}`;
+      insertEdge.run(key, JSON.stringify(edge));
+    }
+  })();
+}
+
+function storeResolutionRows(db: Database, fragment: ProjectGraphFragment): void {
+  const insertLookup = db.prepare("INSERT INTO scan_lookups (payload) VALUES (?)");
+  const insertBinding = db.prepare("INSERT INTO scan_bindings (payload) VALUES (?)");
+  const insertCall = db.prepare("INSERT INTO scan_calls (payload) VALUES (?)");
+  db.transaction(() => {
+    for (const lookup of fragment.symbolLookups) insertLookup.run(JSON.stringify(lookup));
+    for (const binding of fragment.importBindings) insertBinding.run(JSON.stringify(binding));
+    for (const call of fragment.deferredCalls) insertCall.run(JSON.stringify(call));
+  })();
+}
+
+function readResolutionRows(db: Database, target: ProjectGraphFragment): void {
+  const lookups = db.prepare("SELECT payload FROM scan_lookups ORDER BY rowid").iterate() as Iterable<{ payload: string }>;
+  for (const row of lookups) target.symbolLookups.push(JSON.parse(row.payload) as SymbolLookupEntry);
+  const bindings = db.prepare("SELECT payload FROM scan_bindings ORDER BY rowid").iterate() as Iterable<{ payload: string }>;
+  for (const row of bindings) target.importBindings.push(JSON.parse(row.payload) as ImportBinding);
+  const calls = db.prepare("SELECT payload FROM scan_calls ORDER BY rowid").iterate() as Iterable<{ payload: string }>;
+  for (const row of calls) target.deferredCalls.push(JSON.parse(row.payload) as DeferredCallSite);
+}
+
+function readGraphRows(db: Database): { nodes: GraphNode[]; edges: GraphEdge[] } {
+  const nodes: GraphNode[] = [];
+  const edges: GraphEdge[] = [];
+  const nodeRows = db.prepare("SELECT payload FROM scan_nodes ORDER BY (file_path = ''), id").iterate() as Iterable<{ payload: string }>;
+  for (const row of nodeRows) nodes.push(JSON.parse(row.payload) as GraphNode);
+  const edgeRows = db.prepare("SELECT payload FROM scan_edges ORDER BY edge_key").iterate() as Iterable<{ payload: string }>;
+  for (const row of edgeRows) edges.push(JSON.parse(row.payload) as GraphEdge);
+  return { nodes, edges };
 }
 
 /**
@@ -330,9 +379,8 @@ export async function scanProjectBatches(
     rssBytes: process.memoryUsage().rss,
   });
   const plannedFiles = new Set(plan.filePaths);
-  const moduleResolvers = new Map<string, ModuleResolver>();
-  const nodeMap = new Map<string, GraphNode>();
-  const edgeMap = new Map<string, GraphEdge>();
+  let moduleResolverConfig: string | undefined;
+  let moduleResolver: ModuleResolver | undefined;
   const combined: ProjectGraphFragment = {
     nodes: [],
     edges: [],
@@ -344,7 +392,19 @@ export async function scanProjectBatches(
   let activeProjects = 0;
   let maxActiveProjects = 0;
   const diagnostics: BatchScanDiagnostic[] = [];
+  const stageDirectory = mkdtempSync(join(tmpdir(), "repo-graph-batch-snapshot-"));
+  const stagePath = join(stageDirectory, "rows.db");
+  const stageDb = new Database(stagePath);
+  stageDb.exec(`
+    CREATE TABLE scan_nodes (id TEXT PRIMARY KEY, file_path TEXT NOT NULL, payload TEXT NOT NULL);
+    CREATE TABLE scan_edges (edge_key TEXT PRIMARY KEY, payload TEXT NOT NULL);
+    CREATE TABLE scan_lookups (payload TEXT NOT NULL);
+    CREATE TABLE scan_bindings (payload TEXT NOT NULL);
+    CREATE TABLE scan_calls (payload TEXT NOT NULL);
+  `);
+  let snapshot: GraphSnapshot;
 
+  try {
   for (const [batchIndex, batch] of plan.batches.entries()) {
     const batchStarted = performance.now();
     let project: Project | undefined;
@@ -367,10 +427,9 @@ export async function scanProjectBatches(
         filePath,
         plan.packageMap.get(filePath) ?? "root",
       ]));
-      let moduleResolver = moduleResolvers.get(batch.tsConfigPath);
-      if (!moduleResolver) {
+      if (moduleResolverConfig !== batch.tsConfigPath) {
         moduleResolver = createModuleResolver(batch.compilerOptions, plannedFiles);
-        moduleResolvers.set(batch.tsConfigPath, moduleResolver);
+        moduleResolverConfig = batch.tsConfigPath;
       }
       const fragment = extractProjectGraph(
         project,
@@ -383,7 +442,9 @@ export async function scanProjectBatches(
         }),
         plan.projectRoot,
       );
-      mergeFragment(combined, fragment, nodeMap, edgeMap);
+      storeGraphRows(stageDb, fragment.nodes, fragment.edges);
+      storeResolutionRows(stageDb, fragment);
+      mergeFragment(combined, fragment, false, false);
       const diagnostic: BatchScanDiagnostic = {
         tsConfigPath: batch.tsConfigPath,
         fileCount: batch.filePaths.length,
@@ -402,6 +463,11 @@ export async function scanProjectBatches(
     } finally {
       if (project) releaseProject(project);
       project = undefined;
+      if (batchIndex + 1 < plan.batches.length
+        && plan.batches[batchIndex + 1]?.tsConfigPath !== batch.tsConfigPath) {
+        moduleResolver = undefined;
+        moduleResolverConfig = undefined;
+      }
       forceGarbageCollection();
       if (opened) {
         activeProjects--;
@@ -410,12 +476,20 @@ export async function scanProjectBatches(
     }
   }
 
-  combined.nodes = Array.from(nodeMap.values());
-  combined.edges = Array.from(edgeMap.values());
-  const snapshot = finalizeProjectGraph(
+  readResolutionRows(stageDb, combined);
+  snapshot = finalizeProjectGraph(
     combined,
     (diagnostic) => emitStage(diagnostic),
-  );
+    (id) => !!stageDb.prepare("SELECT 1 AS found FROM scan_nodes WHERE id = ?").get(id),
+  ) as GraphSnapshot;
+  storeGraphRows(stageDb, snapshot.nodes, snapshot.edges);
+  const graphRows = readGraphRows(stageDb);
+  snapshot.nodes = graphRows.nodes;
+  snapshot.edges = graphRows.edges;
+  } finally {
+    stageDb.close();
+    rmSync(stageDirectory, { recursive: true, force: true });
+  }
   return {
     snapshot,
     filePaths: plan.filePaths,
@@ -423,5 +497,89 @@ export async function scanProjectBatches(
     maxActiveProjects,
     diagnostics,
     stageDiagnostics,
+  };
+}
+
+/**
+ * Scan an explicit set of source files with the scanner's bounded batch shape.
+ *
+ * @param filePaths Exact source closure to scan.
+ * @param projectRoot Root used for source extraction.
+ * @returns Snapshot, scanned paths, and sequential batch evidence.
+ * @throws When a source file cannot be read or extracted.
+ */
+export function scanSourceFilesInBatches(
+  filePaths: readonly string[],
+  projectRoot: string,
+  packageOwnership?: Map<string, string>,
+): {
+  snapshot: GraphSnapshot;
+  filePaths: string[];
+  batches: number;
+  maxActiveProjects: number;
+} {
+  const plan = planProjectBatches(projectRoot);
+  const selected = [...new Set(filePaths.map((path) => resolve(path)))].sort();
+  const selectedSet = new Set(selected);
+  const configByFile = new Map<string, ProjectBatch>();
+  for (const batch of plan.batches) {
+    for (const path of batch.filePaths) {
+      if (selectedSet.has(path)) configByFile.set(path, batch);
+    }
+  }
+
+  const groups = new Map<string, { compilerOptions: ts.CompilerOptions; files: string[] }>();
+  for (const path of selected) {
+    const config = configByFile.get(path);
+    const key = config?.tsConfigPath ?? "";
+    const group = groups.get(key);
+    if (group) group.files.push(path);
+    else groups.set(key, { compilerOptions: config?.compilerOptions ?? {}, files: [path] });
+  }
+
+  const combined: ProjectGraphFragment = {
+    nodes: [],
+    edges: [],
+    symbolLookups: [],
+    importBindings: [],
+    deferredCalls: [],
+    contractUnresolved: {},
+  };
+  for (const group of groups.values()) {
+    const resolver = createModuleResolver(group.compilerOptions, selectedSet);
+    for (let offset = 0; offset < group.files.length; offset += MAX_SOURCE_FILES_PER_BATCH) {
+      const paths = group.files.slice(offset, offset + MAX_SOURCE_FILES_PER_BATCH);
+      const project = new Project({
+        compilerOptions: group.compilerOptions,
+        useInMemoryFileSystem: true,
+        skipFileDependencyResolution: true,
+        skipLoadingLibFiles: true,
+      });
+      try {
+        for (const path of paths) project.createSourceFile(path, readFileSync(path, "utf8"));
+        const packageMap = new Map(paths.map((path) => [
+          path,
+          packageOwnership?.get(path) ?? plan.packageMap.get(path) ?? "root",
+        ]));
+        mergeFragment(
+          combined,
+          extractProjectGraph(project, packageMap, resolver, undefined, projectRoot),
+        );
+      } finally {
+        releaseProject(project);
+        forceGarbageCollection();
+      }
+    }
+  }
+
+  const snapshot = finalizeProjectGraph(combined) as GraphSnapshot;
+  return {
+    snapshot,
+    filePaths: selected,
+    batches: [...groups.values()].reduce(
+      (count, group) => count + Math.ceil(group.files.length / MAX_SOURCE_FILES_PER_BATCH),
+      0,
+    ),
+    maxActiveProjects: 1,
   };
 }

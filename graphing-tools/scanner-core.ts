@@ -983,15 +983,25 @@ export function extractProjectGraph(
 export function finalizeProjectGraph(
   fragment: ProjectGraphFragment,
   observeStage?: ScanStageObserver,
+  hasNodeId?: (id: string) => boolean,
 ): ScanResult {
   const callStarted = performance.now();
   const calls = resolveDeferredCalls(fragment);
   emitStage("call_resolution", callStarted, observeStage);
-  const nodes = [...fragment.nodes, ...calls.nodes];
-  const edges = [...fragment.edges, ...calls.edges];
+  fragment.nodes.push(...calls.nodes);
+  fragment.edges.push(...calls.edges);
+  fragment.symbolLookups.length = 0;
+  fragment.importBindings.length = 0;
+  fragment.deferredCalls.length = 0;
+  const nodes = fragment.nodes;
+  const edges = fragment.edges;
   const knownIds = new Set(nodes.map((node) => node.id));
   for (const edge of edges) {
-    if (knownIds.has(edge.target) || !edge.target.includes(":*:")) continue;
+    if (!edge.target.includes(":*:")) continue;
+    if (
+      knownIds.has(edge.target)
+      || hasNodeId?.(edge.target)
+    ) continue;
     const [type, , ...nameParts] = edge.target.split(":");
     const placeholder: GraphNode = {
       id: edge.target,
@@ -1005,6 +1015,8 @@ export function finalizeProjectGraph(
   }
   const deduplicationStarted = performance.now();
   const result = deduplicateAndSort({ nodes, edges });
+  fragment.nodes.length = 0;
+  fragment.edges.length = 0;
   emitStage("deduplication", deduplicationStarted, observeStage);
   return { ...result, contractUnresolved: fragment.contractUnresolved };
 }

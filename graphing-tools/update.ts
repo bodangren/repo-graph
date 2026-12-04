@@ -14,6 +14,7 @@ import {
   type PartialPersistResult,
 } from "./persistence";
 import { scanProject } from "./scanner";
+import { scanSourceFilesInBatches } from "./batched-scan";
 import { applyCustomEdges } from "./config";
 import { syncNodeFts } from "./search";
 import {
@@ -111,6 +112,9 @@ export interface UpdateBenchmarkReceipt {
   peakRssBytes: number;
   rowCounts: { nodes: number; edges: number; files: number; ftsRows: number };
   fallback: boolean;
+  batches: number;
+  maxActiveProjects: number;
+  memoryLimitMiB: number | null;
 }
 
 /**
@@ -303,7 +307,7 @@ export function runUpdate(
       closure = discoverIncrementalClosure(
         db,
         changes,
-        options.closureBudget ?? DEFAULT_RECONCILIATION_CLOSURE_BUDGET,
+        updateClosureBudget(options.closureBudget),
         projectRoot,
       );
       if (closure.withinBudget) {
@@ -341,6 +345,39 @@ export function runUpdate(
     }
   }
 
+  if (fallbackReason === "affected-closure-too-large" && closure && isPath && dbPath) {
+    const fileCeiling = updateFileCeiling();
+    const expandedLimit = fileCeiling + 1;
+    const db = new Database(dbPath);
+    try {
+      closure = discoverIncrementalClosure(
+        db,
+        changes,
+        {
+          ...(options.closureBudget ?? DEFAULT_RECONCILIATION_CLOSURE_BUDGET),
+          maxFiles: expandedLimit,
+          maxRelationshipOwners: expandedLimit,
+        },
+        projectRoot,
+      );
+    } finally {
+      db.close();
+    }
+  }
+
+  let fallbackSourceFiles = closure?.scannedFiles ?? files;
+  let fallbackAffectedFiles = closure?.affectedFiles.map((entry) => entry.path) ?? files;
+  if (fallbackReason === "unsafe-resolution" && closure?.withinBudget) {
+    const db = isPath && dbPath ? new Database(dbPath) : dbOrPath as Database;
+    try {
+      const indexedPaths = readIndexedSourcePaths(db);
+      fallbackSourceFiles = indexedPaths.filter((path) => existsSync(path));
+      fallbackAffectedFiles = indexedPaths;
+    } finally {
+      if (isPath && dbPath) db.close();
+    }
+  }
+
   if (fallbackReason) {
     return runFullScanUpdate(
       dbOrPath,
@@ -355,6 +392,8 @@ export function runUpdate(
       repositoryFileCount,
       conflict,
       fallbackReason,
+      fallbackSourceFiles,
+      fallbackAffectedFiles,
       startedAt,
     );
   }
@@ -376,6 +415,15 @@ export function runUpdate(
     conflict,
     startedAt,
   );
+}
+
+function readIndexedSourcePaths(db: Database): string[] {
+  try {
+    return (db.prepare("SELECT path FROM files ORDER BY path").all() as Array<{ path: string }>)
+      .map((row) => resolve(row.path));
+  } catch {
+    return [];
+  }
 }
 
 function runBoundedUpdate(
@@ -472,6 +520,7 @@ function runBoundedUpdate(
     repositoryFileCount: Math.max(repositoryFileCount, graphFileCount),
     startedAt,
     dbOrPath,
+    batches: 1,
   });
   emitDiagnostic(options, {
     stage: "complete",
@@ -497,11 +546,26 @@ function runFullScanUpdate(
   repositoryFileCount: number,
   conflict: boolean,
   fallbackReason: UpdateFallbackReason,
+  candidateFiles: readonly string[],
+  candidateAffectedFiles: readonly string[],
   startedAt: number,
 ): RunUpdateResult {
-  const fullProject = ensureFullProject(project, projectRoot);
-  addRequestedSourceFiles(fullProject, [...files]);
-  const sourceFiles = fullProject.getSourceFiles().map((sourceFile) => sourceFile.getFilePath()).sort();
+  const requestedPaths = candidateFiles.length > 0
+    ? candidateFiles
+    : [...project.getSourceFiles().map((sourceFile) => sourceFile.getFilePath()), ...files];
+  const sourceFiles = [...new Set(requestedPaths.map((filePath) => resolve(filePath)))]
+    .filter((filePath) => existsSync(filePath))
+    .sort();
+  const ceiling = updateFileCeiling();
+  if (sourceFiles.length > ceiling) {
+    throw new Error(
+      `update closure exceeds REPO_GRAPH_UPDATE_MAX_FILES=${ceiling}; run repo-graph scan`,
+    );
+  }
+  const reconcilePaths = [...new Set([
+    ...candidateAffectedFiles,
+    ...changes.map((change) => change.path),
+  ].map((filePath) => resolve(filePath)))];
   const ownership = mergeOwnership(readOwnership(dbOrPath), options.packageMap);
   const packageMap = packageMapForPaths(projectRoot, sourceFiles, ownership);
   emitDiagnostic(options, {
@@ -510,34 +574,46 @@ function runFullScanUpdate(
     channel: "stderr",
     message: `full-scan fallback: ${fallbackReason}`,
   });
-  const snapshot = scanProject(fullProject, packageMap, () => undefined, projectRoot) as GraphSnapshot;
-  snapshot.edges.push(...appendCustomEdges(snapshot, options.customEdgeDefs));
+  const scan = scanSourceFilesInBatches(sourceFiles, projectRoot, packageMap);
+  const snapshot = scan.snapshot;
+  const customEdges = appendCustomEdges(
+    snapshot,
+    options.customEdgeDefs,
+    dbOrPath,
+    new Set(reconcilePaths),
+  );
+  const configuredEdgeTypes = [...new Set((options.customEdgeDefs ?? []).map((def) => def.type))]
+    .filter((type) => !SCANNER_EDGE_TYPES.includes(type as EdgeType));
+  if (configuredEdgeTypes.length > 0) snapshot.edges.push(...customEdges);
   const persistOptions = {
     projectRoot,
     packageMap,
     commitSha: options.commitSha,
     schemaVersion: currentVersion,
-    sourceFilePaths: sourceFiles,
+    reconcileFilePaths: reconcilePaths,
+    changedFilePaths: changes.map((change) => change.path),
+    deletedFilePaths: changes.filter((change) => !existsSync(change.path)).map((change) => change.path),
+    ...(configuredEdgeTypes.length > 0
+      ? { configuredEdges: { types: configuredEdgeTypes, edges: customEdges } }
+      : {}),
   };
-  if (typeof dbOrPath === "string") {
-    persistSnapshotAtomically(dbOrPath, snapshot, fullProject, persistOptions);
-  } else {
-    createSchema(dbOrPath);
-    persistGraph(dbOrPath, snapshot, fullProject, persistOptions);
-  }
+  const counts = typeof dbOrPath === "string"
+    ? persistPartialSnapshotAtomically(dbOrPath, snapshot, persistOptions)
+    : persistPartialGraph(dbOrPath, snapshot, persistOptions);
   const result = makeUpdateResult({
     changes,
     changedFiles: changes.map((change) => change.path),
     scannedFiles: sourceFiles,
-    affectedFiles: sourceFiles,
+    affectedFiles: reconcilePaths,
     previous,
     conflict,
     fallbackReason,
-    counts: fullMutationCounts(snapshot, sourceFiles, changes),
+    counts,
     graphFileCount,
     repositoryFileCount: Math.max(repositoryFileCount, graphFileCount, sourceFiles.length),
     startedAt,
     dbOrPath,
+    batches: scan.batches,
   });
   emitDiagnostic(options, {
     stage: "complete",
@@ -709,6 +785,29 @@ function fullMutationCounts(
   };
 }
 
+function updateClosureBudget(
+  supplied?: ReconciliationClosureBudget,
+): ReconciliationClosureBudget {
+  const base = supplied ?? DEFAULT_RECONCILIATION_CLOSURE_BUDGET;
+  const raw = process.env.REPO_GRAPH_MAX_RELATIONSHIP_OWNERS;
+  if (raw === undefined || raw.trim() === "") return base;
+  const maxRelationshipOwners = Number(raw);
+  if (!Number.isSafeInteger(maxRelationshipOwners) || maxRelationshipOwners < 0) {
+    throw new Error("Usage: REPO_GRAPH_MAX_RELATIONSHIP_OWNERS must be a non-negative integer");
+  }
+  return { ...base, maxRelationshipOwners };
+}
+
+function updateFileCeiling(): number {
+  const raw = process.env.REPO_GRAPH_UPDATE_MAX_FILES;
+  if (raw === undefined || raw.trim() === "") return 10_000;
+  const ceiling = Number(raw);
+  if (!Number.isSafeInteger(ceiling) || ceiling < 1) {
+    throw new Error("Usage: REPO_GRAPH_UPDATE_MAX_FILES must be a positive integer");
+  }
+  return ceiling;
+}
+
 function makeUpdateResult(input: {
   changes: readonly import("./contract").NormalizedChangedFile[];
   changedFiles: readonly string[];
@@ -722,6 +821,7 @@ function makeUpdateResult(input: {
   repositoryFileCount: number;
   startedAt: number;
   dbOrPath: Database | string;
+  batches: number;
 }): RunUpdateResult {
   const counts = input.counts;
   const fallback = input.fallbackReason
@@ -771,6 +871,9 @@ function makeUpdateResult(input: {
       peakRssBytes: process.memoryUsage().rss,
       rowCounts,
       fallback: !!input.fallbackReason,
+      batches: input.batches,
+      maxActiveProjects: 1,
+      memoryLimitMiB: null,
     },
     atomicity: {
       transactionallyPublished: true,

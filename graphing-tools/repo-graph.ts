@@ -452,11 +452,14 @@ async function handleScan(
     console.error(`Included ${extraFiles.length} file(s) from --include patterns`);
   }
 
+  const nodeCount = snapshot.nodes.length;
+  const edgeCount = snapshot.edges.length;
   const persistenceStarted = performance.now();
   persistSnapshotFromFilesAtomically(dbPath, snapshot, sourceFilePaths, {
     projectRoot: absProjectDir,
     packageMap,
     extraFiles,
+    releaseSnapshot: true,
   });
   writeScanDiagnostic({
     stage: "persistence",
@@ -465,7 +468,7 @@ async function handleScan(
   });
   const elapsed = Math.round(performance.now() - start);
   console.error(
-    `Scanned ${snapshot.nodes.length} nodes, ${snapshot.edges.length} edges in ${elapsed}ms`,
+    `Scanned ${nodeCount} nodes, ${edgeCount} edges in ${elapsed}ms`,
   );
 }
 

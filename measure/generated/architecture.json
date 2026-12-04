@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T18:15:46.729Z",
+  "generated_at": "2026-12-04T18:17:01.852Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -3522,7 +3522,7 @@
                 "type": "file",
                 "path": "runs/update_memory_bug_20261204/jr-green-b0bab35.log",
                 "extension": "log",
-                "size": 3573
+                "size": 3755
               }
             ]
           },
@@ -4838,7 +4838,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 167724
+            "size": 167934
           }
         ]
       },

@@ -81,7 +81,8 @@ The binary stops before it exhausts memory.
 Receipts prove the fix on the monorepo and install the binary.
 
 - [ ] Task: Receipts R1 (7-file update on the monorepo copy under a 4G cap, peak below 1 GB), R2 (full scan under a 4G cap, below 3 GB, batch-200 curve check), R3 (tiny-limit guard, exit 4, DB unchanged), R4 (binary rebuilt, installed, smoke tested)
-- [~] Task: Red Phase 4 — docs contract test `graphing-tools/update-memory-docs.test.ts` (DOC-1) — 1d0be9b
+- [x] Task: Red Phase 4 — docs contract test `graphing-tools/update-memory-docs.test.ts` (DOC-1) — 1d0be9b
     - Evidence: Red tests committed in 1d0be9bc33817b7a846ad476122eb9a09af7d486; Red run: 1 pass (harness control, by design), 10 fail (guard, ceiling, stages, receipt fields — docs name none of the variables yet); typecheck clean; EXISTING_SET 682 pass, 0 fail; Phase 2 and Phase 3 files 26 pass, 0 fail. Green must edit: README.md, graphing-tools/README.md, .agents/skills/build-graph/SKILL.md (Commands section).
-- [ ] Task: Docs (README.md, graphing-tools/README.md, build-graph SKILL.md) and the docs test
+- [x] Task: Docs (README.md, graphing-tools/README.md, build-graph SKILL.md) and the docs test — 2c847cd
+    - Evidence: implementation commit 2c847cd45b624ab022e2da6096eec6fae13bee40; `graphing-tools/update-memory-docs.test.ts`: 11 pass, 0 fail.
 - [ ] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md)

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T16:52:23.346Z",
+  "generated_at": "2026-12-04T16:58:04.122Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1626,7 +1626,7 @@
                 "type": "file",
                 "path": "tracks/update_memory_bug_20261204/plan.md",
                 "extension": "md",
-                "size": 4592
+                "size": 4716
               },
               {
                 "type": "file",
@@ -3484,6 +3484,12 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/update_memory_bug_20261204/jr-green-95cb7e0.log",
+                "extension": "log",
+                "size": 3617
+              },
+              {
+                "type": "file",
                 "path": "runs/update_memory_bug_20261204/strategy-3369281.log",
                 "extension": "log",
                 "size": 4303
@@ -4808,7 +4814,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 167051
+            "size": 167261
           }
         ]
       },

@@ -34,7 +34,9 @@ The fix removes the growth found in Phase 1.
 - [x] Task: Green Phase 2 — the fix for the unbounded growth
     - Evidence: implementation commit a4345e9c196a6bc40457b5b2dc58a92c42c67448; targeted Red command: 7 pass, 0 fail; EXISTING_SET: 682 pass, 0 fail; FULL: 1446 pass, 7 skip, 0 fail; R1: 583,908 kB peak, 621 files, 23 batches; R2: 1,947,680 kB peak, batch 20 at 326 MiB and batch 200 at 422 MiB.
     - [x] Additive `benchmark` fields: `batches`, `maxActiveProjects`, `memoryLimitMiB` (RA-12).
+        - Evidence: a4345e9c196a6bc40457b5b2dc58a92c42c67448.
     - [x] `updateFiles` stays (RA-3).
+        - Evidence: a4345e9c196a6bc40457b5b2dc58a92c42c67448.
 - [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
 ---

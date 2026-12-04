@@ -1,0 +1,67 @@
+Review B (security, validation, robustness) at 0ed2987, Phases 2 and 3 of update_memory_bug_20261204.
+
+Verdict: PASS. No blocking finding.
+
+Scope and baseline.
+- HEAD = 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221 = role_base_sha = audited_head_sha. Tracked files clean.
+- phase_base_sha = 7f50ab6b97af472ced02437f27905c899188ff40. Phase 2 base 30da05d2dd7b84423becc9bc9f63f9112d317947.
+- Delta 30da05d..0ed2987 changes eight product files: memory-guard.ts (new), update.ts, batched-scan.ts, scanner-core.ts, persistence.ts, repo-graph.ts, affected.ts, impact.ts. graphing-tools/contract.ts is unchanged.
+
+Check 1, hostile environment values.
+- parseMemoryLimit rejects negative, float, hex, exponent, unicode-digit, NUL, bidi, 2^53+1 and 1e6-character values. 38 values tested.
+- The error message never echoes the raw value. No control character reaches stderr.
+- A NUL cannot enter the environment at exec. The spawn call rejects it first.
+- 0 and off/OFF/` off ` disable the guard. 00, 0.0, 0x0 and `0 ` variants do not.
+- A 1 MiB limit stops at the first check (update-load) with exit 4. It does not loop.
+
+Check 2, remaining growth paths.
+- The fallback ceiling runs before the scan. Ceiling 64 stops a 65-file closure and leaves the bytes unchanged; ceiling 65 passes.
+- The expanded closure is bounded by ceiling+1 owners and files.
+- 42 batches stayed flat: 167 MiB at batch 1, 176 MiB at batch 42, peak 237 MiB at persist. The per-batch Project is released.
+- Residual N2: one large file is not byte-bounded. A 2.33 MB file with 20 000 declarations gave 898 MiB and 123 s. The guard cannot check inside that file.
+
+Check 3 and 5, failure atomicity and the exit path.
+- 23 SIGTERM, SIGKILL and SIGINT trials. integrity_check ok in every case. The recovered database was the pristine content or the full update, never a torn mix.
+- A -journal can remain after a signal. The next open rolls it back.
+- No repo-graph-batch-snapshot-* directory was left behind.
+- The guard stop uses exit 4, prints the exact message, keeps the database byte-identical and prints no stack line or home path.
+
+Check 4, guard error path and JSON.
+- checkMemoryBudget only throws. It writes no file.
+- The --json error object parsed in every case. The stage is a literal at every call site, so a hostile stage is not reachable.
+
+Check 6, concurrency.
+- Two simultaneous updates: one kept exit 0, the other got exit 4 with `database is locked`. Integrity stayed ok. This is the pre-existing single-writer behavior; the fix adds short-lived read opens only.
+
+A2 and A6.
+- A2 not applicable: no draft-to-published flow and no named subject.
+- A6 not triggered: measure/tracks.md does not claim a resolved security state. The internal spec D3 claim about affected per depth is not met (N1).
+
+Tests.
+- Focused run: 20 pass, 0 fail, 179 expect calls, 2 files, 13.82 s.
+- Command: TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c `CI=true bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts`.
+
+Memory rule.
+- The 1280-file scan and the 2.33 MB file ran inside heavy-run with a 4G cap.
+- The other probes used generated projects of at most 80 files under the review TMPDIR.
+- No probe touched the 1.2 GB monorepo database or the reading-standard-base worktree.
+
+Open nonblocking findings: N1 (affected guard placement), N2 (single large file not byte-bounded), N3 (Number() leniency on the ceiling and owner cap), N4 (-journal after a signal), N5 (limit re-parsed per check on some verbs), N6 (finalize holds the full snapshot), N7 (concurrent update lock behavior).
+
+Route.
+- First route opencode/mimo-v2.6-flash-free hit its free limit. Used route: opencode/deepseek-v4.1-flash#high.
+- Review A also runs on DeepSeek this round. No other route was open. The method split is kept.
+
+MEASURE_AGENT_RESULT
+status: pass
+role: review-b
+track: update_memory_bug_20261204
+phase: Phase 3 — Memory guard
+phase_base_sha: 7f50ab6b97af472ced02437f27905c899188ff40
+role_base_sha: 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221
+audited_head_sha: 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221
+result_json: measure/runs/update_memory_bug_20261204/review-b-security-0ed2987.json
+blocking_findings: 0
+retry_recommendation: none
+handoff: No blocker. The guard parses hostile values, stops with exit 4 before the transaction, leaves the database byte-identical, prints valid JSON and no stack trace. 42 batches stayed flat (167 to 184 MiB). Kill trials left integrity_check ok. N1 and N2 fit measure/tech-debt.md: the affected verb checks the budget before the walk, and a single large file is not byte-bounded (2.33 MB gave 898 MiB). N3 to N7 are nits: Number() leniency on the ceiling and owner cap, a -journal after a signal, a per-check env re-parse, the full snapshot held at finalize, and the single-writer lock. Review A and B share the DeepSeek family this round.
+END_MEASURE_AGENT_RESULT

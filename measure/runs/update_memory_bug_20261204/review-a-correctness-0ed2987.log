@@ -1,0 +1,59 @@
+# Review A — correctness, architecture, test meaning
+
+Track: update_memory_bug_20261204. Phases 2 and 3. Report-only.
+Route: opencode/deepseek-v4.1-flash#high.
+
+## Provenance
+
+- `git rev-parse HEAD` = 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221 = role_base_sha.
+- audited_head_sha = 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221 = HEAD.
+- phase_base_sha = 7f50ab6b97af472ced02437f27905c899188ff40 (Phase 3). Phase 2 base = 30da05d2dd7b84423becc9bc9f63f9112d317947.
+- Tracked files are clean. The audit diff is 30da05d..0ed2987.
+
+## Gate results
+
+- Targeted guard and fallback tests: 20 pass, 0 fail, 179 expect calls, 13.5 s.
+- `bun run typecheck` exit 0. `bun run typecheck:compat` exit 0.
+- `bun run doctor` exit 0 ("Doctor passed").
+- EXISTING_SET: 682 pass, 0 fail, 29729 expect calls, 30 files, 77.6 s.
+- FULL: 1459 pass, 7 skip, 0 fail, 46832 expect calls, 1466 tests, 72 files, 155.9 s. The plan claim matches.
+
+## Measurements and checks
+
+- R1 (7 incident files on a fresh monorepo DB copy, default guard, heavy-run 4G): exit 0, maximum RSS 582,672 kB (569 MiB), wall 6:05.68, 621 scanned files, 23 batches, memoryLimitMiB 4096. Under the 1 GB target. The default guard did not stop the run.
+- Check 1 (bounded fallback versus a fresh scan on this repo): nodes equal (7754), files equal (123), edges differ by 30, reach differs by 60. The difference is `external-module:ts-morph` against `file:.../node_modules/ts-morph/lib/ts-morph.d.ts`. Pre-fix 95cb7e0 matches the fresh scan exactly. A minimal local fixture (exp6) shows the same swap for `dep` and shows the pre-fix bounded update keeps the file target. Blocking B1.
+- Check 2 (closure past the owner cap): a 301-leaf fixture; the default closure excludes 45 leaves (leaf6 to leaf50). After `update hub.ts`, affectedFileCount 302 and the new leaf6 node `leafSixProbe` exists. The closure is complete.
+- Check 3 (scan result unchanged): pre-fix and HEAD scans of this repo and of the 301-file fixture give identical nodes, edges, files, reach and id checksums. A 6404-file 202-batch fixture scans to the same counts in both versions. Post-fix per-batch heap is flat at 21 MiB; RSS moves 171 to 178 MiB (+7 MiB). The monorepo R2 receipt remains the D2 proof.
+- Check 4 (guard): parse, exit codes, exact message, JSON shape, placement before persist and atomicity match spec D3 and RA-8 to RA-11. parseMemoryLimit rejects '+64', Arabic-Indic digits, '64_000', '0x40', '1e2', unsafe integers, 'null' and whitespace-only. It disables on 'Off', 'OFF ' and ' off '.
+- Check 5 (mutations): 11 of 12 mutants killed. The update-scan removal survives all 20 tests. See N1.
+- Check 6 (memory target): R1 measured as above. The full monorepo scan was not re-run; verify-notes.md:37 records 1.96 GB and the batch curve.
+
+## Findings
+
+- B1 blocking: bounded fallback differs from a full rescan for import targets outside the closure (30 edges, 60 reach rows on this repo; minimal repro in exp6).
+- N1: a mutant that removes the update-scan check survives all 20 tests; G7 does not pin the update-scan or reach-rebuild call sites. G2 does not prove the pre-persist placement.
+- N2: affected-depth check runs before the traversal, not per depth.
+- N3: M2 batch-count assertion holds only for a one-tsconfig fixture.
+- N4: files metadata for a rescanned reverse importer is not refreshed unless it is a declared change.
+- N5: plan R1 evidence agrees with the measured peak (N5 is informational).
+- N6: no test asserts the --json error fields beyond `code`.
+
+MEASURE_AGENT_RESULT
+schema_version: 1
+role: review-a
+track: update_memory_bug_20261204
+phase: Phase 3 — Memory guard
+baseline_sha: 30da05d2dd7b84423becc9bc9f63f9112d317947
+role_base_sha: 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221
+phase_base_sha: 7f50ab6b97af472ced02437f27905c899188ff40
+audited_head_sha: 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221
+status: fail
+summary: Gates pass (20 targeted, 682 EXISTING_SET, 1459 FULL pass, 7 skip, 0 fail; typecheck, compat and doctor exit 0). The 7-file update peaks at 569 MiB under the default guard. The closure is complete past the owner cap. One blocking finding: the bounded fallback writes external-module targets for imports that resolve outside the closure; scan and the pre-fix update write the real file target (30 edges, 60 reach rows on this repo). Nonblocking: the update-scan removal mutant survives, and the affected-depth check is not per depth.
+retry_recommendation: retry_implementation
+confidence: high
+route: opencode/deepseek-v4.1-flash#high
+blocking_findings: B1 bounded fallback differs from a full rescan for imports resolved outside the closure (30 edges, 60 reach rows on this repo; exp6 minimal repro).
+nonblocking_findings: N1 update-scan removal mutant survives all tests; N2 affected-depth check is not per depth; N3 M2 formula is fixture-specific; N4 stale files metadata for undeclared reverse importers; N5 plan R1 evidence agrees; N6 --json error fields beyond code are untested.
+END_MEASURE_AGENT_RESULT
+
+RESULT: FAIL

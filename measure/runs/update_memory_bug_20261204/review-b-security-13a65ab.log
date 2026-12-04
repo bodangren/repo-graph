@@ -1,0 +1,63 @@
+Review B (security, validation, robustness), round 2, at 13a65ab. Phases 2 and 3 of update_memory_bug_20261204.
+
+Verdict: PASS. No blocking finding.
+
+Baseline and scope.
+- HEAD = 13a65ab537439d7163996ae5442c0883161deafe = role_base_sha = audited_head_sha. Tracked files clean.
+- phase_base_sha = 7f50ab6b97af472ced02437f27905c899188ff40.
+- Fix diff 0ed2987..13a65ab changes affected.ts, impact.ts, batched-scan.ts, update.ts, two test files and measure artifacts. persistence.ts, memory-guard.ts, repo-graph.ts and contract.ts are unchanged.
+
+N1 is withdrawn.
+- affected.ts:274-275 now checks the budget inside the per-depth loop, before each query.
+- affected.ts:373-379 does the same for the reach derivation loop. impact.ts:476-479 passes the injected memory per frontier.
+- D1a and D1b inject a reader and assert the throw and exactly 3 reads over depth 6.
+- The round-1 pre-loop burst is gone.
+
+CHECK 1, injected reader reach.
+- runAffected, runImpact and runUpdate accept an optional memory option.
+- The CLI passes no memory option (repo-graph.ts:700, :899, :546-550).
+- No environment value maps to memory. Unknown flags are positional.
+- The CLI still uses the real reader and REPO_GRAPH_MAX_RSS_MB.
+
+CHECK 2, resolver change.
+- The resolver accepts a target when it is planned or exists (batched-scan.ts:268).
+- It returns a path string only. scanner-core.ts has no readFileSync and resolveImportPath only stats.
+- p10: a leaf imports ../outside.ts outside the src include. At chmod 000 the update exits 4 EACCES, the database hash is unchanged, and the file is unchanged. At chmod 644 the scan and the update record the same target.
+- The plain scan of the same tree also reads outside.ts at chmod 000 (exit 4 EACCES), so the update reads no file the scan would not read.
+- The guard still runs before the persist transaction. persistence.ts is unchanged, and the check at :239 precedes db.transaction at :261.
+
+CHECK 3, reruns on the new head.
+- p2: a 1 MiB limit stops at update-load with exit 4, a valid JSON error object, an unchanged database, no sidecar, integrity ok, and no stack line or home path. 14 hostile parse values keep exit 2.
+- p3b: 14 SIGKILL/SIGTERM trials on the forced-fallback update. Every recovered database had integrity_check ok and 82 nodes, 81 edges, 81 files. The state was the pristine bytes or the completed update. No leftover stage directory.
+- p8: 42 batches, 175 MiB at batch 1, 175 MiB at batch 42, max 186 MiB, peak 238 MiB at persist.
+
+CHECK 4, focused tests.
+- 26 pass, 0 fail, 211 expect calls, 2 files, 21.20 s.
+- Command: TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c `CI=true bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts`.
+
+New nonblocking findings.
+- N8: the per-depth loop hangs on `--depth 1000000000` or `--depth Infinity` because cli.ts:36-39 does not validate the flag. p9: depth 3 returns in 0.3 s; both huge values were still running at 8 s and were killed. Valid depths are correct, memory stays flat, and no file is touched.
+- N9: an unreadable imported .ts outside the include aborts scan and update with a raw EACCES. p10 shows the database unchanged and the file unchanged.
+
+Carried nonblocking findings: N2 (single large file, tech-debt per PM), N3 (Number() leniency), N4 (-journal after a signal), N5 (limit re-parsed per check), N6 (full snapshot held at finalize), N7 (single-writer lock).
+
+Registry and parity.
+- A2 not applicable. A6 not triggered.
+- No CONTEST items. N1 is withdrawn by a fix and its tests.
+- Route parity is not filed as a violation, per the PM.
+
+Route: opencode/deepseek-v4.1-flash#high (ra-quota 7970).
+
+MEASURE_AGENT_RESULT
+status: pass
+role: review-b
+track: update_memory_bug_20261204
+phase: Phase 3 — Memory guard
+phase_base_sha: 7f50ab6b97af472ced02437f27905c899188ff40
+role_base_sha: 13a65ab537439d7163996ae5442c0883161deafe
+audited_head_sha: 13a65ab537439d7163996ae5442c0883161deafe
+result_json: measure/runs/update_memory_bug_20261204/review-b-security-13a65ab.json
+blocking_findings: 0
+retry_recommendation: none
+handoff: No blocker. N1 is fixed and pinned by D1a/D1b. The injected reader is unreachable from the CLI, the resolver reads no file the scan does not read, and the guard still runs before the persist transaction. Reruns: 1 MiB stop exit 4 with an unchanged database and no stack trace, 14 kills with integrity_check ok, 42 flat batches. New N8 (huge or Infinity --depth hangs the per-depth loop) and N9 (unreadable imported .ts gives EACCES) fit measure/tech-debt.md with N2. Focused run: 26 pass, 0 fail. Route parity is not filed, per the PM.
+END_MEASURE_AGENT_RESULT

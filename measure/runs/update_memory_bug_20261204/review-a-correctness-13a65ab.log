@@ -1,0 +1,52 @@
+# Review A round 2 — correctness, architecture, test meaning
+
+Track: update_memory_bug_20261204. Phase 3 — Memory guard. Report-only.
+Route: opencode/deepseek-v4.1-flash#high.
+
+## Provenance
+
+- HEAD = 13a65ab537439d7163996ae5442c0883161deafe = role_base_sha = audited_head_sha.
+- phase_base_sha = 7f50ab6b97af472ced02437f27905c899188ff40.
+- Tracked files are clean. The fix diff is 0ed2987..13a65ab.
+- User files: `graphing-tools/batched-scan.ts`, `update.ts`, `affected.ts`, `impact.ts`. The two test files gained E1 to E3 and D1a, D1b, D2.
+
+## Results
+
+- B1 is fixed. exp6 (root tsconfig, 40 hub importers, `dep` from node_modules) and the repository contract.ts comparison match a fresh scan in nodes, edges, files and reach: 0 differences in each table. exp6: 44 nodes, 44 edges, 42 files, 42 reach rows. Repository: 7,754 nodes, 10,060 edges, 123 files, 65,484 reach rows. The dep import target is `file:.../node_modules/dep/index.d.ts` in both the update and the fresh scan.
+- Scan identity: the HEAD scan of the repository tree and the 95cb7e0 scan give 0 differences in all tables and the same id checksum `c1c82dd3679f727fdc9a21ee3449b6437b51e1bdcf8fdafc5eb5b04b774d6610`.
+- R1 memory: fresh monorepo DB copy, 7 incident files, default guard, heavy-run 4G. Exit 0, maximum RSS 587,120 kB (573 MiB), wall 6:06.92, 621 scanned files, 23 batches, one active project, limit 4096.
+- R1 targets: external-module edges 12,458 -> 11,621; node_modules file targets 10 -> 652; nodes 170,864 and edges 229,568 unchanged; files 6,050 unchanged. The resolver adds only `existsSync(target)`; it loads no file outside the closure.
+- N1: the update-scan removal mutant gives exit 1, 15 pass, 1 fail: D2.
+- N2: the affected-depth outside-loop mutant gives exit 1, 15 pass, 1 fail: D1a. The impact-depth outside-loop mutant gives exit 1, 15 pass, 1 fail: D1b. The checks are inside their loops (affected.ts:275, :375; impact.ts:479).
+- Gates: targeted 26 pass, 0 fail, 211 expect calls. typecheck and doctor exit 0. FULL 1465 pass, 7 skip, 0 fail, 46,864 expect calls, 1,472 tests, 72 files, 178.2 s.
+
+## Findings
+
+- No blocking finding. B1, N1 and N2 are fixed.
+- R2-N1 (observation): the shared resolver change also affects the batched `scan` path. Package imports now target declaration files instead of `external-module:` placeholders. This aligns batched scan with the monolithic scan and with update. No spec line pins the old form; the full suite passes.
+- R2-N2 (residual): the reach-rebuild site has no behavioural test; its removal is killed only by G7. The site is present and sits before the transaction.
+
+## Plan evidence
+
+- plan.md and jr-green-63bf92b.log claim targeted 26, FULL 1465/7/0, R1 590,972 kB, external-module 12,458 -> 11,621. My runs agree within normal run noise.
+
+MEASURE_AGENT_RESULT
+schema_version: 1
+role: review-a
+track: update_memory_bug_20261204
+phase: Phase 3 — Memory guard
+baseline_sha: 30da05d2dd7b84423becc9bc9f63f9112d317947
+role_base_sha: 13a65ab537439d7163996ae5442c0883161deafe
+phase_base_sha: 7f50ab6b97af472ced02437f27905c899188ff40
+audited_head_sha: 13a65ab537439d7163996ae5442c0883161deafe
+status: pass
+summary: Round 2 passes. B1 is fixed (update and fresh scan match in nodes, edges, files and reach on exp6 and the repository). The scan checksum is unchanged against 95cb7e0. The 7-file monorepo update peaks at 573 MiB with the default guard. N1 is fixed (D2 kills the update-scan removal) and N2 is fixed (D1a and D1b kill the outside-loop mutants). Targeted 26 pass, typecheck and doctor pass, FULL 1465 pass, 7 skip, 0 fail.
+retry_recommendation: none
+confidence: high
+route: opencode/deepseek-v4.1-flash#high
+blocking_findings: none.
+nonblocking_findings: R2-N1 the resolver change also makes batched scan target declaration files (external-module 12,458 to 11,621; total edges unchanged); R2-N2 reach-rebuild has no behavioural test and is pinned only by G7.
+test_strategy_violations: none.
+END_MEASURE_AGENT_RESULT
+
+RESULT: PASS

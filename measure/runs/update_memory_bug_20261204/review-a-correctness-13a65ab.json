@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "update_memory_bug_20261204",
+  "phase": "Phase 3 — Memory guard",
+  "baseline_sha": "30da05d2dd7b84423becc9bc9f63f9112d317947",
+  "role_base_sha": "13a65ab537439d7163996ae5442c0883161deafe",
+  "phase_base_sha": "7f50ab6b97af472ced02437f27905c899188ff40",
+  "audited_head_sha": "13a65ab537439d7163996ae5442c0883161deafe",
+  "status": "pass",
+  "summary": "Round 2 passes. B1 is fixed: the exp6 dep fixture and the repository contract.ts comparison match a fresh scan in nodes, edges, files and reach (0 differences). The edge `leaf0 -> node_modules/dep/index.d.ts` is restored, and the repository update holds 7754 nodes, 10060 edges, 123 files and 65484 reach rows, equal to the fresh scan. The resolver change leaves this repository's scan checksum unchanged against 95cb7e0 (c1c82dd3...), and it loads no file outside the closure: the 7-file monorepo update exits 0 at 587,120 kB peak (573 MiB), 621 scanned files, 23 batches, default guard active. External-module edge targets fall from 12,458 to 11,621 and node_modules file targets rise from 10 to 652, with the edge count unchanged at 229,568. N1 is fixed: removing the update-scan check fails D2. N2 is fixed: moving the affected-depth check outside its loop fails D1a, and moving the impact-depth check outside its loop fails D1b. Targeted tests 26 pass, typecheck and doctor exit 0, and the full suite is 1465 pass, 7 skip, 0 fail.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "R2-N1 [Observation, contract change] review-a: the shared resolver change also affects the batched `scan` path (scanProjectBatches uses createModuleResolver). A batched scan with package imports now writes file targets for existing declaration files instead of `external-module:` placeholders. The monorepo update receipt shows the effect: external-module targets fall from 12,458 to 11,621, node_modules file targets rise from 10 to 652, and the total edge count stays 229,568. This aligns the batched scan with the monolithic scan and with `update`, so it supports the B1 contract. No spec line pins the old `external-module:` form, and the full suite passes. Proposed follow-up (not a fix blocker): state the resolved-target rule in the scanner docs or the test strategy so a later change does not revert it.",
+    "R2-N2 [Test meaning, residual] review-a: the `update-scan` site is now pinned behaviourally by D2, but the `reach-rebuild` site still has no behavioural test. Removing that call is killed only by G7, which checks that persistence.ts contains some `checkMemoryBudget(` call. The site is present and I read it at persistence.ts:148 and :238 before the transaction. Proposed follow-up: assert the exact stage string or add a live stop at a limit between the scan peak and the persist peak."
+  ],
+  "test_strategy_violations": [],
+  "evidence": [
+    "Provenance: `git rev-parse HEAD` = 13a65ab537439d7163996ae5442c0883161deafe = role_base_sha = audited_head_sha. `git status --porcelain --untracked-files=no` is empty. The fix diff is 0ed2987..13a65ab (production: batched-scan.ts, update.ts, affected.ts, impact.ts).",
+    "Check 1 (B1): exp6 minimal repro (root tsconfig, src/hub.ts with 40 importers, src/main.ts importing node_modules/dep, REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=8). Update vs fresh scan: nodes 44/44 (0 differences), edges 44/44 (0), files 42/42 (0), reach 42/42 (0). The dep import target is `file:.../node_modules/dep/index.d.ts` in both. Repository contract.ts comparison: update vs fresh scan nodes 7754/7754 (0), edges 10060/10060 (0), files 123/123 (0), reach 65484/65484 (0).",
+    "Check 2 (scan identity): HEAD scan of the repository tree and the 95cb7e0 scan of the same tree match in nodes, edges, files and reach (0 differences), with the same id checksum c1c82dd3679f727fdc9a21ee3449b6437b51e1bdcf8fdafc5eb5b04b774d6610. The fix only adds `existsSync(target)` to the module resolver; the monolithic scan path does not use it.",
+    "Check 2 (memory on the monorepo): fresh copy of oom-update/graph-4g-installed.db, 7 incident files, default guard, heavy-run 4G. Exit 0. /usr/bin/time -v maximum RSS 587,120 kB (573 MiB). Wall 6:06.92. mode full-rescan, scannedFileCount 621, batches 23, maxActiveProjects 1, memoryLimitMiB 4096, rowCounts nodes 170864, edges 229568, files 6050. Before/after counts: external-module 12,458 -> 11,621; node_modules file targets 10 -> 652; nodes 170,864 both; edges 229,568 both; files 6,050 both. The resolver reads no file outside the closure; it only adds an existsSync check to a resolved path.",
+    "Check 3 (N1): a scratch copy mutant that removes both update-scan checks gives exit 1, 15 pass, 1 fail. The failing test is `memory guard — fix-round per-depth and update-scan checks (r2: D1-D2) > D2: the update-scan check fires with an injected reader and leaves the DB unchanged`.",
+    "Check 3 (N2): a scratch copy mutant that moves the affected-depth check outside the per-depth loop gives exit 1, 15 pass, 1 fail: `D1a: the affected walk checks the budget once per depth level`. The impact-depth variant gives exit 1, 15 pass, 1 fail: `D1b: the impact walk checks the budget once per depth level`. Code read confirms both checks are inside their loops (affected.ts:275 and :375; impact.ts:479).",
+    "Gates at HEAD: targeted `bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts` gives 26 pass, 0 fail, 211 expect calls, 20.6 s. `bun run typecheck` and `bun run doctor` exit 0. FULL through heavy-run: 1465 pass, 7 skip, 0 fail, 46864 expect calls, 1472 tests across 72 files, 178.2 s.",
+    "Plan evidence (A5): plan.md fix-round evidence cites targeted 26 pass and FULL 1465 pass, 7 skip, 0 fail; my runs agree. The plan records R1 peak 590,972 kB and external-module 12,458 -> 11,621; my R1 run gives 587,120 kB and the same edge counts. jr-green-63bf92b.log records the same figures. No claim in the fix round overstates the tests.",
+    "Framework anti-pattern check: the fix round changed no orchestration script, contract test or registry file, so the framework-wide A1 to A11 checks do not apply. A3: D1a and D1b count labelled reads in a named variable, not digits. A4: the E1 edge diff assertion prints the only-updated and only-fresh rows and requires both lists empty, so a missing deliverable cannot pass. A5: the plan counts match the real runs.",
+    "Process note: no large run went outside heavy-run. Scratch lives under /home/daniebo/.cache/repo-graph-scratch/review-a-13a65ab/ with its own TMPDIR. The only repository writes are the result JSON, the log, and the mutation runner under measure/runs/update_memory_bug_20261204/. The PM accepted this DeepSeek review route; family parity is not a finding."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain --untracked-files=no; git diff --stat 0ed2987..13a65ab; git diff 0ed2987..13a65ab -- graphing-tools",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts\"",
+    "TMPDIR=<scratch>/tmp CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run typecheck && bun run doctor\"",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && /usr/bin/time -v timeout -k 10 900 bun graphing-tools/repo-graph.ts update <r1.db> <7 incident files> --json\"",
+    "bun -e (copy base.db to upd-fixed.db in exp6 and exp1; update with REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=8)",
+    "bun -e (compare nodes, edges, files and reach multisets: exp6 upd-fixed vs fresh, exp1 upd-fixed vs fresh2)",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun graphing-tools/repo-graph.ts scan <repo tree copy> <head-scan.db>\"",
+    "bun -e (scan identity: head-scan.db vs the 95cb7e0 prefix-scan.db, all tables and id checksum)",
+    "bun -e (external-module and node_modules edge counts in graph-4g-installed.db and the updated r1.db)",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun measure/runs/update_memory_bug_20261204/review-a-mutants-13a65ab.ts\"",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\""
+  ],
+  "changed_files": [
+    "measure/runs/update_memory_bug_20261204/review-a-correctness-13a65ab.json",
+    "measure/runs/update_memory_bug_20261204/review-a-correctness-13a65ab.log",
+    "measure/runs/update_memory_bug_20261204/review-a-mutants-13a65ab.ts"
+  ],
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "Update and fresh scan match in nodes, edges, files and reach on the exp6 dep fixture and the repository (0 differences in each table)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "D2 kills the update-scan removal mutant and D1a/D1b kill the outside-loop mutants; the reach-rebuild site remains pinned only by G7."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 4,
+      "evidence": "The fix touches four production files and two test files; the shared resolver also changes batched scan targets (external-module 12,458 to 11,621 in the R1 receipt)."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "The R1 receipt (587,120 kB, 621 files, 23 batches), targeted 26 pass, full suite 1465 pass, and the plan figures agree with my runs."
+    }
+  ]
+}

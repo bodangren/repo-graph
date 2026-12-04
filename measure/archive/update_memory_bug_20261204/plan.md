@@ -24,13 +24,13 @@ The fix removes the growth found in Phase 1.
 
 - [x] Task: Red Phase 2 — regression test in `graphing-tools/update-memory.test.ts` (FX-M1, M1 to M6; mutations MU1 to MU6) — 9f8e523
     - Evidence: Red tests committed in 9f8e52388bca1a1c35bcf68580b4c4b0ea80c0db; Red run: 2 pass (FX-M1, M3), 5 fail (M1, M2, M4, M5, M6); typecheck clean; EXISTING_SET 682 pass, 0 fail.
-    - [ ] FX-M1: fixture control (hub with 301 importers, closure over budget).
-    - [ ] M1: child update takes the bounded fallback (exit 0, `batches >= 2`, `maxActiveProjects === 1`).
-    - [ ] M2: batch count matches the chunking.
-    - [ ] M3: child VmHWM peak below 800 MiB.
-    - [ ] M4: 1-file bounded update (`mode: incremental`, `batches === 1`).
-    - [ ] M5: static check (`updateFiles` stays, no `ensureFullProject` in the fallback).
-    - [ ] M6: ceiling (`REPO_GRAPH_UPDATE_MAX_FILES=32` on a 64-file closure, exit 4, DB unchanged).
+    - [x] FX-M1: fixture control (hub with 301 importers, closure over budget).
+    - [x] M1: child update takes the bounded fallback (exit 0, `batches >= 2`, `maxActiveProjects === 1`).
+    - [x] M2: batch count matches the chunking.
+    - [x] M3: child VmHWM peak below 800 MiB.
+    - [x] M4: 1-file bounded update (`mode: incremental`, `batches === 1`).
+    - [x] M5: static check (`updateFiles` stays, no `ensureFullProject` in the fallback).
+    - [x] M6: ceiling (`REPO_GRAPH_UPDATE_MAX_FILES=32` on a 64-file closure, exit 4, DB unchanged).
 - [x] Task: Green Phase 2 — the fix for the unbounded growth — a4345e9
     - Evidence: implementation commit a4345e9c196a6bc40457b5b2dc58a92c42c67448; targeted Red command: 7 pass, 0 fail; EXISTING_SET: 682 pass, 0 fail; FULL: 1446 pass, 7 skip, 0 fail; R1: 583,908 kB peak, 621 files, 23 batches; R2: 1,947,680 kB peak, batch 20 at 326 MiB and batch 200 at 422 MiB.
     - [x] Additive `benchmark` fields: `batches`, `maxActiveProjects`, `memoryLimitMiB` (RA-12).
@@ -49,18 +49,18 @@ The binary stops before it exhausts memory.
 - [x] Task: Red Phase 3 — guard tests in `graphing-tools/memory-guard.test.ts` (G1 to G7; mutations MU6 to MU10; `REPO_GRAPH_MAX_RELATIONSHIP_OWNERS`) — e2db7c9
     - Evidence: Red tests committed in e2db7c9a86af0047a5977f224c6c44b32e120974; Red run: 1 pass (G4), 12 fail (G1, G2, G3, G5, G5b, G6, G7, S1, S2, S3, S4, S5); typecheck clean; EXISTING_SET 682 pass, 0 fail; Phase 2 file 7 pass, 0 fail.
     - Evidence: Red fix-round tests committed in b5da178f6f65f84ee885ba8bc31c3fa99c1167f1; E1 assertion corrected in 63bf92b94310fefe20ede1a19f0512297153ce9d. The committed Red suite was not edited during Green.
-    - [ ] G1: tiny limit stops with exit 4 and the exact message, DB unchanged.
-    - [ ] G2: hash, mtime, and file count unchanged after the stop, no sidecar file.
-    - [ ] G3: default limit passes with `memoryLimitMiB === 4096`.
-    - [ ] G4: `0` and `off` disable the guard with `memoryLimitMiB === null`.
-    - [ ] G5: invalid values are usage errors with exit 2 and `Usage:` text; empty string means unset.
-    - [ ] G6: unit tests of the parser and of `checkMemoryBudget`.
-    - [ ] G7: static check of the guard call sites.
-    - [ ] S1: the scan verb stops at the `scan-batch` stage.
-    - [ ] S2: the update verb stops at the `update-load` stage.
-    - [ ] S3: the affected verb stops at the `affected-depth` stage.
-    - [ ] S4: the impact verb stops at the `impact-depth` stage.
-    - [ ] S5: every limit band stops with the same message contract.
+    - [x] G1: tiny limit stops with exit 4 and the exact message, DB unchanged.
+    - [x] G2: hash, mtime, and file count unchanged after the stop, no sidecar file.
+    - [x] G3: default limit passes with `memoryLimitMiB === 4096`.
+    - [x] G4: `0` and `off` disable the guard with `memoryLimitMiB === null`.
+    - [x] G5: invalid values are usage errors with exit 2 and `Usage:` text; empty string means unset.
+    - [x] G6: unit tests of the parser and of `checkMemoryBudget`.
+    - [x] G7: static check of the guard call sites.
+    - [x] S1: the scan verb stops at the `scan-batch` stage.
+    - [x] S2: the update verb stops at the `update-load` stage.
+    - [x] S3: the affected verb stops at the `affected-depth` stage.
+    - [x] S4: the impact verb stops at the `impact-depth` stage.
+    - [x] S5: every limit band stops with the same message contract.
     - Note: G6 finds the guard module by its exports, so no module name is pinned. The assumed contract: `parseMemoryLimit(raw)` returns MiB or `null` for a disabled guard. `checkMemoryBudget(stage, { limitBytes, readRss })` throws the exact message.
     - Note: `update-scan` and `reach-rebuild` have no cheap live test. The extraction peak RSS (about 166 MiB) sits at or above the RSS at both later sites. Any limit that reaches them stops earlier at `scan-batch`. G7 pins those two call sites.
 - [x] Task: Green Phase 3 — guard in scan, update and long verbs — fix round — 79e8d9a

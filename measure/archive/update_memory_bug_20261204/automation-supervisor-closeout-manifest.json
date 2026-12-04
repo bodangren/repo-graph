@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "track_id": "update_memory_bug_20261204",
+  "closeout_date": "2026-12-05",
+  "baseline_sha": "8f3e652a7680e374abe612c8cf2cc5d86b869c07",
+  "archive_sha": "PENDING",
+  "closeout_sha": "PENDING",
+  "lane": "light",
+  "preconditions": {
+    "bun_test": "pass — 1476 pass, 7 skip, 0 fail, 46922 expect() calls across 73 files (168.21 s)",
+    "bun_test_command": "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\"",
+    "bun_run_lint": "pass (exit 0)",
+    "bun_run_typecheck": "pass (exit 0) — bun run typecheck and bun run typecheck:compat",
+    "bun_run_doctor": "pass (exit 0) on the clean tree after the archive commit",
+    "bun_run_generate": "pass (exit 0) — the diff holds generated_at, the moved archive paths, the new measure/runs entries, and self-reported sizes",
+    "generated_check_command": "git diff --exit-code measure/generated/ (exit 0 on the clean tree)",
+    "git_status_short": "clean after the archive commit"
+  },
+  "phase_acceptance": {
+    "phase_1": "not required — investigation report and strategy only; mechanical verification in verify-notes.md Phase 1",
+    "phase_2": "pass — measure/runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab.json, audited_head_sha 13a65ab",
+    "phase_3": "pass — measure/runs/update_memory_bug_20261204/phase-acceptance-p3-13a65ab.json, audited_head_sha 13a65ab",
+    "phase_4": "not required — receipts R1-R4, docs pinned by DOC-1, install; dependencies on the P2 and P3 acceptance heads"
+  },
+  "final_acceptance": {
+    "status": "pass",
+    "file": "measure/runs/update_memory_bug_20261204/final-acceptance-glm-8f3e652.json",
+    "route": "volcengine-agent-plan/glm-5.3-flash",
+    "audited_head_sha": "8f3e652a7680e374abe612c8cf2cc5d86b869c07",
+    "evidence": "The result holds status pass, empty blocking_findings, empty violation arrays, and retry_recommendation none. Its audited_head_sha equals the pre-closeout head 8f3e652a7680e374abe612c8cf2cc5d86b869c07."
+  },
+  "adversarial_testing": {
+    "status": "not_run",
+    "file": null,
+    "evidence": "The track ran in the PM light lane (metadata.json lane: light; PM 2026-12-04), so no adversarial round ran in any phase. The ux-browser-review did not run because the product has no UI. The archived metadata.json deviation_notes and the board entry record this state."
+  },
+  "interphase_checks": {
+    "closeout_pre": "expected failures — the track was still in measure/tracks/ and metadata.json status was in_progress",
+    "closeout_post": "pass — exit 0, PASS: closeout checks passed",
+    "role_gate": "pass — exit 0, PASS: closeout gate passed; the light lane needs no final acceptance guard",
+    "audit_result": "pass — exit 0, PASS: audit result is valid, for measure/runs/update_memory_bug_20261204/closeout-8f3e652.json"
+  },
+  "commits": [
+    "8f3e652 — measure(generated): refresh after update memory Phase 4 (the pre-closeout baseline)",
+    "13a65ab — measure(log): record update memory Green fix round (the Phase 2 and Phase 3 acceptance head)",
+    "79e8d9a — fix(update): resolve imports outside the closure like a full scan and check the budget per depth (the B1 fix round)",
+    "2c847cd — docs: describe the update memory guard and the bounded update (the Phase 4 Green)",
+    "9909fc2 — measure(verify): record update memory Phase 4 receipts (R1-R4)",
+    "PENDING — measure(closeout): archive track update_memory_bug_20261204"
+  ],
+  "retained_evidence": [
+    "measure/archive/update_memory_bug_20261204/plan.md",
+    "measure/archive/update_memory_bug_20261204/spec.md",
+    "measure/archive/update_memory_bug_20261204/test-strategy.md",
+    "measure/archive/update_memory_bug_20261204/verify-notes.md",
+    "measure/archive/update_memory_bug_20261204/metadata.json",
+    "measure/archive/update_memory_bug_20261204/automation-supervisor-closeout-manifest.json",
+    "measure/runs/update_memory_bug_20261204/final-acceptance-glm-8f3e652.json",
+    "measure/runs/update_memory_bug_20261204/final-acceptance-glm-8f3e652.log",
+    "measure/runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab.json",
+    "measure/runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab.log",
+    "measure/runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab-tools/",
+    "measure/runs/update_memory_bug_20261204/phase-acceptance-p3-13a65ab.json",
+    "measure/runs/update_memory_bug_20261204/phase-acceptance-p3-13a65ab.log",
+    "measure/runs/update_memory_bug_20261204/review-a-correctness-0ed2987.json",
+    "measure/runs/update_memory_bug_20261204/review-a-correctness-0ed2987.log",
+    "measure/runs/update_memory_bug_20261204/review-a-correctness-13a65ab.json",
+    "measure/runs/update_memory_bug_20261204/review-a-correctness-13a65ab.log",
+    "measure/runs/update_memory_bug_20261204/review-a-mutants-0ed2987.ts",
+    "measure/runs/update_memory_bug_20261204/review-a-mutants-13a65ab.ts",
+    "measure/runs/update_memory_bug_20261204/review-b-security-0ed2987.json",
+    "measure/runs/update_memory_bug_20261204/review-b-security-0ed2987.log",
+    "measure/runs/update_memory_bug_20261204/review-b-security-13a65ab.json",
+    "measure/runs/update_memory_bug_20261204/review-b-security-13a65ab.log",
+    "measure/runs/update_memory_bug_20261204/review-b-0ed2987-tools/",
+    "measure/runs/update_memory_bug_20261204/review-b-13a65ab-tools/",
+    "measure/runs/update_memory_bug_20261204/review-c-ux-api-0ed2987.json",
+    "measure/runs/update_memory_bug_20261204/review-c-ux-api-0ed2987.log",
+    "measure/runs/update_memory_bug_20261204/review-c-ux-api-13a65ab.json",
+    "measure/runs/update_memory_bug_20261204/review-c-ux-api-13a65ab.log",
+    "measure/runs/update_memory_bug_20261204/review-c-0ed2987-tools/",
+    "measure/runs/update_memory_bug_20261204/review-c-13a65ab-tools/",
+    "measure/runs/update_memory_bug_20261204/mid-red-0ed2987.log",
+    "measure/runs/update_memory_bug_20261204/mid-red-13a65ab.log",
+    "measure/runs/update_memory_bug_20261204/mid-red-30da05d.log",
+    "measure/runs/update_memory_bug_20261204/mid-red-7f50ab6.log",
+    "measure/runs/update_memory_bug_20261204/jr-green-263a18c.log",
+    "measure/runs/update_memory_bug_20261204/jr-green-63bf92b.log",
+    "measure/runs/update_memory_bug_20261204/jr-green-95cb7e0.log",
+    "measure/runs/update_memory_bug_20261204/jr-green-b0bab35.log",
+    "measure/runs/update_memory_bug_20261204/strategy-3369281.log",
+    "measure/runs/update_memory_bug_20261204/closeout-8f3e652.json",
+    "measure/runs/update_memory_bug_20261204/closeout-8f3e652.log"
+  ],
+  "artifact_cleanup": "None. The orchestrator named no run artifact for deletion. The folder measure/runs/update_memory_bug_20261204/ holds the review, acceptance, and closeout evidence, and it stays. The measure/runs/graph_visualization_export_20260528/ artifacts belong to another open track and were not touched.",
+  "anti_pattern_checks": {
+    "A5_false_claim_text": "clean — the plan counts name their commit; the final acceptance role judged A5 to hold at 8f3e652",
+    "A6_registry_overstatement": "clean — the board entry names the two phase acceptance heads at 13a65ab, the final acceptance head 8f3e652, the PM light lane, and the absence of an adversarial round; it makes no adversarially-resolved claim",
+    "A8_supervisor_regex": "not modified — centrally managed file",
+    "A9_archived_track_refs": "clean — pre-move grep found hits only inside the track's own plan.md and test-strategy.md, which moved with the track; no test or script names measure/tracks/update_memory_bug_20261204/",
+    "A10_generated_facts_drift": "clean — bun run doctor exits 0 on the clean tree after the archive commit"
+  },
+  "deviations": [
+    "The track ran in the PM light lane (PM 2026-12-04), so no adversarial round and no UX browser review ran. The board entry and the archived metadata.json state this.",
+    "The plan's indented test sub-items (FX-M1, M1-M6, G1-G7, S1-S5) were `[ ]` while their parent Green tasks were `[x]` with evidence. The closeout gate reads every checkbox line, so closeout marked each sub-item `[x]` under the parent evidence. The focused and full suites prove them at HEAD.",
+    "Phase 1 and Phase 4 carry no per-phase acceptance artifact. The closeout gate requires none; the final acceptance audits current HEAD and covers the later docs and receipt commits."
+  ],
+  "lessons_learned": [
+    "Give every plan checkbox a done marker before closeout: the closeout gate scans indented sub-items too. This note is now in measure/lessons-learned.md."
+  ],
+  "notes": "The heavy-run wrapper of this machine is /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh. The repo holds no scripts/jobs/ folder. The scratch directory /home/daniebo/.cache/repo-graph-scratch/ held the gate output. The audit subagent can re-run the closeout gate with the same wrapper."
+}

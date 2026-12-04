@@ -1,0 +1,81 @@
+# Mid-Red log — Phase 4 (update_memory_bug_20261204)
+
+Role: mid Red. Phase heading: `Phase 4 — Receipts and install`.
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+## Base SHAs
+
+- phase_base_sha: 13a65ab537439d7163996ae5442c0883161deafe (verified: `git rev-parse` resolves; tracked tree clean at start, only untracked measure/runs logs present as role artifacts)
+- role_base_sha: 13a65ab537439d7163996ae5442c0883161deafe (verified: resolves)
+
+## Dirty-path classification at start
+
+- Relevant: none (no tracked modifications).
+- Generated/ignorable: untracked `measure/runs/**` logs from other tracks and earlier phases.
+- Unrelated user work: none.
+
+## Work done
+
+1. Marked `Red Phase 4` task `[~]` in plan.md before editing (guard requirement).
+2. Removed the two misplaced Evidence sub-lines under the Phase 4 receipts task
+   (`Evidence (Red r2 in progress)` and `Evidence r2 tests` — they belong to
+   Phase 3 and are recorded there). Receipts task stays open.
+3. Wrote `graphing-tools/update-memory-docs.test.ts` (DOC-1): read-only
+   contract test over `README.md`, `graphing-tools/README.md`, and the
+   `## Commands` section of `.agents/skills/build-graph/SKILL.md`. Asserts the
+   guard variable with default 4096, disable values 0/off, exit-code-4 line,
+   exact message start `memory budget exceeded at`, ceiling variable with
+   default 10000 plus `run repo-graph scan`, all six stage names in
+   graphing-tools/README.md, receipt fields `batches`/`maxActiveProjects`/
+   `memoryLimitMiB` beside `benchmark`, and no `/home/daniebo` path inside the
+   guard/ceiling sections. Meaning-based windows, not exact prose.
+4. Red command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun
+   test graphing-tools/update-memory-docs.test.ts` → 1 pass (harness control,
+   passes by design), 10 fail (all contract assertions; docs name none of the
+   variables yet — the right reason).
+5. `bun run typecheck` through heavy-run → clean (`tsc --noEmit`, no errors).
+6. EXISTING_SET (30 files) through heavy-run → 682 pass, 0 fail.
+7. Phase 2 + Phase 3 files through heavy-run → 26 pass, 0 fail.
+8. Committed test only: `test(docs): pin the update memory guard documentation`.
+9. Marked `Red Phase 4` task `[~]` (kept `[~]` with the test commit sha on the
+   task line plus command evidence and the exact Green file list, per the
+   Phase 2/Phase 3 precedent) and committed plan only:
+   `measure(plan): record update memory Phase 4 Red evidence`.
+
+## Commits
+
+- test: 1d0be9bc33817b7a846ad476122eb9a09af7d486
+- plan: 263a18c1a30316a921b194a0734e1f254457f9ba
+- HEAD: 263a18c1a30316a921b194a0734e1f254457f9ba
+- Diff vs phase_base_sha: only the new test file (157 insertions) and plan.md
+  (2 insertions, 3 deletions).
+
+## Green file list (exact files Green must edit)
+
+- README.md
+- graphing-tools/README.md
+- .agents/skills/build-graph/SKILL.md (## Commands section)
+
+## Remaining failures (expected Red state)
+
+- 10 failing assertions in `graphing-tools/update-memory-docs.test.ts` (DOC-1):
+  guard contract ×3 docs, ceiling contract ×3 docs, stage names, receipt
+  fields ×3 docs. All fail because the docs do not yet describe the memory
+  guard. The harness control passes by design.
+
+## MEASURE_AGENT_RESULT
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: update_memory_bug_20261204
+phase: Phase 4 — Receipts and install
+baseline_sha: 13a65ab537439d7163996ae5442c0883161deafe
+head_sha: 263a18c1a30316a921b194a0734e1f254457f9ba
+commits: 1d0be9bc33817b7a846ad476122eb9a09af7d486 test(docs): pin the update memory guard documentation; 263a18c1a30316a921b194a0734e1f254457f9ba measure(plan): record update memory Phase 4 Red evidence
+tests_run: graphing-tools/update-memory-docs.test.ts — 11 checks, 1 pass (harness control, by design), 10 fail (DOC-1 guard/ceiling/stages/fields; docs name none of the variables yet)
+files_changed: graphing-tools/update-memory-docs.test.ts (new, 157 insertions); measure/tracks/update_memory_bug_20261204/plan.md (Red Phase 4 kept [~] with sha, misplaced Phase 3 Evidence lines removed, command evidence recorded)
+plan_updates: Red Phase 4 task kept [~] with Evidence sub-bullet carrying test commit sha 1d0be9bc33817b7a846ad476122eb9a09af7d486; receipts task Evidence lines removed (belong to Phase 3)
+known_failures: DOC-1 README.md guard contract; DOC-1 graphing-tools/README.md guard contract; DOC-1 skill Commands guard contract; DOC-1 README.md ceiling contract; DOC-1 graphing-tools/README.md ceiling contract; DOC-1 skill Commands ceiling contract; DOC-1 graphing-tools/README.md stages; DOC-1 README.md receipt fields; DOC-1 graphing-tools/README.md receipt fields; DOC-1 skill Commands receipt fields
+handoff: Green must edit README.md, graphing-tools/README.md, .agents/skills/build-graph/SKILL.md (Commands section) so each names REPO_GRAPH_MAX_RSS_MB (default 4096, 0/off, exit 4, message start 'memory budget exceeded at'), REPO_GRAPH_UPDATE_MAX_FILES (default 10000, 'run repo-graph scan'), and the benchmark fields batches/maxActiveProjects/memoryLimitMiB; graphing-tools/README.md must also name all six guard stages. Red Phase 4 task stays [~] for the gate; the orchestrator flips it to [x] after the gate passes (Phase 2/Phase 3 precedent). Keep assertions meaning-based. Do not fabricate receipts.
+END_MEASURE_AGENT_RESULT

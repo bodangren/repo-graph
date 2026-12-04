@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "role": "phase-acceptance",
+  "track": "update_memory_bug_20261204",
+  "phase": "Phase 3 — Memory guard",
+  "baseline_sha": "7f50ab6b97af472ced02437f27905c899188ff40",
+  "role_base_sha": "13a65ab537439d7163996ae5442c0883161deafe",
+  "phase_base_sha": "7f50ab6b97af472ced02437f27905c899188ff40",
+  "audited_head_sha": "13a65ab537439d7163996ae5442c0883161deafe",
+  "status": "pass",
+  "summary": "Phase 3 passes at 13a65ab. All 3 plan tasks are [x] and their SHAs resolve. Review A, B and C target this HEAD and pass with empty blocking lists. The gates pass: focused 26 pass, EXISTING_SET 682 pass, full suite 1465 pass, 7 skip, 0 fail; typecheck, typecheck:compat and doctor exit 0. RA-6 to RA-11 and spec D3 hold by code read, tests and the reviewers' probes. The PM light lane waives the adversarial round and the UX browser review, so the gate does not require them. No blocking finding remains. The review nonblocking items are tech-debt candidates.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Process, record] phase-acceptance: the Phase 3 verify-notes rows (a) to (h) were recorded at Green HEAD a6d2fc4, before the fix round. The fix commit 79e8d9a changed the fallback resolver and the per-depth guard. Plan.md lines 70 to 73 carry the fix-round receipts. Review A, B and C re-ran the guard stops and R1 at 13a65ab, and I re-ran every gate. The manual-verification task is [x] at c5f7459, which resolves. No behavior gap remains; the note asks for a fix-round row in verify-notes.md at closeout.",
+    "F2 [Tech-debt, Review A R2-N1] phase-acceptance: the shared resolver change also changes the batched scan targets. The R1 receipt shows external-module targets fall from 12,458 to 11,621 and node_modules file targets rise from 10 to 652, with the edge count unchanged at 229,568. No spec line pins the old form and the full suite passes. Follow-up: state the resolved-target rule in the scanner docs.",
+    "F3 [Tech-debt, Review A R2-N2] phase-acceptance: the reach-rebuild guard site has no behavioural test. G7 checks only that persistence.ts holds a checkMemoryBudget call. The site sits at persistence.ts:148 and :238 before the transaction. Follow-up: pin the exact stage string or add a live stop between the scan peak and the persist peak.",
+    "F4 [Tech-debt, Review B N2] phase-acceptance: one large source file is not byte-bounded. The fallback batches 32 files and reads each file whole. A 2.33 MB generated file with 20,000 declarations peaked at 898 MiB. The guard checks at batch start and after the scan, never inside one file.",
+    "F5 [Tech-debt, Review B N3 and N4] phase-acceptance: REPO_GRAPH_UPDATE_MAX_FILES and REPO_GRAPH_MAX_RELATIONSHIP_OWNERS use Number(raw), so '1e2', '0x40' and '32.0' are accepted; an invalid value exits 3. A signal in the write window can leave a SQLite -journal; 14 kill trials left none and the next open rolls back.",
+    "F6 [Tech-debt, Review B N5 to N9] phase-acceptance: scan, affected and impact re-parse the limit per check (the environment cannot change in-process). The finalize and persist stages still hold the whole snapshot. Two simultaneous updates give one exit 4 'database is locked'. A huge or Infinity --depth hangs the per-depth loop. An unreadable imported .ts aborts both verbs with EACCES and no write.",
+    "F7 [Tech-debt, Review C N1 to N5 and N7] phase-acceptance: the invalid-env line uses 'Usage:' rather than the sibling 'Usage error: ... Usage: repo-graph <verb>' form. The ceiling stop has no JSON object. The exact-boundary text can read 'RSS 4096 MiB > limit 4096 MiB'. The owner and ceiling env variables differ on exit codes. On a 271-file natural fallback the head reports filesUpdated 1 against the pre-fix 271. Help and docs name neither variable; docs are Phase 4."
+  ],
+  "evidence": [
+    "Identity: git rev-parse HEAD gives 13a65ab537439d7163996ae5442c0883161deafe at the start and at the end. It equals role_base_sha and audited_head_sha. phase_base_sha 7f50ab6b97af472ced02437f27905c899188ff40 is an ancestor of HEAD. git status shows only untracked files under measure/runs/. Tracked files are clean. git diff --check 7f50ab6..13a65ab exits 0.",
+    "Prerequisites: review-a-correctness-13a65ab.json, review-b-security-13a65ab.json and review-c-ux-api-13a65ab.json each carry audited_head_sha 13a65ab and status pass with empty blocking_findings, test_strategy_violations, live_contract_violations, prod_wiring_violations and route_parity_violations. Each result targets this HEAD, so no test-only commit separates a prerequisite from the audited HEAD. The round-1 Review A failure at 0ed2987 and the fix at 79e8d9a are history.",
+    "Plan check: plan.md has 3 Phase 3 tasks, all [x]. They cite e2db7c9 (Red tests), 79e8d9a (Green fix round) and c5f7459 (mechanical verification). git rev-parse --verify resolves each full SHA. The commit subjects match the tasks: test(guard), fix(update), measure(verify). Phase 2 and Phase 4 sit outside the gate.",
+    "RA-6: REPO_GRAPH_MAX_RELATIONSHIP_OWNERS is parsed at update.ts:827-833, and the in-process hook is closureBudget.maxRelationshipOwners at contract.ts:395-403, used at incremental.ts:106, :112 and :164. FX-M1 drives the in-process cap; G1 and E1 to E3 set the environment variable in a child process.",
+    "RA-8 and RA-9: memory-guard.ts:34-46 treats unset and empty as 4096, '0' and 'off' as disabled, a digit string as the limit, and any other value as a Usage error. repo-graph.ts:940-948 parses in main() and returns ExitCode.Ambiguous, which is 2. G5 and G5b pass. Five invalid values exit 2 with a 'Usage:' line in the reviewers' probes.",
+    "RA-10 and RA-11: the six stage strings are scan-batch, update-load, update-scan, reach-rebuild, affected-depth and impact-depth. GUARD_STAGES pins them, G7 pins the call sites and S1 to S4 pin four live stages. repo-graph.ts:1024-1039 prints { error: { code: 'memory-budget', stage, rssMiB, limitMiB } } on stdout when --json is present and returns exit 4. G1, S2, S5 and the Review C probes give the exact shape.",
+    "Spec D3: memory-guard.ts:21 holds the exact spec.md:63 message. The default is 4096 (memory-guard.ts:2). A stop uses ExitCode.RuntimeError 4. The checks run before the persist transaction (persistence.ts:148 and :238), per scan batch (scanner-core.ts:727, repo-graph.ts:393), in the update paths (update.ts:253, :478, :605, :631) and per depth (affected.ts:275, :375; impact.ts:479). G1, G2, S1 to S5 and 26 focused passes prove the stops, the exact message, the JSON object and an unchanged database.",
+    "Gates: TMPDIR=/home/daniebo/.cache/repo-graph-scratch/phase-accept-p3-13a65ab/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts' gives 26 pass, 0 fail, 211 expect calls, 2 files, 18.91 s. bun run typecheck exits 0. bun run typecheck:compat exits 0. bun run doctor prints 'Doctor passed' (ESLint and generated docs freshness) and exits 0.",
+    "EXISTING_SET: the 30 files of test-strategy.md section 2 give 682 pass, 0 fail, 29,729 expect calls, 68.69 s through heavy-run with the same TMPDIR and a 4G cap.",
+    "Full suite: TMPDIR=/home/daniebo/.cache/repo-graph-scratch/phase-accept-p3-13a65ab/tmp HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test' exits 0 with 1465 pass, 7 skip, 0 fail, 46,870 expect calls, 1472 tests across 72 files, 160.14 s. The skip count stays 7. These counts match plan.md line 71 and Review A's run (46,864 expect calls; the difference is timing).",
+    "A5: every pass claim in the Phase 3 plan reproduces at HEAD: targeted 26 pass, 0 fail; EXISTING_SET 682 pass, 0 fail; FULL 1465 pass, 7 skip, 0 fail; typecheck, typecheck:compat, lint and doctor pass (doctor runs ESLint and the generated-docs freshness check). The plan's R1 fix-round peak 590,972 kB and external-module 12,458 to 11,621 match Review A's independent R1 (587,120 kB, same counts). Plan line 72's scan counts (7,756 nodes, 10,063 edges) come from a 79e8d9a scratch tree; Review A re-ran scan identity at 13a65ab and got 7,754 nodes and 10,060 edges with 0 differences against a fresh scan. Both runs are internally consistent; the tree gained measure/runs artifacts between the two.",
+    "Anti-patterns: A3 holds because M2 reads benchmark.batches and scannedFileCount as labelled JSON integers, and G1 reads RSS and limit from a labelled message regex. A4 does not apply because the phase has 3 [x] tasks and no marker-consistency check; G3, G4 and FX-M1 hold controls, and MU6 and MU8 are the named falsifiers. A5 is checked above; the full suite has 0 fail, so no stale intentional-red test remains. A6 holds because measure/tracks.md line 95 says only 'In Progress' and makes no resolved claim. A7 does not apply because the phase changes no banned-term filter.",
+    "Scope and callers: git diff --stat 7f50ab6..13a65ab lists affected.ts, batched-scan.ts, impact.ts, memory-guard.test.ts, memory-guard.ts, persistence.ts, repo-graph.ts, scanner-core.ts, update-memory.test.ts, update.ts, measure/generated/architecture.json, two Green logs, plan.md and verify-notes.md. handleUpdate gains the memoryLimitMiB parameter and its single CLI caller at repo-graph.ts:966 passes it. Review A and Review B confirm the resolver and per-depth call sites, and Review C confirms no CLI path reaches the injected reader.",
+    "Waivers: the PM light lane allows one review pass, one fix round, no adversarial round and no UX browser review because the product has no UI. No adversarial result exists and none is required. The three reviews ran on the accepted DeepSeek route; DeepSeek wrote no product code in this track.",
+    "Mechanical gate: measure_interphase_checks.py audit-result prints 'PASS: audit result is valid', and role-gate for phase-acceptance prints 'PASS: phase-acceptance gate passed' (exit 0) after the final artifact.",
+    "Process: every large run used heavy-run.sh with its own TMPDIR under /home/daniebo/.cache/repo-graph-scratch/phase-accept-p3-13a65ab. No test used shell redirection. I edited no product, test, plan or registry file and made no commit. measure-guard blocked one read-only python plan counter because no task is [~]; I did not mark a task and counted the tasks from plan.md instead."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain=v1; git log --oneline -14",
+    "git rev-parse --verify e2db7c9^{commit} b5da178^{commit} 63bf92b^{commit} 79e8d9a^{commit} c5f7459^{commit} 7f50ab6^{commit}; git merge-base --is-ancestor 7f50ab6 13a65ab; git diff --stat 7f50ab6..13a65ab; git diff --check 7f50ab6..13a65ab",
+    "git diff 7f50ab6..13a65ab -- graphing-tools/update.ts graphing-tools/scanner-core.ts graphing-tools/persistence.ts graphing-tools/repo-graph.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/phase-accept-p3-13a65ab/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts' (26 pass, 0 fail, 211 expect calls)",
+    "bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run doctor (Doctor passed, exit 0)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/phase-accept-p3-13a65ab/tmp HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c '<the 30-file EXISTING_SET from test-strategy.md>' (682 pass, 0 fail, 29,729 expect calls)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/phase-accept-p3-13a65ab/tmp HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test' (1465 pass, 7 skip, 0 fail, 46,870 expect calls, 72 files, 160.14 s)",
+    "grep -n 'REPO_GRAPH_MAX_RELATIONSHIP_OWNERS|maxRelationshipOwners' graphing-tools/update.ts graphing-tools/incremental.ts graphing-tools/contract.ts; grep -n 'checkMemoryBudget|parseMemoryLimit' graphing-tools/affected.ts graphing-tools/impact.ts graphing-tools/persistence.ts graphing-tools/scanner-core.ts graphing-tools/repo-graph.ts",
+    "git grep -n 'update_memory_bug_20261204' measure/tracks.md (line 95 only, no resolved claim)"
+  ],
+  "changed_files": [
+    "measure/runs/update_memory_bug_20261204/phase-acceptance-p3-13a65ab.json",
+    "measure/runs/update_memory_bug_20261204/phase-acceptance-p3-13a65ab.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "G1, G2 and S1 to S5 pass in the 26-pass focused run, and Review A's R1 gives 621 files, 23 batches and 573 MiB; the gaps are a huge --depth hang and a single large file that is not byte-bounded."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "E1 compares four tables against a fresh scan, D1a/D1b inject a reader per depth, and G1/G2 run real child processes; the reach-rebuild site rests on the static G7 check."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 4,
+      "evidence": "git diff --name-only 7f50ab6..13a65ab lists only the guard, the update and scan call sites, the two test files and measure artifacts, but the fix-round resolver also changes batched scan targets (external-module 12,458 to 11,621)."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "The focused 26 pass, EXISTING_SET 682 pass, full suite 1465 pass, 7 skip, 0 fail, and the type gates all reproduce; every RA item cites a file line or a test."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 5,
+      "evidence": "I re-ran its gates (26 pass, 1465 pass, 7 skip, 0 fail, typecheck and doctor) and read its B1 equivalence evidence; E1 is in the 26-pass run."
+    },
+    {
+      "reviewer_role": "review-b",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its guard reruns match the 26-pass focused run and Review C; I did not re-run its 14 kill trials or the depth-hang probe."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its guard and JSON claims are covered by G1/S1 to S5 in the 26-pass run; I did not re-run its 17 unchanged-verb rows or the 144-test matrix."
+    }
+  ]
+}

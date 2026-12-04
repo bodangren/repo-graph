@@ -1,0 +1,60 @@
+# Final acceptance log — track update_memory_bug_20261204 (route volcengine-agent-plan/glm-5.3-flash)
+
+Role: final acceptance, immutable HEAD. Repo /home/daniebo/Desktop/repo-graph (master). audited_head_sha = role_base_sha = 8f3e652a7680e374abe612c8cf2cc5d86b869c07. track_base_sha = 287fc75065d28f76cfd9aad0ac07fbfb8ffbf1b6. Report-only: edits stayed inside measure/runs/.
+
+## What was read
+
+contracts.md (Agent Result Block, audit JSON, Track scope), measure_interphase_checks.py role final-acceptance (passing audit JSON, track_incomplete == 0, PROJECT_LINT/CHECKS/TESTS), spec.md, plan.md, test-strategy.md, verify-notes.md, metadata.json, phase-acceptance-p2-13a65ab.json, phase-acceptance-p3-13a65ab.json, review-a/b/c JSONs at 13a65ab, jr-green-263a18c.log, measure/tracks.md, measure/tech-debt.md, gates.json.
+
+## Gate results (all run in this log session, no redirection)
+
+- bash measure/doctor.sh — Doctor passed, exit 0.
+- bun run lint — exit 0.
+- bun run typecheck — exit 0.
+- bun run typecheck:compat — exit 0.
+- bun run doctor — Doctor passed, exit 0.
+- bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts graphing-tools/update-memory-docs.test.ts — 37 pass, 0 fail, 263 expect calls, 3 files, 21.23 s (brief expected 37 pass).
+- TMPDIR=/home/daniebo/.cache/repo-graph-scratch/final-accept-glm-8f3e652/tmp HEAVY_MEMORY_MAX=4G CI=true heavy-run bun test — 1476 pass, 7 skip, 0 fail, 46,922 expect calls, 1483 tests across 73 files, 170.87 s (brief expected 1476/7/0; skip stays 7).
+
+## Identity and coverage
+
+- HEAD 8f3e652 equals role_base_sha and audited_head_sha; tracked files clean; untracked files only under measure/runs/.
+- Ancestors verified: 30da05d -> 13a65ab, 7f50ab6 -> 13a65ab, 13a65ab -> 8f3e652, 287fc75 -> 8f3e652 (all exit 0).
+- P2 and P3 acceptance results: status pass, audited_head_sha 13a65ab, empty blocking lists, one result per covered phase. The gate script requires no per-phase acceptance artifact for Phase 1 (no production code) or Phase 4 (receipts plus DOC-1); none invented, per the brief.
+- git diff --name-only 13a65ab 8f3e652: 9 paths (three docs files, update-memory-docs.test.ts, measure/generated/architecture.json, measure/tech-debt.md, plan.md, spec.md, verify-notes.md). Every changed artifact verified at HEAD by this run; no production code file changed after 13a65ab.
+- All 12 cited task SHAs plus 287fc75 resolve. All 13 top-level plan tasks [x] with SHAs; the [ ] lines are indented sub-items.
+
+## PM bug-card gates
+
+- One Red/Green pass per phase: 9f8e523->a4345e9, e2db7c9->79e8d9a (fix round), 1d0be9b->2c847cd. One review pass plus one fix round: B1 found at 0ed2987, re-reviews pass at 13a65ab.
+- 7-file incident update peak: 568/560/577 MiB (P2/P3/P4) — under 1 GB. Full scan peak: 1,959/1,930 MiB — under 3 GB.
+- Regression test measures benchmark.batches, maxActiveProjects (M1/M2) and child VmHWM (M3).
+- Hard guard in the binary: REPO_GRAPH_MAX_RSS_MB, default 4096, exit 4, exact message, atomic persistence (G1, S1-S5, R3).
+- Docs pinned by DOC-1 (README.md, graphing-tools/README.md, build-graph SKILL.md).
+- Installed binary sha256 14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf equals ./bin/repo-graph and the verify-notes value (verified on disk).
+
+## Anti-pattern audit
+
+- A5: every plan pass claim reproduces (focused 37 pass inside this run; receipts read and binary hash verified; Phase 2/3 counts verified by the P2/P3 acceptance runs and re-proven by the full suite).
+- A6: measure/tracks.md line 94-95 marks the track [~] In Progress with the incident description; no resolved or test-state claim to overstate.
+- A9: no tests/*.sh exists; grep finds no measure/archive or measure/tracks reference under tests/.
+
+## Waivers and debt
+
+- PM light lane (metadata deviation_notes) waives adversarial testing and the UX browser review (no UI); recorded here for measure-closeout to carry into the archive metadata (metadata.json is outside my edit scope).
+- Review nonblocking items are merged tech-debt rows: measure/tech-debt.md lines 47-48 (dated 2026-12-04, track update_memory_bug_20261204).
+- Record nits: review-a JSON omits three violation keys (F1); Phase 4 coverage rests on this run at HEAD (F2); spec D2 amended test to receipt by bc5a179, receipts hold the +150 MiB curve bound (F3).
+
+MEASURE_AGENT_RESULT
+role: final-acceptance
+status: complete
+track: update_memory_bug_20261204
+phase: Final acceptance — Phases 1 to 4 at 8f3e652
+commits: b76f5e2; 65705b0; 37416d6; 9f8e523; a4345e9; 6892993; e2db7c9; 79e8d9a; c5f7459; 13a65ab; 1d0be9b; 2c847cd; 9909fc2; bc5a179; 8e80dfd; 8c9f250; 8f3e652
+tests_run: bash measure/doctor.sh exit 0; bun run lint exit 0; bun run typecheck exit 0; bun run typecheck:compat exit 0; bun run doctor exit 0; bun test update-memory+memory-guard+update-memory-docs 37 pass/0 fail; heavy-run bun test 1476 pass/7 skip/0 fail across 73 files
+files_changed: measure/runs/update_memory_bug_20261204/final-acceptance-glm-8f3e652.json; measure/runs/update_memory_bug_20261204/final-acceptance-glm-8f3e652.log
+plan_updates: none (report-only role; all plan tasks already [x] with resolving SHAs)
+known_failures: none
+handoff: Ready for measure-closeout. The gate script requires no per-phase acceptance artifact for Phase 1 (no production code) or Phase 4 (receipts plus DOC-1); none was invented. This run audits HEAD 8f3e652 and covers the post-13a65ab Phase 4 commits (docs, docs test, receipts, tech-debt, generated facts). Record in the archive metadata deviation_notes: the PM light lane waives adversarial testing and the UX browser review (no UI). Route used: volcengine-agent-plan/glm-5.3-flash. Monorepo receipts were not re-run (measured twice independently; no doubt raised).
+dispositions: none
+END_MEASURE_AGENT_RESULT

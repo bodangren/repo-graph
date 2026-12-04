@@ -1,0 +1,81 @@
+# Mid-Red log — Phase 3 "Phase 3 — Memory guard" (update_memory_bug_20261204)
+
+Role base: 7f50ab6b97af472ced02437f27905c899188ff40 (verified with git rev-parse HEAD; tracked files clean).
+Scratch: /home/daniebo/.cache/repo-graph-scratch/red-p3/ (own subdirectory per run).
+No stray files in the repo. The untracked measure/runs files of other roles were preserved.
+
+## Dirty-path classification (before edits)
+
+- Relevant: M measure/tracks/update_memory_bug_20261204/plan.md (the Red task set to [~]), ?? graphing-tools/memory-guard.test.ts (the new Red test file).
+- Unrelated user work, preserved: the untracked measure/runs/graph_visualization_export_20260528/* role artifacts and measure/runs/update_memory_bug_20261204/mid-red-30da05d.log.
+
+## Pre-fix probes (derived values pinned with real runs)
+
+Fixture: hub.ts plus 39 leaf files that import it, no root tsconfig.json, scanned into graph.db.
+
+- CLI baseline: `version` peaks at 137 MiB. The 39-leaf scan peaks at 260 MiB.
+- The 39-leaf update with REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=8 exits 0. Its mode is full-rescan and its fallbackReason is affected-closure-too-large. The peak is 166 MiB.
+- The 301-leaf update peaks at 179 MiB. The RSS curve rises to the peak during the extraction, drops about 6 MiB after the last batch, and rises again during the persist.
+- The update receipt holds `benchmark.memoryLimitMiB` with the value null. The field is hard-coded in graphing-tools/update.ts.
+- No module reads REPO_GRAPH_MAX_RSS_MB. The guard does not exist.
+- The plan task 'Red Phase 3' was marked [~] before the edit outside measure/ and stays [~] with an Evidence sub-bullet.
+
+## Red run (through the heavy wrapper)
+
+Command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/memory-guard.test.ts"
+Result: 13 tests, 1 pass, 12 fail, 40 expect() calls, 8.62 s.
+
+- PASS G4: `0`, `off`, `OFF` and ` off ` leave the update at exit 0 and the receipt field at null. The test passes at Red by design because no guard exists.
+- FAIL G1: exit code 0, expected 4. The variable is ignored today.
+- FAIL G2: exit code 0, expected 4. The stop never happens, so the database check never runs.
+- FAIL G3: benchmark.memoryLimitMiB is null, expected 4096. The exit code and the peak already pass.
+- FAIL G5: exit code 0, expected 2. The invalid value is ignored today.
+- FAIL G5b: benchmark.memoryLimitMiB is null, expected 4096. The empty value is ignored today.
+- FAIL G6: no module under graphing-tools/ exports parseMemoryLimit and checkMemoryBudget.
+- FAIL G7: the body of extractProjectGraph in scanner-core.ts holds no checkMemoryBudget call.
+- FAIL S1: exit code 0, expected 4. The scan verb ignores the limit.
+- FAIL S2: exit code 0, expected 4. The update verb ignores the limit.
+- FAIL S3: exit code 0, expected 4. The affected verb ignores the limit.
+- FAIL S4: exit code 0, expected 4. The impact verb ignores the limit.
+- FAIL S5: no limit band stopped the update, so no guard stage was observed.
+
+The strategy predicted that G3 passes at Red. Phase 2 hard-codes the receipt field to null, so G3 is a real Red test now. G4 keeps its pass at Red. Its falsifier is G3, which reads the same field for the default limit, and mutation MU8, which treats `0` as a limit and `off` as invalid.
+
+## Guard stage coverage
+
+- `scan-batch`: S1 sets REPO_GRAPH_MAX_RSS_MB=64 on the scan verb. The CLI baseline is 137 MiB, so the first check fires.
+- `update-load`: S2 sets the same limit on the update verb.
+- `affected-depth`: S3 sets the same limit on the affected verb.
+- `impact-depth`: S4 sets the same limit on the impact verb.
+- `update-scan`: no cheap live test. The extraction peak RSS is 166 MiB on the 39-leaf fixture and 179 MiB on the 301-leaf fixture. The post-scan site sits at the same level. A limit that reaches the post-scan site stops earlier at `scan-batch`. The band between the two sites is 0 to 3 MiB wide and it moves with the GC timing, so a pinned limit would be flaky. G7 pins the call site instead.
+- `reach-rebuild`: no cheap live test, for the same reason. The persist raises the RSS by about 6 MiB on the 301-leaf fixture, which is below the extraction peak. G7 pins the call site instead.
+
+S5 walks nine limits from 64 MiB to 260 MiB on the update verb. Every band that stops must report a pinned stage, the exact message and an unchanged database. The test records the stages it observes.
+
+## Collateral gates
+
+- bun run typecheck: clean (tsc --noEmit, no output).
+- EXISTING_SET through heavy-run: 682 pass, 0 fail, 29725 expect() calls, 30 files.
+- Phase 2 file through heavy-run: 7 pass, 0 fail, 37 expect() calls.
+
+## Commits
+
+- e2db7c9a86af0047a5977f224c6c44b32e120974 test(guard): add Phase 3 Red tests for the memory guard (graphing-tools/memory-guard.test.ts, 607 lines).
+- b0bab35319d413e00393c2ac76c13c98089b5e2c measure(plan): record update memory Phase 3 Red evidence (plan.md Evidence sub-bullet and the stage coverage notes).
+
+No production code was changed. The contract was not edited.
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: update_memory_bug_20261204
+phase: Phase 3 — Memory guard
+baseline_sha: 7f50ab6b97af472ced02437f27905c899188ff40
+head_sha: b0bab35319d413e00393c2ac76c13c98089b5e2c
+commits: e2db7c9a86af0047a5977f224c6c44b32e120974 test(guard): add Phase 3 Red tests for the memory guard; b0bab35319d413e00393c2ac76c13c98089b5e2c measure(plan): record update memory Phase 3 Red evidence
+tests_run: graphing-tools/memory-guard.test.ts — 13 checks, 1 pass (G4), 12 fail (G1, G2, G3, G5, G5b, G6, G7, S1, S2, S3, S4, S5)
+files_changed: graphing-tools/memory-guard.test.ts; measure/tracks/update_memory_bug_20261204/plan.md
+plan_updates: Red Phase 3 task kept [~] with an Evidence sub-bullet carrying the test commit sha e2db7c9a86af0047a5977f224c6c44b32e120974; sub-bullets S1 to S5 and two notes added
+known_failures: G1 exit code 0, expected 4; G2 exit code 0, expected 4; G3 benchmark.memoryLimitMiB is null, expected 4096; G5 exit code 0, expected 2; G5b benchmark.memoryLimitMiB is null, expected 4096; G6 no module exports parseMemoryLimit and checkMemoryBudget; G7 extractProjectGraph holds no checkMemoryBudget call; S1 exit code 0, expected 4; S2 exit code 0, expected 4; S3 exit code 0, expected 4; S4 exit code 0, expected 4; S5 no limit band stopped the update
+handoff: Green Phase 3 adds the guard: parseMemoryLimit returns MiB or null for a disabled guard, checkMemoryBudget(stage, { limitBytes, readRss }) throws the exact message of spec.md:57, the default is 4096 MiB, 0 or off disables it, an invalid value is a usage error with exit 2 and stderr that starts with Usage:, and the stop uses exit 4 with an unchanged database. The guard calls belong in extractProjectGraph, runBoundedUpdate, runFullScanUpdate, handleScan, persistence.ts or reach.ts, affected.ts and impact.ts. The stages scan-batch, update-load, affected-depth and impact-depth must fire with a limit of 64 MiB. The update-scan and reach-rebuild stages have no cheap live test, so G7 pins those call sites. The receipt field benchmark.memoryLimitMiB must report 4096 for the default limit and null for a disabled guard.
+END_MEASURE_AGENT_RESULT

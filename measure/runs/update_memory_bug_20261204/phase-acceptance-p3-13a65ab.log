@@ -1,0 +1,63 @@
+Phase acceptance log, update_memory_bug_20261204, Phase 3 (Memory guard), audited HEAD 13a65ab.
+Route: opencode/deepseek-v4.1-flash#high (ra-quota run_id 7972). Result JSON: phase-acceptance-p3-13a65ab.json.
+Phase base 7f50ab6b97af472ced02437f27905c899188ff40. Role base and audited HEAD 13a65ab537439d7163996ae5442c0883161deafe.
+
+Provenance:
+- git rev-parse HEAD = 13a65ab537439d7163996ae5442c0883161deafe at the start and at the end. It equals role_base_sha and audited_head_sha.
+- phase_base_sha 7f50ab6b97af472ced02437f27905c899188ff40 is an ancestor of HEAD. git diff --check 7f50ab6..13a65ab exits 0.
+- Tracked files are clean. git status lists only untracked files under measure/runs/ (role artifacts).
+- Plan Phase 3 has 3 tasks, all [x]: e2db7c9 (Red tests), 79e8d9a (Green fix round), c5f7459 (mechanical verification). Each full SHA resolves; each subject matches the task.
+- Review A, B and C results carry audited_head_sha 13a65ab and status pass with empty blocking lists. Each targets this HEAD, so no test-only commit separates a prerequisite from the audited HEAD.
+
+Gate commands and results (exit 0 unless stated):
+- Focused: TMPDIR=/home/daniebo/.cache/repo-graph-scratch/phase-accept-p3-13a65ab/tmp HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts': 26 pass, 0 fail, 211 expect calls, 2 files, 18.91 s.
+- bun run typecheck: exit 0. bun run typecheck:compat: exit 0. bun run doctor: Doctor passed (ESLint and generated-docs freshness), exit 0.
+- EXISTING_SET (30 files of test-strategy.md section 2): 682 pass, 0 fail, 29,729 expect calls, 68.69 s.
+- Full suite through heavy-run.sh: 1465 pass, 7 skip, 0 fail, 46,870 expect calls, 1472 tests across 72 files, 160.14 s. Counts match plan.md line 71 and Review A.
+- A5: the plan's targeted 26, EXISTING_SET 682, FULL 1465/7/0, and type claims reproduce. The R1 fix-round figures match Review A's independent R1 (587,120 kB, 621 files, 23 batches, external-module 12,458 to 11,621).
+
+Acceptance criteria and spec:
+- RA-6: REPO_GRAPH_MAX_RELATIONSHIP_OWNERS at update.ts:827-833; closureBudget.maxRelationshipOwners at contract.ts:395-403; FX-M1 and G1/E1-E3 exercise both hooks.
+- RA-8 and RA-9: memory-guard.ts:34-46; invalid values exit 2 via ExitCode.Ambiguous in main() (repo-graph.ts:940-948); empty means unset. G5 and G5b pass.
+- RA-10 and RA-11: six stage strings; G7 pins the call sites; S1 to S4 pin four live stages; the stdout JSON object is at repo-graph.ts:1024-1039 and in G1/S2/S5.
+- D3: exact spec.md:63 message at memory-guard.ts:21; default 4096; stop exit 4; checks before the persist transaction (persistence.ts:148, :238), per scan batch, in update and per depth. G1, G2 and S1 to S5 pass.
+
+Anti-patterns:
+- A3: M2 reads benchmark.batches and scannedFileCount as labelled JSON integers; G1 reads labelled RSS and limit integers from the message. No digit-only count.
+- A4: the phase has 3 [x] tasks and no marker-consistency check; G3, G4 and FX-M1 are controls; MU6 and MU8 are the named falsifiers.
+- A5: no false pass claim reproduces. The full suite has 0 fail, so no stale intentional-red test remains.
+- A6: measure/tracks.md line 95 says only "In Progress" and makes no resolved claim.
+- A7: the phase changes no banned-term filter.
+
+Waivers:
+- PM light lane: one review pass, one fix round, no adversarial round, no UX browser review (no UI). No adversarial result exists and none is required. The three reviews ran on the accepted DeepSeek route; DeepSeek wrote no product code in this track.
+
+Nonblocking items (tech-debt candidates; details in the result JSON F1 to F7):
+- F1: verify-notes Phase 3 rows were recorded at a6d2fc4, before the fix round; plan.md lines 70-73 carry the fix-round receipts and the reviews re-ran the gates at 13a65ab. Add a fix-round row at closeout.
+- F2: the resolver change also changes batched scan edge targets; document the resolved-target rule.
+- F3: the reach-rebuild site is pinned only by the static G7 check.
+- F4: a single large file is not byte-bounded (898 MiB probe).
+- F5: Number(raw) accepts 1e2/0x40/32.0 for the owner and ceiling variables; a signal can leave a -journal.
+- F6: the limit is re-parsed per check for some verbs; finalize and persist hold the whole snapshot; huge or Infinity --depth hangs; an unreadable outside .ts aborts both verbs with EACCES.
+- F7: Review C's message, JSON, boundary-text, exit-code, update-count and help/docs items.
+
+Mechanical gate (run after the final artifact):
+python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track update_memory_bug_20261204 --phase "Phase 3 — Memory guard" --baseline 7f50ab6b97af472ced02437f27905c899188ff40 --result-file measure/runs/update_memory_bug_20261204/phase-acceptance-p3-13a65ab.json --log-file measure/runs/update_memory_bug_20261204/phase-acceptance-p3-13a65ab.log
+PASS: phase-acceptance gate passed (exit 0). audit-result also prints PASS: audit result is valid.
+
+Deviations:
+- measure-guard blocked one read-only python plan counter because no task is [~]. I did not mark a task and counted the plan tasks from plan.md instead.
+- Every large run used heavy-run.sh with its own TMPDIR. No shell redirection was used. I edited no product, test, plan or registry file and made no commit.
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: update_memory_bug_20261204
+phase: Phase 3 — Memory guard
+commits: none
+tests_run: focused 26 pass, 0 fail; EXISTING_SET 682 pass, 0 fail; full suite via heavy-run.sh 1465 pass, 7 skip, 0 fail; typecheck, typecheck:compat and doctor exit 0; Review A, B and C pass at 13a65ab
+files_changed: measure/runs/update_memory_bug_20261204/phase-acceptance-p3-13a65ab.json, measure/runs/update_memory_bug_20261204/phase-acceptance-p3-13a65ab.log
+plan_updates: none (gate-only role)
+known_failures: none blocking; seven nonblocking items F1 to F7 in the result JSON
+handoff: Phase 3 passes at 13a65ab and Phase 4 can start. All 3 Phase 3 tasks are [x] with resolved SHAs. RA-6 to RA-11 and spec D3 hold. Send F2 to F7 to measure/tech-debt.md. Add a fix-round row to verify-notes.md Phase 3 at closeout (F1). The PM light lane waives the adversarial and UX browser rounds; record the waiver in deviation_notes. Phase 4 must deliver R1 to R4, the docs and DOC-1.
+END_MEASURE_AGENT_RESULT

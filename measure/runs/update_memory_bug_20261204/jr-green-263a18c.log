@@ -1,0 +1,51 @@
+# Green evidence — Phase 4 docs
+
+Role baseline: `263a18c1a30316a921b194a0734e1f254457f9ba`.
+Immutable phase base: `13a65ab537439d7163996ae5442c0883161deafe`.
+Red commit: `1d0be9bc33817b7a846ad476122eb9a09af7d486`; it is inside `phase_base_sha..HEAD`.
+Role base SHA: `263a18c1a30316a921b194a0734e1f254457f9ba`.
+
+## Targeted command
+
+`TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/update-memory-docs.test.ts`
+
+Initial Red result: 1 pass, 10 fail, as expected before documentation changes.
+Green result: 11 pass, 0 fail, 58 expect calls.
+
+## Gates
+
+- EXISTING_SET: 682 pass, 0 fail, across 30 files.
+- Phase 2 and Phase 3 tests: 26 pass, 0 fail, across 2 files.
+- `bun run typecheck`: exit 0.
+- `bun run typecheck:compat`: exit 0.
+- `bun run lint`: exit 0.
+- `bun run generate`: exit 0; `measure/generated/architecture.json` changed.
+- FULL `bun test`: 1476 pass, 7 skip, 0 fail; 1483 tests across 73 files.
+- `bun run doctor`: exit 0 after generated-facts commit.
+- Role gate: `FAIL: current phase still has 2 non-deferred incomplete tasks`. These are the open Receipts task and manual-verification task.
+
+## Commits and scope
+
+- Docs implementation: `2c847cd45b624ab022e2da6096eec6fae13bee40`.
+- Plan evidence: `c41542cfd3ebd5cba530cf1c3b9f4aa5f8b9e480`.
+- Generated facts: `98834ff49015b381603ec66d2943c8f25752298a`.
+- `bun run doctor`: passed after the generated-facts commit.
+- Role gate: failed only because two required tasks stay open: Receipts R1-R4 and Phase 4 manual verification.
+- Green changed only `README.md`, `graphing-tools/README.md`, `.agents/skills/build-graph/SKILL.md`, the Phase 4 plan lines, generated architecture facts, and this log.
+- No production code or implementation-owned test file changed. The committed Red test stayed immutable.
+- The track has one tracked build-graph skill copy: `.agents/skills/build-graph/SKILL.md`.
+- The unrelated untracked run artifacts were preserved.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: partial
+track: update_memory_bug_20261204
+phase: Phase 4 — Receipts and install
+commits: 2c847cd45b624ab022e2da6096eec6fae13bee40; c41542cfd3ebd5cba530cf1c3b9f4aa5f8b9e480; 98834ff49015b381603ec66d2943c8f25752298a
+tests_run: targeted docs 11 pass/0 fail; EXISTING_SET 682 pass/0 fail; Phase 2/3 26 pass/0 fail; FULL 1476 pass/7 skip/0 fail; typecheck, typecheck:compat, lint, generate, doctor exit 0
+files_changed: README.md; graphing-tools/README.md; .agents/skills/build-graph/SKILL.md; measure/tracks/update_memory_bug_20261204/plan.md; generated architecture facts; this Green log
+plan_updates: Red Phase 4 marked [x] with 1d0be9b; Docs task marked [x] with implementation SHA 2c847cd; Receipts and manual verification remain open
+known_failures: Role gate output: FAIL: current phase still has 2 non-deferred incomplete tasks; these are Receipts R1-R4 and Phase 4 manual verification.
+handoff: Docs are complete and the Red command exits 0. The Build session owns receipts R1-R4, binary rebuild/install, and the remaining verification task. Do not mark those tasks complete here. Immutable phase_base_sha is 13a65ab537439d7163996ae5442c0883161deafe. Green HEAD before final log/facts bookkeeping is 98834ff49015b381603ec66d2943c8f25752298a.
+dispositions: none
+END_MEASURE_AGENT_RESULT

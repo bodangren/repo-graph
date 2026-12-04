@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "update_memory_bug_20261204",
+  "phase": "Phase 3 — Memory guard",
+  "baseline_sha": "30da05d2dd7b84423becc9bc9f63f9112d317947",
+  "role_base_sha": "0ed2987ad68f1e13ecac98eb9db92e7c4bd84221",
+  "phase_base_sha": "7f50ab6b97af472ced02437f27905c899188ff40",
+  "audited_head_sha": "0ed2987ad68f1e13ecac98eb9db92e7c4bd84221",
+  "status": "fail",
+  "summary": "Phase 2 and Phase 3 gates pass. Targeted guard and fallback tests: 20 pass, 0 fail. EXISTING_SET: 682 pass, 0 fail. FULL: 1459 pass, 7 skip, 0 fail, 72 files. Typecheck, typecheck:compat and doctor exit 0. The 7-file monorepo update exits 0 at 582,672 kB peak (569 MiB), below 1 GB, with the default 4096 MiB guard active. The closure is complete past the owner cap: leaf6, excluded by the 256-owner closure, is rescanned and its new node row appears. The full-scan persist change is neutral: pre-fix and HEAD scans of this repo and of a 301-file fixture give identical nodes, edges, files, reach and id checksums. One blocking finding: the bounded fallback does not reproduce a full rescan for import edges that resolve to a file outside the closure. A minimal local fixture shows update writing external-module:dep where scan and the pre-fix bounded update write file:.../node_modules/dep/index.d.ts. On this repo the difference is 30 edges and 60 reach rows. Nonblocking gaps: a mutant that removes the update-scan check survives all tests; the affected-depth check runs before the traversal, not per depth.",
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "blocking_findings": [
+    "B1 [Correctness] review-a: the bounded fallback output differs from a full rescan for import edges that resolve to a file outside the closure. Minimal reproduction (exp6, local node_modules, no symlink): a 42-file project with a root tsconfig, src/hub.ts imported by 40 leaves, and src/main.ts importing \"dep\" from node_modules/dep. Base scan targets file:.../node_modules/dep/index.d.ts. After a hub change, `update` with REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=8 (fallback) writes target `external-module:dep`; a fresh scan of the same tree writes the file target again; the pre-fix bounded update (95cb7e0) keeps the file target. On this repository (123 files, graphing-tools/contract.ts changed): nodes 0 differences (7754), files 0 (123), edges 30 (external-module:ts-morph versus file:.../node_modules/ts-morph/lib/ts-morph.d.ts), reach 60; the pre-fix 95cb7e0 update matches the fresh scan in all four tables. Cause: scanSourceFilesInBatches passes `selectedSet` as plannedFiles to createModuleResolver (batched-scan.ts:549), and the resolver returns a target only when plannedFiles.has(target) (batched-scan.ts:265-268). The monolithic scan and the pre-fix bounded path resolve the real path. The repository graph.db also holds 30 edges to the ts-morph declaration file, so this is not a scratch-symlink artifact. The target file has no node row in either database, so the practical effect is an edge-target and reach divergence, not a lost node. Fix direction: pass the full planned file set, or accept an existing resolved target outside the closure as read-only context; add a test that runs an update and a fresh scan on the same tree and compares the four tables."
+  ],
+  "nonblocking_findings": [
+    "N1 [Test meaning] review-a: a mutant that removes the `update-scan` guard call from runBoundedUpdate and runFullScanUpdate survives all 20 tests (exit 0, 20 pass). G7 asserts only that the two function bodies contain some `checkMemoryBudget(` call, and the other calls remain. test-strategy.md:64 claims 'G7 pins those two call sites', but G7 does not pin them. The `reach-rebuild` removal is killed only by G7 (static), not by a live test. Related: the MU-check-after-persist mutant is killed by G7 and S2, not by G2; G2 stops at the earliest `update-load` check, so it does not prove that the persist-adjacent check runs before the transaction. Proposed fix: assert the exact stage string at each site, and add a live stop at a limit between the scan peak and the persist peak.",
+    "N2 [Correctness, spec deviation] review-a: the affected-depth guard runs in a pre-loop, not per depth. computeAffected (affected.ts:203-205) runs `checkMemoryBudget('affected-depth')` `opts.depth` times before the traversal starts, and the traversal has no check. spec.md:66 and RA-10 say the guard runs in `affected` per depth level. S3 passes because the tiny limit fires at the first pre-loop check; growth during the traversal is not bounded. impact.ts:474 does check inside its depth loop. Proposed fix: move the call into the per-depth loop.",
+    "N3 [Test meaning] review-a: M2 asserts `batches === Math.ceil(scannedFileCount / 32)`. That holds only when the closure has one tsconfig group. The monorepo update reports 23 batches for 621 scanned files, while ceil(621/32) is 20, because files group by tsconfig. The test is correct for its one-config fixture, but the plan text 'the batch count matches the chunking' overstates it. Proposed fix: assert per-group chunking, or state the one-config precondition in the test name.",
+    "N4 [Minor] review-a: `files` metadata for a rescanned reverse importer is not refreshed unless the path is a declared change. In the closure-completeness fixture I changed leaf6.ts and passed only hub.ts. The new leafSixProbe node appeared, but the leaf6 `files` row kept the old content_hash, size 80 and node_count 1; the fresh scan has size 157 and node_count 2. The update contract only knows declared changes, so this is acceptable, but the docs should say that a missed change is not repaired by a later update.",
+    "N5 [Plan evidence] review-a: the Phase 3 plan line records FULL 1459 pass, 7 skip, 0 fail and R1′ peak 587,337,728 bytes. My re-run gives FULL 1459 pass, 7 skip, 0 fail and R1 peak 582,672 kB. The claims agree. The full monorepo scan R2 (1.96 GB, batch 20 318 MiB to batch 200 341 MiB) was not re-run; verify-notes.md:37 records it.",
+    "N6 [Test meaning] review-a: no test asserts the `--json` error fields `stage`, `rssMiB` and `limitMiB` (RA-11). G1 only parses the payload and checks `error.code === \"memory-budget\"` (memory-guard.test.ts:262-268). The code writes all four fields (repo-graph.ts:1027-1035) and verify-notes.md:61 records the real shape, but a future edit could drop a field with no failing test."
+  ],
+  "evidence": [
+    "Provenance: `git rev-parse HEAD` = 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221 = role_base_sha = audited_head_sha. `git status --porcelain --untracked-files=no` is empty. The audit diff 30da05d..0ed2987 covers Phase 2 (a4345e9) and Phase 3 (a6d2fc4).",
+    "Gates at HEAD: targeted `bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts` gives 20 pass, 0 fail, 179 expect calls. `bun run typecheck` and `bun run typecheck:compat` exit 0. `bun run doctor` prints 'Doctor passed'. EXISTING_SET: 682 pass, 0 fail, 29729 expect calls, 30 files, 77.6 s. FULL through heavy-run: 1459 pass, 7 skip, 0 fail, 46832 expect calls, 1466 tests across 72 files, 155.9 s.",
+    "R1 memory target: fresh copy of oom-update/graph-4g-installed.db, 7 incident files, default guard, heavy-run 4G. Exit 0. /usr/bin/time -v maximum RSS 582,672 kB (569 MiB). Wall 6:05.68. mode full-rescan, fallbackReason affected-closure-too-large, scannedFileCount 621, batches 23, maxActiveProjects 1, memoryLimitMiB 4096, rowCounts nodes 170864, edges 229568, files 6050. The guard default did not stop the run.",
+    "Check 1 (bounded fallback versus full rescan, this repo): base scan 7751 nodes and 10057 edges. After adding one function and one interface to graphing-tools/contract.ts, fresh scan 7754 and 10060. The fallback update gives 7754 and 10060 but differs from the fresh scan by 30 edges (external-module:ts-morph versus file:.../node_modules/ts-morph/lib/ts-morph.d.ts) and 60 reach rows. Pre-fix 95cb7e0 on the same input matches the fresh scan in nodes, edges, files and reach (0 differences). Minimal exp6 with a local node_modules confirms the same swap for `dep` and shows the pre-fix bounded update keeps the file target.",
+    "Check 2 (closure past the owner cap): 301-leaf fixture. The default closure is over budget at 257 affected files and excludes 45 leaves (leaf6 to leaf50). After adding functions to hub.ts and leaf6.ts, `update upd.db hub.ts` with the default cap gives affectedFileCount 302, scannedFileCount 302 and batches 10. The node `function:.../leaf6.ts:leafSixProbe` exists in the updated database.",
+    "Check 3 (scan result unchanged): pre-fix 95cb7e0 scan and HEAD scan of this repo tree give identical nodes, edges, files and reach (0 differences) and the same id checksum c1c82dd3679f727fdc9a21ee3449b6437b51e1bdcf8fdafc5eb5b04b774d6610. The 301-file fixture also matches with checksum 6cbbebe9bf75cac31334c483eb032693e853df20fe8ea88d86f192fd726e87a9. A 6404-file, 202-batch fixture (two tsconfigs, no root config) scans to 12804 nodes and 19202 edges in both versions. Post-fix per-batch heap is flat at 21 MiB from batch 20 to batch 200; RSS moves 171 to 178 MiB (+7 MiB). At this small scale the pre-fix heap is also flat (21 MiB), so the D2 retained-snapshot proof remains the monorepo R2 receipt, not this fixture.",
+    "Check 4 (guard): memory-guard.ts:34-46 parses unset and empty as 4096, '0'/'off' (trimmed, case-insensitive) as disabled, ASCII digits only, and rejects unsafe integers. memory-guard.ts:56-73 fires at `rssBytes >= limitBytes` and floors/ceils for the message. main() returns ExitCode.Ambiguous (2) on a parse error (repo-graph.ts:943-950) and ExitCode.RuntimeError (4) plus the stdout JSON object on MemoryBudgetError (repo-graph.ts:1024-1038). The file-ceiling error is not a MemoryBudgetError and exits 4 through the outer catch because its message does not start with 'Usage'.",
+    "Guard placement and atomicity read: handleScan checks reach-rebuild at repo-graph.ts:463 before persistSnapshotFromFilesAtomically at :465. runBoundedUpdate and runFullScanUpdate check reach-rebuild before persistPartialSnapshotAtomically or persistPartialGraph. persistGraphFromFiles and persistPartialGraph check at their first line, before createSchema and db.transaction. persistSnapshotFromFilesAtomically removes the temporary file if the check throws. S1 (scan to a new path), G2 (update), S3 (affected) and S4 (impact) pass with exit 4, the exact message, unchanged SHA-256 and no sidecar file.",
+    "parseMemoryLimit edge results: ' 64 ' -> 64; '+64', Arabic-Indic '٦٤', '64_000', '0x40', '1e2', '9007199254740993', a 400-digit value, 'null' and '   ' -> Usage error; 'Off', 'OFF ' and ' off ' -> null; '' -> 4096. This matches spec D3, RA-8 and RA-9.",
+    "Mutations (scratch copy of HEAD in exp5; baseline 20 pass, 0 fail): 11 of 12 killed. Scan-batch removal -> G7, S1. Update-load removal -> S2. Reach-rebuild removal -> G7. Affected-depth removal -> G7, S3. Impact-depth removal -> G7, S4. Check-after-persist -> G7, S2. Batch size 1 -> M2. ensureFullProject restored -> M5. Ceiling dropped -> M6. Owner-cap hook broken -> M6. Default 40960 -> G3, G5b, G6. Survivor: update-scan removal -> exit 0, 20 pass (N1).",
+    "Framework anti-pattern check: the phase changed no orchestration script, contract test or registry file, so the framework-wide A1 to A11 checks do not apply. A3: no bare-digit count assertion; tests parse named JSON integers and the labelled RSS/limit groups. A4: the fixture control FX-M1 reads a labelled count of 301; no marker check passes on a missing deliverable. A5: the Phase 3 plan count 1459 pass, 7 skip, 0 fail matches the real FULL run; R1′ 587,337,728 bytes agrees with the measured 582,672 kB within run noise.",
+    "Process note: no large run went outside heavy-run. Scratch lives under /home/daniebo/.cache/repo-graph-scratch/review-a-0ed2987/ with its own TMPDIR. The only repository writes are the result JSON, the log, and the mutation runner under measure/runs/update_memory_bug_20261204/."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain --untracked-files=no; git diff --stat 30da05d..0ed2987; git log --oneline 30da05d..0ed2987",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts\"",
+    "TMPDIR=<scratch>/tmp CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run typecheck && bun run typecheck:compat\"",
+    "TMPDIR=<scratch>/tmp CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run doctor\"",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test <EXISTING_SET from test-strategy.md:31-44>\"",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && /usr/bin/time -v timeout -k 10 900 bun graphing-tools/repo-graph.ts update <r1.db> <7 incident files> --json\"",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun graphing-tools/repo-graph.ts scan <exp1 tree> <db>\"",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=8 bun graphing-tools/repo-graph.ts update <exp1 upd2.db> <exp1 tree>/graphing-tools/contract.ts --json\"",
+    "git archive --format=tar --output=<scratch>/prefix-95cb7e0.tar 95cb7e0; tar -xf <scratch>/prefix-95cb7e0.tar -C <scratch>/exp1/prefix; bun graphing-tools/repo-graph.ts update <exp1 pre.db> <exp1 tree>/graphing-tools/contract.ts --json",
+    "bun -e (compare nodes, edges, files and reach multisets between upd2.db and fresh2.db, between pre.db and fresh2.db, and between head-scan.db and prefix-scan.db)",
+    "bun -e (generate the 301-leaf fixture; scan; discoverIncrementalClosure with the default budget; update with hub.ts; fresh scan; compare tables)",
+    "bun graphing-tools/repo-graph.ts scan <exp6/repo> <base.db>; REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=8 bun graphing-tools/repo-graph.ts update <upd.db> <exp6/repo/src/hub.ts> --json; bun graphing-tools/repo-graph.ts scan <exp6/repo> <fresh.db>; bun graphing-tools/repo-graph.ts update (pre-fix 95cb7e0) <pre.db> <exp6/repo/src/hub.ts> --json",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd .../exp4/head-instr && bun graphing-tools/repo-graph.ts scan <exp4/fixture> <head.db>\"",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd .../exp4/prefix-instr && bun graphing-tools/repo-graph.ts scan <exp4/fixture> <prefix.db>\"",
+    "bun -e (parseMemoryLimit of ' 64 ', '+64', '٦٤', '64_000', '0x40', '1e2', '9007199254740993', 400 digits, 'Off', 'OFF ', ' off ', 'null', '', '   ')",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun measure/runs/update_memory_bug_20261204/review-a-mutants-0ed2987.ts\"",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\""
+  ],
+  "changed_files": [
+    "measure/runs/update_memory_bug_20261204/review-a-correctness-0ed2987.json",
+    "measure/runs/update_memory_bug_20261204/review-a-correctness-0ed2987.log",
+    "measure/runs/update_memory_bug_20261204/review-a-mutants-0ed2987.ts"
+  ],
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 3,
+      "evidence": "The 7-file update meets the memory bound and the closure is complete, but the fallback writes external-module:dep where scan writes the dep declaration file (exp6)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "20 live tests cover the main cases, but the update-scan removal mutant survives 20 pass and G2 stops at update-load (mutation run)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 4,
+      "evidence": "The diff 30da05d..0ed2987 touches only the guard, the fallback, the batched scanner, persistence and affected/impact, plus tests and measure artifacts."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "The plan claims match the FULL 1459 pass and R1 582,672 kB runs, but no receipt re-measures the monorepo full scan (verify-notes.md:37)."
+    }
+  ]
+}

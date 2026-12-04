@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "track": "update_memory_bug_20261204",
+  "phase": "Phase 3 — Memory guard",
+  "baseline_sha": "13a65ab537439d7163996ae5442c0883161deafe",
+  "role_base_sha": "13a65ab537439d7163996ae5442c0883161deafe",
+  "phase_base_sha": "7f50ab6b97af472ced02437f27905c899188ff40",
+  "audited_head_sha": "13a65ab537439d7163996ae5442c0883161deafe",
+  "security_applicability": "applicable",
+  "status": "pass",
+  "summary": "No blocking finding. The fix diff 0ed2987..13a65ab changes affected.ts, impact.ts, batched-scan.ts and update.ts plus tests and measure artifacts. N1 is fixed and pinned: affected.ts:274-275 checks the budget before each depth query, and D1a/D1b set an injected reader and assert one check per depth. The optional memory option is threaded through runAffected, runImpact and runUpdate; the CLI passes no memory option (repo-graph.ts:700, :899, :546-550), so an injected reader is unreachable from the command line or environment and the real reader plus REPO_GRAPH_MAX_RSS_MB still apply. The resolver change accepts an existing target path but only records it; scanner-core only stats it. A probe showed the scan and the update both read an imported outside .ts, so the update reads no file the scan would not read. The guard still runs before the persist transaction (persistence.ts unchanged). Reruns on the new head: a 1 MiB limit stops at update-load with exit 4, byte-identical database, valid JSON and no stack trace; 14 kill trials left integrity_check ok and no torn database; 42 batches stayed flat at 175 to 186 MiB. Focused tests: 26 pass, 0 fail. New nonblocking N8: the per-depth loop hangs on `--depth 1000000000` or `--depth Infinity` because cli.ts does not validate the flag. N2 (single large file) stays nonblocking for tech-debt.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high (ra-quota run 7970). The PM accepted DeepSeek for all three reviews; DeepSeek wrote no product code, so independence from the code holds. Not filed as a parity violation.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N2 [Minor, tech-debt per PM] review-b: one large source file is not byte-bounded. The fallback batches 32 files (batched-scan.ts:29, :550) but reads each file whole and parses it (batched-scan.ts:557). Round-1 probe p6: a 2.33 MB generated file with 20 000 declarations took 123 s and peaked at 898 MiB; an 80 000-function attempt reached 1202 MiB at the 180 s sampler limit. The guard checks at batch start (scanner-core.ts:727) and after the scan (update.ts:602-606), never inside one file. The fix bounds file count, not file bytes. This round did not rerun p6.",
+    "N3 [Nit, carried] review-b: REPO_GRAPH_UPDATE_MAX_FILES and REPO_GRAPH_MAX_RELATIONSHIP_OWNERS use Number(raw) (update.ts:832-846), so '1e2', '0x40', '32.0' and ' 32 ' are accepted. REPO_GRAPH_MAX_RSS_MB uses a strict ASCII-digit regex (memory-guard.ts:40). Invalid values give exit 3 with a Usage line. No ceiling is bypassed.",
+    "N4 [Nit, carried] review-b: a signal in the write window can leave a SQLite -journal beside the database (round 1 at 320 ms; the next open rolled it back, integrity ok). The 14 kill trials this round left no sidecar at the delays tested. No .tmp* file appears on the update path because persistPartialSnapshotAtomically uses a transaction (persistence.ts:605-616).",
+    "N5 [Nit, carried] review-b: the limit is not read once for every verb. update.ts threads memoryLimitMiB, but scan, affected, impact and persistence call checkMemoryBudget without limitBytes, so memoryLimitBytes() re-parses process.env on each check (memory-guard.ts:82-86). The per-depth loop now does this once per depth. The environment cannot change in-process, so behavior is the same.",
+    "N6 [Nit, carried] review-b: the batched scan writes rows to a stage SQLite file and reads them all back before finalize (batched-scan.ts storeGraphRows, readResolutionRows, readGraphRows). The per-batch Project is released; finalize and persist still hold the whole snapshot in JS memory. p8 shows no per-batch leak; the full-repo peak is left to Phase 4 R2.",
+    "N7 [Nit, carried] review-b: two simultaneous updates keep the single-writer behavior: one gets exit 4 'database is locked', integrity stays ok. Not rerun this round; the fix adds no new write lock scope and repo-graph.ts is unchanged.",
+    "N8 [Minor, new] review-b: the per-depth loop turns an invalid --depth into a hang. p9 on a 7-file chain: `affected --depth 3` returns in 0.3 s; `--depth 1000000000` and `--depth Infinity` were still running at 8 s and were killed (exit 137, empty stdout). cli.ts:36-39 stores Number(next) with no validation, and affected.ts:274 and the emitReachAffected loop at :373-379 iterate to opts.depth. Before the fix the same input used one query. Nonblocking under the PM gate (valid depths are right, memory stays flat, no file is touched); recommend a 1..N validation or a loop cap.",
+    "N9 [Nit, new] review-b: an unreadable imported .ts outside the tsconfig include aborts both verbs with a raw EACCES. p10 (outside.ts chmod 000): update exits 4 with `EACCES: permission denied, open '<abs path>'`, the database stays byte-identical, and the outside file is unchanged; a plain scan of the same tree also exits 4 with the same EACCES. The update therefore reads no file the scan does not read. Nonblocking: the path is user-controlled, the error is clear, and no write occurs."
+  ],
+  "evidence": [
+    "HEAD = 13a65ab537439d7163996ae5442c0883161deafe = role_base_sha = audited_head_sha (git rev-parse HEAD at the start). Tracked files clean; git status shows only untracked files under measure/runs/. phase_base_sha 7f50ab6b97af472ced02437f27905c899188ff40.",
+    "N1 withdrawn: D1a and D1b (memory-guard.test.ts) inject a reader that returns 10 MiB twice then 200 MiB and assert the throw plus exactly 3 reads over depth 6. The code now calls checkMemoryBudget(\"affected-depth\", opts.memory) inside the per-depth loop (affected.ts:274-275) and per reach depth (affected.ts:373-379), and impact.ts:476-479 passes the injected memory per frontier. The round-1 pre-loop burst is gone.",
+    "security_applicability = applicable. Path evidence: git diff --name-only 0ed2987..13a65ab lists graphing-tools/affected.ts, impact.ts, batched-scan.ts, update.ts, memory-guard.test.ts, update-memory.test.ts plus measure artifacts. graphing-tools/persistence.ts, memory-guard.ts, repo-graph.ts and contract.ts are unchanged (git diff line count 0).",
+    "CHECK (1) injected reader is unreachable from the CLI. repo-graph.ts:700 calls runAffected(db, files, { json, depth, testsOnly, filter, stdin, stdinData }); :899 calls runImpact(db, nodeOrFile, { json, depth, edgeType, includeSource, fromPackage, toPackage }); :546-550 calls runUpdate with memoryLimitMiB only. grep finds no `memory:` mapping from env in update.ts. Unknown --memory would be a positional flag, not a parsed option. The real reader and REPO_GRAPH_MAX_RSS_MB still drive the CLI.",
+    "CHECK (2) resolver is read-only context. batched-scan.ts:268 accepts target when plannedFiles.has(target) || existsSync(target); scanner-core.ts has no readFileSync, and resolveImportPath only statSyncs candidates (scanner-core.ts:254-265). The resolver returns a path string used for edge ids and bindings. p10: a leaf imports ../outside.ts outside the src include; with the file chmod 000 the update exits 4 EACCES, the database hash is unchanged, and outside.ts is unchanged; with the file readable a fresh scan and the update record the same `file:.../outside.ts` target. The plain scan of the same tree also reads outside.ts (exit 4 with EACCES at chmod 000), so the update adds no read the scan does not do. Guard placement unchanged: persistPartialGraph checks at persistence.ts:239 before db.transaction at :261.",
+    "CHECK (3) reruns on the new head. p2: 14 parse cases keep exit 2 with the Usage line; a 1 MiB limit stops at update-load with exit 4, stdout {\"error\":{\"code\":\"memory-budget\",\"stage\":\"update-load\",\"rssMiB\":136,\"limitMiB\":1}}, the exact stderr message, database sha256 and mtime unchanged, no sidecar, integrity ok, no stack line and no /home/daniebo path. p3b: 14 SIGKILL/SIGTERM trials on the 80-file forced-fallback update at 200 to 420 ms; every recovered database had integrity_check ok, 82 nodes, 81 edges, 81 files; the state was the pristine bytes or the completed update; no leftover repo-graph-batch-snapshot-* directory. p8 (inside heavy-run): 42 batches, RSS 175 MiB at batch 1 and 175 MiB at batch 42, max 186 MiB, peak 238 MiB at persist, exit 0.",
+    "CHECK (4) focused tests: TMPDIR=/home/daniebo/.cache/repo-graph-scratch/review-b-13a65ab/tmp HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'CI=true bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts' gave 26 pass, 0 fail, 211 expect calls, 2 files, 21.20 s. S5 reported update-load and scan-batch.",
+    "Fix scope and tests: the new tests are D1a (affected per depth), D1b (impact per depth), D2 (update-scan injection with an unchanged database) in memory-guard.test.ts, and E1-E3 (fallback versus fresh-scan equivalence on an external dependency, a project file outside the closure, and a control) in update-memory.test.ts. The tests were committed at b5da178 and not edited during Green (plan.md evidence). test_strategy_violations is empty because these tests pin the changed claims.",
+    "A2 (consent-blind publish gate): not applicable; no draft-to-published flow and no named subject. A6 (registry overstatement): not triggered; measure/tracks.md:94-95 names the track in progress and makes no resolved security claim.",
+    "CONTEST items: none in the brief. N1 is withdrawn by a fix plus the D1a/D1b tests, not by a contest. N2 is kept as nonblocking per the PM decision.",
+    "Route: opencode/deepseek-v4.1-flash#high (ra-quota 7970). Not filed as a route parity violation; the PM accepted DeepSeek for all three reviews and DeepSeek wrote no product code.",
+    "Memory and scope hygiene: the p8 1280-file scan ran inside heavy-run with HEAVY_MEMORY_MAX=4G. The p2/p3b/p9/p10 probes used generated projects of at most 80 files under TMPDIR=/home/daniebo/.cache/repo-graph-scratch/review-b-13a65ab/tmp. No probe ran on the 1.2 GB monorepo database or the reading-standard-base worktree. I edited no product, test, plan or registry file and made no commit."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git diff --stat 0ed2987..13a65ab; git diff --name-only 0ed2987..13a65ab",
+    "git diff 0ed2987..13a65ab -- graphing-tools/affected.ts graphing-tools/impact.ts graphing-tools/batched-scan.ts graphing-tools/update.ts",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'CI=true bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts' (26 pass, 0 fail)",
+    "TMPDIR=<scratch>/tmp timeout 120 bun .../review-b-0ed2987-tools/p2-cli-env.ts (1 MiB stop, 14 parse cases)",
+    "TMPDIR=<scratch>/tmp timeout 150 bun .../review-b-0ed2987-tools/p3b-persist-kill.ts (14 kill trials)",
+    "TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c '... timeout 240 bun .../review-b-0ed2987-tools/p8-batch-curve.ts 1280' (42-batch curve)",
+    "TMPDIR=<scratch>/tmp timeout 90 bun .../review-b-13a65ab-tools/p9-depth.ts (depth 3, 0, -1, abc, 1e9, Infinity)",
+    "TMPDIR=<scratch>/tmp timeout 90 bun .../review-b-13a65ab-tools/p10-resolver-outside.ts (outside .ts at chmod 000, update and scan)",
+    "grep of repo-graph.ts call sites; grep of update.ts for env-to-memory mapping; grep of scanner-core.ts for readFileSync; git diff of persistence.ts, memory-guard.ts and repo-graph.ts (0 lines)"
+  ],
+  "changed_files": [
+    "measure/runs/update_memory_bug_20261204/review-b-security-13a65ab.json",
+    "measure/runs/update_memory_bug_20261204/review-b-security-13a65ab.log",
+    "measure/runs/update_memory_bug_20261204/review-b-13a65ab-tools/p9-depth.ts",
+    "measure/runs/update_memory_bug_20261204/review-b-13a65ab-tools/p10-resolver-outside.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {"axis": "correctness", "score": 4, "evidence": "N1 is fixed: per-depth checks at affected.ts:274 and D1a/D1b pass in the 26-pass run; p2 and p3b show exit 4 and integrity ok. Gap: N8, an invalid huge/Infinity --depth hangs the per-depth loop."},
+    {"axis": "test_meaning", "score": 5, "evidence": "D1a, D1b and D2 inject a reader and assert the stage and read count; the focused run gave 26 pass, 0 fail with real SQLite and real child processes."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff --name-only 0ed2987..13a65ab lists only affected.ts, impact.ts, batched-scan.ts, update.ts, the two test files and measure artifacts; persistence.ts, memory-guard.ts and repo-graph.ts are unchanged."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "Every claim has a result: p2 (1 MiB stop and 14 parse cases), p3b (14 kills), p8 (42 batches, 175 to 186 MiB), p9 (depth hang at 8 s), p10 (outside .ts EACCES, DB unchanged), and the 26-pass focused run."}
+  ]
+}

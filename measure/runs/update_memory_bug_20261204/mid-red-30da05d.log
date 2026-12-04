@@ -1,0 +1,60 @@
+# Mid-Red log — Phase 2 "Fix the unbounded growth" (update_memory_bug_20261204)
+
+Role base: 30da05d2dd7b84423becc9bc9f63f9112d317947 (verified with git rev-parse HEAD; tracked files clean).
+Scratch: /home/daniebo/.cache/repo-graph-scratch/ (own subdirectories per run; probe1 for probes).
+No stray files in the repo. Unrelated untracked measure/runs/graph_visualization_export_* files were preserved.
+
+## Dirty-path classification (before edits)
+
+- Relevant: M measure/tracks.md ([~] on own track), M measure/tracks/update_memory_bug_20261204/plan.md ([~] on Red task), ?? graphing-tools/update-memory.test.ts (new Red test).
+- Unrelated user work, preserved: all untracked measure/runs/graph_visualization_export_20260528/* role artifacts.
+
+## Pre-fix probes (derived values pinned with real runs)
+
+Probe fixture: hub.ts plus 301 leaf files that import it, no root tsconfig.json, scanned into graph.db.
+
+- Scan: 303 nodes, 302 edges, about 0.5 s. Peak 294,996 kB (288 MiB) max RSS for the hub update.
+- 301-file update of hub.ts: mode full-rescan, fallbackReason affected-closure-too-large, benchmark keys affectedFileCount changedFileCount elapsedMs fallback graphFileCount peakRssBytes repositoryFileCount rowCounts scannedFileCount (no batches, no maxActiveProjects, no memoryLimitMiB). changedFileCount 1, affectedFileCount 302, scannedFileCount 302.
+- Closure probe: 301 incoming `imports` edges into file:hub.ts; discoverIncrementalClosure withinBudget false, affected 257, scanned 257. The natural owner cap 256 triggers the fallback.
+- 1-file update of leaf0.ts: mode incremental, no fallback, benchmark has no batches key, changedFileCount 1, affectedFileCount 1, scannedFileCount 2.
+- Plan task 'Red Phase 2' marked [~] before edits outside measure/ and kept [~] with an Evidence sub-bullet carrying the test commit sha.
+
+## Red run (through the heavy wrapper)
+
+Command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/update-memory.test.ts"
+Result: 7 tests, 2 pass, 5 fail, 25 expect() calls.
+
+- PASS FX-M1: the 301-leaf fixture triggers the over-budget fallback (verified alone: 0 fail, 4 expects).
+- PASS M3: the hub update peaks below 800 MiB, loose guard (verified alone: 0 fail; pre-fix peak near 288 MiB).
+- FAIL M1: typeof benchmark["batches"] is "undefined", expected "number" (field absent pre-fix).
+- FAIL M2: typeof benchmark["batches"] is "undefined", expected "number" (field absent pre-fix).
+- FAIL M4: typeof benchmark["batches"] is "undefined", expected "number" (field absent pre-fix on the bounded path).
+- FAIL M5: fallback body still contains "ensureFullProject" (monolithic path present pre-fix).
+- FAIL M6: exit code 0, expected 4 (both ceiling variables ignored pre-fix).
+
+## Collateral gates
+
+- bun run typecheck: clean (tsc --noEmit, no output).
+- EXISTING_SET through heavy-run: 682 pass, 0 fail, 29725 expect() calls, 30 files.
+
+## Commits
+
+- 9f8e52388bca1a1c35bcf68580b4c4b0ea80c0db test(update): add Phase 2 Red tests for the bounded update fallback (graphing-tools/update-memory.test.ts, 314 lines).
+- 95cb7e036a69f02aa06befb9f471788d9879079d measure(plan): record update memory Phase 2 Red evidence (plan.md Evidence sub-bullet, tracks.md [~] on own track).
+
+No production code was changed. The contract was not edited.
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: update_memory_bug_20261204
+phase: Phase 2 — Fix the unbounded growth
+baseline_sha: 30da05d2dd7b84423becc9bc9f63f9112d317947
+head_sha: 95cb7e036a69f02aa06befb9f471788d9879079d
+commits: 9f8e52388bca1a1c35bcf68580b4c4b0ea80c0db test(update): add Phase 2 Red tests for the bounded update fallback; 95cb7e036a69f02aa06befb9f471788d9879079d measure(plan): record update memory Phase 2 Red evidence
+tests_run: graphing-tools/update-memory.test.ts — 7 checks, 2 pass (FX-M1, M3), 5 fail (M1, M2, M4, M5, M6)
+files_changed: graphing-tools/update-memory.test.ts; measure/tracks/update_memory_bug_20261204/plan.md; measure/tracks.md
+plan_updates: Red Phase 2 task kept [~] with an Evidence sub-bullet carrying the test commit sha
+known_failures: M1 typeof benchmark["batches"] is "undefined", expected "number"; M2 typeof benchmark["batches"] is "undefined", expected "number"; M4 typeof benchmark["batches"] is "undefined", expected "number"; M5 fallback body contains "ensureFullProject"; M6 exit code 0, expected 4
+handoff: Green Phase 2 implements the bounded fallback (batched closure scan, benchmark.batches, maxActiveProjects, memoryLimitMiB), the REPO_GRAPH_MAX_RELATIONSHIP_OWNERS hook, and the REPO_GRAPH_UPDATE_MAX_FILES ceiling; keep updateFiles; the Red command must turn green.
+END_MEASURE_AGENT_RESULT

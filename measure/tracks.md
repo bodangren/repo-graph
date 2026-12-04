@@ -83,6 +83,11 @@ This file tracks all major tracks for the project.
   *Git Diff Mode — `repo-graph diff` compares the graph against a git ref, reports changed nodes/edges, and computes blast radius via impact traversal*
   *Closed 2026-12-03 with commit `254639c`. Status: done. Scope: `repo-graph diff <db> <git-ref>` classifies added, removed, and modified files against git history, reports the per-node and per-edge deltas, and computes the blast radius by impact traversal with a staleness guard. Acceptance: phase acceptance passed at 7ca59ec (Phase 1), a24548c (Phase 2), 1defba0 (Phase 3), and f53ec6c (Phase 4). Final acceptance passed at 67630c8 under a written coverage-rule waiver for the six record-only commits f53ec6c..67630c8. The track ran in the light lane (PM 2026-12-03), so no adversarial round ran. The manual verification ran mechanically with receipts in verify-notes.md and no human sign-off. The open nonblocking findings stay in the tech-debt.md rows of 2026-12-03.*
 
+- [x] **Track: Fix repo-graph update OOM growth and add a memory guard (update_memory_bug_20261204)**
+  *Link: [./archive/update_memory_bug_20261204/](./archive/update_memory_bug_20261204/)*
+  *Fix the repo-graph update OOM growth (12.3 GB RSS) and add a hard memory guard*
+  *Closed 2026-12-05. Final acceptance passed at `8f3e652` (audited head equals the pre-closeout head). Phase acceptance passed at `13a65ab` for Phase 2 and Phase 3. The track ran in the PM light lane (2026-12-04), so no adversarial round and no UX browser review ran (no UI). Reviews ran on DeepSeek flash; one fix round (B1, fixed at `79e8d9a`). Green ran on OpenAI (hand-picked). The installed binary sha256 is `14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf`. Open nonblocking findings stay in the tech-debt.md rows of 2026-12-04.*
+
 ## Superseded Tracks
 
 - [x] **Track: Binary & Scanner Unification** — *superseded before implementation on 2026-07-15*
@@ -91,8 +96,6 @@ This file tracks all major tracks for the project.
 
 ## In Progress
 
-- [~] **Track: Fix repo-graph update OOM growth and add a memory guard**
-  *Link: [./tracks/update_memory_bug_20261204/](./tracks/update_memory_bug_20261204/)* — On 2026-12-04 the OOM killer stopped `repo-graph update` at 12.3 GB RSS on the Reading Advantage monorepo. Find the root cause, fix the unbounded growth, add a hard RSS guard, and reinstall the binary.
 - [~] **Track: Graph Visualization Export (DOT & HTML)**
   *Link: [./tracks/graph_visualization_export_20260528/](./tracks/graph_visualization_export_20260528/)* — Export the knowledge graph to Graphviz DOT format and a self-contained interactive HTML page.
   *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion; visualization must consume its direction-preserving relationships.*

@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "role": "final-acceptance",
+  "track": "update_memory_bug_20261204",
+  "phase": "Final acceptance — Phases 1 to 4 at 8f3e652",
+  "track_base_sha": "287fc75065d28f76cfd9aad0ac07fbfb8ffbf1b6",
+  "baseline_sha": "287fc75065d28f76cfd9aad0ac07fbfb8ffbf1b6",
+  "role_base_sha": "8f3e652a7680e374abe612c8cf2cc5d86b869c07",
+  "audited_head_sha": "8f3e652a7680e374abe612c8cf2cc5d86b869c07",
+  "status": "pass",
+  "summary": "Final acceptance passes at 8f3e652. All 13 non-deferred plan tasks are [x] with resolving SHAs. The gates pass at HEAD: lint, typecheck, typecheck:compat, doctor and measure/doctor.sh exit 0; the focused three-file run gives 37 pass, 0 fail; the full suite through heavy-run gives 1476 pass, 7 skip, 0 fail across 73 files. The Phase 2 and Phase 3 acceptance results pass at audited HEAD 13a65ab with empty blocking lists, and reviews A, B and C pass there; no production code file changed after 13a65ab (only docs, the docs test and measure artifacts), and this run verifies every changed artifact at HEAD. The PM bug-card gates hold: 7-file incident update peaks 568-577 MiB under 1 GB, full scan peaks 1,930-1,959 MiB under 3 GB, the regression tests measure benchmark.batches, maxActiveProjects and child VmHWM, the guard stops with exit 4 and the exact message and leaves the database unchanged, DOC-1 pins the docs, and the installed binary sha256 14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf equals ./bin/repo-graph and the verify-notes value. The PM light lane waives adversarial testing and the UX browser review (no UI). The remaining review items are merged tech-debt rows.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] final-acceptance: review-a-correctness-13a65ab.json omits the live_contract_violations, prod_wiring_violations and route_parity_violations keys; review-b and review-c carry them, all empty. The gate treats missing keys as absent, so no check failed. The P3 acceptance evidence line that says each review carries all four arrays is imprecise for review-a.",
+    "F2 [Nit] final-acceptance: the latest acceptance result audits 13a65ab; commits 13a65ab..8f3e652 changed non-exempt track paths (three docs files, graphing-tools/update-memory-docs.test.ts, measure/generated/architecture.json, measure/tech-debt.md, one spec line, verify-notes.md). No per-phase acceptance artifact exists for Phase 4 and the gate script (measure_interphase_checks.py, role final-acceptance) requires none: it requires only a passing final-acceptance JSON, track_incomplete equal to 0, and PROJECT_LINT, PROJECT_CHECKS and PROJECT_TESTS. This run covers the later commits by auditing current HEAD directly: audited_head_sha equals current HEAD, all gates re-ran at HEAD, DOC-1 pins the docs against the code, the receipts were read, the debt rows were read and the binary hash was verified. Recorded per the brief's Phase-1 precedent (the gate decides whether an artifact is required; none was invented).",
+    "F3 [Nit] final-acceptance: spec D2 was amended after the P3 acceptance (bc5a179): the batch-200 curve assertion changed from test to receipt. Both receipts satisfy the bound: batch 20 to batch 200 grew +23 MiB at P2 and +98 MiB at P4 against the +150 MiB limit. The amendment aligns the spec with test-strategy section 1, which already says receipts prove the memory ceilings."
+  ],
+  "evidence": [
+    "Identity: git rev-parse HEAD gives 8f3e652a7680e374abe612c8cf2cc5d86b869c07 at the start and at the end. It equals role_base_sha and audited_head_sha. The brief expects 8f3e652 or later. git status shows tracked files clean; the only untracked files sit under measure/runs/ as role artifacts. track_base_sha 287fc75065d28f76cfd9aad0ac07fbfb8ffbf1b6 is the parent of the investigation commit b76f5e2 and an ancestor of HEAD.",
+    "Ancestors: git merge-base --is-ancestor exits 0 for 30da05d into 13a65ab (P2 baseline into P2 audited HEAD), 7f50ab6 into 13a65ab (P3 baseline into P3 audited HEAD), 13a65ab into 8f3e652 (both acceptance audited HEADs into current HEAD) and 287fc75 into 8f3e652 (track base into HEAD).",
+    "Phase acceptance results: phase-acceptance-p2-13a65ab.json and phase-acceptance-p3-13a65ab.json each carry role phase-acceptance, status pass, audited_head_sha 13a65ab5..., empty blocking_findings and empty violation lists, with exactly one result per phase they cover. The plan has 4 phases. The gate script for role final-acceptance requires no per-phase acceptance artifact, so Phase 1 (investigation report and strategy only, mechanical verification in verify-notes) and Phase 4 (receipts R1-R4, docs pinned by DOC-1, install) carry none; none was invented, per the brief.",
+    "Path-diff coverage, command and output: git diff --name-only 13a65ab 8f3e652 lists exactly 9 paths: .agents/skills/build-graph/SKILL.md, README.md, graphing-tools/README.md, graphing-tools/update-memory-docs.test.ts, measure/generated/architecture.json, measure/tech-debt.md, measure/tracks/update_memory_bug_20261204/plan.md, measure/tracks/update_memory_bug_20261204/spec.md, measure/tracks/update_memory_bug_20261204/verify-notes.md. The track paths (aggregated from git log --name-only over 287fc75..8f3e652) are the plan, spec, strategy, verify-notes, measure/generated/architecture.json, measure/tech-debt.md, measure/tracks.md, the graphing-tools fix and guard files with their tests, the three docs files and the runs logs; only plan.md is an exempt plan/evidence file in the later diff. Every later-changed artifact was verified at audited HEAD 8f3e652 by this run: the docs through the DOC-1 tests inside the 37-pass focused run, the receipts through verify-notes Phase 4 read against the P2 acceptance measurements, the debt rows through a direct read, the spec amendment through git show bc5a179, and the generated facts through the doctor freshness check. No production code file (graphing-tools/*.ts outside the docs test) changed after 13a65ab, so the P3-accepted behavior is intact and the focused and full suites re-prove it at HEAD.",
+    "Plan truthfulness (A5): plan.md holds 13 top-level tasks, all [x]; the [ ] lines are indented sub-checklist items and do not count as tasks (TASK_LINE_RE matches ^- [ at line start). Every cited SHA resolves: b76f5e2, 65705b0, 37416d6, 9f8e523, a4345e9, 6892993, e2db7c9, 79e8d9a, c5f7459, 9909fc2, 1d0be9b, 2c847cd, plus baseline 287fc75. The Phase 4 docs claim (docs test 11 pass, 0 fail) reproduces inside the 37-pass focused run. The receipts R1-R4 claims in verify-notes Phase 4 hold: R1 590,680 kB (577 MiB) under 1 GB with batches 23 and maxActiveProjects 1; R2 1,976,832 kB (1,930 MiB) under 3 GB with the batch curve +98 MiB; R3 exit 4 with the exact message and DB sha256 5392d0d1... unchanged, no sidecar; R4 sha256 14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf, which I verified directly on disk. The Phase 2 and Phase 3 counts were verified by the P2 and P3 acceptance runs at 13a65ab and re-proven at HEAD by the full suite.",
+    "Gates at HEAD: bun run lint exit 0; bun run typecheck exit 0; bun run typecheck:compat exit 0; bun run doctor exit 0 (runs measure/doctor.sh, prints Doctor passed); bash measure/doctor.sh exit 0. Focused run: bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts graphing-tools/update-memory-docs.test.ts gives 37 pass, 0 fail, 263 expect calls across 3 files, matching the brief. Full suite: TMPDIR=/home/daniebo/.cache/repo-graph-scratch/final-accept-glm-8f3e652/tmp HEAVY_MEMORY_MAX=4G CI=true heavy-run bun test gives 1476 pass, 7 skip, 0 fail, 46,922 expect calls, 1483 tests across 73 files, 170.87 s. The skip count stays 7 (A4: no new skipped test).",
+    "PM bug-card gates: one Red/Green pass per phase — Phase 2 Red 9f8e523 (2 pass, 5 fail) then Green a4345e9 (7 pass, 0 fail), Phase 3 Red e2db7c9 (1 pass, 12 fail) then Green 79e8d9a with the fix round, Phase 4 Red 1d0be9b (1 pass, 10 fail) then Green 2c847cd (11 pass, 0 fail); Phase 1 had no production code. One review pass plus one fix round: reviews A, B and C found B1 at 0ed2987, the fix landed at 79e8d9a, and the re-reviews at 13a65ab pass with empty blocking lists. Peaks: 7-file incident update 568 MiB (P2 R1), 560 MiB (P3 R1'), 577 MiB (P4 R1), all under 1 GB; full scan 1,959 MiB (P2 R2) and 1,930 MiB (P4 R2), under 3 GB. The regression test measures the structure and RSS: M1/M2 read benchmark.batches and maxActiveProjects as named JSON integers and M3 samples child VmHWM. The hard guard lives inside the binary: REPO_GRAPH_MAX_RSS_MB soft limit, default 4096, exit 4, the exact spec message, atomic persistence; G1 and S1 to S5 prove the stops and R3 proves them on the installed binary. The docs are pinned by DOC-1 across README.md, graphing-tools/README.md and the build-graph SKILL.md Commands section. The installed binary is the fixed build: sha256sum of /home/daniebo/.local/bin/repo-graph and ./bin/repo-graph both give 14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf, equal to the verify-notes Phase 4 value.",
+    "A6 registry check: measure/tracks.md lines 94-95 mark the track [~] In Progress and state the 12.3 GB OOM incident and the fix goal. The note makes no resolved, pass-count or adversarial-state claim, so it cannot overstate the test state.",
+    "A9 archived-path check: the repo holds no tests/*.sh file, and grep for measure/archive and measure/tracks under tests/ finds nothing. The track test files build fixtures in tmpdir() (test-strategy section 1).",
+    "Waivers: the PM light lane (metadata.json deviation_notes, 'PM 2026-12-04: light gates: one Red/Green pass and one review pass by a family other than Green; heavy commands inside heavy-run.sh') waives the adversarial testing round and the UX browser review; the product has no UI and strategy section 12 marks both not applicable for Phase 4. No adversarial or UX result exists and none is required. Recorded here because metadata.json sits outside my edit scope; measure-closeout should carry it into the archive metadata.",
+    "Nonblocking review items are tech-debt rows already merged: measure/tech-debt.md rows dated 2026-12-04 for update_memory_bug_20261204 (lines 47-48) carry the Review B single-large-file and depth-loop items, the Review B nits (ceiling JSON, usage line style, boundary text, owner-cap exit), the Review C help and message nits and the R2-N1/N2 doc notes, with evidence pointers to the phase-acceptance and review results.",
+    "Receipts not re-run: per the brief I did not re-run the monorepo receipts (R1/R2 peaks and guard stops). They were measured twice independently — P2 acceptance (581,980 kB and 2,005,948 kB) and Phase 4 with the installed binary (590,680 kB and 1,976,832 kB) — with consistent values and the same row counts, so no doubt was raised. The brief allows one heavy-run re-run only on doubt."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain=v1; git log --oneline -15 (HEAD 8f3e652..., tracked clean, untracked only under measure/runs/)",
+    "git merge-base --is-ancestor 30da05d 13a65ab; git merge-base --is-ancestor 7f50ab6 13a65ab; git merge-base --is-ancestor 13a65ab 8f3e652; git merge-base --is-ancestor 287fc75 8f3e652 (all exit 0)",
+    "git diff --name-only 13a65ab 8f3e652 (9 paths, listed in evidence)",
+    "git log --name-only --pretty=format:%h 287fc75..8f3e652 (track-path aggregation for the coverage record)",
+    "git rev-parse --verify <sha>^{commit} for b76f5e2 65705b0 37416d6 9f8e523 a4345e9 6892993 e2db7c9 79e8d9a c5f7459 9909fc2 1d0be9b 2c847cd 287fc75 (all resolve)",
+    "git show bc5a179 -- measure/tracks/update_memory_bug_20261204/spec.md (one-line D2 amendment: test becomes receipt)",
+    "sha256sum /home/daniebo/.local/bin/repo-graph /home/daniebo/Desktop/repo-graph/bin/repo-graph (both 14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf)",
+    "bash measure/doctor.sh (Doctor passed, exit 0)",
+    "bun run lint (exit 0)",
+    "bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run doctor (Doctor passed, exit 0)",
+    "bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts graphing-tools/update-memory-docs.test.ts (37 pass, 0 fail, 263 expect calls, 3 files, 21.23 s)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/final-accept-glm-8f3e652/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test' (1476 pass, 7 skip, 0 fail, 46,922 expect calls, 73 files, 170.87 s)",
+    "grep -rn 'measure/archive|measure/tracks' tests/ (no tests/*.sh exists; no match)",
+    "grep -n 'update_memory_bug' measure/tracks.md (line 95 only, In Progress, no resolved claim)"
+  ],
+  "changed_files": [
+    "measure/runs/update_memory_bug_20261204/final-acceptance-glm-8f3e652.json",
+    "measure/runs/update_memory_bug_20261204/final-acceptance-glm-8f3e652.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "volcengine-agent-plan/glm-5.3-flash",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "All six spec acceptance criteria hold at HEAD: R1 receipt peaks 568-577 MiB under 1 GB, R2 peaks 1,930-1,959 MiB under 3 GB, the regression tests ran red first then green, R3 stops with exit 4 and an unchanged DB hash, the full suite gives 1476 pass and 0 fail, and the installed binary carries the fix; the known edges (a single large file not byte-bounded, a huge --depth) sit in merged tech-debt rows, so 4 not 5."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "Each criterion has a failing-first test (M1-M6 at 9f8e523, G1-G7 at e2db7c9, DOC-1 at 1d0be9b all ran red before their green) and the 37-pass focused run plus the 1476-pass full suite reproduce at HEAD; the memory ceilings and the batch curve rest on receipts (commands), not tests."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --name-only 13a65ab 8f3e652 holds only docs and the docs test on product paths; the Phase 2 and Phase 3 diffs hold the fix, the guard and their tests; updateFiles stays per RA-3; the review findings went to measure/tech-debt.md as measure edits, not code extras."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every gate re-ran at HEAD (lint, typecheck, typecheck:compat, doctor, doctor.sh, focused 37 pass, heavy-run full 1476/7/0), the binary sha256 was verified on disk, and every receipt cites a command with a recorded value."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its round-1 B1 finding led to the 79e8d9a fix round and its 13a65ab pass verdict holds at HEAD: the focused 37-pass run and the full suite reproduce its gates; its result JSON omits the three violation arrays (record nit F1)."
+    },
+    {
+      "reviewer_role": "review-b",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 5,
+      "evidence": "Its guard findings match the S1-S5 stops and the R3 receipts; I re-ran the guard tests inside the 37-pass run and verified the unchanged-DB hash and the sidecar-absence claims against verify-notes."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its CLI and API nits are pinned by DOC-1 inside the 37-pass run and the docs task at 2c847cd; I did not re-run each of its individual probes."
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+Review C (CLI and user-facing contract), Phases 2 and 3 together, at 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221
+phase_base_sha 7f50ab6b97af472ced02437f27905c899188ff40 (Phase 3). Scope diff 30da05d2dd7b84423becc9bc9f63f9112d317947..0ed2987 (Phases 2 and 3). role_base_sha = audited_head_sha = 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221 (git rev-parse HEAD at the start and at the end; 0 tracked-change lines).
+Verdict: PASS (PM light gate). No output is wrong or misleading enough to make a user do the wrong thing. Result JSON: measure/runs/update_memory_bug_20261204/review-c-ux-api-0ed2987.json
+Route: opencode/deepseek-v4.1-flash#high (paid OpenCode console route; the first requested route, opencode/mimo-v2.6-flash-free, hit its free limit before the work started).
+
+contract_applicability: applies. The diff changes the binary's user-facing contract: two environment variables, exit codes, stop-message text, stdout/stderr discipline, additive JSON fields, and the update fallback shape. The project has no HTTP route, so route parity is not applicable.
+
+Scratch: S=/home/daniebo/.cache/repo-graph-scratch/review-c-0ed2987 with TMPDIR=$S/tmp. Checked trees are git archive copies: S/head = 0ed2987 and S/old = 95cb7e0 (pre-fix), with node_modules symlinked from the repository by link-deps.ts. Scripts live in measure/runs/update_memory_bug_20261204/review-c-0ed2987-tools/. No file in /tmp. Every probe ran on small scratch projects of 12, 40 and 271 files. No monorepo database and no large input ran, so no heavy-run was needed.
+
+Results:
+  1. The four cheap guard stages stop correctly (probe.ts, real child processes, 12-file fixture).
+     scan, limit 64: exit 4, stdout 0 B, stderr after one Stage line:
+       memory budget exceeded at scan-batch: RSS 259 MiB > limit 64 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope
+     update, limit 64: exit 4, stdout 0 B, stage update-load, RSS 142.
+     affected, limit 64: exit 4, stdout 0 B, stage affected-depth, RSS 136.
+     impact, limit 64: exit 4, stdout 0 B, stage impact-depth, RSS 139.
+     The text equals spec.md:63 character for character. It names the variable, uses MiB, and states the remedy.
+  2. The JSON mode holds for update, affected and impact: exit 4, the same stderr line, and stdout exactly
+       {"error":{"code":"memory-budget","stage":"update-load","rssMiB":137,"limitMiB":64}}
+     with the stage matching the verb. Scan has no JSON mode; `scan --json` still prints the object because the catch tests the raw argv. See N2.
+  3. Invalid values abc, -1, 64.5, a single space, 64abc and 1e3 each give exit 2, stdout 0 B, and the single line
+       Usage: REPO_GRAPH_MAX_RSS_MB must be a positive integer, 0, or off
+     RA-8 asks for exit 2 and `Usage:` text, so this passes the spec. The style differs from benchmark, diff and export-dot, which print `Usage error: <problem>. Usage: repo-graph <verb> ...` and exit 2. See N1. The parse runs before verb dispatch, so `help` and `version` also exit 2 with a bad export.
+  4. 0, off and OFF disable the guard (exit 0, memoryLimitMiB null). An empty value means unset (exit 0, memoryLimitMiB 4096). 2048 gives exit 0 and memoryLimitMiB 2048, so the user can confirm the effect in the receipt.
+  5. Atomicity holds: the scan guard with a new path left no database and no sidecar. The two update guard databases are byte-identical to the source scan (sha256 62f6f6c7..., cmp exit 0). The ceiling database kept its hash and mtime and had no -journal, -wal or -shm file.
+  6. The bounded fallback works and reports the new fields. A 40-file fixture with REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=1 gives mode full-rescan, fallbackReason affected-closure-too-large, batches 2, maxActiveProjects 1, memoryLimitMiB 4096, rowCounts 121/159/40, exit 0. The human line is `Updated 1 files (121 -> 121 nodes, 159 -> 159 edges) [full-rescan fallback: affected-closure-too-large]`. A natural 271-file fallback gives batches 9, maxActiveProjects 1, memoryLimitMiB 4096, rowCounts 814/1083/271, peak 198 MiB, exit 0.
+  7. The ceiling works: REPO_GRAPH_UPDATE_MAX_FILES=1 on the 40-file fallback gives exit 4, stdout 0 B, and stderr
+       update closure exceeds REPO_GRAPH_UPDATE_MAX_FILES=1; run repo-graph scan
+     with no stack trace and an unchanged database. The boundary is exact: 40 passes, 39 stops.
+  8. Old and new JSON agree. On the incremental path the top-level key list is identical. benchmark gains only batches, maxActiveProjects and memoryLimitMiB. All shared values are equal except elapsedMs and peakRssBytes (timing). The three new values are integers (memoryLimitMiB can be null). On the fallback path mode, fallbackReason, fallbackToFullScan, filesScanned, affectedFileCount and rowCounts are equal. See N5 for the mutation counts.
+  9. No new stderr noise. A normal update prints byte-identical stderr to the pre-fix CLI (245 B, 7 lines) with no [mem] or debug line. 17 unchanged-verb rows (deps, inspect, path, query, files, search, stats, diff, verify, help, export-dot, audit, explore) have identical exit code, stdout and stderr on the old and head CLI; exit codes 0, 1, 2 and 4 all occur.
+ 10. Focused tests: TMPDIR=$S/tmp CI=true bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gives 138 pass, 0 fail, 409 expect() calls, 4 files, 13.33 s. memory-guard.test.ts:85 pins the full message with a regular expression. S1 to S5 run real child processes. The ceiling text is pinned by substrings only, and G5 pins the invalid-env prefix only.
+ 11. Help: the top-level help (2113 B) and `help update` (154 B) name no environment variable. The stop lines are self-contained, so a user who hits either stop can find the variable and the next step. Docs are Phase 4 (N7).
+
+Findings (all nonblocking under the PM light gate):
+  N1 [Minor] Invalid REPO_GRAPH_MAX_RSS_MB exits 2 with `Usage: ...` but does not match the sibling verbs' `Usage error: <problem>. Usage: repo-graph <verb> ...` form, and it blocks help and version too. The line names the variable and the accepted values (memory-guard.ts:39,43; cli.ts:119,174,209).
+  N2 [Minor] A --json consumer gets no JSON object for the ceiling stop (plain Error, exit 4, stdout 0 B) or for an invalid env (exit 2, stdout 0 B). RA-11 pins the object only for the memory guard. `scan --json` prints the object although scan has no JSON mode.
+  N3 [Nit] At the exact boundary the message reads `RSS 4096 MiB > limit 4096 MiB` because the check is `rssBytes >= limitBytes` and the text uses ceil(rss) against floor(limit). The remedy stays right; the case needs RSS in [limit, limit+1 MiB) (memory-guard.ts:68-72).
+  N4 [Nit] REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=abc prints `Usage: ...` and exits 3 (Misuse), not 2. REPO_GRAPH_UPDATE_MAX_FILES=abc is silently ignored on the incremental path and exits 3 only if the fallback runs (update.ts:829,835-841).
+  N5 [Nit] The fallback mutation counts changed meaning: on the 271-file natural fallback head reports filesUpdated 1, nodesDeleted 814, edgesDeleted 1083 against the pre-fix 271, 4, 543. The head numbers match the incremental path and the SQL mutations, so no value is wrong.
+  N6 [Nit] affected checks the budget `opts.depth` times before the reverse traversal (affected.ts:203-205); impact checks per level (impact.ts:475). The message, stage and exit are correct, but growth during the affected walk is unchecked. Review A may carry it.
+  N7 [Nit] Help and `help update` name neither variable, default, exit 4 nor 0/off. Docs are Phase 4 (R5, DOC-1) and do not count here; Phase 4 should cover both variables, both defaults, exit 4, 0/off, and the ceiling.
+
+CONTEST: none was routed to this role. This is a light gate, so only a wrong or misleading output blocks, and none was found.
+
+Repo state at the end: HEAD = 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221. No tracked change. The only untracked paths are under measure/runs.
+
+Memory rule: no probe ran on a monorepo database or a large input; all 12, 40 and 271-file work stayed on scratch fixtures under S. No heavy-run receipt was needed. If a later step uses a large input, it goes through heavy-run with HEAVY_MEMORY_MAX=4G and TMPDIR under /home/daniebo/.cache/repo-graph-scratch/.
+
+Tooling note: I did not edit implementation, tests, plan.md or registry files and I did not commit. I used no file redirection, no tee and no output file. I did merge stderr into stdout with `2>&1` and pipe through `tail` for the focused test and two probe runs; the relevant lines were read in the tool result. The shell guard denied one early compound command (`which bun && ... | head ...`); I split it and retried the parts. I never ran the opencode or openchamber CLI.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: update_memory_bug_20261204
+phase: Phase 3 — Memory guard
+commits: none
+tests_run: TMPDIR=<own scratch> CI=true bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 138 pass, 0 fail, 409 expect() calls in 4 files (13.33 s); probe.ts ran 38 real CLI rows on a 12-file fixture (four guard stages human and --json, six invalid values, disable values, ceiling attempts, sibling usage rows, old update shape); probe2.ts ran 14 rows (ceiling boundary, 200/2048 bands, exact-limit message, JSON key diff, normal stderr equality); probe3.ts ran 10 rows (40-file fallback, ceiling exit 4 and unchanged DB, 40/39 boundary, old comparison); probe4.ts ran the 271-file natural fallback on the old and head CLI; probe5.ts ran 17 unchanged-verb rows on both CLIs with identical exit, stdout and stderr
+files_changed: measure/runs/update_memory_bug_20261204/review-c-ux-api-0ed2987.json and .log, and scripts under measure/runs/update_memory_bug_20261204/review-c-0ed2987-tools/ (fixture.ts, fixture-large.ts, fixture-huge.ts, link-deps.ts, probe.ts, probe2.ts, probe3.ts, probe4.ts, probe5.ts)
+plan_updates: none
+known_failures: none blocking. Nonblocking: N1 invalid-env line style differs from sibling verbs and blocks help/version; N2 no JSON object for the ceiling stop or an invalid env, and `scan --json` prints one; N3 the exact-boundary text says 'RSS 4096 MiB > limit 4096 MiB'; N4 REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=abc exits 3 and REPO_GRAPH_UPDATE_MAX_FILES=abc is ignored on the incremental path; N5 the fallback mutation counts changed meaning (814/1083 against 4/543 on a one-file change); N6 affected checks the budget before the walk, not per level; N7 help names neither variable (Phase 4 docs).
+handoff: PASS at 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221 under the PM light gate. The four cheap guard stages (scan-batch, update-load, affected-depth, impact-depth) stop with exit 4, the exact spec message, empty stdout in human mode, and only the JSON error object on stdout in --json mode. Six invalid values exit 2. 0/off/OFF give memoryLimitMiB null and an empty value gives 4096. The ceiling stops with exit 4 and `run repo-graph scan`, is exact at 40/39, and leaves the database byte-identical. The new benchmark fields are integers (memoryLimitMiB can be null) and the old fields are unchanged. Normal runs print the same stderr as the pre-fix CLI on 17 unchanged-verb rows, with exit codes 0, 1, 2 and 4 identical. The focused tests give 138 pass, 0 fail. Optional input for Green or the PM (not a gate): N3 print `RSS <n> MiB >= limit <m> MiB` or ceil the limit, and N1 add the verb usage line to the invalid-env error. Docs for both variables are Phase 4. Facts changed: none for company-facing material.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,83 @@
+# Phase acceptance — Phase 2 (update_memory_bug_20261204)
+
+Role: phase-acceptance. Head: 13a65ab537439d7163996ae5442c0883161deafe.
+Immutable phase base: 30da05d2dd7b84423becc9bc9f63f9112d317947.
+Scratch: `/home/daniebo/.cache/repo-graph-scratch/accept-p2-13a65ab/`.
+
+## Identity and prerequisites
+
+`git rev-parse HEAD` gives 13a65ab at the start and at the end. Tracked files are clean; the untracked files are run artifacts under `measure/runs/`. `git diff --check 30da05d..HEAD` exits 0.
+
+Review A, Review B and Review C each carry `audited_head_sha: 13a65ab`, `status: pass`, empty blocking findings and empty violation arrays. `audit-result` validates each file. No commit follows 13a65ab. The PM light lane waives adversarial testing and the UX browser review, and the phase has no UI.
+
+## Plan
+
+`phase_counts` for `Phase 2 — Fix the unbounded growth` gives 3 total, 3 complete, 0 in progress, 0 incomplete and 3 with a SHA. The SHAs resolve:
+
+- 9f8e523 test(update): add Phase 2 Red tests for the bounded update fallback
+- a4345e9 fix: bound repo-graph update fallback memory
+- 6892993 measure(verify): record update memory Phase 2 mechanical verification
+
+The Phase 2 checkpoint is 7f50ab6. The Phase 3 fix round at 79e8d9a changed the same fallback; that commit sits on the Phase 3 task line, not the Phase 2 line (F1).
+
+The phase diff 30da05d..13a65ab holds eight production files: affected.ts, batched-scan.ts, impact.ts, memory-guard.ts, persistence.ts, repo-graph.ts, scanner-core.ts and update.ts. The two test files are memory-guard.test.ts and update-memory.test.ts. Phase 2 alone (30da05d..7f50ab6) changes batched-scan.ts, persistence.ts, repo-graph.ts, scanner-core.ts and update.ts.
+
+## Gates at HEAD
+
+- Targeted: `bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts` gives 26 pass, 0 fail, 211 expect calls, 19.41 s.
+- EXISTING_SET (30 files from test-strategy.md): 682 pass, 0 fail, 29729 expect calls, 70.30 s.
+- `bun run typecheck` exits 0. `bun run typecheck:compat` exits 0. `bun run doctor` prints "Doctor passed" and exits 0.
+- Full suite through heavy-run (4G): 1465 pass, 7 skip, 0 fail, 46864 expect calls, 1472 tests across 72 files, 156.70 s. The skip count stays 7.
+
+The plan counts match the logs. The Red log gives 2 pass and 5 fail. The Green log gives 7 pass and FULL 1446. The fix-round log gives 26 pass and FULL 1465.
+
+## Receipts at HEAD (my runs)
+
+R1, 7 incident files on a fresh copy of `oom-update/graph-4g-installed.db`, default guard, heavy-run 4G: exit 0; peak 571.3 MiB; full-rescan fallback; 621 scanned files in 23 batches; maxActiveProjects 1; memoryLimitMiB 4096; rows 170864/229568/6050; integrity ok. Under the 1 GB target.
+
+R2, full scan of the worktree into a new scratch database, heavy-run 4G: exit 0; peak 1938.5 MiB; 220 batches; persist stage 1938 MiB; rows 169359/229699/6052; integrity ok. Under the 3 GB target. The row counts equal verify-notes.md and the Green log.
+
+Guard stop: `REPO_GRAPH_MAX_RSS_MB=64` gives exit 4, the JSON object with stage `update-load`, and the exact message from spec.md:63. The sha256 and mtime stay equal; no `-journal`, `-wal` or `-shm` file appears.
+
+## Spec and decisions
+
+RA-1 default 10000 at update.ts:838 and test M6. RA-2 the reach refresh stays bounded; R2 passes. RA-3 `updateFiles` stays at update.ts:140; three test files import it. RA-4 the R2 curves (Green 326 to 422 MiB; verify 318 to 341 MiB) stay under batch 20 plus 150 MiB (F2 covers the test gap). RA-5 the persist stage holds the peak. RA-12 the receipt holds the three additive fields. D1 the fallback calls `scanSourceFilesInBatches` and no `ensureFullProject`; F4 notes the dead function. D2 R2. D3 the guard passes. D4 the test samples VmHWM every 50 ms. D5 `updateFiles` stays.
+
+Acceptance criteria 1 to 5 pass. Criterion 6 belongs to Phase 4.
+
+## Anti-pattern checks
+
+A3: FX-M1 and M2 read labelled JSON integers. A4: the phase has 3 [x] tasks and FX-M1 is a control. A5: the plan counts match the logs and my runs. A6: measure/tracks.md only flips the status marker; no resolved claim appears. A7: the phase changes no banned-term filter. No fake gate masks a failure: the full suite prints 0 fail and no new skip or todo exists.
+
+## Nonblocking findings
+
+F1: the Phase 2 line should name 79e8d9a or the 7f50ab6 checkpoint.
+F2: D2's curve is a receipt, not a test.
+F3: 18 nested Red checkboxes remain [ ].
+F4: `ensureFullProject` is dead code.
+F5: carry-forward of the Review A, B and C nonblocking items to tech-debt.
+
+No blocking finding remains.
+
+## Process notes
+
+The receipt probe ran every large run inside heavy-run with 4G and my own TMPDIR. It read the worktree and wrote only the scratch database copies. Two non-test presence checks used `2>/dev/null` (ls and find); no test output was redirected. I edited no product, test, plan or registry file and made no commit.
+
+## Mechanical gate
+
+Command: `python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track update_memory_bug_20261204 --phase "Phase 2 — Fix the unbounded growth" --baseline 30da05d2dd7b84423becc9bc9f63f9112d317947 --log-file measure/runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab.log --result-file measure/runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab.json`
+
+Output: `PASS: phase-acceptance gate passed` (exit 0).
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: pass
+track: update_memory_bug_20261204
+phase: Phase 2 — Fix the unbounded growth
+commits: none
+tests_run: targeted 26 pass, 0 fail; EXISTING_SET 682 pass, 0 fail; full suite via heavy-run 1465 pass, 7 skip, 0 fail; typecheck, typecheck:compat and doctor exit 0; R1 571.3 MiB peak, 621 files, 23 batches, 170864/229568/6050 rows; R2 1938.5 MiB peak, 220 batches, 169359/229699/6052 rows; 64 MiB guard stop exit 4 with an unchanged database
+files_changed: measure/runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab.json; measure/runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab.log; measure/runs/update_memory_bug_20261204/phase-acceptance-p2-13a65ab-tools/receipt-probe.ts
+plan_updates: none (gate-only role)
+known_failures: none blocking; five nonblocking items F1 to F5 in the result JSON
+handoff: Phase 2 passes at 13a65ab and Phase 3 work can proceed on this head. Send F1 to the orchestrator for the checkpoint marker and the fix-round SHA. Send F2 to the Strategy role or reword spec.md:55. Send F3 and F4 to the owning roles. Send F5 and the Review A to C nonblocking items to measure/tech-debt.md. Adversarial testing and the UX browser review did not run; record the PM light-lane waiver.
+END_MEASURE_AGENT_RESULT

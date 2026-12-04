@@ -1,0 +1,88 @@
+# Mid-Red log — fix round r2 (Phase 3 Memory guard follow-up)
+
+Role: Red retry for the fix round of track update_memory_bug_20261204.
+Repo: /home/daniebo/Desktop/repo-graph (master).
+Phase heading: Phase 3 — Memory guard.
+
+## Bases
+
+- phase_base_sha: 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221 (orchestrator gate baseline; resolves).
+- role_base_sha: 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221 (verified HEAD at start; tracked files clean).
+- HEAD at finish: a1c7d2d8a13042b35ac4bf06ed16e439241e9f0c.
+
+## Dirty-path classification (before edits)
+
+- Relevant: graphing-tools/update-memory.test.ts, graphing-tools/memory-guard.test.ts, measure/tracks/update_memory_bug_20261204/plan.md.
+- Generated/ignorable: untracked measure/runs/update_memory_bug_20261204/* files (role artifacts of this and prior roles).
+- Unrelated user work (preserved, untouched): untracked measure/runs/graph_visualization_export_20260528/* files.
+
+## Reviews read
+
+- measure/runs/update_memory_bug_20261204/review-a-correctness-0ed2987.json (B1 blocking; N1 to N6).
+- measure/runs/update_memory_bug_20261204/review-b-security-0ed2987.json (N1, N2).
+- Existing tests graphing-tools/update-memory.test.ts and graphing-tools/memory-guard.test.ts were not weakened; only additions were made.
+
+## The defect (B1, Review A)
+
+The bounded update fallback resolves imports through scanSourceFilesInBatches with plannedFiles = the closure set (batched-scan.ts near line 549; resolver near lines 265-268 returns a target only when plannedFiles.has(target)). An import that resolves outside the closure is written as target external-module:<pkg> where a fresh scan writes the real file target. Minimal repro confirmed by Review A: hub + 40 leaves + src/main.ts importing dep; update with REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=8.
+
+## New tests (no production code)
+
+graphing-tools/update-memory.test.ts — describe "fix-round equivalence with a fresh scan (r2: E1-E3)":
+
+- E1: root-tsconfig project, src/hub.ts + 40 leaves (leaf0 also imports dep from node_modules/dep with index.d.ts) + src/main.ts importing dep. Base scan, hub change, CLI update with REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=8 (assert mode full-rescan and benchmark.batches >= 2), fresh scan of the same tree, compare nodes/edges/files/reach as sorted sets. Stable columns: nodes(id,type,name,file_path,line_start,line_end); edges(source,target,type,direction); files(path,content_hash,size,node_count); reach(source,target,depth,extra_paths). Ignored volatile columns: edges.id/weight/metadata; nodes summary/documentation/tags/complexity/language_notes/layer_id/package_id; files.modified_at/indexed_at/errors. FAILS at HEAD with the exact B1 signature: onlyUpdated leaf0.ts external-module:dep, onlyFresh leaf0.ts file:.../node_modules/dep/index.d.ts.
+- E2: b.ts (no hub import) imported by leaf0.ts (in closure). Same fallback-vs-fresh comparison for the leaf0->b edge plus full edge-set equality. PASSES at HEAD: kept as a control (the resolver already keeps this project-file target; E1 remains the B1 falsifier).
+- E3: root-less layout (pkg-a + pkg-b, each with its own tsconfig; hub + 40 leaves in pkg-a). Same fallback-vs-fresh comparison of edges and reach. PASSES at HEAD: kept as a cheap root-less control.
+
+graphing-tools/memory-guard.test.ts — describe "fix-round per-depth and update-scan checks (r2: D1-D2)":
+
+- D1a: 7-file chain ch0<-...<-ch6 scanned by the real CLI; dynamic import of affected.ts via pathToFileURL (typecheck green); runAffected(db, [ch0], { depth: 6, projectRoot, memory: { limitBytes: 100MiB, readRss } }) with readRss low for the first 2 calls and over the limit on the 3rd. Expects a throw whose message contains affected-depth after exactly 3 reads. FAILS at HEAD: nothing throws, reads stay 0 (no injection point today).
+- D1b: same for impact.ts runImpact with stage impact-depth. FAILS at HEAD the same way.
+- D2: small 5-leaf hub fixture scanned by the real CLI; hub changed; in-process runUpdate(dbPath, project, [hubPath], { memory: { limitBytes: 100MiB, readRss } }) with readRss low on the 1st call and over the limit after; expects a throw containing update-scan, at least 2 reads, and an unchanged DB (hash/mtime; pristine copy restored in finally). FAILS at HEAD: nothing throws, reader never read. Not skipped: the optional-parameter contract is stateable (see below).
+
+## Commands and evidence
+
+- Typecheck: TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c "bun run typecheck" → exit 0.
+- Red command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash .../heavy-run.sh -c "bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts" → 26 tests, 22 pass, 4 fail (198 expect calls). Failures for the right reasons: E1 edge-target divergence; D1a/D1b/D2 null throw with 0 reads. All 20 pre-existing tests pass (7 update-memory + 13 memory-guard). E2 and E3 pass as controls.
+- EXISTING_SET (focused, through heavy-run, 30 files): 682 pass, 0 fail, 29729 expect calls.
+- No monorepo writes by tests; all fixtures use mkdtempSync(join(tmpdir(), ...)) (E1-E3 use the required rg-update-eq- prefix).
+
+## Commits
+
+- b5da178f6f65f84ee885ba8bc31c3fa99c1167f1 test(update): pin fallback equivalence with a full scan and per-depth guard checks
+- a1c7d2d8a13042b35ac4bf06ed16e439241e9f0c measure(plan): record update memory fix round Red evidence
+
+## Contract names Green must provide (optional parameters, additive only)
+
+- runAffected(db, files, { depth, projectRoot?, memory?: { limitBytes: number | null; readRss?: number | (() => number) } }): the affected walk calls checkMemoryBudget("affected-depth", { limitBytes, readRss }) once per depth level with the injected reader when memory is present.
+- runImpact(db, target, { depth, projectRoot?, memory?: { limitBytes; readRss } }): the same with stage "impact-depth", checked inside the per-depth loop.
+- runUpdate(dbOrPath, project, files, { memory?: { limitBytes; readRss } }) and the same key on RunUpdateOptions, threaded to the update-scan check after scanProject/scanSourceFilesInBatches.
+- Fallback resolver fix (B1): the fallback must resolve an import to the same target a fresh scan writes even when the target file sits outside the closure (library declaration files, project files outside the closure).
+
+## Handoff to Green
+
+- Green Phase 3 task stays as the orchestrator left it; the orchestrator re-opens it for Green.
+- D2 was implemented, not skipped: the injection contract above is the smallest stateable design.
+- E3 was implemented (cheap, ~43 files) rather than skipped.
+
+MEASURE_AGENT_RESULT
+status: pass
+baseline_sha: 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221
+role: mid-red
+track: update_memory_bug_20261204
+phase: Phase 3 — Memory guard
+role_base_sha: 0ed2987ad68f1e13ecac98eb9db92e7c4bd84221
+head_sha: a1c7d2d8a13042b35ac4bf06ed16e439241e9f0c
+commits: b5da178f6f65f84ee885ba8bc31c3fa99c1167f1 a1c7d2d8a13042b35ac4bf06ed16e439241e9f0c
+tests: E1(fail: external-module:dep vs file node_modules/dep/index.d.ts) E2(pass:control) E3(pass:control) D1a(fail:null-throw,0-reads) D1b(fail:null-throw,0-reads) D2(fail:null-throw,0-reads) old-20(pass)
+files: graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts measure/tracks/update_memory_bug_20261204/plan.md
+remaining_failures: E1 D1a D1b D2 (each fails at HEAD for its documented reason; E2/E3 are passing controls, not failures)
+END_MEASURE_AGENT_RESULT
+
+## r3 addendum (Red retry: E1 assertion defect, orchestrator decision test-wrong)
+
+Green contested E1: `readEdges` joins columns with NUL, so `t.endsWith("index.d.ts")` on the whole row string could never hold. Fixed only that assertion in graphing-tools/update-memory.test.ts: split each leaf0 row on the NUL column separator (`String.fromCharCode(0)`, no escape literal) and assert on the TARGET column — real declaration-file target in BOTH databases plus no `external-module:dep` target in the updated one. Re-audited E2 (whole-row set equality, no suffix match), E3 (set-equality diffs only), D1a/D1b (real message Contains plus numeric read count), D2 (message Contains, numeric count, hash equality): no other assertion matches on a formatted multi-field string; nothing else changed. No other file touched, staged, or reverted; Green uncommitted work in batched-scan.ts, affected.ts, impact.ts, update.ts, plan.md left intact.
+
+- Fix commit: 63bf92b94310fefe20ede1a19f0512297153ce9d (test file only).
+- Baseline check: scratch copy of committed baseline a1c7d2d8a13042b35ac4bf06ed16e439241e9f0c (git archive, node_modules symlinked) with the corrected test overlaid, through heavy-run: 22 pass, 4 fail — E1 fails on the external-module target, D1a/D1b/D2 fail for the missing injection, E2/E3 pass. Counts match r2.
+- Working tree check (Green implementation present, uncommitted): 26 pass, 0 fail; typecheck clean.

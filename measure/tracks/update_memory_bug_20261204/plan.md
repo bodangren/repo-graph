@@ -76,7 +76,9 @@ The binary stops before it exhausts memory.
 
 Receipts prove the fix on the monorepo and install the binary.
 
-- [ ] Task: Receipts R1 (7-file update on the monorepo copy under a 4G cap, peak below 1 GB), R2 (full scan under a 4G cap, below 3 GB, batch-200 curve check), R3 (tiny-limit guard, exit 4, DB unchanged), R4 (binary rebuilt, installed, smoke tested)
+- [~] Task: Receipts R1 (7-file update on the monorepo copy under a 4G cap, peak below 1 GB), R2 (full scan under a 4G cap, below 3 GB, batch-200 curve check), R3 (tiny-limit guard, exit 4, DB unchanged), R4 (binary rebuilt, installed, smoke tested)
+    - Evidence (Red r2 in progress): fix-round Red for the update-memory B1/D findings; tests only.
+    - Evidence r2 tests: b5da178f6f65f84ee885ba8bc31c3fa99c1167f1 — E1 (dep equivalence, fails), E2/E3 (controls, pass), D1a/D1b/D2 (per-depth and update-scan injection, fail); 20 old pass; typecheck green; EXISTING_SET 682 pass.
 - [ ] Task: Red Phase 4 — docs contract test `graphing-tools/update-memory-docs.test.ts` (DOC-1)
 - [ ] Task: Docs (README.md, graphing-tools/README.md, build-graph SKILL.md) and the docs test
 - [ ] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md)

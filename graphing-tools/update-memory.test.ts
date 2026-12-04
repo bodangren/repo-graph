@@ -490,12 +490,17 @@ describe("update memory — fix-round equivalence with a fresh scan (r2: E1-E3)"
       `edge diff onlyUpdated=${JSON.stringify(edgeDiff.onlyUpdated.slice(0, 4))} onlyFresh=${JSON.stringify(edgeDiff.onlyFresh.slice(0, 4))}`,
     ).toBe("edge diff onlyUpdated=[] onlyFresh=[]");
     // The leaf0.ts edge must carry the real declaration-file target in BOTH.
+    // Edge rows are NUL-joined source/target/type/direction: read the TARGET
+    // column, never match on the whole formatted string.
     const leafTargets = (rows: string[]): string[] =>
-      rows.filter((k) => k.includes("leaf0.ts"));
+      rows
+        .filter((k) => k.includes("leaf0.ts"))
+        .map((k) => k.split(String.fromCharCode(0))[1]);
     const updatedLeaf = leafTargets(updatedEdges);
     const freshLeaf = leafTargets(freshEdges);
-    expect(updatedLeaf.some((t) => t.includes("node_modules") && t.endsWith("index.d.ts"))).toBe(true);
-    expect(freshLeaf.some((t) => t.includes("node_modules") && t.endsWith("index.d.ts"))).toBe(true);
+    expect(updatedLeaf.some((t) => t.endsWith("node_modules/dep/index.d.ts"))).toBe(true);
+    expect(freshLeaf.some((t) => t.endsWith("node_modules/dep/index.d.ts"))).toBe(true);
+    expect(updatedLeaf.some((t) => t === "external-module:dep")).toBe(false);
     expect(`nodes diff=${JSON.stringify(diffSets(readNodes(fx.baseDb), readNodes(freshDb)))}`).toBe(
       `nodes diff=${JSON.stringify({ onlyUpdated: [], onlyFresh: [] })}`,
     );

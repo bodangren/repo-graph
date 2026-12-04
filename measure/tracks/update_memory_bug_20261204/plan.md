@@ -48,6 +48,7 @@ The binary stops before it exhausts memory.
 
 - [x] Task: Red Phase 3 — guard tests in `graphing-tools/memory-guard.test.ts` (G1 to G7; mutations MU6 to MU10; `REPO_GRAPH_MAX_RELATIONSHIP_OWNERS`) — e2db7c9
     - Evidence: Red tests committed in e2db7c9a86af0047a5977f224c6c44b32e120974; Red run: 1 pass (G4), 12 fail (G1, G2, G3, G5, G5b, G6, G7, S1, S2, S3, S4, S5); typecheck clean; EXISTING_SET 682 pass, 0 fail; Phase 2 file 7 pass, 0 fail.
+    - Evidence: Red fix-round tests committed in b5da178f6f65f84ee885ba8bc31c3fa99c1167f1; E1 assertion corrected in 63bf92b94310fefe20ede1a19f0512297153ce9d. The committed Red suite was not edited during Green.
     - [ ] G1: tiny limit stops with exit 4 and the exact message, DB unchanged.
     - [ ] G2: hash, mtime, and file count unchanged after the stop, no sidecar file.
     - [ ] G3: default limit passes with `memoryLimitMiB === 4096`.
@@ -62,11 +63,14 @@ The binary stops before it exhausts memory.
     - [ ] S5: every limit band stops with the same message contract.
     - Note: G6 finds the guard module by its exports, so no module name is pinned. The assumed contract: `parseMemoryLimit(raw)` returns MiB or `null` for a disabled guard. `checkMemoryBudget(stage, { limitBytes, readRss })` throws the exact message.
     - Note: `update-scan` and `reach-rebuild` have no cheap live test. The extraction peak RSS (about 166 MiB) sits at or above the RSS at both later sites. Any limit that reaches them stops earlier at `scan-batch`. G7 pins those two call sites.
-- [x] Task: Green Phase 3 — guard in scan, update and long verbs — a6d2fc4
+- [x] Task: Green Phase 3 — guard in scan, update and long verbs — fix round — 79e8d9a
     - [x] Validation table (RA-8, RA-9): unset means 4096; `0` or `off` disables; a positive integer sets the limit; any other non-empty value is a usage error with exit 2; an empty string means unset. Evidence: a6d2fc4; `memory-guard.test.ts` 13 pass, 0 fail.
     - [x] Stage strings (RA-10): `scan-batch`, `update-load`, `update-scan`, `reach-rebuild`, `affected-depth`, `impact-depth`. Evidence: a6d2fc4; `memory-guard.test.ts` G7 passes.
     - [x] JSON error shape (RA-11): stdout holds `{ error: { code: "memory-budget", stage, rssMiB, limitMiB } }`; stderr holds the exact message. Evidence: a6d2fc4; S1 to S5 pass.
     - Evidence: targeted Red 13 pass, 0 fail; Phase 2 tests 7 pass, 0 fail; EXISTING_SET 682 pass, 0 fail; FULL 1459 pass, 7 skip, 0 fail; typecheck, typecheck:compat, lint, generate, doctor passed. R1′ peak 587,337,728 bytes (about 560 MiB), 345.9 s; R3′ exit 4 with the exact message and unchanged database SHA-256.
+    - Evidence: fix commit 79e8d9a; targeted Red command 26 pass, 0 fail; EXISTING_SET 682 pass, 0 fail; FULL 1465 pass, 7 skip, 0 fail; typecheck, typecheck:compat, lint, generate, and doctor passed.
+    - Evidence: fallback equivalence on the repository scratch copy: nodes 7,756, edges 10,063, files 123, reach 65,608; update-only and fresh-only rows were 0 in all tables. Scan identity matched the 95cb7e0 scanner: SHA-256 a3ad7b1b24fd02c4b3d862a2b84494f20992f6fd011eb7e0f48aa1e5e620e56a; 7,755 nodes and 10,062 edges.
+    - Evidence: R1 fix-round update exited 0; peak RSS 590,972 kB; 621 scanned files in 23 batches; maxActiveProjects 1; external-module targets fell from 12,458 to 11,621.
 - [x] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md) — c5f7459
     - Evidence: verify-notes.md; mechanical, no human sign-off.
 
@@ -76,7 +80,7 @@ The binary stops before it exhausts memory.
 
 Receipts prove the fix on the monorepo and install the binary.
 
-- [~] Task: Receipts R1 (7-file update on the monorepo copy under a 4G cap, peak below 1 GB), R2 (full scan under a 4G cap, below 3 GB, batch-200 curve check), R3 (tiny-limit guard, exit 4, DB unchanged), R4 (binary rebuilt, installed, smoke tested)
+- [ ] Task: Receipts R1 (7-file update on the monorepo copy under a 4G cap, peak below 1 GB), R2 (full scan under a 4G cap, below 3 GB, batch-200 curve check), R3 (tiny-limit guard, exit 4, DB unchanged), R4 (binary rebuilt, installed, smoke tested)
     - Evidence (Red r2 in progress): fix-round Red for the update-memory B1/D findings; tests only.
     - Evidence r2 tests: b5da178f6f65f84ee885ba8bc31c3fa99c1167f1 — E1 (dep equivalence, fails), E2/E3 (controls, pass), D1a/D1b/D2 (per-depth and update-scan injection, fail); 20 old pass; typecheck green; EXISTING_SET 682 pass.
 - [ ] Task: Red Phase 4 — docs contract test `graphing-tools/update-memory-docs.test.ts` (DOC-1)

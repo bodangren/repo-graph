@@ -52,7 +52,7 @@ A graph utility should not exhaust memory unless it keeps the whole repo DB in m
 - The retained snapshot grows heap 48.9 to 374.9 MiB.
 - The snapshot grows external 20.9 to 175.6 MiB.
 - RSS moves 351 MiB at batch 20 to 977 MiB at batch 200.
-- The post-fix test asserts RSS at batch 200 is at most RSS at batch 20 plus 150 MiB.
+- The post-fix receipt holds the curve: RSS at batch 200 is at most RSS at batch 20 plus 150 MiB.
 - D3: The memory guard follows the report.
 - The helper is `checkMemoryBudget(stage)`.
 - The variable is `REPO_GRAPH_MAX_RSS_MB` with default 4096.

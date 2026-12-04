@@ -67,7 +67,8 @@ The binary stops before it exhausts memory.
     - [x] Stage strings (RA-10): `scan-batch`, `update-load`, `update-scan`, `reach-rebuild`, `affected-depth`, `impact-depth`. Evidence: a6d2fc4; `memory-guard.test.ts` G7 passes.
     - [x] JSON error shape (RA-11): stdout holds `{ error: { code: "memory-budget", stage, rssMiB, limitMiB } }`; stderr holds the exact message. Evidence: a6d2fc4; S1 to S5 pass.
     - Evidence: targeted Red 13 pass, 0 fail; Phase 2 tests 7 pass, 0 fail; EXISTING_SET 682 pass, 0 fail; FULL 1459 pass, 7 skip, 0 fail; typecheck, typecheck:compat, lint, generate, doctor passed. R1′ peak 587,337,728 bytes (about 560 MiB), 345.9 s; R3′ exit 4 with the exact message and unchanged database SHA-256.
-- [ ] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md) — c5f7459
+    - Evidence: verify-notes.md; mechanical, no human sign-off.
 
 ---
 

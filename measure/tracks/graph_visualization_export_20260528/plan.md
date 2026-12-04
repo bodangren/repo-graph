@@ -98,7 +98,7 @@ DOT renderer plus the `export-dot` verb wiring.
 
 Self-contained Canvas page plus the `export-html` verb wiring.
 
-- [~] Task: Red Phase 3 — HTML and CLI tests (`export-html.test.ts`, `export-html-cli.test.ts`) — original 319bdbaf33164b701251bbcbbe3787efe7c025b0; r2/r4 76341a8c9a428c96feb6663bbde05235350c0ecf (r5 fix round in progress)
+- [x] Task: Red Phase 3 — HTML and CLI tests (`export-html.test.ts`, `export-html-cli.test.ts`) — original 319bdbaf33164b701251bbcbbe3787efe7c025b0; r2/r4 76341a8c9a428c96feb6663bbde05235350c0ecf; r5 fde444da72eee14e7dba84ef836f6eb0fc74cf02
     - Evidence: r5 tests: fde444da72eee14e7dba84ef836f6eb0fc74cf02
     - Evidence: r2 tests: 408f929a6ac66fd0f2d6fc9afa2a93150c10cd8e
     - Evidence: Red tests committed as 319bdbaf33164b701251bbcbbe3787efe7c025b0 (CC-3 anchored row passes by design; EH-1 to EH-10, ARC-3, the export-html CC suite, HC-1 to HC-4, refusal-exact, prototype-path fail on the absent modules and verb)
@@ -120,7 +120,7 @@ Self-contained Canvas page plus the `export-html` verb wiring.
     - [x] Add the CC suite for `export-html` (`defineCommonCliTests`) in the new file
     - [x] Add refusal-text, grouping-key, and M13 gate rows: the full stderr line of every `--output` refusal row equals the spec text for both verbs (Review A N6, Review C N10); a prototype-key `file_path` case for the grouping (Review B S19); the mutated-handler gate reads pass and fail counts, not the exit code (M13)
 
-- [x] Task: Green Phase 3 — HTML export and CLI wiring — original 7420e074b9c3f7d7a0e7df71632e2e3f0f98a6c5; remediation 0f94d85557b405f868d8b544d9b05b7820f43ecb
+- [x] Task: Green Phase 3 — HTML export and CLI wiring — original 7420e074b9c3f7d7a0e7df71632e2e3f0f98a6c5; remediation 0f94d85557b405f868d8b544d9b05b7820f43ecb; second remediation dcb49ec2c461dbb72b0d84d304db6e2d604a902a
     - [x] Create `graphing-tools/export-html.ts` with `exportHtml(graph, options)`
     - [x] Create `graphing-tools/export-html-client.ts` with `CLIENT_LOGIC` and `CLIENT_BOOT`
     - [x] Create `graphing-tools/export-layout.ts` with `computeLayout(nodeCount, edges)`
@@ -130,7 +130,7 @@ Self-contained Canvas page plus the `export-html` verb wiring.
     - [x] Wire `export-html` like Phase 2 (usage, parser, help, case, catch, read-only open); the Commands row at `repo-graph.ts:210` already lists it
     - [x] Run `bun test`; confirm Phase 3 tests pass
     - [x] Commit: `feat(export): add interactive HTML visualization export`
-    - Evidence: Red 106 pass, 0 fail; Phase 1–3 files 225 pass, 0 fail; EXISTING_SET 316 pass, 0 fail; FULL 1,423 pass, 7 skip, 0 fail. Typecheck, compatibility typecheck, lint, generate, and doctor exited 0. Headless Chrome at 1600x1000 selected `chosenNode` and displayed its details.
+    - Evidence: second remediation `dcb49ec2c461dbb72b0d84d304db6e2d604a902a`; Red 122 pass, 0 fail; Phase 1–2 119 pass, 0 fail; EXISTING_SET 316 pass, 0 fail; FULL 1,439 pass, 7 skip, 0 fail. Typecheck, compatibility typecheck, lint, and generate exited 0. Chrome at 1600x1000 rendered 2643/2643 repository nodes, 22/22 small-graph nodes, and 257/257 selection nodes; canvas nontransparent pixels were 187792, 183402, and 232421. Ten clicks selected ten matching repository nodes. Dense 2100-node layout: 22720000 interactions.
 
 - [x] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md) — 5a08c7e
     - Evidence: verify-notes.md; mechanical, no human sign-off.

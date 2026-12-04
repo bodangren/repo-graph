@@ -8,7 +8,8 @@ The track fixes the OOM growth in `repo-graph update` and adds a hard memory gua
 
 Root cause and fix design come first.
 
-- [ ] Task: Investigation report (measure/runs/oom_update_20261204/investigation.md by Build session ses_dbee68b67ffeglXjmYA5qyHOP2) with root cause and fix design
+- [x] Task: Investigation report (measure/runs/oom_update_20261204/investigation.md by Build session ses_dbee68b67ffeglXjmYA5qyHOP2) with root cause and fix design — b76f5e2
+    - Evidence: root cause: fallback builds one ts-morph Project over 7,210 files; see spec Root cause.
 - [ ] Task: Strategy for the bug track (test-strategy.md by the strategy role)
 - [ ] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 

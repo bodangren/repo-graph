@@ -107,7 +107,7 @@ export const CLIENT_BOOT = `
   var ys = data.nodes.map(function(node) { return node.y; });
   var view = fitView(xs, ys, canvas.width, canvas.height, 36);
   var selected = -1, hoverEdge = -1, matches = [];
-  var dragMoved = false;
+  var dragEnd = null;
   function draw() {
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.save();
@@ -142,11 +142,18 @@ export const CLIENT_BOOT = `
     draw();
   });
   canvas.addEventListener("click", function(event) {
-    if (dragMoved) { dragMoved = false; return; }
+    if (dragEnd) {
+      var nearDragEnd = Math.hypot(event.clientX - dragEnd.x, event.clientY - dragEnd.y) <= 5;
+      dragEnd = null;
+      if (nearDragEnd) return;
+    }
     var rect = canvas.getBoundingClientRect();
     var canvasPoint = clientToCanvas(event.clientX, event.clientY, rect, canvas.width, canvas.height);
     var point = screenToWorld(view, canvasPoint.x, canvasPoint.y);
-    selected = hitTestNode(xs, ys, point.x, point.y, 10 / view.k);
+    var cssPerBitmap = canvas.width && rect.width ? rect.width / canvas.width : 1;
+    var drawnRadiusCss = 8 * view.k * cssPerBitmap;
+    var hitRadiusWorld = Math.max(10, drawnRadiusCss + 2) / (view.k * cssPerBitmap);
+    selected = hitTestNode(xs, ys, point.x, point.y, hitRadiusWorld);
     showDetails(selected); draw();
   });
   canvas.addEventListener("pointermove", function(event) {
@@ -168,18 +175,26 @@ export const CLIENT_BOOT = `
     draw();
   });
   canvas.addEventListener("pointerdown", function(event) {
+    dragEnd = null;
     var rect = canvas.getBoundingClientRect();
     var start = clientToCanvas(event.clientX, event.clientY, rect, canvas.width, canvas.height);
     var startX = event.clientX, startY = event.clientY, originX = view.x, originY = view.y;
+    var moved = false, endX = startX, endY = startY;
     function move(next) {
       var deltaX = next.clientX - startX, deltaY = next.clientY - startY;
-      if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) dragMoved = true;
+      if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) moved = true;
+      endX = next.clientX; endY = next.clientY;
       var point = clientToCanvas(next.clientX, next.clientY, rect, canvas.width, canvas.height);
       view.x = originX + point.x - start.x;
       view.y = originY + point.y - start.y;
       draw();
     }
-    function stop() { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", stop); }
+    function stop(event) {
+      if (event) { endX = event.clientX; endY = event.clientY; }
+      if (moved) dragEnd = { x: endX, y: endY };
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+    }
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", stop);
   });
   var items = legendTypes(data.nodes);

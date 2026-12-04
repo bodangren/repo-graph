@@ -46,7 +46,7 @@ The fix removes the growth found in Phase 1.
 
 The binary stops before it exhausts memory.
 
-- [~] Task: Red Phase 3 — guard tests in `graphing-tools/memory-guard.test.ts` (G1 to G7; mutations MU6 to MU10; `REPO_GRAPH_MAX_RELATIONSHIP_OWNERS`)
+- [x] Task: Red Phase 3 — guard tests in `graphing-tools/memory-guard.test.ts` (G1 to G7; mutations MU6 to MU10; `REPO_GRAPH_MAX_RELATIONSHIP_OWNERS`) — e2db7c9
     - Evidence: Red tests committed in e2db7c9a86af0047a5977f224c6c44b32e120974; Red run: 1 pass (G4), 12 fail (G1, G2, G3, G5, G5b, G6, G7, S1, S2, S3, S4, S5); typecheck clean; EXISTING_SET 682 pass, 0 fail; Phase 2 file 7 pass, 0 fail.
     - [ ] G1: tiny limit stops with exit 4 and the exact message, DB unchanged.
     - [ ] G2: hash, mtime, and file count unchanged after the stop, no sidecar file.
@@ -62,10 +62,11 @@ The binary stops before it exhausts memory.
     - [ ] S5: every limit band stops with the same message contract.
     - Note: G6 finds the guard module by its exports, so no module name is pinned. The assumed contract: `parseMemoryLimit(raw)` returns MiB or `null` for a disabled guard. `checkMemoryBudget(stage, { limitBytes, readRss })` throws the exact message.
     - Note: `update-scan` and `reach-rebuild` have no cheap live test. The extraction peak RSS (about 166 MiB) sits at or above the RSS at both later sites. Any limit that reaches them stops earlier at `scan-batch`. G7 pins those two call sites.
-- [ ] Task: Green Phase 3 — guard in scan, update and long verbs
-    - [ ] Validation table (RA-8, RA-9): unset means 4096; `0` or `off` disables; a positive integer sets the limit; any other non-empty value is a usage error with exit 2; an empty string means unset.
-    - [ ] Stage strings (RA-10): `scan-batch`, `update-load`, `update-scan`, `reach-rebuild`, `affected-depth`, `impact-depth`.
-    - [ ] JSON error shape (RA-11): stdout holds `{ error: { code: "memory-budget", stage, rssMiB, limitMiB } }`; stderr holds the exact message.
+- [x] Task: Green Phase 3 — guard in scan, update and long verbs — a6d2fc4
+    - [x] Validation table (RA-8, RA-9): unset means 4096; `0` or `off` disables; a positive integer sets the limit; any other non-empty value is a usage error with exit 2; an empty string means unset. Evidence: a6d2fc4; `memory-guard.test.ts` 13 pass, 0 fail.
+    - [x] Stage strings (RA-10): `scan-batch`, `update-load`, `update-scan`, `reach-rebuild`, `affected-depth`, `impact-depth`. Evidence: a6d2fc4; `memory-guard.test.ts` G7 passes.
+    - [x] JSON error shape (RA-11): stdout holds `{ error: { code: "memory-budget", stage, rssMiB, limitMiB } }`; stderr holds the exact message. Evidence: a6d2fc4; S1 to S5 pass.
+    - Evidence: targeted Red 13 pass, 0 fail; Phase 2 tests 7 pass, 0 fail; EXISTING_SET 682 pass, 0 fail; FULL 1459 pass, 7 skip, 0 fail; typecheck, typecheck:compat, lint, generate, doctor passed. R1′ peak 587,337,728 bytes (about 560 MiB), 345.9 s; R3′ exit 4 with the exact message and unchanged database SHA-256.
 - [ ] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
 
 ---

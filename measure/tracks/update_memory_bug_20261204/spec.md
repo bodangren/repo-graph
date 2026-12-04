@@ -43,16 +43,22 @@ A graph utility should not exhaust memory unless it keeps the whole repo DB in m
 - Only when the closure exceeds a hard ceiling does the update stop with a clear error.
 - The error tells the user to run `repo-graph scan`.
 - The stop uses exit 4.
-- The strategy role proposes the ceiling from measurements.
-- The repo file count is the natural ceiling.
+- RA-1: the hard ceiling is `REPO_GRAPH_UPDATE_MAX_FILES` with default 10,000.
+- The repo file count is the natural ceiling (6,052 planned files, 7,210 globbed files).
 - D2: The full scan stays under 3 GB and clearly below the current 3.03 GiB.
-- The strategy role identifies what accumulates across batches (snapshot arrays, deferred calls, lookup maps).
-- The fix releases or compacts it between batches.
-- The per-batch RSS curve stays flat after batch 20.
+- The transient per-batch Project curve is flat at 280-390 MiB.
+- The retained snapshot is capped: the fix persists per batch and releases the snapshot.
+- RA-4: the measured peak is the persist stage (3,090 MiB after persist).
+- The retained snapshot grows heap 48.9 to 374.9 MiB.
+- The snapshot grows external 20.9 to 175.6 MiB.
+- RSS moves 351 MiB at batch 20 to 977 MiB at batch 200.
+- The post-fix test asserts RSS at batch 200 is at most RSS at batch 20 plus 150 MiB.
 - D3: The memory guard follows the report.
 - The helper is `checkMemoryBudget(stage)`.
 - The variable is `REPO_GRAPH_MAX_RSS_MB` with default 4096.
 - `0` or `off` disables the guard.
+- RA-8: an invalid `REPO_GRAPH_MAX_RSS_MB` is a usage error with exit 2 and `Usage:` text.
+- The check lives in `main()` because the wrapper maps a thrown Usage error to 3.
 - The stop uses exit 4.
 - The message is `memory budget exceeded at <stage>: RSS <n> MiB > limit <m> MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`.
 - The guard runs before the next batch and before the persist transaction opens.
@@ -64,8 +70,10 @@ A graph utility should not exhaust memory unless it keeps the whole repo DB in m
 - With the default limit the test asserts exit 0 and a peak below the ceiling.
 - The test project holds a hub file whose fan-in exceeds a tiny test budget.
 - The test lowers the owner cap through an environment variable or an options parameter.
-- The strategy role names the variable or the parameter.
+- RA-6: the owner-cap hook is `REPO_GRAPH_MAX_RELATIONSHIP_OWNERS` (child test) and `closureBudget.maxRelationshipOwners` (in-process).
+- RA-12: the additive result fields are `benchmark.batches`, `maxActiveProjects`, and `memoryLimitMiB`.
 - D5: The dead legacy path `updateFiles` (`update.ts:125`, no callers) is deleted only if nothing imports it.
+- RA-3: `updateFiles` is NOT deleted (three test files import it), so the D5 condition fails and it stays.
 - No other refactor is included.
 
 ## Acceptance criteria

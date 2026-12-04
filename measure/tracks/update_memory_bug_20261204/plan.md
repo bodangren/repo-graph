@@ -10,7 +10,9 @@ Root cause and fix design come first.
 
 - [x] Task: Investigation report (measure/runs/oom_update_20261204/investigation.md by Build session ses_dbee68b67ffeglXjmYA5qyHOP2) with root cause and fix design — b76f5e2
     - Evidence: root cause: fallback builds one ts-morph Project over 7,210 files; see spec Root cause.
-- [ ] Task: Strategy for the bug track (test-strategy.md by the strategy role)
+- [x] Task: Strategy for the bug track (test-strategy.md by the strategy role) — 65705b0
+    - Evidence: measure/tracks/update_memory_bug_20261204/test-strategy.md; measure/runs/update_memory_bug_20261204/strategy-3369281.log.
+- Note: the hard ceiling is `REPO_GRAPH_UPDATE_MAX_FILES` (default 10,000); `benchmark.batches` and `maxActiveProjects` are required receipt fields (RA-1, RA-12).
 - [ ] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
 ---
@@ -19,8 +21,17 @@ Root cause and fix design come first.
 
 The fix removes the growth found in Phase 1.
 
-- [ ] Task: Red Phase 2 — regression test measuring peak RSS of a child process on a generated project plus unit tests of the changed function
+- [ ] Task: Red Phase 2 — regression test in `graphing-tools/update-memory.test.ts` (FX-M1, M1 to M6; mutations MU1 to MU6)
+    - [ ] FX-M1: fixture control (hub with 301 importers, closure over budget).
+    - [ ] M1: child update takes the bounded fallback (exit 0, `batches >= 2`, `maxActiveProjects === 1`).
+    - [ ] M2: batch count matches the chunking.
+    - [ ] M3: child VmHWM peak below 800 MiB.
+    - [ ] M4: 1-file bounded update (`mode: incremental`, `batches === 1`).
+    - [ ] M5: static check (`updateFiles` stays, no `ensureFullProject` in the fallback).
+    - [ ] M6: ceiling (`REPO_GRAPH_UPDATE_MAX_FILES=32` on a 64-file closure, exit 4, DB unchanged).
 - [ ] Task: Green Phase 2 — the fix for the unbounded growth
+    - [ ] Additive `benchmark` fields: `batches`, `maxActiveProjects`, `memoryLimitMiB` (RA-12).
+    - [ ] `updateFiles` stays (RA-3).
 - [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
 ---
@@ -29,8 +40,18 @@ The fix removes the growth found in Phase 1.
 
 The binary stops before it exhausts memory.
 
-- [ ] Task: Red Phase 3 — guard tests (limit reached stops with exit 4 and the message, database unchanged, the variable read and validated, a bad value is a usage error)
+- [ ] Task: Red Phase 3 — guard tests in `graphing-tools/memory-guard.test.ts` (G1 to G7; mutations MU6 to MU10; `REPO_GRAPH_MAX_RELATIONSHIP_OWNERS`)
+    - [ ] G1: tiny limit stops with exit 4 and the exact message, DB unchanged.
+    - [ ] G2: hash, mtime, and file count unchanged after the stop, no sidecar file.
+    - [ ] G3: default limit passes with `memoryLimitMiB === 4096`.
+    - [ ] G4: `0` and `off` disable the guard with `memoryLimitMiB === null`.
+    - [ ] G5: invalid values are usage errors with exit 2 and `Usage:` text; empty string means unset.
+    - [ ] G6: unit tests of the parser and of `checkMemoryBudget`.
+    - [ ] G7: static check of the guard call sites.
 - [ ] Task: Green Phase 3 — guard in scan, update and long verbs
+    - [ ] Validation table (RA-8, RA-9): unset means 4096; `0` or `off` disables; a positive integer sets the limit; any other non-empty value is a usage error with exit 2; an empty string means unset.
+    - [ ] Stage strings (RA-10): `scan-batch`, `update-load`, `update-scan`, `reach-rebuild`, `affected-depth`, `impact-depth`.
+    - [ ] JSON error shape (RA-11): stdout holds `{ error: { code: "memory-budget", stage, rssMiB, limitMiB } }`; stderr holds the exact message.
 - [ ] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
 
 ---
@@ -39,6 +60,7 @@ The binary stops before it exhausts memory.
 
 Receipts prove the fix on the monorepo and install the binary.
 
-- [ ] Task: Receipts R1 (update of 7 files on the monorepo copy under a 4G cap, peak RSS below 1 GB), R2 (full scan under a 4G cap, below 3 GB), R3 (guard with a tiny limit), R4 compiled binary rebuilt and installed with smoke test
+- [ ] Task: Receipts R1 (7-file update on the monorepo copy under a 4G cap, peak below 1 GB), R2 (full scan under a 4G cap, below 3 GB, batch-200 curve check), R3 (tiny-limit guard, exit 4, DB unchanged), R4 (binary rebuilt, installed, smoke tested)
+- [ ] Task: Red Phase 4 — docs contract test `graphing-tools/update-memory-docs.test.ts` (DOC-1)
 - [ ] Task: Docs (README.md, graphing-tools/README.md, build-graph SKILL.md) and the docs test
 - [ ] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md)

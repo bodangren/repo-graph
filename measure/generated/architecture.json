@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T19:53:49.699Z",
+  "generated_at": "2026-12-04T19:55:31.869Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -3541,6 +3541,12 @@
                 "path": "runs/update_memory_bug_20261204/strategy-3369281.log",
                 "extension": "log",
                 "size": 4303
+              },
+              {
+                "type": "file",
+                "path": "runs/update_memory_bug_20261204/jr-green-63bf92b.log",
+                "extension": "log",
+                "size": 3239
               },
               {
                 "type": "directory",

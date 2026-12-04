@@ -1,0 +1,40 @@
+# Green fix-round log — Phase 3 Memory guard
+
+## Bases
+
+- phase_base_sha: 7f50ab6b97af472ced02437f27905c899188ff40
+- role_base_sha: 63bf92b94310fefe20ede1a19f0512297153ce9d
+- implementation commit: 79e8d9a
+- generated facts commit: 3d78320
+- plan evidence commit: 4a5fc90
+- HEAD before this log: 4a5fc901300b84cda293b71d9f7b2d1c2257fec2
+
+## Results
+
+- Targeted Red command through heavy-run: `bun test graphing-tools/update-memory.test.ts graphing-tools/memory-guard.test.ts` — 26 pass, 0 fail, 217 expect calls.
+- EXISTING_SET through heavy-run: 682 pass, 0 fail, 29,729 expect calls across 30 files.
+- FULL through heavy-run: 1,465 pass, 7 skip, 0 fail, 1,472 tests across 72 files.
+- `bun run typecheck`, `bun run typecheck:compat`, `bun run lint`, and `bun run generate` exited 0. `bun run doctor` exited 0 after the generated-facts commit.
+- Role gate command exited 0: `measure_interphase_checks.py role-gate ... --baseline 63bf92b94310fefe20ede1a19f0512297153ce9d`; output: `PASS: jr-green gate passed`.
+- Repository-copy fallback equivalence against a fresh scan: nodes 7,756, edges 10,063, files 123, reach rows 65,608; update-only and fresh-only differences were 0 for each table.
+- Scan identity against scanner source at 95cb7e0: matching id checksum `a3ad7b1b24fd02c4b3d862a2b84494f20992f6fd011eb7e0f48aa1e5e620e56a`; both scans had 7,755 nodes and 10,062 edges.
+- R1 fix-round update exited 0 in 5:28.22. Peak RSS was 590,972 kB (about 577 MiB). It scanned 621 files in 23 batches with one active project and the default 4,096 MiB memory limit.
+- R1 external-module edge targets decreased from 12,458 in the original DB to 11,621 in the updated DB.
+- Updated local `graph.db` with `repo-graph update` through heavy-run: 1,885 to 1,889 nodes and 4,982 to 4,987 edges.
+- No production test files were added. Committed Red tests remained unchanged.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: pass
+track: update_memory_bug_20261204
+phase: Phase 3 — Memory guard
+phase_base_sha: 7f50ab6b97af472ced02437f27905c899188ff40
+role_base_sha: 63bf92b94310fefe20ede1a19f0512297153ce9d
+head_sha: 4a5fc901300b84cda293b71d9f7b2d1c2257fec2
+commits: implementation 79e8d9a; generated facts 3d78320; plan evidence 4a5fc90
+plan_updates: Green Phase 3 task marked [x] with implementation evidence 79e8d9a. Existing Phase 3 checklist and verification tasks remain closed. No task was marked [b].
+tests_run: targeted Red 26 pass/0 fail; EXISTING_SET 682 pass/0 fail; FULL 1465 pass/7 skip/0 fail; typecheck, compatibility typecheck, lint, generate and doctor exit 0; R1 exits 0 at 590972 kB.
+files_changed: graphing-tools/affected.ts; graphing-tools/batched-scan.ts; graphing-tools/impact.ts; graphing-tools/update.ts; measure/generated/architecture.json; measure/tracks/update_memory_bug_20261204/plan.md; measure/runs/update_memory_bug_20261204/jr-green-63bf92b.log
+handoff: Review the implementation and real-check evidence. Immutable phase_base_sha is 7f50ab6b97af472ced02437f27905c899188ff40. Final Green source and plan HEAD before this log is 4a5fc901300b84cda293b71d9f7b2d1c2257fec2. No new production or test files were added. No human-gated tasks remain in this phase.
+dispositions: B1=FIX; N1=FIX; N2=FIX
+END_MEASURE_AGENT_RESULT

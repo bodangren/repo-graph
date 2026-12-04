@@ -13,7 +13,8 @@ Root cause and fix design come first.
 - [x] Task: Strategy for the bug track (test-strategy.md by the strategy role) — 65705b0
     - Evidence: measure/tracks/update_memory_bug_20261204/test-strategy.md; measure/runs/update_memory_bug_20261204/strategy-3369281.log.
 - Note: the hard ceiling is `REPO_GRAPH_UPDATE_MAX_FILES` (default 10,000); `benchmark.batches` and `maxActiveProjects` are required receipt fields (RA-1, RA-12).
-- [ ] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md) — 37416d6
+    - Evidence: verify-notes.md; mechanical, no human sign-off.
 
 ---
 

@@ -1,0 +1,75 @@
+# Strategy log — update_memory_bug_20261204
+
+Role: measure-strategy. Baseline HEAD: 336928178ac58a85c73b7fb8daf90410add4f2ae.
+Output: measure/tracks/update_memory_bug_20261204/test-strategy.md.
+All heavy commands ran through heavy-run.sh with TMPDIR=/home/daniebo/.cache/repo-graph-scratch, HEAVY_MEMORY_MAX=4G, CI=true.
+
+## Measurements
+
+### M-Q1 — monorepo full scan, HEAD bun, 4G cap
+
+Command (probe imports the real scanProjectBatches and persistSnapshotFromFilesAtomically):
+`Q1_ROOT=/home/daniebo/Desktop/rama-worktrees/reading-standard-base Q1_DB=/home/daniebo/.cache/repo-graph-scratch/q1-instr3/monorepo-scan.db bun measure/runs/update_memory_bug_20261204/.scratch/q1-scan.ts`
+
+Observed:
+- planned files 6,052 in 53 tsconfigs, 220 batches, plan 1.6 s
+- batch 1 404.6 MiB; batch 10 330.9; batch 20 350.8; batch 50 480.1; batch 100 595.1; batch 150 752.7; batch 200 977.2; batch 220 702.9
+- call resolution 966.4 MiB; deduplication 1,825.0 MiB; pre-persist 1,825.0 MiB; post-persist 3,090.4 MiB
+- /usr/bin/time -v maximum resident set size 3,165,080 kB (3.02 GiB)
+- scan 66.5 s; persist 27.8 s; total 1:34.82
+- heap 48.9 -> 374.9 MiB; external 20.9 -> 175.6 MiB
+
+Verdict: the peak is the persist stage. The retained snapshot plus finalize copies plus the open transaction hold it.
+
+### M-Q1b — this repo scan
+
+Command: `bun graphing-tools/repo-graph.ts scan /home/daniebo/Desktop/repo-graph /home/daniebo/.cache/repo-graph-scratch/q1-repo/repo-graph.db`.
+This repo has a root tsconfig, so the scan is monolithic, not batched.
+Observed: 7,476 nodes, 9,710 edges, 3.96 s, maximum RSS 956,720 kB (934 MiB). No batch curve.
+
+### M-Q2 — plan and reach
+
+`Q2_ROOT=... bun measure/runs/update_memory_bug_20261204/.scratch/q2-probe.ts`
+- planProjectBatches: 6,052 files, 53 tsconfigs, 220 batches, plan 1.6 s.
+- buildReachTable on the 1.2 GB DB copy: 727,427 rows, 11.2 s, RSS 297.4 -> 304.4 MiB, max RSS 332 MiB.
+- before: reach 727,427; nodes 170,969; edges 229,699.
+
+Verdict: the reach rebuild is whole-table but bounded in JS memory. Keep the existing 4,096-source refresh; one full rebuild at the end is sound.
+
+### M-Q3 — regression fixture (pre-fix HEAD)
+
+Fixture: 302 files (hub.ts + 301 leaves), no root tsconfig, generated under the scratch run dir.
+- scan: 304 nodes, 303 edges, 0.5 s, max RSS 296 MiB.
+- pre-fix update hub.ts: exit 0, mode full-rescan, fallbackReason affected-closure-too-large, scannedFileCount 302, max RSS 306,908 kB (307 MiB), 0.71 s. No benchmark.batches field.
+
+Verdict: the 302-file fixture triggers the fallback but stays under 1 GB pre-fix. The structural benchmark.batches assertion is the Red falsifier. The VmHWM ceiling is a loose second assertion.
+
+### M-Q4 — guard baseline
+
+- `bun graphing-tools/repo-graph.ts version`: max RSS 137,400 kB (134 MiB).
+- 302-file scan peak 296 MiB.
+- `REPO_GRAPH_MAX_RSS_MB=64` is below the baseline and fires at the first check. A 160 MiB limit fires after work starts.
+
+### M-FULL — suite baseline
+
+`bun test` through heavy-run: 1439 pass, 7 skip, 0 fail, 46649 expect() calls, 70 files, 140.00 s.
+
+## Files written by this role
+
+- measure/tracks/update_memory_bug_20261204/test-strategy.md
+- measure/runs/update_memory_bug_20261204/strategy-3369281.log
+
+Scratch probes and the generated fixture were removed after the measurements. No product source was edited.
+
+MEASURE_AGENT_RESULT
+role: measure-strategy
+status: complete
+track: update_memory_bug_20261204
+phase: Phase 1 — Investigation
+commits: pending
+tests_run: bun test = 1439 pass, 7 skip, 0 fail (140 s, 70 files); scan/update/reach probes through heavy-run measured as recorded above
+files_changed: measure/tracks/update_memory_bug_20261204/test-strategy.md; measure/runs/update_memory_bug_20261204/strategy-3369281.log
+plan_updates: none applied; plan amendments P1 to P8 are owed and listed in test-strategy.md section 18
+known_failures: none
+handoff: Strategy covers Phases 1 to 4. The peak is the persist stage (3,090 MiB), not the batch scan. The regression falsifier is the structural benchmark.batches field, not the fixture RSS. The reach rebuild is bounded (727,427 rows, +7 MiB). Do not delete updateFiles: three test files import it. Capture phase_base_sha only after the strategy commit and the P1/P2 plan commit.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,39 @@
+# Jr Green log — Phase 3 "Phase 3 — Memory guard"
+
+Role base: `b0bab35319d413e00393c2ac76c13c98089b5e2c`. Phase base: `7f50ab6b97af472ced02437f27905c899188ff40`.
+The Red commit `e2db7c9a86af0047a5977f224c6c44b32e120974` is inside `phase_base_sha..HEAD`.
+The committed Red tests stayed unchanged.
+
+## Implementation and verification
+
+- Implementation commit: `a6d2fc475b77cf215db9c117ca77655d40fdf699`.
+- Plan evidence commit: `0a2d13e05f0baacb2290bb14ee2c773d411271d4`.
+- Generated facts commits: `f808ffa74f25e4ceb48ee0347c6552a9630ccf1a` and `398aff9c40f77b2d407e96e06ac2827663adef84`.
+- Green source, plan, and generated-facts HEAD before this log: `398aff9c40f77b2d407e96e06ac2827663adef84`.
+- Targeted command: `bun test graphing-tools/memory-guard.test.ts` through `heavy-run.sh`; 13 pass, 0 fail, 142 expects.
+- Phase 2 test: 7 pass, 0 fail. EXISTING_SET: 682 pass, 0 fail.
+- FULL: 1459 pass, 7 skip, 0 fail. Typecheck, compatibility typecheck, lint, generate, and doctor passed.
+- R1′: exit 0; 621 files scanned in 23 batches; peak RSS 587,337,728 bytes; elapsed time 345.9 seconds.
+- R1′ comparison: the earlier run took 352 seconds. This run took 6.1 seconds less.
+- R1′ database integrity: `ok`; 170,864 nodes, 229,568 edges, and 6,050 files.
+- R3′: exit 4 at `scan-batch`; RSS 368 MiB, limit 200 MiB; no database sidecars.
+- R3′ exact message: `memory budget exceeded at scan-batch: RSS 368 MiB > limit 200 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`.
+- R3′ database SHA-256 before and after: `5392d0d1fa2525eeba0e4deb2d96c9b37ff20770e3e476dc55e9ea2ba3817057`.
+- R3′ database integrity: `ok`; 170,864 nodes, 229,568 edges, and 6,050 files.
+- New implementation file: `graphing-tools/memory-guard.ts`.
+- The required Build manual-verification task remains open. No task was deferred.
+- The build-graph workflow checkpoint outcome is `no-report-warranted`. No in-scope defect remained.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: partial
+track: update_memory_bug_20261204
+phase: Phase 3 — Memory guard
+commits: a6d2fc475b77cf215db9c117ca77655d40fdf699; 0a2d13e05f0baacb2290bb14ee2c773d411271d4; f808ffa74f25e4ceb48ee0347c6552a9630ccf1a; 398aff9c40f77b2d407e96e06ac2827663adef84
+tests_run: targeted Red 13 pass/0 fail; Phase 2 7 pass/0 fail; EXISTING_SET 682 pass/0 fail; FULL 1459 pass/7 skip/0 fail; typecheck, typecheck:compat, lint, generate, doctor passed; R1′ and R3′ receipts passed
+files_changed: guard parser and budget check; scan, update, persistence, affected, and impact guard sites; benchmark memory-limit receipt; plan evidence; generated architecture facts; Green role log
+plan_updates: Green Phase 3 and its three checklist items marked [x] with implementation SHA a6d2fc475b77cf215db9c117ca77655d40fdf699
+known_failures: the Phase 3 manual-verification task remains open for Build
+handoff: Tasks marked [x]: Green Phase 3 and its three checklist items, each with implementation SHA evidence. No task was marked [b]. The Phase 3 manual-verification task remains open for Build. Targeted output was 13 pass, 0 fail, 142 expects. R1′ exited 0 at 587,337,728 bytes peak RSS and 345.9 seconds, compared with 352 seconds earlier. R3′ exited 4 with the exact `scan-batch` message; the database SHA-256 stayed unchanged. New file: `graphing-tools/memory-guard.ts`. Immutable phase_base_sha is `7f50ab6b97af472ced02437f27905c899188ff40`. The final source, plan, and generated-facts HEAD before this log is `398aff9c40f77b2d407e96e06ac2827663adef84`.
+dispositions: none
+END_MEASURE_AGENT_RESULT

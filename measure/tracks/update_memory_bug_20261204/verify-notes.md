@@ -68,3 +68,31 @@ Each receipt used a fresh copy. Monorepo DB copies come from `graph-4g-installed
 Notes on the rows. (a) update command: `/usr/bin/time -v timeout -k 10 280 bun .../repo-graph.ts update <fresh verify3-a.db> <tables.ts> --json` inside heavy-run. (d) command: `REPO_GRAPH_MAX_RSS_MB=200 /usr/bin/time -v timeout -k 10 600 bun .../repo-graph.ts update <fresh verify3-d.db> <7 absolute incident paths> --json` inside heavy-run; stdout and stderr were split to `verify3-d.out` and `verify3-d.err`. (b) ran scan to a new path so absence of the file proves atomicity; (c), (d), and (g) ran against existing DBs so unchanged sha256 plus missing sidecars prove it. (c) used the update verb because scan has no `--json` flag; the guard contract is verb-independent and the message plus JSON shapes match RA-11.
 
 Results match the Phase 3 plan. No row failed, none skipped.
+
+## Phase 3 fix round
+
+Reviews at `0ed2987` found B1. The fix landed at `79e8d9a` (resolve imports outside the closure like a full scan; check the budget per depth). Reviews at `13a65ab` pass with empty blocking lists. Acceptance P2 and P3 pass at `13a65ab`; the PM light lane waives the adversarial round and the UX browser review.
+
+## Phase 4 — Receipts and install
+
+This section records mechanical verification. It claims no human sign-off.
+
+Base HEAD is `03fb2b1`. Code is unchanged since `13a65ab`. Green docs HEAD is `2c847cd`.
+The old installed binary was backed up to `/home/daniebo/.cache/repo-graph-scratch/repo-graph.pre-fix` before the install.
+`~/.local/bin/build-graph` was not touched.
+Nothing was written into the worktree (reads only; every DB copy lives in scratch).
+Large runs went through `TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "<cmd>"`.
+Each receipt used a fresh copy of `graph-4g-installed.db`. The 7 incident files are the investigation list (`user-signin-form.tsx`, `lib/env.ts`, `routes/auth/index.ts`, `auth/src/index.ts`, `context.ts`, `runner.ts`, `tables.ts`).
+
+| Check | Result | Receipt |
+|---|---|---|
+| Build `bun run build` through heavy-run | Pass | Exit 0; `./bin/repo-graph` 106,981,504 bytes, mtime Dec 5 03:53 |
+| Install to `~/.local/bin/repo-graph` | Pass | `~/.local/bin/repo-graph` 106,981,504 bytes; sha256 `14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf` equals `./bin/repo-graph`; mode executable; `build-graph` still the June binary |
+| R1 7-file update with the installed binary | Pass | Exit 0; peak 590,680 kB (577 MiB) under 1 GB; wall 5:27.80; `mode: full-rescan`; `fallbackReason: affected-closure-too-large`; `batches: 23`; `maxActiveProjects: 1`; `memoryLimitMiB: 4096`; rows 170,864 nodes, 229,568 edges, 6,050 files; `PRAGMA integrity_check: ok`; `external-module:` targets 12,458 before and 11,621 after (recorded, no pass rule) |
+| R2 full scan with the installed binary | Pass | Exit 0; peak 1,976,832 kB (1,930 MiB) under 3 GB; wall 1:22.56; 220 batches; batch 20 RSS 320 MiB, batch 200 RSS 418 MiB (increase 98 MiB); rows 169,359 nodes, 229,699 edges, 6,052 files; `PRAGMA integrity_check: ok` |
+| R3 `REPO_GRAPH_MAX_RSS_MB=200` on the 7-file update | Pass | Exit 4; stderr `memory budget exceeded at scan-batch: RSS 357 MiB > limit 200 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`; stdout `{"error":{"code":"memory-budget","stage":"scan-batch","rssMiB":357,"limitMiB":200}}`; peak 367,356 kB (359 MiB); wall 0:02.21; DB sha256 `5392d0d1fa2525eeba0e4deb2d96c9b37ff20770e3e476dc55e9ea2ba3817057` unchanged; mtime unchanged; no `-journal`/`-wal`/`-shm` |
+| R4 smoke test of the installed binary | Pass | `command -v repo-graph` gives `/home/daniebo/.local/bin/repo-graph`; sha256 equals `./bin/repo-graph`; `--version` gives `0.1.0`; `--help` works; small-project scan exit 0 (11 nodes, 10 edges); 1-file update exit 0 (`mode: incremental`, `memoryLimitMiB: 4096`); `stats` and `search` exit 0 |
+
+Notes on the rows. R1 command: `/usr/bin/time -v timeout -k 10 900 ~/.local/bin/repo-graph update <fresh verify4-r1.db> <7 absolute incident paths> --json` inside heavy-run with output to `verify4-r1.json`. R2 command: `/usr/bin/time -v timeout -k 10 1500 ~/.local/bin/repo-graph scan <worktree> <new verify4-r2.db>` inside heavy-run with output to `verify4-r2.log`. R3 command adds `REPO_GRAPH_MAX_RSS_MB=200` with stdout and stderr split to `verify4-r3.out` and `verify4-r3.err`. R4 ran the installed binary directly (small inputs, no heavy-run). The `heavy-run.sh` null-byte warnings on R1, R2, and R3 are wrapper noise; the exit codes come from `time`.
+
+Results match the Phase 4 plan. No row failed, none skipped.

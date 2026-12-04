@@ -35,6 +35,38 @@ A graph utility should not exhaust memory unless it keeps the whole repo DB in m
 - The build runs as `bun run build` through heavy-run.
 - The install copies `./bin/repo-graph` to `~/.local/bin/repo-graph`.
 - A smoke test follows the install.
+- D1: The update fallback never builds a monolithic project.
+- When the closure exceeds the owner cap, the update still runs in bounded batches over the closure files.
+- The batches use the scanner batch shape: in-memory file system, no type resolution.
+- The update persists per batch or through a compact snapshot.
+- The 7-file update then peaks under 1 GB.
+- Only when the closure exceeds a hard ceiling does the update stop with a clear error.
+- The error tells the user to run `repo-graph scan`.
+- The stop uses exit 4.
+- The strategy role proposes the ceiling from measurements.
+- The repo file count is the natural ceiling.
+- D2: The full scan stays under 3 GB and clearly below the current 3.03 GiB.
+- The strategy role identifies what accumulates across batches (snapshot arrays, deferred calls, lookup maps).
+- The fix releases or compacts it between batches.
+- The per-batch RSS curve stays flat after batch 20.
+- D3: The memory guard follows the report.
+- The helper is `checkMemoryBudget(stage)`.
+- The variable is `REPO_GRAPH_MAX_RSS_MB` with default 4096.
+- `0` or `off` disables the guard.
+- The stop uses exit 4.
+- The message is `memory budget exceeded at <stage>: RSS <n> MiB > limit <m> MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`.
+- The guard runs before the next batch and before the persist transaction opens.
+- No half-written database remains.
+- The guard runs in `extractProjectGraph` per batch, in `runBoundedUpdate` and the fallback after project load, after `scanProject` and before the reach rebuild, in `handleScan` per batch, and in `affected` and `impact` per depth level.
+- D4: The regression test samples `/proc/<pid>/status` `VmHWM` of a child process every 50 ms.
+- No cgroup is needed.
+- The test asserts exit 4 plus the message with `REPO_GRAPH_MAX_RSS_MB=64`.
+- With the default limit the test asserts exit 0 and a peak below the ceiling.
+- The test project holds a hub file whose fan-in exceeds a tiny test budget.
+- The test lowers the owner cap through an environment variable or an options parameter.
+- The strategy role names the variable or the parameter.
+- D5: The dead legacy path `updateFiles` (`update.ts:125`, no callers) is deleted only if nothing imports it.
+- No other refactor is included.
 
 ## Acceptance criteria
 
@@ -53,4 +85,28 @@ A graph utility should not exhaust memory unless it keeps the whole repo DB in m
 
 ## Root cause
 
-To be filled from `measure/runs/oom_update_20261204/investigation.md` by the next edit.
+In plain words: the whole repo is loaded into one ts-morph Project.
+
+The 7-file change set touches hub files, so the reverse-importer closure exceeds the owner cap.
+The cap is `maxRelationshipOwners` 256 (`contract.ts:399-403`).
+The 7-file probe shows affected 262 and scanned 468, with `withinBudget: false`.
+
+`runUpdate` then takes the `runFullScanUpdate` fallback (`update.ts:344-360`, `update.ts:487`).
+The fallback calls `ensureFullProject` (`update.ts:581-589`).
+The monorepo has no root `tsconfig.json`, so the fallback builds one type-checking Project over all 7,210 TypeScript files.
+It then scans, persists, and rebuilds the whole reach table in one process.
+Nothing is released between phases.
+
+The single in-memory program is the unbounded growth.
+Peak RSS is 3.86 GiB under a 4G cap and 5.83 GiB under a 6G cap.
+The run never finishes.
+With no cap it reached 12.3 GB RSS plus about 9 GB swap.
+The instrumented run died inside `ensureFullProject`, before scan and before persist.
+
+The bounded path is healthy.
+A 1-file update peaks at 227 MiB and a 3-file update at 442 MiB.
+A full scan completes in 1:43 at 3.03 GiB peak, with 220 batches of 280-390 MiB each.
+About 2.7 GB therefore accumulates across batches.
+The strategy role must find what accumulates.
+
+Source: `measure/runs/oom_update_20261204/investigation.md` (commit b76f5e2).

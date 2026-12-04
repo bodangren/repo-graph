@@ -94,7 +94,7 @@ DOT renderer plus the `export-dot` verb wiring.
 
 ---
 
-## Phase 3 — HTML Export with CLI Wiring
+## Phase 3 — HTML Export with CLI Wiring [checkpoint: e4738e1]
 
 Self-contained Canvas page plus the `export-html` verb wiring.
 

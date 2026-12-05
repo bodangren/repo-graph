@@ -203,3 +203,45 @@ Notes on the rows. The lint warning is not an error and does not fail the gate. 
 What a live GitHub runner must still prove (later gate R4). A live run must prove three items. First, GitHub accepts `action.yml` and the workflow on a real remote. Second, the action posts a real comment and updates it on `synchronize`. Third, the action works on Windows and macOS and the cache restore and save work. This section does not claim those items.
 
 Results match the Phase 3 plan. No row failed, none skipped.
+
+## Phase 3 fix round
+
+This section records mechanical verification. It claims no human sign-off.
+
+Base HEAD is `2ee7d0b2f86e7d503086fdceaf53f2f9cfe6844d` (Red `10837e4`, Green `0a3f3b6`, EN-14 repair `2ee7d0b`, plan and generated records). Scratch roots are `/home/daniebo/.cache/repo-graph-scratch/ci-p3r2` (bunfig probe and control build), `ci-p3r2-work` (bunfig data), and `ci-p3r2-run` (runner data). No file went to `/tmp`, nothing was written into the repo root, and repo-graph never ran on the Reading Advantage monorepo. The runner probe spawns the real binary `bin/repo-graph` through a logging wrapper; the wrapper records argv and execs the real binary.
+
+| Check | Result | Receipt |
+|---|---|---|
+| Red command `bun test graphing-tools/action-contract.test.ts` through heavy-run | Pass | 36 pass, 0 fail, 197 expect calls, 1 file, exit code 0 |
+| Phase 1 to 3 action files `bun test graphing-tools/action-*.test.ts` through heavy-run | Pass | 119 pass, 0 fail, 758 expect calls, 5 files |
+| `EXISTING_SET` (15 strategy files) through heavy-run | Pass | 372 pass, 0 fail, 10,663 expect calls, 15 files |
+| `FULL bun test` through heavy-run | Pass | 1,611 pass, 7 skip, 0 fail, 47,782 expect calls, 1,618 tests, 79 files, exit code 0 |
+| `bun run typecheck` and `bun run typecheck:compat` through heavy-run | Pass | Both exit 0 |
+| `bun run lint` through heavy-run | Pass with one warning | Exit 0. ESLint reports 1 warning: `.github/actions/repo-graph-action/entry.ts` is ignored because no matching configuration exists. `tsconfig.json` includes the file, so `tsc` through `typecheck` covers it. |
+| `bun run build` through heavy-run | Pass | Exit 0; `bin/repo-graph` rebuilt with `--no-compile-autoload-bunfig` |
+| Bunfig probe: rebuilt binary runs no preload | Pass | `repo-graph scan` exits 0; marker file has 0 lines |
+| Bunfig probe: control build without the flag runs the preload | Pass | Control build exits 0; marker file has 1 line |
+| Bunfig probe: entrypoint from the action path runs no pull-request-tree preload | Pass | `bun entry.ts` from the action path exits 2 for the missing event; marker has 0 lines |
+| Runner probe: cache miss creates one comment | Pass | Exit 0; call order `git checkout --detach <base>`, `repo-graph scan . <base.db>`, `git checkout --detach <head>`, `repo-graph diff <base.db> <base> --json`; 1 create, 0 updates |
+| Runner probe: body equals `buildImpactReport` of the real diff `--json` | Pass | Byte-equal |
+| Runner probe: second run updates, no second create | Pass | 1 create total, 1 update; no `scan` and no `git checkout` call |
+| Runner probe: cache hit has no base scan | Pass | Only `repo-graph diff` runs |
+| Runner probe: fork event writes no API data | Pass | 0 writes; summary holds the notice and the report marker |
+| Runner probe: runtime error | Pass | Exit 4; `::error::` names the invalid JSON; summary holds `Action failed: the event file is not valid JSON: ...` |
+| Runner probe: usage error for `INPUT_WORKING-DIRECTORY=../outside` | Pass | Exit 2; `::error::` names the working directory |
+| Runner probe: missing event file with a newline | Pass | Exit 2; raw `::error::` line holds one `%0A` and no `%250A`; summary holds `Usage: the event file is missing: ...missing%0Afile.json` |
+| Runner probe: child process environment | Pass | `runProcess` child holds no `INPUT_GITHUB-TOKEN`, no `GITHUB_TOKEN`, and no `*TOKEN` variable; it keeps `PATH` and a safe variable |
+| Static read of `action.yml` and `repo-graph.yml` | Pass | `action.yml` step order: Set up Bun, Install the dependencies, Build the binary, Restore the base database (`id: cache`), Run the action (`id: entry`, `working-directory: ${{ github.action_path }}`), Save the base database (`if: steps.cache.outputs.cache-hit != 'true'`). The workflow holds `persist-credentials: false`, no `pull_request_target`, no `secrets.`, `permissions: contents: read, pull-requests: write`, and `timeout-minutes: 10`. `actionlint` is not installed and was not run. |
+| `git diff --stat 801726a..HEAD` for `action-github.ts`, `action-run.ts`, `action-inputs.ts`, `action-report.ts`, `diff.ts` | Pass | Empty output: all five product files are unchanged |
+
+Probe detail. The main repo holds the project in `proj/` with `tsconfig.json`, `util.ts`, `cli.ts`, and `index.ts`. The base commit is `fbed8b15f88d83f66b4a66f0321d3fe8de7fa69a`. The head commit `ebd8737d54b68dd69ebc2941440b581b19714bd7` edits `cli.ts` and adds `api.ts`. HEAD stays at the head commit. The same-run diff reports `api.ts` added with 1 node and 1 edge and `cli.ts` modified with null counts (`scan-current`), so totals are 1 node and 1 edge. The stub server holds Bot comments and counts each request.
+
+Bunfig probe detail. The project holds `bunfig.toml` with `preload = ["./preload.ts"]`. The preload appends one line to the file named by `BUNFIG_MARKER`. The rebuilt `bin/repo-graph scan` writes 0 lines. A control build without `--no-compile-autoload-bunfig`, built in the scratch root and never over `bin/`, writes 1 line. `bun entry.ts` runs from `${{ github.action_path }}` while a second directory holds the same bunfig; it writes 0 lines and exits 2 for the missing event. The probe log is `/home/daniebo/.cache/repo-graph-scratch/ci-p3r2-bunfig.log` and the script is `/home/daniebo/.cache/repo-graph-scratch/ci-p3r2-bunfig-probe.ts`.
+
+Runner probe detail. The runtime error uses a bad event JSON file and writes `Action failed: the event file is not valid JSON: ...` to the summary. The missing-event case uses a path that holds a newline, so the raw `::error::` line holds `%0A` once; the summary holds the same text. The `runProcess` case spawns a child that writes its environment, and the child holds no token variable. The probe log is `/home/daniebo/.cache/repo-graph-scratch/ci-p3r2-runner.log` and the script is `/home/daniebo/.cache/repo-graph-scratch/ci-p3r2-runner-probe.ts`.
+
+What a live GitHub runner must still prove (later gate R4). A live run must prove three items. First, the cache restore and save really hit on a second run. Second, the action posts and updates a real comment on `synchronize`. Third, the action works on Windows and macOS. This section does not claim those items.
+
+Notes on the rows. The lint warning is not an error and does not fail the gate. ESLint excludes the entrypoint by configuration, so `tsc --noEmit` is the proof for it. The earlier double-escape defect is gone: the entrypoint sends the raw message to `core.setFailed`, and `@actions/core` escapes it once, so the annotation holds `%0A` and never `%250A`.
+
+Results match the Phase 3 fix-round plan. No row failed, none skipped.

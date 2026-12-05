@@ -64,7 +64,8 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
     - Proof: a scratch reference implementation passes all 24 tests. Scratch mutations MU60 to MU75 each fail a named test, with no survivor.
 - [x] Task: Green Phase 3 — `.github/actions/repo-graph-action/action.yml`, the entrypoint (runAction owns C3 steps 2, 4 to 8 and takes the base sha as `INPUT_BASE-REF`), `.github/workflows/repo-graph.yml` (base DB `${{ runner.temp }}/repo-graph/base.db`, build before the entrypoint call with one binary path, no YAML scan, no YAML base checkout, no YAML diff step, PR head checkout pinned to `github.event.pull_request.head.sha`, `bun-version: 1.3.14`), and the tsconfig and lint wiring for the entrypoint directory — 81acaf8c8a309378f2e64b8415f2aa73b158a79b — 81acaf8
     - Evidence: implementation commit `81acaf8c8a309378f2e64b8415f2aa73b158a79b` plus the lint-script follow-up `f3fb4a12be778da50f16d058f220fde22768d554`. Targeted Red command 24 pass, 0 fail; EXISTING_SET 372 pass; FULL 1599 pass, 7 skip, 0 fail; typecheck, compatibility typecheck, lint, generate, and doctor pass. Scratch mutations MU60 to MU75: 16 killed, 0 survived. The real-data probe passes with a stub GitHub server.
-- [ ] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md) — 62c3d25cf6e40a6dc9591f5eb1216871ddf79c19 — 62c3d25
+    - Evidence: verify-notes.md; mechanical, no human sign-off.
 
 ---
 

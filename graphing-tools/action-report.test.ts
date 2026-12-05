@@ -559,4 +559,66 @@ describe("action report", () => {
       expect(loneSurrogate.test(cut)).toBe(false);
     }
   });
+
+  it("RP-18 a warning that holds a pipe keeps the details table at five columns", async () => {
+    const { buildImpactReport } = await loadReport();
+    const body = buildImpactReport({
+      ref: "abc123",
+      committed: false,
+      files: [
+        { path: "src/ok.ts", gitStatus: "M", status: "modified", nodes: { added: 1, removed: 0, changed: 0 }, edges: { added: 1, removed: 0 } },
+      ],
+      unknown: 0,
+      ignored: 0,
+      totals: { nodes: { added: 1, removed: 0, changed: 0 }, edges: { added: 1, removed: 0 } },
+      warnings: [
+        "Diff stale file src/a|b.ts; counts are exact.",
+        "Diff stale file a|b.ts; counts are exact.",
+      ],
+    });
+    expect(body).toContain("`Diff stale file src/a\\|b.ts; counts are exact.`");
+    expect(body).toContain("- Diff stale file a\\|b.ts; counts are exact.");
+    const lines = body.split("\n");
+    const headerIndex = lines.indexOf("| File | Status | Nodes | Edges |");
+    expect(headerIndex).toBeGreaterThan(-1);
+    expect(lines[headerIndex].split(/(?<!\\)\|/).length).toBe(6);
+    const detailsEnd = lines.indexOf("</details>");
+    expect(detailsEnd).toBeGreaterThan(headerIndex);
+    for (const line of lines.slice(headerIndex + 1, detailsEnd)) {
+      if (line.startsWith("|")) {
+        expect(line.split(/(?<!\\)\|/).length).toBe(6);
+      } else {
+        expect(line.startsWith("- ") || line === "").toBe(true);
+        expect(line.match(/(?<!\\)\|/)).toBe(null);
+      }
+    }
+  });
+
+  it("RP-19 the truncation notice sits on its own paragraph after a blank line", async () => {
+    const { buildImpactReport } = await loadReport();
+    const totals = { nodes: { added: 0, removed: 0, changed: 0 }, edges: { added: 0, removed: 0 } };
+    const rows: Array<Record<string, unknown>> = [];
+    for (let index = 0; index < 30; index++) {
+      rows.push({
+        path: `src/row-${String(index).padStart(2, "0")}.ts`,
+        gitStatus: "M",
+        status: "modified",
+        nodes: { added: 1, removed: 0, changed: 0 },
+        edges: { added: 1, removed: 0 },
+      });
+    }
+    const rowsBody = buildImpactReport({ ref: "x", files: rows, totals, warnings: [] }, { maxLength: 1200, runUrl: "https://example.test/run/19" });
+    expect(rowsBody.length).toBeLessThanOrEqual(1200);
+    expect(rowsBody).toMatch(/\n\n_Report truncated/);
+    expect(rowsBody).toContain("https://example.test/run/19");
+    expect(rowsBody.split("\n")[0]).toBe(MARKER);
+    const warningList: string[] = [];
+    for (let index = 0; index < 30; index++) {
+      warningList.push(`Diff stale file src/warn-${String(index).padStart(2, "0")}.ts; counts are null.`);
+    }
+    const warningsBody = buildImpactReport({ ref: "x", files: [], totals, warnings: warningList }, { maxLength: 1200 });
+    expect(warningsBody.length).toBeLessThanOrEqual(1200);
+    expect(warningsBody).toMatch(/\n\n_Report truncated/);
+    expect(warningsBody.split("\n")[0]).toBe(MARKER);
+  });
 });

@@ -38,6 +38,112 @@ interface InputsModule {
   matchesCriticalPath: (path: string, globs: string[]) => boolean;
 }
 
+/** Normalize exactly as the spec pins: backslash to slash, one leading ./ removed. */
+function normalizeTestPath(value: string): string {
+  return value.replace(/\\/g, "/").replace(/^\.\//, "");
+}
+
+type NaiveToken = { kind: "literal"; value: string } | { kind: "star" | "globstar" | "globstarDirectory" | "question" };
+
+/** Independent naive tokenizer: **\/ is an optional directory prefix, ** holds any text. */
+function tokenizeNaive(pattern: string): NaiveToken[] {
+  const tokens: NaiveToken[] = [];
+  for (let index = 0; index < pattern.length; index++) {
+    const character = pattern[index];
+    if (character === "*" && pattern[index + 1] === "*") {
+      if (pattern[index + 2] === "/") {
+        tokens.push({ kind: "globstarDirectory" });
+        index += 2;
+      } else {
+        tokens.push({ kind: "globstar" });
+        index++;
+      }
+    } else if (character === "*") {
+      tokens.push({ kind: "star" });
+    } else if (character === "?") {
+      tokens.push({ kind: "question" });
+    } else {
+      tokens.push({ kind: "literal", value: character });
+    }
+  }
+  return tokens;
+}
+
+/**
+ * Independent naive recursive matcher with memoization. A star holds any text
+ * except `/` (possibly empty, including at position zero), a globstar holds any
+ * text, a globstar-directory holds an optional directory prefix, and `?` holds
+ * one character except `/`.
+ */
+function naiveMatch(path: string, pattern: string): boolean {
+  const tokens = tokenizeNaive(pattern);
+  const memo = new Map<string, boolean>();
+  function go(tokenIndex: number, pathIndex: number): boolean {
+    const key = `${tokenIndex},${pathIndex}`;
+    const cached = memo.get(key);
+    if (cached !== undefined) return cached;
+    let result = false;
+    if (tokenIndex === tokens.length) {
+      result = pathIndex === path.length;
+    } else {
+      const token = tokens[tokenIndex];
+      if (token.kind === "literal") {
+        result =
+          pathIndex < path.length && path[pathIndex] === token.value && go(tokenIndex + 1, pathIndex + 1);
+      } else if (token.kind === "question") {
+        result = pathIndex < path.length && path[pathIndex] !== "/" && go(tokenIndex + 1, pathIndex + 1);
+      } else if (token.kind === "star") {
+        result =
+          go(tokenIndex + 1, pathIndex) ||
+          (pathIndex < path.length && path[pathIndex] !== "/" && go(tokenIndex, pathIndex + 1));
+      } else if (token.kind === "globstar") {
+        result = go(tokenIndex + 1, pathIndex) || (pathIndex < path.length && go(tokenIndex, pathIndex + 1));
+      } else if (go(tokenIndex + 1, pathIndex)) {
+        result = true;
+      } else {
+        for (let next = pathIndex + 1; next <= path.length && !result; next++) {
+          if (path[next - 1] === "/") result = go(tokenIndex + 1, next);
+        }
+      }
+    }
+    memo.set(key, result);
+    return result;
+  }
+  return go(0, 0);
+}
+
+/** Every pattern of length 1 to 3 over a small glob alphabet, plus curated longer forms. */
+function fuzzPatterns(): string[] {
+  const out = new Set<string>();
+  const chars = ["a", "*", "?", "/"];
+  const build = (prefix: string, depth: number): void => {
+    if (depth > 0) out.add(prefix);
+    if (depth === 3) return;
+    for (const c of chars) build(prefix + c, depth + 1);
+  };
+  build("", 0);
+  for (const extra of ["**", "**/*.ts", "src/**", "**/a", "a**b", "*.ts", "src\\*.ts", "./*.ts", "**/", "*/", "?*", "**?", "a*b"]) {
+    out.add(extra);
+  }
+  return [...out];
+}
+
+/** Every path of length 1 to 3 over a small path alphabet, plus curated realistic forms. */
+function fuzzPaths(): string[] {
+  const out = new Set<string>();
+  const chars = ["a", "b", "/", "."];
+  const build = (prefix: string, depth: number): void => {
+    if (depth > 0) out.add(prefix);
+    if (depth === 3) return;
+    for (const c of chars) build(prefix + c, depth + 1);
+  };
+  build("", 0);
+  for (const extra of ["App.tsx", "readme.md", "src/deep/a.ts", "a/b/router.ts", "a.tsx", "src/router.ts", "./a.ts", "src\\a.ts", "a.ts", "/a", "a/"]) {
+    out.add(extra);
+  }
+  return [...out];
+}
+
 /** Load the not-yet-existing inputs module, or throw a named missing-module error. */
 async function loadInputs(): Promise<InputsModule> {
   try {
@@ -141,5 +247,45 @@ describe("action inputs", () => {
       }
       expect(failMessage.startsWith("Usage:")).toBe(true);
     }
+  });
+
+  it("IN-8 leading-star globs match at position zero and agree with a naive recursive matcher", async () => {
+    const { matchesCriticalPath } = await loadInputs();
+    const positives: Array<[string, string]> = [
+      ["a.ts", "*.ts"],
+      ["App.tsx", "*.tsx"],
+      ["readme.md", "*.md"],
+      ["src/router.ts", "*/router.ts"],
+      ["a.ts", "**/*.ts"],
+      ["src/deep/a.ts", "**/*.ts"],
+      ["src/a.ts", "src/**"],
+    ];
+    for (const [path, glob] of positives) {
+      expect(matchesCriticalPath(path, [glob])).toBe(true);
+    }
+    const negatives: Array<[string, string]> = [
+      ["src/a.ts", "*.ts"],
+      ["a/b/router.ts", "*/router.ts"],
+      ["a.tsx", "*.ts"],
+    ];
+    for (const [path, glob] of negatives) {
+      expect(matchesCriticalPath(path, [glob])).toBe(false);
+    }
+    const start = Date.now();
+    let compared = 0;
+    for (const pattern of fuzzPatterns()) {
+      for (const path of fuzzPaths()) {
+        const expected = naiveMatch(normalizeTestPath(path), normalizeTestPath(pattern));
+        const actual = matchesCriticalPath(path, [pattern]);
+        compared++;
+        if (expected !== actual) {
+          throw new Error(
+            `differential mismatch: pattern=${JSON.stringify(pattern)} path=${JSON.stringify(path)} naive=${expected} shipped=${actual}`
+          );
+        }
+      }
+    }
+    expect(compared).toBeGreaterThan(2000);
+    expect(Date.now() - start).toBeLessThan(2000);
   });
 });

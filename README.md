@@ -2,6 +2,8 @@
 
 Knowledge graph builder for TypeScript codebases. Scans your project, extracts files, functions, classes, interfaces, and type aliases into a SQLite database, then lets you query relationships with SQL or convenience commands.
 
+docs/ci-cd.md - CI/CD setup for the repo-graph GitHub Action: add the action, read the impact report, and repair a failed run.
+
 ## Installation
 
 ```bash

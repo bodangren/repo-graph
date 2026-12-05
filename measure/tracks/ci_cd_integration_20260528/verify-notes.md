@@ -121,3 +121,28 @@ Probe detail (notice paragraph). The 300-file report from the fix-round probe (4
 Notes on the rows. The pipe renders with a backslash in Markdown (required inside a GFM table cell) and without it inside HTML `<code>`, which is exactly the GFM rule. The `heavy-run.sh` null-byte warnings on the scan runs are wrapper noise. The (d) file list holds all four implementation and test files including `action-inputs.test.ts`, whose Red cases pin the new glob engine.
 
 Results match the Phase 1 fix-round-2 plan. No row failed, none skipped.
+
+## Phase 2 — Comment upsert and run logic
+
+This section records mechanical verification. It claims no human sign-off.
+
+Base HEAD is `fe8e205` (Green `26a2a4b` with the `c44af52`, `44e9235` Red records). Scratch root is `/home/daniebo/.cache/repo-graph-scratch/ci-p2`. No file went to `/tmp`, nothing was written into the repo root, and repo-graph never ran on the Reading Advantage monorepo. Scans and the full suite ran through heavy-run; the probe scripts are small local runs. The probe project holds 10 `.ts` files with imports plus a `tsconfig.json`, committed once as `37d1159`, scanned to a cached base DB, then edited in `cli.ts` and `util.ts` (uncommitted). The probe script `ci-p2/probe.ts` (outside the repo) imports `runAction` from `action-run.ts`, runs the real CLI (`bun graphing-tools/repo-graph.ts`) for scan and diff, and uses a fake GitHub client that records calls.
+
+| Check | Result | Receipt |
+|---|---|---|
+| Red command `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` through heavy-run | Pass | 37 pass, 0 fail, 167 expect calls, 2 files |
+| `EXISTING_SET` (15 strategy files) through heavy-run | Pass | 372 pass, 0 fail, 15 files |
+| `bun test` through heavy-run | Pass | 1,556 pass, 7 skip, 0 fail, 47,460 expect calls, 78 files |
+| `bun run typecheck`, `typecheck:compat`, `lint` through heavy-run | Pass | All exit 0 |
+| Same-repo head posts exactly one comment equal to the real report | Pass | Exit 0; 1 `createComment`, 0 `updateComment`, 0 base scans (cache hit); body equals `buildImpactReport` of the real `diff --json` |
+| Existing marker comment updates in place | Pass | Exit 0; 0 creates, 1 `updateComment` on id 7; body equals the real report |
+| Fork head posts nothing and writes the summary | Pass | Exit 0; 0 client calls; summary `Fork PR: fork/r is not o/r; skipping the PR comment and writing the impact report to the job summary.` |
+| Cache miss scans the base then diffs | Pass | Exit 0; 1 scan call, 1 diff call |
+| Critical-path hit with `fail-on-impact: true` fails once | Pass | Exit 1, `failed: true`, one `setFailed` call: `repo-graph: critical impact in 1 path(s): cli.ts` |
+| Critical-path hit with `fail-on-impact: false` passes | Pass | Exit 0, `failed: false`, zero `setFailed` calls |
+| Hostile upsert: leading marker wins, mid-body marker ignored | Pass | Updated comment id 11 (another user's leading-marker text); 0 creates; the mid-body marker comment untouched |
+| `git diff 5371133..HEAD --stat -- graphing-tools/` | Pass with a note | 8 files: `action-github.ts`, `action-run.ts` and their tests (new), plus `action-inputs.ts`, `action-inputs.test.ts`, `action-report.ts`, `action-report.test.ts` (fix round 2: leading-star matcher, warning pipe, notice separation); `diff.ts` unchanged |
+
+Notes on the rows. The real diff reports 2 modified files (`cli.ts`, `util.ts`) with all-null counts (`scan-current`), totals 0/0/0, and a 2-entry `blastRadius` (`util.ts` 1 dependent, `cli.ts` 0). The injected `runCli` spawns the real CLI with the scratch repo as cwd; the fake client stores comments in memory. The cache-miss scan ran against the scratch PR tree into the scratch base-DB copy, which is the documented shape of a miss (the workflow checks out the base commit first). The `setFailed` message starts with `repo-graph: critical impact in 1 path(s): ` exactly. The `heavy-run.sh` null-byte warnings are wrapper noise. The (d) file count is 8, not 4: the range `5371133..HEAD` also holds the sanctioned fix-round-2 changes to the Phase 1 modules; no other production file changed.
+
+Results match the Phase 2 plan. No row failed, none skipped.

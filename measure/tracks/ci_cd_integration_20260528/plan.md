@@ -16,10 +16,11 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
     - Inputs: all six inputs; each default; empty string; `true` and `false`; hyphenated `INPUT_` keys (`INPUT_BASE-REF`); unknown keys ignored. Match and no-match cases for `critical-paths` globs.
     - Report: zero totals; per-file counts; a file with null counts and `deltaReason` (renders `n/a`, never sums); a missing `blastRadius`; a warnings list; the marker at the start; a 60,000-character truncation; a Windows path. One fixture object matches the diff JSON shape.
 - [x] Task: Green Phase 1 — `graphing-tools/action-inputs.ts` (read and validate `INPUT_*` from an injected env, `globToRegexSource` matcher) and `graphing-tools/action-report.ts` (`buildImpactReport(report, options)` over a local `DiffReportJson` type; `diff.ts` stays unchanged) — implementation c89846817b6c20095af6055722e67d9d59ecbdf3
-- [ ] Task: Red Phase 1 fix round — report neutralisation tests (RP-9 rewrite, RP-12 to RP-17)
-    - [ ] RP-9 rewrite: hostile paths render inert (longer delimiter run, backslash neutralisation, control escapes)
-    - [ ] RP-12 to RP-14: warnings neutralised, CR and control characters escaped, details block renders
-    - [ ] RP-15 to RP-17: unknown outputs, no duplicate entries, exact cap boundary and arithmetic
+- [~] Task: Red Phase 1 fix round — report neutralisation tests (RP-9 rewrite, RP-12 to RP-17)
+    - Evidence: Red fix-round tests at `fda7a5dd925d65235e2f4927ac2ffbbb3a54c1f6`; RP-9 rewritten (the one permitted assertion change: Review A B1 and Review B F2 — the flawed backslash-before-backtick form no longer passes) plus RP-12 to RP-17; Red command 17 pass, 7 fail with every failure in `graphing-tools/action-report.test.ts`; `bun run typecheck` green; EXISTING_SET 372 pass; FULL 1509 pass, 7 skip, 7 fail.
+    - [x] RP-9 rewrite: hostile paths render inert (longer delimiter run, backslash neutralisation, control escapes)
+    - [x] RP-12 to RP-14: warnings neutralised, CR and control characters escaped, details block renders
+    - [x] RP-15 to RP-17: unknown outputs, no duplicate entries, exact cap boundary and arithmetic
 - [ ] Task: Green Phase 1 fix round — report neutralisation
     - [ ] Neutralise function for paths and warnings (longer delimiter runs, visible control escapes, backslash rule)
     - [ ] Unknown outputs, affected-list dedup, details render, cap boundary

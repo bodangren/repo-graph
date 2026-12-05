@@ -94,3 +94,30 @@ Probe detail (300 files). A 300-file project (nested `src/components/feature_NNN
 Notes on the rows. The `@evil-org` and trailing-backtick files render in single-backtick spans (no longer delimiter needed: they hold no backtick); the backtick files render in double-backtick spans with padding where the path starts with a backtick. The `heavy-run.sh` null-byte warnings on the scan runs are wrapper noise. The cap probe body stays well under 60,000 because the null-count file rows and the single combined warning line are short; the notice still fires because the complete body exceeds the budget before the row cut.
 
 Results match the Phase 1 fix-round plan. No row failed, none skipped.
+
+## Phase 1 fix round 2 — matcher, warning pipe, notice separation
+
+This section records mechanical verification. It claims no human sign-off.
+
+Base HEAD is `013e09e` (Green `1582f31` plus the `d12dec6`, `44d9715` Red plan records). Scratch roots are `/home/daniebo/.cache/repo-graph-scratch/ci-fix2` (glob cases), `/home/daniebo/.cache/repo-graph-scratch/ci-fix2b` (pipe path plus warning), and `/home/daniebo/.cache/repo-graph-scratch/ci-cap2` (300 files, from the fix-round probe). No file went to `/tmp`, nothing was written into the repo root, and repo-graph never ran on the Reading Advantage monorepo. Scans ran through heavy-run; the probe scripts are small local runs.
+
+| Check | Result | Receipt |
+|---|---|---|
+| Red command `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts` through heavy-run | Pass | 27 pass, 0 fail, 275 expect calls, 2 files |
+| `EXISTING_SET` (15 strategy files) through heavy-run | Pass | 372 pass, 0 fail, 15 files |
+| `bun test` through heavy-run | Pass | 1,519 pass, 7 skip, 0 fail, 47,285 expect calls, 76 files |
+| `bun run typecheck`, `typecheck:compat`, `lint` through heavy-run | Pass | All exit 0 |
+| Critical-path probe through the real `parseActionInputs` and `matchesCriticalPath` | Pass | `*.ts` vs `a.ts` true; `*.tsx` vs `App.tsx` true; `*/router.ts` vs `src/router.ts` true; `**/*.ts` vs `a.ts` true; `*.ts` vs `src/a.ts` false. A pattern with 4,000 characters of `**` completes in 119 ms, well under one second |
+| Warning with a pipe and a path stays one row | Pass | File row `` `a\|b.ts` `` is one `<tr>` with 4 `<td>`, the same column count as the header; the pipe renders as `<code>a|b.ts</code>`; the warning is one `<li>`; no mention link |
+| 300-file report notice is its own paragraph | Pass | `pandoc -f gfm` gives `<p><em>Report truncated; ...</em></p>` exactly once; the only anchor is the intended run-log URL in the notice; no PR-author text becomes a link |
+| `git diff 5371133..HEAD --stat -- graphing-tools/` | Pass | 4 files: `action-inputs.ts`, `action-inputs.test.ts`, `action-report.ts`, `action-report.test.ts`; `diff.ts` unchanged |
+
+Probe detail (glob). The scratch script `ci-fix2/probe.ts` (outside the repo, imports the Green modules by absolute path) prints the five IN-8 pairs above, all matching, and times a 4,000-character `**/` pattern at 119 ms. The fix-round-2 matcher is a linear tokenizer, so the Review B F4 catastrophic case no longer applies.
+
+Probe detail (pipe warning). The scratch git project holds `index.ts`, `a|b.ts`, and `c.ts` plus a `tsconfig.json`, committed, scanned, edited in `a|b.ts`, and scanned again. The diff reports the pipe file modified with null counts and the refresh warning that embeds the pipe path. The report renders the file row `` `a\|b.ts` `` and the warning `` `Diff scan-current files a\|b.ts; ... /repo/a\|b.ts'.` ``. Pandoc GFM gives 8 `<tr>` rows (5 metric rows, 1 metric header, 1 file header, 1 file row); the file row has 4 `<td>`, the same column count as its header; and 2 `<li>` items (1 affected entry, 1 warning); the only `<code>` holding the pipe path reads `a|b.ts`.
+
+Probe detail (notice paragraph). The 300-file report from the fix-round probe (48,703 characters) renders the truncation notice as its own `<p>` element. The single `href` in the output is the intended run-log URL inside that notice; zero `<a >`/`<a>` elements come from PR-author text.
+
+Notes on the rows. The pipe renders with a backslash in Markdown (required inside a GFM table cell) and without it inside HTML `<code>`, which is exactly the GFM rule. The `heavy-run.sh` null-byte warnings on the scan runs are wrapper noise. The (d) file list holds all four implementation and test files including `action-inputs.test.ts`, whose Red cases pin the new glob engine.
+
+Results match the Phase 1 fix-round-2 plan. No row failed, none skipped.

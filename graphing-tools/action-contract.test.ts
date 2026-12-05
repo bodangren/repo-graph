@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "fs";
+import { spawnSync } from "child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 
@@ -35,39 +36,60 @@ import { join } from "path";
  *     that reads the entrypoint step output. The composite steps, in this
  *     order: `oven-sh/setup-bun` with `bun-version: 1.3.14`, a `run:` step
  *     with `bun install --frozen-lockfile`, a `run:` step with
- *     `bun run build`, the cache restore, the cache save, and one entrypoint
- *     call. The setup-bun, install, and build steps hold
- *     `working-directory: ${{ github.action_path }}/../../..`. The build
- *     step writes the binary path to one step output. The cache restore
- *     path, the cache save path, and the entrypoint step env
- *     `REPO_GRAPH_BASE_DB` are the same string:
+ *     `bun run build`, the cache restore, one entrypoint call, and the cache
+ *     save after the entrypoint. The restore step holds an `id`; the save
+ *     step runs only on a cache miss (`steps.<restore id>.outputs.cache-hit
+ *     != 'true'`). The setup-bun, install, and build steps hold
+ *     `working-directory: ${{ github.action_path }}/../../..`. The entrypoint
+ *     step holds `working-directory: ${{ github.action_path }}`, so bun reads
+ *     the action's own bunfig and never a pull-request bunfig. The build
+ *     step writes the binary path to one step output, with the `.exe` name on
+ *     Windows. The cache restore path, the cache save path, and the
+ *     entrypoint step env `REPO_GRAPH_BASE_DB` are the same string:
  *     `${{ runner.temp }}/repo-graph/base.db`. The cache key holds
  *     `${{ runner.os }}` and `${{ github.event.pull_request.base.sha }}`.
  *     The entrypoint step env holds `INPUT_BASE-REF`, `INPUT_WORKING-DIRECTORY`,
- *     `REPO_GRAPH_BINARY`, and `REPO_GRAPH_BASE_DB`. Every `run:` step holds
- *     `shell: bash`. No `run:` script interpolates `${{ inputs.* }}` or the
- *     pull-request title. The action holds no checkout step, no `run:` step
- *     that scans or diffs, and no `secrets.` reference.
+ *     `REPO_GRAPH_BINARY`, and `REPO_GRAPH_BASE_DB`. The output descriptions
+ *     name the `unknown` sentinel. The `github-token` description names the
+ *     default workflow token and says a personal token never matches its own
+ *     comment. Every `run:` step holds `shell: bash`. No `run:` script
+ *     interpolates `${{ inputs.* }}` or the pull-request title. The action
+ *     holds no checkout step, no `run:` step that scans or diffs, and no
+ *     `secrets.` reference.
  *   workflow: `on.pull_request.types` is exactly `[opened, synchronize]` and
  *     no other trigger; `permissions` is exactly `contents: read` and
  *     `pull-requests: write`; `timeout-minutes: 10`;
  *     `REPO_GRAPH_MAX_RSS_MB: "4096"`; one `actions/checkout` with
- *     `fetch-depth: 0` and `ref: ${{ github.event.pull_request.head.sha }}`;
- *     one `uses:` of `bodangren/repo-graph/.github/actions/repo-graph-action@`;
- *     `github-token: ${{ github.token }}`; no `pull_request_target`, no
+ *     `fetch-depth: 0`, `ref: ${{ github.event.pull_request.head.sha }}`, and
+ *     `persist-credentials: false`; one `uses:` of
+ *     `bodangren/repo-graph/.github/actions/repo-graph-action@`;
+ *     `github-token: ${{ github.token }}`; a comment block that explains the
+ *     `<sha>` placeholder and the fork note; no `pull_request_target`, no
  *     `secrets.`.
- *   entry.ts: two named exports, `escapeCoreText(text: string): string` and
- *     `createRunDeps(options): RunDeps`. `escapeCoreText` turns CR into
- *     `%0D`, LF into `%0A`, and `::` into `%3A%3A`. `createRunDeps` takes
- *     `env`, `event`, `exec`, `fetchImpl`, `append`, `setFailed`, and
- *     `repoRoot`, and returns the real `RunDeps`: the resolved working
- *     directory in `env["INPUT_WORKING-DIRECTORY"]`, the event facts in
- *     `event`, the CLI runner in `runCli`, the GitHub client in `client`,
- *     the file reader in `readFile`, the base database state in
+ *   entry.ts: the exports `escapeCoreText(text: string): string`,
+ *     `createRunDeps(options): RunDeps`, `runProcess(command, args, options):
+ *     Promise<CliResult>`, and `main(): Promise<void>`. `escapeCoreText`
+ *     turns CR into `%0D`, LF into `%0A`, and `::` into `%3A%3A`.
+ *     `createRunDeps` takes `env`, `event`, `exec`, `fetchImpl`, `append`,
+ *     `setFailed`, and `repoRoot`, and returns the real `RunDeps`: the
+ *     resolved working directory in `env["INPUT_WORKING-DIRECTORY"]`, the
+ *     event facts in `event`, the CLI runner in `runCli`, the GitHub client
+ *     in `client`, the file reader in `readFile`, the base database state in
  *     `baseDbExists` and `baseDbPath`, the binary in `binaryPath`, the
- *     summary writer in `writeSummary`, and the escaping failure handler in
- *     `setFailed`. The failure handler writes the escaped text to
- *     `GITHUB_STEP_SUMMARY` as well (C5).
+ *     summary writer in `writeSummary`, and the failure handler in
+ *     `setFailed`. The failure handler passes the raw message to the injected
+ *     failure callback (so `core.setFailed` escapes once) and writes the
+ *     escaped text to `GITHUB_STEP_SUMMARY` (C5). `runProcess` runs one real
+ *     child with the exit code, stdout, and stderr, and it drops
+ *     `INPUT_GITHUB-TOKEN`, `GITHUB_TOKEN`, and every variable whose name
+ *     contains `TOKEN` from the child environment. `main` catches every throw,
+ *     names the cause in `setFailed`, and exits 2 for a usage problem and 4
+ *     for a runtime error with no raw stack trace.
+ *
+ * Phase 3 fix round (review A F1 to F6, review B F1 to F6, review C F1 to F6
+ * at 801726a). AC-4 is rewritten to pin the save after the entrypoint (the
+ * one permitted change of an existing assertion). EN-7 is rewritten to stop
+ * pinning the double escape. AC-13 to AC-19 and EN-10 to EN-14 are new.
  */
 
 const REPO_ROOT = join(import.meta.dir, "..");
@@ -339,6 +361,7 @@ interface StepView {
   env: Record<string, string>;
   shell: string;
   workingDirectory: string;
+  condition: string;
 }
 
 /** Read the steps of a composite action. */
@@ -357,6 +380,7 @@ function actionSteps(action: YamlMapping): StepView[] {
       shell: typeof step["shell"] === "string" ? (step["shell"] as string) : "",
       workingDirectory:
         typeof step["working-directory"] === "string" ? (step["working-directory"] as string) : "",
+      condition: typeof step["if"] === "string" ? (step["if"] as string) : "",
     };
     return view;
   });
@@ -386,6 +410,7 @@ function workflowSteps(workflow: YamlMapping): StepView[] {
       shell: typeof step["shell"] === "string" ? (step["shell"] as string) : "",
       workingDirectory:
         typeof step["working-directory"] === "string" ? (step["working-directory"] as string) : "",
+      condition: typeof step["if"] === "string" ? (step["if"] as string) : "",
     };
   });
 }
@@ -473,7 +498,7 @@ describe("action.yml contract", () => {
     }
   });
 
-  it("AC-4 the composite steps run setup-bun, install, build, the cache restore, the cache save, and one entrypoint call in that order", () => {
+  it("AC-4 the composite steps run setup-bun, install, build, the cache restore, one entrypoint call, and the cache save after the entrypoint", () => {
     const action = asMapping(parseYaml(readActionYaml()), "action.yml");
     const steps = actionSteps(action);
     const setupBun = steps.filter((step) => step.uses.startsWith("oven-sh/setup-bun"));
@@ -495,8 +520,8 @@ describe("action.yml contract", () => {
     expect(setupBun[0].index).toBeLessThan(install[0].index);
     expect(install[0].index).toBeLessThan(buildIndex);
     expect(buildIndex).toBeLessThan(restore[0].index);
-    expect(restore[0].index).toBeLessThan(save[0].index);
-    expect(save[0].index).toBeLessThan(entry?.index ?? -1);
+    expect(restore[0].index).toBeLessThan(entry?.index ?? -1);
+    expect(entry?.index ?? -1).toBeLessThan(save[0].index);
     const writers = steps.filter((step) => step.run.includes("$GITHUB_OUTPUT"));
     expect(writers.length).toBe(1);
     expect(writers[0].index).toBe(buildIndex);
@@ -691,6 +716,82 @@ describe("wiring contract", () => {
 });
 
 /* ------------------------------------------------------------------ *
+ * Phase 3 fix round contract (AC-13 to AC-19).
+ * ------------------------------------------------------------------ */
+
+describe("phase 3 fix round contract", () => {
+  it("AC-13 the cache save runs only on a cache miss, conditional on the restore step cache-hit output", () => {
+    const action = asMapping(parseYaml(readActionYaml()), "action.yml");
+    const steps = actionSteps(action);
+    const restore = steps.filter(
+      (step) => step.uses.startsWith("actions/cache") && !step.uses.startsWith("actions/cache/save")
+    );
+    const save = steps.filter((step) => step.uses.startsWith("actions/cache/save"));
+    expect(restore.length).toBe(1);
+    expect(save.length).toBe(1);
+    expect(restore[0].id).not.toBe("");
+    expect(save[0].condition).toContain(`steps.${restore[0].id}.outputs.cache-hit`);
+    expect(save[0].condition).toContain("!=");
+    expect(save[0].condition).toContain("'true'");
+  });
+
+  it("AC-14 the entrypoint step runs from the action path, so bun reads the action bunfig and not the pull-request tree", () => {
+    const action = asMapping(parseYaml(readActionYaml()), "action.yml");
+    const entry = entrypointStep(actionSteps(action));
+    expect(entry).not.toBeNull();
+    expect(entry?.workingDirectory).toBe("${{ github.action_path }}");
+  });
+
+  it("AC-15 the workflow checkout keeps no credentials, so the pull-request tree holds no token", () => {
+    const workflow = asMapping(parseYaml(readWorkflowYaml()), "workflow.yml");
+    const checkouts = workflowSteps(workflow).filter((step) => step.uses.startsWith("actions/checkout"));
+    expect(checkouts.length).toBe(1);
+    expect(checkouts[0].with["persist-credentials"]).toBe("false");
+  });
+
+  it("AC-16 the build step emits the .exe binary path on Windows", () => {
+    const action = asMapping(parseYaml(readActionYaml()), "action.yml");
+    const build = buildStep(actionSteps(action));
+    expect(build).not.toBeNull();
+    expect(build?.run ?? "").toMatch(/RUNNER_OS|runner\.os/);
+    expect(build?.run ?? "").toContain(".exe");
+  });
+
+  it("AC-17 the workflow comments explain the <sha> placeholder, the default token, and the fork note", () => {
+    const text = readWorkflowYaml();
+    const comments = text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith("#"));
+    expect(comments.some((line) => /replace/i.test(line) && line.includes("<sha>"))).toBe(true);
+    expect(comments.some((line) => /fork/i.test(line))).toBe(true);
+    expect(text).toContain("${{ github.token }}");
+  });
+
+  it("AC-18 the action text names the unknown output sentinel and the default workflow token", () => {
+    const action = asMapping(parseYaml(readActionYaml()), "action.yml");
+    const outputs = asMapping(action["outputs"], "outputs");
+    const nodes = asMapping(outputs["nodes-changed"], "outputs.nodes-changed");
+    const edges = asMapping(outputs["edges-changed"], "outputs.edges-changed");
+    expect(asString(nodes["description"], "outputs.nodes-changed.description")).toContain("unknown");
+    expect(asString(edges["description"], "outputs.edges-changed.description")).toContain("unknown");
+    const inputs = asMapping(action["inputs"], "inputs");
+    const token = asMapping(inputs["github-token"], "inputs.github-token");
+    const description = asString(token["description"], "inputs.github-token.description");
+    expect(description).toMatch(/default/i);
+    expect(description).toMatch(/workflow token/i);
+    expect(description).toMatch(/personal/i);
+  });
+
+  it("AC-19 the build command disables bunfig autoload for the compiled binary", () => {
+    const pkg = JSON.parse(readRepoFile(join(REPO_ROOT, "package.json"), "package.json")) as {
+      scripts?: Record<string, string>;
+    };
+    expect(pkg.scripts?.["build"] ?? "").toContain("--no-compile-autoload-bunfig");
+  });
+});
+
+/* ------------------------------------------------------------------ *
  * Entrypoint contract.
  * ------------------------------------------------------------------ */
 
@@ -706,6 +807,12 @@ interface CliResult {
   code: number;
   stdout: string;
   stderr: string;
+}
+
+/** The options that the exported process runner accepts. */
+interface ProcessOptions {
+  cwd?: string;
+  env?: Record<string, string | undefined>;
 }
 
 /** One fetch result as the entrypoint client reads it. */
@@ -751,6 +858,8 @@ interface RunDepsShape {
 interface EntryModule {
   escapeCoreText: (text: string) => string;
   createRunDeps: (options: EntryOptions) => RunDepsShape;
+  runProcess: (command: string, args: string[], options?: ProcessOptions) => Promise<CliResult>;
+  main: () => Promise<void>;
 }
 
 /** Load the not-yet-existing entrypoint, or throw a named missing-module error. */
@@ -782,6 +891,42 @@ function entryOptions(overrides: Partial<EntryOptions> = {}): EntryOptions {
   };
   return { ...base, ...overrides, env: { ...base.env, ...(overrides.env ?? {}) } };
 }
+
+/** The runner environment for one spawned entrypoint process. */
+function entryChildEnv(
+  workspace: string,
+  overrides: Record<string, string | undefined> = {}
+): Record<string, string | undefined> {
+  return {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    TMPDIR: process.env.TMPDIR,
+    GITHUB_REPOSITORY: "owner/repo",
+    GITHUB_WORKSPACE: workspace,
+    "INPUT_COMMENT-ON-PR": "false",
+    ...overrides,
+  };
+}
+
+/** Run the real entrypoint as a child and return its exit code and combined output. */
+function spawnEntry(
+  env: Record<string, string | undefined>,
+  cwd: string
+): { status: number | null; output: string } {
+  const result = spawnSync(process.execPath, [ENTRY_TS], {
+    cwd,
+    env,
+    encoding: "utf8",
+    timeout: 30000,
+  });
+  return {
+    status: result.status,
+    output: `${result.stdout ?? ""}${result.stderr ?? ""}`,
+  };
+}
+
+/** The stack-frame shape that a caught entrypoint error must never print. */
+const RAW_STACK = /\n\s+at .+:\d+:\d+/;
 
 /** Every `REPO_GRAPH_MAX_RSS_MB` value of the workflow, the job, and the steps. */
 function memoryValues(workflow: YamlMapping): string[] {
@@ -901,7 +1046,7 @@ describe("entrypoint contract", () => {
     expect(writes.length).toBe(1);
   });
 
-  it("EN-7 setFailed escapes the text and writes it to the job summary (C5)", async () => {
+  it("EN-7 setFailed passes the raw text to the failure callback and writes the escaped text to the job summary (C5)", async () => {
     const { createRunDeps } = await loadEntry();
     const failures: string[] = [];
     const writes: Array<{ path: string; text: string }> = [];
@@ -918,10 +1063,10 @@ describe("entrypoint contract", () => {
     );
     deps.setFailed("boom\r\n::set-output name=x::");
     expect(failures.length).toBe(1);
-    expect(failures[0]).toBe("boom%0D%0A%3A%3Aset-output name=x%3A%3A");
+    expect(failures[0]).toBe("boom\r\n::set-output name=x::");
     expect(writes.length).toBe(1);
     expect(writes[0].path).toBe("/runner/summary.md");
-    expect(writes[0].text).toBe(failures[0]);
+    expect(writes[0].text).toBe("boom%0D%0A%3A%3Aset-output name=x%3A%3A");
   });
 
   it("EN-8 the entrypoint maps the event facts and the fork head repository", async () => {
@@ -956,5 +1101,156 @@ describe("entrypoint contract", () => {
     expect(deps.binaryPath).toBe("/action/bin/repo-graph");
     const missing = createRunDeps(entryOptions({ env: { REPO_GRAPH_BASE_DB: join(dir, "missing.db") } }));
     expect(missing.baseDbExists).toBe(false);
+  });
+
+  it("EN-10 runProcess returns the exit code, stdout, and stderr of a real child", async () => {
+    const entry = await loadEntry();
+    expect(typeof entry.runProcess).toBe("function");
+    const cwd = mkdtempSync(join(tmpdir(), "rg-action-proc-"));
+    const result = await entry.runProcess(
+      process.execPath,
+      ["-e", 'console.log("OUT-LINE"); console.error("ERR-LINE"); process.exit(3);'],
+      { cwd, env: { PATH: process.env.PATH, HOME: process.env.HOME } }
+    );
+    expect(result.code).toBe(3);
+    expect(result.stdout).toContain("OUT-LINE");
+    expect(result.stderr).toContain("ERR-LINE");
+  });
+
+  it("EN-11 runProcess scrubs the token and every TOKEN variable but keeps PATH, HOME, and REPO_GRAPH_MAX_RSS_MB", async () => {
+    const entry = await loadEntry();
+    expect(typeof entry.runProcess).toBe("function");
+    const cwd = mkdtempSync(join(tmpdir(), "rg-action-proc-"));
+    const env = {
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      REPO_GRAPH_MAX_RSS_MB: "4096",
+      SAFE_VARIABLE: "kept",
+      "INPUT_GITHUB-TOKEN": "secret-input",
+      GITHUB_TOKEN: "secret-gh",
+      MY_TOKEN: "secret-my",
+    };
+    const result = await entry.runProcess(
+      process.execPath,
+      ["-e", "process.stdout.write(JSON.stringify(process.env));"],
+      { cwd, env }
+    );
+    const childEnv = JSON.parse(result.stdout) as Record<string, string>;
+    expect(childEnv["INPUT_GITHUB-TOKEN"]).toBeUndefined();
+    expect(childEnv["GITHUB_TOKEN"]).toBeUndefined();
+    expect(childEnv["MY_TOKEN"]).toBeUndefined();
+    expect(childEnv["PATH"]).toBe(env.PATH ?? "");
+    expect(childEnv["HOME"]).toBe(env.HOME ?? "");
+    expect(childEnv["REPO_GRAPH_MAX_RSS_MB"]).toBe("4096");
+    expect(childEnv["SAFE_VARIABLE"]).toBe("kept");
+  });
+
+  it("EN-12 main catches every throw, names the cause, exits 2 for usage and 4 for runtime, and prints no raw stack", async () => {
+    const entry = await loadEntry();
+    expect(typeof entry.main).toBe("function");
+    const dir = mkdtempSync(join(tmpdir(), "rg-action-main-"));
+    const workspace = join(dir, "workspace");
+    mkdirSync(workspace, { recursive: true });
+
+    const unset = spawnEntry(entryChildEnv(workspace), dir);
+    expect(unset.status).toBe(2);
+    expect(unset.output).toContain("::error::");
+    expect(unset.output).toMatch(/Usage: base-ref/);
+    expect(unset.output).not.toMatch(RAW_STACK);
+
+    const missing = spawnEntry(
+      entryChildEnv(workspace, { GITHUB_EVENT_PATH: join(dir, "missing-event.json") }),
+      dir
+    );
+    expect(missing.status).toBe(2);
+    expect(missing.output).toContain("::error::");
+    expect(missing.output).toMatch(/event/i);
+    expect(missing.output).not.toMatch(RAW_STACK);
+
+    const badEvent = join(dir, "bad-event.json");
+    writeFileSync(badEvent, "{ not json", "utf8");
+    const corrupt = spawnEntry(entryChildEnv(workspace, { GITHUB_EVENT_PATH: badEvent }), dir);
+    expect(corrupt.status).toBe(4);
+    expect(corrupt.output).toContain("::error::");
+    expect(corrupt.output).toMatch(/event|JSON/i);
+    expect(corrupt.output).not.toMatch(RAW_STACK);
+
+    const escape = spawnEntry(
+      entryChildEnv(workspace, { "INPUT_WORKING-DIRECTORY": "../outside" }),
+      dir
+    );
+    expect(escape.status).toBe(2);
+    expect(escape.output).toContain("::error::");
+    expect(escape.output).toMatch(/working-directory/i);
+    expect(escape.output).not.toMatch(RAW_STACK);
+  });
+
+  it("EN-13 a comment with a missing or non-numeric id stays non-finite, so the run module skips it and never updates id 0", async () => {
+    const { createRunDeps } = await loadEntry();
+    const rows: Array<Record<string, unknown>> = [
+      {
+        body: "<!-- repo-graph-impact --> no id",
+        user: { login: "github-actions[bot]", type: "Bot" },
+      },
+      {
+        id: "not-a-number",
+        body: "<!-- repo-graph-impact --> bad id",
+        user: { login: "github-actions[bot]", type: "Bot" },
+      },
+      {
+        id: 42,
+        body: "<!-- repo-graph-impact --> good",
+        user: { login: "github-actions[bot]", type: "Bot" },
+      },
+    ];
+    const deps = createRunDeps(
+      entryOptions({
+        fetchImpl: async () => ({ ok: true, status: 200, json: async () => rows }),
+      })
+    );
+    const comments = await deps.client.listComments({ per_page: 100, page: 1 });
+    expect(comments.length).toBe(3);
+    expect(Number.isFinite(comments[0].id)).toBe(false);
+    expect(Number.isFinite(comments[1].id)).toBe(false);
+    expect(comments[2].id).toBe(42);
+    const updated: number[] = [];
+    const github = await import("./" + "action-github");
+    const client = {
+      listComments: async () => comments,
+      createComment: async () => {
+        throw new Error("created a comment instead of updating 42");
+      },
+      updateComment: async (id: number) => {
+        updated.push(id);
+        return { id, body: "x", user: { login: "github-actions[bot]", type: "Bot" } };
+      },
+    };
+    const outcome = await github.upsertComment(client, github.MARKER, "new body");
+    expect(outcome).toBe("updated");
+    expect(updated).toEqual([42]);
+  });
+
+  it("EN-14 the real core.setFailed receives the raw message, so the annotation holds %0A once and never %250A", async () => {
+    const { createRunDeps } = await loadEntry();
+    const core = await import("@actions/core");
+    const chunks: string[] = [];
+    const originalWrite = process.stdout.write;
+    const previousExitCode = process.exitCode;
+    try {
+      process.stdout.write = ((chunk: string | Uint8Array) => {
+        chunks.push(typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"));
+        return true;
+      }) as typeof process.stdout.write;
+      const deps = createRunDeps(
+        entryOptions({ setFailed: (message: string): void => core.setFailed(message) })
+      );
+      deps.setFailed("first\nsecond");
+    } finally {
+      process.stdout.write = originalWrite;
+      process.exitCode = previousExitCode;
+    }
+    const line = chunks.join("");
+    expect(line).toContain("::error::first%0Asecond");
+    expect(line).not.toContain("%250A");
   });
 });

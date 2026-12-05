@@ -170,3 +170,36 @@ Base HEAD is `b332776` (Green `8710f4d` with the `6c6cc8e`, `3fc063a` Red record
 Notes on the rows. The real diff reports 2 modified files (`apps/x/cli.ts` and `apps/x/util.ts`) with all-null counts (`scan-current`), totals 0/0/0. The run under test performs its own base checkout and head restore through the injected runner; the probe's own `git rev-parse` calls only read state. The scan-failure run points the base DB at a missing directory so the real scan exits non-zero; the run restores the head commit through the injected runner and the failure text carries the trimmed, escaped scan stderr. The identity result follows the shipped rule: a comment matches only when its trimmed body starts with the marker, its author type is `Bot`, and its id is finite — the human leading-marker comment matches no rule, so a create follows. The fork summary carries the notice plus the full report body. The (d) file count is 8, not 4: the range `89c14e9..HEAD` also holds the sanctioned fix-round-2 changes to the Phase 1 modules; no other production file changed.
 
 Results match the Phase 2 fix-round plan. No row failed, none skipped.
+
+## Phase 3 — Packaging: action, workflow, and wiring
+
+This section records mechanical verification. It claims no human sign-off.
+
+Base HEAD is `2dfb19506d966e6274f845483905b8fb578f49d1` (Green `81acaf8`, lint fix `f3fb4a1`, plan and generated records). The scratch root is `/home/daniebo/.cache/repo-graph-scratch/ci-p3` for the probe script and `ci-p3-work` for its data. No file went to `/tmp`, nothing was written into the repo root, and repo-graph never ran on the Reading Advantage monorepo. Probe scripts and gates are outside the repo. The probe spawns the real built binary `bin/repo-graph` through a logging wrapper; the wrapper only records argv and then execs the real binary.
+
+| Check | Result | Receipt |
+|---|---|---|
+| `bun test graphing-tools/action-contract.test.ts` through heavy-run | Pass | 24 pass, 0 fail, 138 expect calls, 1 file |
+| Phase 1 to 3 action files `bun test graphing-tools/action-*.test.ts` through heavy-run | Pass | 107 pass, 0 fail, 699 expect calls, 5 files |
+| `EXISTING_SET` (15 strategy files) through heavy-run | Pass | 372 pass, 0 fail, 10,663 expect calls, 15 files |
+| `FULL bun test` through heavy-run | Pass | 1,599 pass, 7 skip, 0 fail, 47,717 expect calls, 1,606 tests, 79 files |
+| `bun run typecheck` and `bun run typecheck:compat` through heavy-run | Pass | Both exit 0 |
+| `bun run lint` through heavy-run | Pass with one warning | Exit 0. ESLint reports 1 warning: `.github/actions/repo-graph-action/entry.ts` is ignored because no matching configuration exists. `tsconfig.json` includes `.github/actions/repo-graph-action/**/*.ts`, so `tsc` through `typecheck` covers the file. |
+| `bun run build` through heavy-run | Pass | Exit 0; `bin/repo-graph` is 106,981,504 bytes |
+| Probe: cache miss creates one comment | Pass | Exit 0; call order `git checkout --detach <base>`, `repo-graph scan . <base.db>`, `git checkout --detach <head>`, `repo-graph diff <base.db> <base> --json`; 1 create, 0 updates |
+| Probe: comment body equals `buildImpactReport` of the real diff `--json` | Pass | Byte-equal strings; the real diff JSON and the body are in `ci-p3-work/logs/real-diff.json` and `created-comment.md` |
+| Probe: the three outputs in `GITHUB_OUTPUT` | Pass | `nodes-changed=1`, `edges-changed=1`, `impact-report` holds the full report; heredoc form |
+| Probe: second run updates the Bot comment | Pass | Exit 0; 1 create total, 1 update, no second create; body unchanged |
+| Probe: cache hit has no base scan | Pass | Only `repo-graph diff` runs; no `scan` call and no `git checkout` call |
+| Probe: fork event writes no API data | Pass | Exit 0; 0 writes; summary holds the notice and the full report marker |
+| Probe: forced failure | Pass | Exit 1; 0 writes; `::error::` line holds `%250D`, `%250A`, `%253A%253A` (entrypoint escapes, then `@actions/core` escapes `%` to `%25`); summary holds `%0D%0A` and `%3A%3A` |
+| Static read of `action.yml` and `repo-graph.yml` | Pass | Step order in `action.yml`: Set up Bun, Install the dependencies, Build the binary, Restore the base database, Save the base database, Run the action. Workflow order: Check out the pull-request head, Run the repo-graph action. No `pull_request_target` and no `secrets.` reference. Workflow `permissions: contents: read, pull-requests: write`; `timeout-minutes: 10`. `actionlint` is not installed and was not run. |
+| `git diff --stat ceb4a69..HEAD` for `action-github.ts`, `action-run.ts`, `action-inputs.ts`, `action-report.ts`, `diff.ts` | Pass | Empty output: all five product files are unchanged in the range |
+
+Probe detail. The main repo holds the project in `proj/` with `tsconfig.json`, `util.ts`, `cli.ts`, and `index.ts`. The base commit is `2375b43c38d8fef7aa029e79521e64e130b1fb25`. The head commit `6651572347fdd18d028b3ca09729526571209ce7` edits `cli.ts` and adds `api.ts`. HEAD stays at the head commit. The stub server holds Bot comments and counts each request. The same-run diff reports 2 files: `api.ts` added with 1 node and 1 edge, and `cli.ts` modified with null counts (`scan-current`), so totals are 1 node and 1 edge. The failure repo has the same layout; its head commit adds a file named `crit\r\n::x.ts` and edits `cli.ts`. The run sets `fail-on-impact: true`, `critical-paths: *`, and `comment-on-pr: false`, so no API write happens. The probe log is `/home/daniebo/.cache/repo-graph-scratch/ci-p3-probe.log`; the script is `/home/daniebo/.cache/repo-graph-scratch/ci-p3-probe.ts`.
+
+Notes on the rows. The lint warning is not an error and does not fail the gate. The entrypoint is excluded from ESLint by configuration, so ESLint proves no rule on it; `tsc --noEmit` includes it and proves its types. The forced-failure double escape is correct: the entrypoint turns CR and LF into `%0D` and `%0A`, and `@actions/core` turns the percent sign into `%25` for the workflow command. The summary receives the entrypoint text only, so it shows the single escape.
+
+What a live GitHub runner must still prove (later gate R4). A live run must prove three items. First, GitHub accepts `action.yml` and the workflow on a real remote. Second, the action posts a real comment and updates it on `synchronize`. Third, the action works on Windows and macOS and the cache restore and save work. This section does not claim those items.
+
+Results match the Phase 3 plan. No row failed, none skipped.

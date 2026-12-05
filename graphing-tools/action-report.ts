@@ -91,7 +91,7 @@ function fileRow(file: DiffFileJson): string {
 function warningRow(warning: string): string {
   const normalized = escapeControls(warning.replace(/\\/g, "/").replace(/^\.\//, ""));
   const hasPathOrUrl = /\/[A-Za-z0-9]/.test(normalized);
-  return `- ${neutralise(warning, { codeSpan: hasPathOrUrl })}`;
+  return `- ${neutralise(warning, { codeSpan: hasPathOrUrl, tableCell: true })}`;
 }
 
 function metricRows(value: DiffTotalsJson, countsUnknown: boolean): string[] {
@@ -154,7 +154,7 @@ function truncationNotice(runUrl?: string): string {
 
 function assembleBody(header: string, affected: string[], rows: string[], notice?: string): string {
   const affectedBlock = affected.length > 0 ? `\n\n${affected.join("\n")}` : "";
-  const detailRows = notice ? [...rows, notice] : rows;
+  const detailRows = notice ? [...rows, "", notice] : rows;
   return `${header}${affectedBlock}${DETAILS_PREFIX}${detailRows.join("\n")}${DETAILS_SUFFIX}`;
 }
 

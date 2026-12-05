@@ -57,7 +57,9 @@ function matchesGlob(path: string, pattern: string): boolean {
 
   for (const token of tokens) {
     const current = new Uint8Array(path.length + 1);
-    if (token.kind === "globstar" || token.kind === "globstar-directory") current[0] = previous[0];
+    if (token.kind === "star" || token.kind === "globstar" || token.kind === "globstar-directory") {
+      current[0] = previous[0];
+    }
     let globstarDirectoryReachable = previous[0] === 1;
     for (let index = 1; index <= path.length; index++) {
       const character = path[index - 1];

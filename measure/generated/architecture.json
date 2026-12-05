@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T05:06:02.855Z",
+  "generated_at": "2026-12-05T06:09:57.553Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -170,7 +170,7 @@
         "type": "file",
         "path": "action-report.test.ts",
         "extension": "ts",
-        "size": 14939
+        "size": 27480
       },
       {
         "type": "file",
@@ -506,7 +506,7 @@
         "type": "file",
         "path": "action-inputs.ts",
         "extension": "ts",
-        "size": 2894
+        "size": 4300
       },
       {
         "type": "file",
@@ -572,7 +572,7 @@
         "type": "file",
         "path": "action-report.ts",
         "extension": "ts",
-        "size": 4874
+        "size": 9519
       },
       {
         "type": "directory",
@@ -1704,7 +1704,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 6158
+                "size": 6878
               },
               {
                 "type": "file",
@@ -2215,6 +2215,12 @@
                 "path": "runs/ci_cd_integration_20260528/spec-review-f86eabf.log",
                 "extension": "log",
                 "size": 23176
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/mid-red-a0c3a96.log",
+                "extension": "log",
+                "size": 15138
               },
               {
                 "type": "file",
@@ -5630,7 +5636,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 193432
+            "size": 197847
           }
         ]
       },

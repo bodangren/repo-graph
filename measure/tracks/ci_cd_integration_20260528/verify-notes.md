@@ -43,3 +43,54 @@ Probe output (verbatim):
 Notes on the rows. The null counts come from the `scan-current` freshness rule, which is exactly the F19 case the report code handles: the file row renders `n/a` and the outputs use the diff `totals`. `newfile.ts` is untracked, so `git diff HEAD` does not list it and it appears in neither `files` nor `unknown`. The `heavy-run.sh` null-byte warnings on the bun runs are wrapper noise; the exit codes come from the commands.
 
 Results match the Phase 1 plan. No row failed, none skipped.
+
+## Phase 1 fix round — report neutralisation
+
+This section records mechanical verification. It claims no human sign-off.
+
+Base HEAD is `f0dcdea` (`4b96724` Green plus the `fda7a5d`, `d657d86`, `6b73412` Red tests and the `5d0b856`, `a0c3a96` plan records). Scratch roots are `/home/daniebo/.cache/repo-graph-scratch/ci-fix1` (hostile names), `/home/daniebo/.cache/repo-graph-scratch/ci-null` (all-null), and `/home/daniebo/.cache/repo-graph-scratch/ci-cap2` (300 files). No file went to `/tmp`, nothing was written into the repo root, and repo-graph never ran on the Reading Advantage monorepo. Scans ran through heavy-run; the probe scripts are small local runs.
+
+| Check | Result | Receipt |
+|---|---|---|
+| Red command `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts` through heavy-run | Pass | 24 pass, 0 fail, 245 expect calls, 2 files (RP-12 to RP-17 fail at Red) |
+| `EXISTING_SET` (15 strategy files) through heavy-run | Pass | 372 pass, 0 fail, 15 files |
+| `bun test` through heavy-run | Pass | 1,516 pass, 7 skip, 0 fail, 47,255 expect calls, 76 files |
+| `bun run typecheck`, `typecheck:compat`, `lint` through heavy-run | Pass | All exit 0 |
+| Hostile-name probe: backtick, `@evil-org`, trailing-backtick names render inert | Pass | Probe exit 0; hostile names sit inside longer-delimiter code spans; no live `@mention` and no live `<!--` outside a code span; details block has a blank line, a header row, and a delimiter row; pandoc renders no mention link and no comment node |
+| All-null probe: double scan, `scan-current` nulls, unknown outputs | Pass | Report metric rows show `n/a` with a `Counts are unknown` line; `summarizeChanges` gives `{"nodesChanged":"unknown","edgesChanged":"unknown"}` |
+| 300-file probe: body cap and notice | Pass | Body 48,705 characters (at most 60,000); 300 detail rows kept; truncation notice with the run URL present; marker first |
+| `git diff 27a74b2..HEAD --stat -- graphing-tools/` | Pass with a note | 3 files changed (`action-report.ts`, `action-inputs.ts`, `action-report.test.ts`); `graphing-tools/diff.ts` unchanged; `action-inputs.test.ts` unchanged (Green kept the matcher local and rewrote it against Review B F4 without touching its tests) |
+
+Probe detail (hostile names). The scratch git project holds 15 `.ts` files with imports plus a `tsconfig.json`, committed as `045a7e7`, then `cli.ts`, ``a`b.ts``, `@evil-org/ping.ts`, and ``end`.ts`` edited and `newfile.ts` added and staged. The scan found 37 nodes and 40 edges. `repo-graph diff <db> HEAD --json` exited 0 with 5 files (`@evil-org/ping.ts`, ``a`b.ts``, `cli.ts`, ``end`.ts`` modified; `newfile.ts` added), totals nodes 3/0/4 and edges 4/0, `blastRadius` with dependents for the three hub files, and 4 stale-file warnings. The JSON is saved at `ci-fix1/diff.json`; the probe script is `ci-fix1/probe.ts` (outside the repo).
+
+Probe output (verbatim, affected section and one warning shown in full):
+
+```markdown
+### 🔥 Affected Entry Points
+- `index.ts`
+- `api.ts`
+- `cli.ts`
+
+<details>
+<summary>Full diff</summary>
+
+| File | Status | Nodes | Edges |
+|------|--------|-------|-------|
+| `@evil-org/ping.ts` | modified | 0 added, 0 removed, 1 changed | 0 added, 0 removed |
+| ``a`b.ts`` | modified | 0 added, 0 removed, 1 changed | 0 added, 0 removed |
+| `cli.ts` | modified | 0 added, 0 removed, 1 changed | 0 added, 0 removed |
+| ``end`.ts`` | modified | 0 added, 0 removed, 1 changed | 0 added, 0 removed |
+| `newfile.ts` | added | 3 added, 0 removed, 0 changed | 4 added, 0 removed |
+- ``Diff stale file a`b.ts; counts: nodes added 0, removed 0, changed 1; edges added 0, removed 0. The graph may miss other changes. Refresh with repo-graph update '...' '.../a`b.ts'.``
+</details>
+```
+
+`summarizeChanges` gives `{"nodesChanged":"7","edgesChanged":"4"}`, equal to the JSON totals (3+0+4, 4+0). A mechanical check of the body finds no `@` and no `<!--` outside code spans (the only comment is the intentional marker on line 1); the details block has a blank line after `</summary>`, a `| File | Status | Nodes | Edges |` header, and a delimiter row. `pandoc -f gfm` renders the hostile paths inside `<code>` elements only, with no mention link and exactly one HTML comment (the marker).
+
+Probe detail (all-null). A 5-file scratch project was committed, scanned, edited in 2 files, and scanned again without committing. The diff reports both files modified with all-null counts, `deltaReason: scan-current`, totals 0/0/0, and the refresh warning. The report renders `n/a` metric rows plus a `Counts are unknown for all changed files.` line, and `summarizeChanges` gives `{"nodesChanged":"unknown","edgesChanged":"unknown"}`.
+
+Probe detail (300 files). A 300-file project (nested `src/components/feature_NNN/` paths, chained imports) was committed, scanned, edited, and scanned again. The diff reports 300 modified files with null counts. The report body is 48,705 characters with all 300 detail rows kept, the truncation notice `_Report truncated; see the run log: https://example.invalid/run/1._` appended, and the marker first.
+
+Notes on the rows. The `@evil-org` and trailing-backtick files render in single-backtick spans (no longer delimiter needed: they hold no backtick); the backtick files render in double-backtick spans with padding where the path starts with a backtick. The `heavy-run.sh` null-byte warnings on the scan runs are wrapper noise. The cap probe body stays well under 60,000 because the null-count file rows and the single combined warning line are short; the notice still fires because the complete body exceeds the budget before the row cut.
+
+Results match the Phase 1 fix-round plan. No row failed, none skipped.

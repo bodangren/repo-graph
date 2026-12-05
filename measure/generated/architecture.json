@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T21:11:36.913Z",
+  "generated_at": "2026-12-05T21:29:47.025Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -195,6 +195,12 @@
         "path": "index.ts",
         "extension": "ts",
         "size": 202
+      },
+      {
+        "type": "file",
+        "path": "action-docs.test.ts",
+        "extension": "ts",
+        "size": 19289
       },
       {
         "type": "file",
@@ -1734,7 +1740,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 15286
+                "size": 16473
               },
               {
                 "type": "file",
@@ -2287,6 +2293,12 @@
                 "path": "runs/ci_cd_integration_20260528/mid-red-3fc063a.log",
                 "extension": "log",
                 "size": 9152
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/mid-red-c1ffab2.log",
+                "extension": "log",
+                "size": 10748
               },
               {
                 "type": "directory",
@@ -6374,7 +6386,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 219738
+            "size": 225354
           }
         ]
       },

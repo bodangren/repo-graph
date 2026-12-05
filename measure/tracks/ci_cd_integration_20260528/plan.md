@@ -8,7 +8,7 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
 
 ## Phase 1 — Action core: inputs and report
 
-- [x] Task: Test strategy — `measure/tracks/ci_cd_integration_20260528/test-strategy.md` and `measure/runs/ci_cd_integration_20260528/strategy-e92cc92.log` (strategy commit 120bdbc8d0f6109ab6b2dc3c2690b461a0493850 — 120bdbc)
+- [x] Task: Test strategy — `measure/tracks/ci_cd_integration_20260528/test-strategy.md` and `measure/runs/ci_cd_integration_20260528/strategy-e92cc92.log` (strategy commit 120bdbc8d0f6109ab6b2dc3c2690b461a0493850) — 120bdbc
 - [x] Task: Red Phase 1 — `graphing-tools/action-inputs.test.ts` and `graphing-tools/action-report.test.ts` (a0a94008f1e00d0014aac0f8d268bccefea06704; plan evidence ac2a87bde0409ea460f964af02a72fea5d96147e) — a0a9400
     - Evidence: Red tests at `a0a94008f1e00d0014aac0f8d268bccefea06704`; all 18 fail with the named missing-module error (IN-1 to IN-7, RP-1 to RP-11; falsifiers MU1 to MU12 per test-strategy.md section 8).
     - Inputs [x]: all six inputs; each default; empty string; `true` and `false`; hyphenated `INPUT_` keys (`INPUT_BASE-REF`); unknown keys ignored. Match and no-match cases for `critical-paths` globs [x].

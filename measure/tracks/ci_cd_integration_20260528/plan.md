@@ -45,7 +45,8 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
 - [x] Task: Green Phase 2 — `graphing-tools/action-github.ts` (`GitHubClient` with `listComments`, `createComment`, `updateComment`; `upsertComment(client, marker, body)`) and `graphing-tools/action-run.ts` (`runAction(deps)` with injected env, client, CLI runner, file reader, and `setFailed` callback) — implementation 26a2a4b4626bda6fa813e1b824e82e281625493a — 26a2a4b
     - Evidence: `graphing-tools/action-github.ts` and `graphing-tools/action-run.ts`; implementation commit `26a2a4b4626bda6fa813e1b824e82e281625493a`; targeted Red command 37 pass, 0 fail.
     - Gates: EXISTING_SET 372 pass; FULL 1556 pass, 7 skip, 0 fail; typecheck, typecheck:compat, and lint pass. Scratch mutations MU13 to MU25 all fail a named test; no survivors. The real-data probe passes: the posted body equals `buildImpactReport` of the real `diff --json`.
-- [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md) — bcdd9b36dc648b6f069ed19181e8af026c1bec61 — bcdd9b3
+    - Evidence: verify-notes.md; mechanical, no human sign-off.
 
 ---
 

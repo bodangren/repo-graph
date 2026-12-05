@@ -45,7 +45,7 @@ It covers the diff JSON, the contract union, the CLI, the glob matcher, and the 
 |-------|------------------------------------|------------|---------------|
 | 1 | `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts` | The Red command, then `EXISTING_SET` | `FULL`; `bun run typecheck`; `bun run typecheck:compat`; `bun run lint`; `bun run generate`; commit; `bun run doctor`; mutations MU1 to MU12 |
 | 2 | `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` | The Phase 1 and Phase 2 files, then `EXISTING_SET` | Same as Phase 1; mutations MU13 to MU25 |
-| 3 | `bun test graphing-tools/action-contract.test.ts` | The Phase 1 to Phase 3 files, then `EXISTING_SET` | Same as Phase 1; `bun run build`; mutations MU26 to MU41 |
+| 3 | `bun test graphing-tools/action-contract.test.ts` | The Phase 1 to Phase 3 files, then `EXISTING_SET` | Same as Phase 1; `bun run build`; mutations MU60 to MU75 |
 | 4 | `bun test graphing-tools/action-docs.test.ts` (Red first, then the docs) | `FULL` | `bun run check`; `bun test --coverage`; `git diff --exit-code measure/generated/`; receipts R1 to R3; mutations MU42 to MU44 |
 
 A targeted run alone never closes a task. A task becomes `[x]` only after `FULL` exits `0` with `skip` equal to `7` (A5).
@@ -269,7 +269,7 @@ Fixture changes forced by the spec change: `sameRepoEvent` SHAs become 40-hex (`
 
 Mutation receipts (each run on the reference, then reverted; no survivors): MU26 doubled scan target (RUN-12 fails). MU27 missing base checkout (RUN-1, RUN-4, RUN-12, RUN-13, RUN-15 fail). MU28 swapped checkout order (RUN-1, RUN-4, RUN-12, RUN-13, RUN-15 fail). MU29 restore only on success (RUN-13 fails). MU30 no author check (GH-7 fails). MU31 undefined id through (GH-8 fails). MU32 summary without report (RUN-15, RUN-17 fail). MU33 stdout-only failure text (RUN-16 fails). MU34 `writeSummary` throw propagates (RUN-17 fails). MU35 accept any SHA (RUN-14 fails).
 
-Numbering flag for the orchestrator: MU26 to MU35 here collide with the Phase 3 labels MU26 to MU41 in section 10. The fix round takes MU26 and up per the round brief; the section 10 rows need renumbering before Phase 3 Red.
+Numbering record: MU26 to MU35 here collided with the Phase 3 labels MU26 to MU41 in section 10, so section 10 now uses MU60 to MU75 (mapping table at the end of section 10). The fix round keeps MU26 and up per the round brief.
 
 ## 10. Phase 3 — Packaging: action, workflow, and wiring
 
@@ -278,20 +278,35 @@ Security: applies (permissions, no `pull_request_target`, no secrets, shell quot
 
 | ID | File | Asserts | Red now | Falsified by |
 |----|------|---------|---------|--------------|
-| AC-1 | action-contract.test.ts | `action.yml` exists at the pinned path; `name` and `description` are non-empty; `runs.using` is `composite`. | fails (file absent) | MU26: a Docker action. |
-| AC-2 | action-contract.test.ts | The six input ids exist with `required: false` and the literal defaults. | fails | MU27: a missing input. |
-| AC-3 | action-contract.test.ts | The three output ids exist, each with a `value:`. | fails | MU28: a missing output. |
-| AC-4 | action-contract.test.ts | The composite steps hold `oven-sh/setup-bun` with `bun-version: 1.3.14`, then `bun install --frozen-lockfile`, then `bun run build`, then the cache restore and save, then one call of the entrypoint. The build index is below the entrypoint-call index. One step output holds the binary path. | fails | MU29: no pin; MU30: build after the entrypoint call. |
-| AC-5 | action-contract.test.ts | The setup-bun, install, and build steps hold `working-directory: ${{ github.action_path }}/../../..`. The entrypoint receives the `working-directory` input as an `INPUT_WORKING-DIRECTORY` env value; no `run:` step scans or diffs. | fails | MU31: the build uses the project dir. |
-| AC-6 | action-contract.test.ts | The cache `path:` is `${{ runner.temp }}/repo-graph/base.db`, the same base-db path the entrypoint scans and diffs (three-way string equality across the cache step and the entrypoint call). The cache key holds the base sha and `runner.os`. | fails | MU32: one path differs. |
-| AC-7 | action-contract.test.ts | The workflow holds `pull_request` with `opened` and `synchronize`, no other trigger; `permissions` has exactly `contents: read` and `pull-requests: write`; `timeout-minutes: 10`; `REPO_GRAPH_MAX_RSS_MB: "4096"`. | fails (file absent) | MU33: `write-all`; MU34: no timeout. |
-| AC-8 | action-contract.test.ts | The workflow holds no `pull_request_target`, no `secrets.`, and one `uses:` of the action. It passes `github-token: ${{ github.token }}`. The action holds the fork guard (event head repo compared with `github.repository`). | fails | MU35: `pull_request_target`; MU36: no fork guard; MU37: `secrets.GITHUB_TOKEN`. |
-| AC-9 | action-contract.test.ts | The action or entrypoint names `bin/repo-graph.exe` for Windows; every `run:` holds `shell: bash`; no `run:` script interpolates `${{ inputs.* }}` or `${{ github.event.pull_request.title }}` (inputs reach the entrypoint as `INPUT_*` env). | fails | MU38: a PowerShell step or an input interpolated into a `run:`. |
-| AC-10 | action-contract.test.ts | The cap constant is 60 000 in `action-report.ts`; the workflow and action hold no second, different cap. | fails | MU39: a second cap. |
-| AC-11 | action-contract.test.ts | `tsconfig.json` `include` holds the entrypoint path; `package.json` `lint` covers it; the entrypoint imports the run module by a relative path that resolves. | fails | MU40: the entrypoint is left out. |
-| AC-12 | action-contract.test.ts | `package.json` `dependencies` holds `@actions/core`; `bun.lock` names it; the entrypoint imports `@actions/core`. | fails | MU41: the dependency is dev-only. |
+| AC-1 | action-contract.test.ts | `action.yml` exists at the pinned path; `name` and `description` are non-empty; `runs.using` is `composite`. | fails (file absent) | MU60: a Docker action. |
+| AC-2 | action-contract.test.ts | The six input ids exist with `required: false` and the literal defaults. | fails | MU61: a missing input. |
+| AC-3 | action-contract.test.ts | The three output ids exist, each with a `value:`. | fails | MU62: a missing output. |
+| AC-4 | action-contract.test.ts | The composite steps hold `oven-sh/setup-bun` with `bun-version: 1.3.14`, then `bun install --frozen-lockfile`, then `bun run build`, then the cache restore and save, then one call of the entrypoint. The build index is below the entrypoint-call index. One step output holds the binary path. | fails | MU63: no pin; MU64: build after the entrypoint call. |
+| AC-5 | action-contract.test.ts | The setup-bun, install, and build steps hold `working-directory: ${{ github.action_path }}/../../..`. The entrypoint receives the `working-directory` input as an `INPUT_WORKING-DIRECTORY` env value; no `run:` step scans or diffs. | fails | MU65: the build uses the project dir. |
+| AC-6 | action-contract.test.ts | The cache `path:` is `${{ runner.temp }}/repo-graph/base.db`, the same base-db path the entrypoint scans and diffs (three-way string equality across the cache step and the entrypoint call). The cache key holds the base sha and `runner.os`. | fails | MU66: one path differs. |
+| AC-7 | action-contract.test.ts | The workflow holds `pull_request` with `opened` and `synchronize`, no other trigger; `permissions` has exactly `contents: read` and `pull-requests: write`; `timeout-minutes: 10`; `REPO_GRAPH_MAX_RSS_MB: "4096"`. | fails (file absent) | MU67: `write-all`; MU68: no timeout. |
+| AC-8 | action-contract.test.ts | The workflow holds no `pull_request_target`, no `secrets.`, and one `uses:` of the action. It passes `github-token: ${{ github.token }}`. The action holds the fork guard (event head repo compared with `github.repository`). | fails | MU69: `pull_request_target`; MU70: no fork guard; MU71: `secrets.GITHUB_TOKEN`. |
+| AC-9 | action-contract.test.ts | The action or entrypoint names `bin/repo-graph.exe` for Windows; every `run:` holds `shell: bash`; no `run:` script interpolates `${{ inputs.* }}` or `${{ github.event.pull_request.title }}` (inputs reach the entrypoint as `INPUT_*` env). | fails | MU72: a PowerShell step or an input interpolated into a `run:`. |
+| AC-10 | action-contract.test.ts | The cap constant is 60 000 in `action-report.ts`; the workflow and action hold no second, different cap. | fails | MU73: a second cap. |
+| AC-11 | action-contract.test.ts | `tsconfig.json` `include` holds the entrypoint path; `package.json` `lint` covers it; the entrypoint imports the run module by a relative path that resolves. | fails | MU74: the entrypoint is left out. |
+| AC-12 | action-contract.test.ts | `package.json` `dependencies` holds `@actions/core`; `bun.lock` names it; the entrypoint imports `@actions/core`. | fails | MU75: the dependency is dev-only. |
 
-Mutation receipts: MU26 turn the action into a Docker action (AC-1 fails). MU27 drop an input (AC-2 fails). MU28 drop an output (AC-3 fails). MU29 remove the `bun-version` pin (AC-4 fails). MU30 move the build after the entrypoint call (AC-4 fails). MU31 build in the project dir (AC-5 fails). MU32 change the cache path only (AC-6 fails). MU33 set `permissions: write-all` (AC-7 fails). MU34 drop the timeout (AC-7 fails). MU35 use `pull_request_target` (AC-8 fails). MU36 drop the fork guard (AC-8 fails). MU37 read `secrets.GITHUB_TOKEN` (AC-8 fails). MU38 replace a `shell: bash` step with PowerShell, or interpolate `${{ inputs.working-directory }}` into a `run:` (AC-9 fails). MU39 add a second cap of 50 000 (AC-10 fails). MU40 remove the entrypoint from `tsconfig.json` (AC-11 fails). MU41 move `@actions/core` to `devDependencies` and drop it from the lock (AC-12 fails).
+Mutation receipts: MU60 turn the action into a Docker action (AC-1 fails). MU61 drop an input (AC-2 fails). MU62 drop an output (AC-3 fails). MU63 remove the `bun-version` pin (AC-4 fails). MU64 move the build after the entrypoint call (AC-4 fails). MU65 build in the project dir (AC-5 fails). MU66 change the cache path only (AC-6 fails). MU67 set `permissions: write-all` (AC-7 fails). MU68 drop the timeout (AC-7 fails). MU69 use `pull_request_target` (AC-8 fails). MU70 drop the fork guard (AC-8 fails). MU71 read `secrets.GITHUB_TOKEN` (AC-8 fails). MU72 replace a `shell: bash` step with PowerShell, or interpolate `${{ inputs.working-directory }}` into a `run:` (AC-9 fails). MU73 add a second cap of 50 000 (AC-10 fails). MU74 remove the entrypoint from `tsconfig.json` (AC-11 fails). MU75 move `@actions/core` to `devDependencies` and drop it from the lock (AC-12 fails).
+
+Renumbering record: the Phase 2 fix round took MU26 to MU35, which collided with the original Phase 3 labels MU26 to MU41. Phase 3 now uses MU60 to MU75 (MU60 and up sits above MU42 to MU44 for Phase 4 and MU45 to MU52 for the Phase 1 fix round). The mapping is old to new in order:
+
+| Old | New | Old | New |
+|-----|-----|-----|-----|
+| MU26 | MU60 | MU34 | MU68 |
+| MU27 | MU61 | MU35 | MU69 |
+| MU28 | MU62 | MU36 | MU70 |
+| MU29 | MU63 | MU37 | MU71 |
+| MU30 | MU64 | MU38 | MU72 |
+| MU31 | MU65 | MU39 | MU73 |
+| MU32 | MU66 | MU40 | MU74 |
+| MU33 | MU67 | MU41 | MU75 |
+
+Phase 3 Red brief notes. The entrypoint must resolve the working directory relative to the repo root: a relative scan or diff target is resolved against `path.resolve(inputs.workingDirectory)` (or the equivalent of the repo root), never against the action directory, and the contract test pins the resolved form. The entrypoint must use `core.setFailed`-style escaping: CR becomes `%0D`, LF becomes `%0A`, and `::` sequences in a matched path are escaped or split before any `setFailed` or summary write, so a hostile path cannot inject a workflow command.
 
 ## 11. Phase 4 — Docs, receipts, and gates
 
@@ -369,7 +384,7 @@ The strategy role edits `plan.md` only for its own evidence line. The orchestrat
 | P1 | Mark the strategy task `[x]` with `Evidence: measure/tracks/ci_cd_integration_20260528/test-strategy.md; measure/runs/ci_cd_integration_20260528/strategy-e92cc92.log; commit <sha>`. | Phase 1 closeout |
 | P2 | Phase 1 Red: name `graphing-tools/action-inputs.test.ts` and `graphing-tools/action-report.test.ts`; add IN-1 to IN-7 and RP-1 to RP-11 with mutations MU1 to MU12. | Phase 1 Red |
 | P3 | Phase 2 Red: name `graphing-tools/action-github.test.ts` and `graphing-tools/action-run.test.ts`; add GH-1 to GH-6, RUN-1 to RUN-12, and OUT-1 to OUT-3 with mutations MU13 to MU25. | Phase 2 Red |
-| P4 | Phase 3 Red: name `graphing-tools/action-contract.test.ts`; add AC-1 to AC-12 with mutations MU26 to MU41; name the action and workflow paths. | Phase 3 Red |
+| P4 | Phase 3 Red: name `graphing-tools/action-contract.test.ts`; add AC-1 to AC-12 with mutations MU60 to MU75; name the action and workflow paths. | Phase 3 Red |
 | P5 | Phase 4 Red: name `graphing-tools/action-docs.test.ts`; add DOC-1 to DOC-4 and receipts R1 to R4 with mutations MU42 to MU44. | Phase 4 |
 | P6 | `spec.md` C1 and C3: state the `GITHUB_BASE_REF` fallback (RA-1), the base-DB existence rule (RA-4), the diff exit 1 rule (RA-5), the action and workflow split (RA-6), and the missing-`totals` failure (RA-8). | Phase 2 Red (advisory) |
 
@@ -380,7 +395,7 @@ The strategy role edits `plan.md` only for its own evidence line. The orchestrat
 | A1 substring supervisor | n/a | n/a | n/a | n/a |
 | A2 consent-blind publish | n/a | n/a | n/a | n/a |
 | A3 digit-only count | IN-1 to IN-7 read named env keys. RP-2 parses labeled table rows into integers. | OUT-1 to OUT-3 parse labeled decimal outputs; no bare digit search. | AC tests parse named YAML keys and scalar values. | DOC-3 parses labeled doc values. |
-| A4 vacuous pass | IN-2 and RP-1 are controls; mutations MU1, MU3, MU8 prove them. | GH-4 is the create control; MU13 to MU25 prove each decision. | AC-1 is the file control; MU26 to MU41 prove each check. | DOC-1 to DOC-4 fail on a removed or changed line; MU42 to MU44 prove them. |
+| A4 vacuous pass | IN-2 and RP-1 are controls; mutations MU1, MU3, MU8 prove them. | GH-4 is the create control; MU13 to MU25 prove each decision. | AC-1 is the file control; MU60 to MU75 prove each check. | DOC-1 to DOC-4 fail on a removed or changed line; MU42 to MU44 prove them. |
 | A5 false claim | No claim of a run before R4. | The Red log lists the real failing IDs. | The Red log lists the real failing IDs. | A task is `[x]` only after `FULL` exits 0 with `skip` 7. |
 | A6 registry overstatement | `tracks.md` is not edited by this role. | No text claims a real comment. | No text claims the Action ran. | DOC-4 forbids a live claim. |
 | A7 over-broad filter | Input and row parses use named keys. | The upsert match uses the exact marker prefix, not a bare word. | YAML checks use anchored block keys. | DOC lines use anchored patterns, not a bare English word. |
@@ -394,7 +409,7 @@ The strategy role edits `plan.md` only for its own evidence line. The orchestrat
 | Kind | Tests | What a pass proves |
 |------|-------|--------------------|
 | Live behavior (in process) | IN-1 to IN-7, RP-1 to RP-11, GH-1 to GH-6, RUN-1 to RUN-12, OUT-1 to OUT-3 | The real modules parse, render, upsert through the fake client, and decide, with no network. |
-| Static or artifact | AC-1 to AC-12, DOC-1 to DOC-4 | A file holds a structure or an anchored line. A pass does not prove that GitHub accepts the file or that a user follows the guide. Mutations MU26 to MU44 give the proof. |
+| Static or artifact | AC-1 to AC-12, DOC-1 to DOC-4 | A file holds a structure or an anchored line. A pass does not prove that GitHub accepts the file or that a user follows the guide. Mutations MU60 to MU75 and MU42 to MU44 give the proof. |
 | Control | IN-2, RP-1, GH-4, AC-1 | The fixture or file holds its preconditions. |
 | Receipt | R1 to R4, MU1 to MU44 | A recorded command result. A receipt does not run in `bun test`. |
 
@@ -418,6 +433,6 @@ A failure at any step goes back to Green with the run URL. The gate is not part 
 
 ## 19. Falsification summary
 
-Every test in sections 8 to 11 names its falsifying condition, directly or through the mutation set of its phase. The controls (IN-2, RP-1, GH-4, AC-1) get their proof from mutations MU8, MU3, MU14, and MU26. A test without a falsifying condition is a defect of this strategy and goes back to the Strategy role.
+Every test in sections 8 to 11 names its falsifying condition, directly or through the mutation set of its phase. The controls (IN-2, RP-1, GH-4, AC-1) get their proof from mutations MU8, MU3, MU14, and MU60. A test without a falsifying condition is a defect of this strategy and goes back to the Strategy role.
 
 The tests prove the offline behavior and the file structure. R4 alone proves the live behavior. No phase closeout claims R4.

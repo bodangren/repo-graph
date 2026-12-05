@@ -312,7 +312,7 @@ describe("action report", () => {
     expect(body).toContain("``a`b.ts``");
     expect(body).toContain("```a``b.ts```");
     expect(body).toContain("`` `lead.ts ``");
-    expect(body).toContain("``trail.ts` ``");
+    expect(body).toContain("`` trail.ts` ``");
     expect(body).toContain("`@org/team.md`");
     expect(body).toContain("`<!--x.md`");
     expect(body).toContain("`[l](u).md`");

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T12:52:06.556Z",
+  "generated_at": "2026-12-05T13:11:44.350Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1722,7 +1722,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/test-strategy.md",
                 "extension": "md",
-                "size": 56769
+                "size": 57924
               },
               {
                 "type": "file",
@@ -1750,7 +1750,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 32056
+        "size": 32367
       },
       {
         "type": "file",
@@ -5990,7 +5990,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 210302
+            "size": 210512
           }
         ]
       },

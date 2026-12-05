@@ -4,20 +4,23 @@ import { join } from "path";
 
 /**
  * Phase 4 Red — docs contract tests for `docs/ci-cd.md` and the README pointer
- * (DOC-1 to DOC-6; test-strategy.md section 11 and its Phase 4 Red brief notes).
+ * (DOC-1 to DOC-9; test-strategy.md section 11 and its Phase 4 fix round).
  *
  * Track: ci_cd_integration_20260528. The test reads files only. It never writes
  * inside the repository and it never calls the network.
  *
- * Every test fails at Red. `docs/ci-cd.md` does not exist, so each read fails
- * with the named missing-file error `missing file: docs/ci-cd.md`. The README
- * pointer does not exist, so DOC-2 fails on the pointer count.
+ * The Phase 4 fix round rewrote two assertions, and each rewrite is permitted:
+ * DOC-5 no longer pins `no token` (Review B F9 proves the claim overstated),
+ * and DOC-3 reads the Marker and the Cache key from inside a code span
+ * (Review C F1 proves raw angle brackets render invisible). DOC-7 to DOC-9
+ * are new: render safety, the inputs and outputs reference, and repair clauses.
  *
  * The doc values come from the code (A11). The test reads the `bun-version` pin
  * from `action.yml`, the `MARKER` constant from `action-github.ts`, the cap
  * constant from `action-report.ts`, `REPO_GRAPH_MAX_RSS_MB` from the workflow,
- * the cache key form from `action.yml`, and the metric row labels from
- * `action-report.ts`. A doc value that differs from the code fails DOC-3.
+ * the cache key form from `action.yml`, the metric row labels from
+ * `action-report.ts`, and the input and output ids from `action.yml`. A doc
+ * value that differs from the code fails DOC-3 or DOC-8.
  *
  * Contract Green must follow. The anchors are pinned here.
  *
@@ -38,6 +41,8 @@ import { join } from "path";
  *     `Checkout depth` (Add the action)
  *     `Action pin` (Add the action)
  *     `Token` (Add the action)
+ *     `Inputs` (Add the action)
+ *     `Outputs` (Add the action)
  *     `Bun version` (Install and build)
  *     `Binary path` (Install and build)
  *     `Cache key` (Cache, first pull request, and forks)
@@ -61,10 +66,16 @@ import { join } from "path";
  *     `Later gate` (Verification status)
  *
  *   The values that must equal the code: `Bun version` holds the
- *   `bun-version` pin, `Marker` holds the `MARKER` constant, `Comment cap`
- *   starts with the cap constant, `Memory limit` starts with
- *   `REPO_GRAPH_MAX_RSS_MB`, `Cache key` holds the cache key form, and
- *   `Report metrics` holds the five metric row labels.
+ *   `bun-version` pin, `Marker` holds the `MARKER` constant inside a code
+ *   span, `Comment cap` starts with the cap constant, `Memory limit` starts
+ *   with `REPO_GRAPH_MAX_RSS_MB`, `Cache key` holds the cache key form inside
+ *   a code span, `Report metrics` holds the five metric row labels, and
+ *   `Inputs` and `Outputs` name every input id and output id of `action.yml`
+ *   inside code spans.
+ *
+ *   Every labeled value that holds an angle bracket sits inside a backtick
+ *   code span. The visible guide (fenced blocks and code spans removed) holds
+ *   no raw HTML-like tag or comment.
  *
  *   README.md: exactly one line holds `docs/ci-cd.md`, and that line starts
  *   with `docs/ci-cd.md`.
@@ -105,6 +116,46 @@ const NEVER_EXECUTES_PATTERNS = [
   /pull[- ]request code (?:never|cannot|can not|can't|does not|doesn't) (?:run|execute)/i,
   /(?:never|no) (?:untrusted|pull[- ]request|fork) code (?:runs|executes)/i,
   /(?:code|changes) (?:from|in) (?:a )?pull[- ]request (?:never|does not|doesn't) runs?/i,
+];
+
+/** The overstated token-isolation claims the guide must not make (DOC-5, Review B F9). */
+const OVERSTATED_TOKEN_CLAIMS = [
+  /no token is reachable/i,
+  /credential-?less/i,
+  /token is safe from/i,
+  /token is isolated from/i,
+  /no token can reach/i,
+];
+
+/** Every labeled line of the guide, in contract order. */
+const ALL_LABELS = [
+  "Action reference",
+  "Checkout depth",
+  "Action pin",
+  "Token",
+  "Inputs",
+  "Outputs",
+  "Bun version",
+  "Binary path",
+  "Cache key",
+  "First pull request",
+  "Cache hit",
+  "Fork pull request",
+  "Marker",
+  "Report metrics",
+  "Critical path",
+  "Exit codes",
+  "Memory limit",
+  "Memory stop",
+  "Comment cap",
+  "Comment list cap",
+  "Failed base checkout",
+  "Trusted posture",
+  "Pull-request .env residual",
+  "Later fix",
+  "Checkout credentials",
+  "Build flag",
+  "Later gate",
 ];
 
 /** Read one repository file, or throw a named missing-file error. */
@@ -163,6 +214,18 @@ function laterGateParagraph(text: string): string | null {
   return null;
 }
 
+/** The visible prose of the guide: fenced blocks and inline code spans removed. */
+function visibleProse(text: string): string {
+  const withoutFences = text.replace(/```[\s\S]*?```/g, "");
+  return withoutFences.replace(/`[^`\n]*`/g, "");
+}
+
+/** The first backtick code span of a labeled value, or null when it holds none. */
+function firstCodeSpan(value: string): string | null {
+  const match = /`([^`]*)`/.exec(value);
+  return match === null ? null : match[1];
+}
+
 /** The leading integer of a value, or null when it holds none. */
 function leadingInteger(value: string): number | null {
   const match = /^\s*(\d+)/.exec(value);
@@ -181,6 +244,23 @@ function expectFacts(value: string | null, facts: string[]): void {
   for (const fact of facts) {
     expect(lower).toContain(fact.toLowerCase());
   }
+}
+
+/** The input or output ids of one top-level `action.yml` section, parsed from the file. */
+function actionSectionIds(section: "inputs" | "outputs"): string[] {
+  const text = readRepoFile(ACTION_YML_PATH, ACTION_REL);
+  const lines = text.split("\n");
+  const start = lines.findIndex((line) => line === `${section}:`);
+  if (start === -1) throw new Error(`action.yml holds no ${section} section`);
+  const ids: string[] = [];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (line.trim() === "") continue;
+    if (/^\S/.test(line)) break;
+    const match = /^ {2}([A-Za-z0-9-]+):\s*$/.exec(line);
+    if (match !== null) ids.push(match[1]);
+  }
+  return ids;
 }
 
 /** The `bun-version` pin of the action definition. */
@@ -343,7 +423,7 @@ describe("CI/CD guide contract", () => {
   it("DOC-3 the Marker in the guide equals the MARKER constant in action-github.ts", () => {
     const value = labeledValue(readGuide(), "Marker");
     expect(value).not.toBeNull();
-    expect(value).toBe(markerConstant());
+    expect(firstCodeSpan(value as string)).toBe(markerConstant());
   });
 
   it("DOC-3 the Comment cap in the guide equals the cap constant in action-report.ts", () => {
@@ -361,7 +441,7 @@ describe("CI/CD guide contract", () => {
   it("DOC-3 the Cache key in the guide equals the cache key form in action.yml", () => {
     const value = labeledValue(readGuide(), "Cache key");
     expect(value).not.toBeNull();
-    expect(value).toBe(cacheKeyForm());
+    expect(firstCodeSpan(value as string)).toBe(cacheKeyForm());
   });
 
   it("DOC-3 the report metric rows in the guide equal the metric rows in action-report.ts", () => {
@@ -399,15 +479,25 @@ describe("CI/CD guide contract", () => {
     ]);
   });
 
-  it("DOC-5 the guide holds the pull-request .env residual and the safe child working directory later fix", () => {
-    const section = sectionBody(readGuide(), HEADING_SECURITY);
+  it("DOC-5 the guide states the true token residual: no token variable in the child, but a same-repo pull request is not isolated", () => {
+    const guide = readGuide();
+    for (const claim of OVERSTATED_TOKEN_CLAIMS) {
+      expect(guide).not.toMatch(claim);
+    }
+    const section = sectionBody(guide, HEADING_SECURITY);
     expect(section).not.toBeNull();
     const body = section as string;
     expectFacts(labeledValue(body, "Pull-request .env residual"), [
       ".env",
       "GIT_CONFIG_GLOBAL",
+      "core.fsmonitor",
       "runProcess",
-      "no token",
+      "/proc",
+      "parent",
+      "Linux",
+      "same-repo",
+      "not isolated",
+      "no token variable",
     ]);
     expectFacts(labeledValue(body, "Later fix"), ["safe child working directory"]);
   });
@@ -443,6 +533,52 @@ describe("CI/CD guide contract", () => {
       "workflow token",
       "personal token",
       "duplicate",
+    ]);
+  });
+
+  it("DOC-7 every labeled value that holds an angle bracket sits inside a code span, and the visible guide holds no raw tag", () => {
+    const guide = readGuide();
+    const bracketLabels: string[] = [];
+    for (const label of ALL_LABELS) {
+      const value = labeledValue(guide, label);
+      if (value !== null && /[<>]/.test(value)) {
+        bracketLabels.push(label);
+        expect(value).toContain("`");
+      }
+    }
+    expect(bracketLabels).toContain("Action reference");
+    expect(bracketLabels).toContain("Cache key");
+    expect(bracketLabels).toContain("Marker");
+    expect(visibleProse(guide)).not.toMatch(/<[A-Za-z/!]/);
+  });
+
+  it("DOC-8 the guide names every input id and every output id in a code span, and states that a consumer-set base-ref has no effect", () => {
+    const guide = readGuide();
+    const inputs = actionSectionIds("inputs");
+    const outputs = actionSectionIds("outputs");
+    expect(inputs).toHaveLength(6);
+    expect(outputs).toHaveLength(3);
+    for (const id of [...inputs, ...outputs]) {
+      expect(guide).toContain(`\`${id}\``);
+    }
+    const hit = guide
+      .split("\n")
+      .some((line) => line.includes("base-ref") && line.includes("no effect"));
+    expect(hit).toBe(true);
+  });
+
+  it("DOC-9 the memory-stop entry names a repair and the failed-base-checkout entry names fetch-depth: 0", () => {
+    const section = sectionBody(readGuide(), HEADING_TROUBLESHOOT);
+    expect(section).not.toBeNull();
+    const body = section as string;
+    const stop = labeledValue(body, "Memory stop");
+    expect(stop).not.toBeNull();
+    expectFacts(stop, ["REPO_GRAPH_MAX_RSS_MB", "exit"]);
+    expect((stop as string).toLowerCase()).toMatch(/raise|narrow/);
+    expectFacts(labeledValue(body, "Failed base checkout"), [
+      "base sha",
+      "before the scan",
+      "fetch-depth: 0",
     ]);
   });
 });

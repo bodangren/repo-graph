@@ -10,5 +10,5 @@
     "noEmit": true,
     "types": ["bun-types"]
   },
-  "include": ["graphing-tools/**/*.ts", "benchmark/**/*.ts"]
+  "include": ["graphing-tools/**/*.ts", "benchmark/**/*.ts", ".github/actions/repo-graph-action/**/*.ts"]
 }

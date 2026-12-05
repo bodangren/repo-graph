@@ -6,7 +6,7 @@
     "repo-graph": "bin/repo-graph"
   },
   "scripts": {
-    "lint": "eslint graphing-tools/ .github/actions/repo-graph-action/",
+    "lint": "eslint graphing-tools/ .github/actions/repo-graph-action/entry.ts",
     "doctor": "./measure/doctor.sh",
     "generate": "./measure/generate.sh",
     "build": "bun build --compile ./graphing-tools/repo-graph.ts --outfile ./bin/repo-graph",

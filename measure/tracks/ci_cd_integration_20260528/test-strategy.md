@@ -344,10 +344,24 @@ Security: applies in part (no token or secret in the guide; no unsafe shell copy
 | DOC-2 | action-docs.test.ts | `README.md` holds exactly one line that starts with a pointer to `docs/ci-cd.md`. | fails | MU42: the pointer is removed. |
 | DOC-3 | action-docs.test.ts | Doc values equal the code: `bun-version` from `action.yml`; the marker from `action-github.ts`; `60000` from `action-report.ts`; `4096` and the cache key form from the action. The test parses the labeled values (A3, A11). | fails | MU43: a doc value differs from the code. |
 | DOC-4 | action-docs.test.ts | The guide makes no live claim: no "verified on Windows", no "runs in 2 minutes", no "posted on PR" without the later-gate wording. A named later-gate paragraph holds `later gate`. | fails | MU44: a live claim is added. |
-| DOC-5 | action-docs.test.ts | The guide holds a security-posture section that names the trusted same-repo `pull_request` posture, the pull-request `.env` autoload residual (B-F8), `persist-credentials: false`, and the `--no-compile-autoload-bunfig` build flag; the guide never says pull-request code cannot execute. | fails | MU92: the section is removed. |
+| DOC-5 | action-docs.test.ts | The guide holds a security-posture section that names the trusted same-repo `pull_request` posture and the true token residual: the child holds no token variable, but injected child code can read the parent process environment through `/proc` on Linux, so the token is not isolated from a same-repo pull request; it names `core.fsmonitor` and `GIT_CONFIG_GLOBAL`, `persist-credentials: false`, and the `--no-compile-autoload-bunfig` build flag; the guide never says pull-request code cannot execute and never claims no token is reachable. | fails | MU92: the section is removed; MU97: the overstated sentence returns; MU98: the fsmonitor mention is dropped. |
 | DOC-6 | action-docs.test.ts | The guide tells the reader to pin the action reference by sha and says a floating tag can move (B-F3); it names the default workflow token as the only safe token, because a personal token creates a duplicate comment on every run (B-F6, A-F5). | fails | MU93: the sha-pin advice is removed. |
 
 Mutation receipts: MU42 remove the cache and fork section and the README pointer (DOC-1, DOC-2 fail). MU43 change `4096` to `8192` in the guide (DOC-3 fails). MU44 add "Verified on Windows and macOS" to the guide (DOC-4 fails). MU92 remove the security-posture section (DOC-5 fails). MU93 remove the sha-pin advice (DOC-6 fails).
+
+### 11.1 Phase 4 fix round (token residual, render safety, inputs and outputs, repair clauses)
+
+Why: all three Phase 4 reviews at `671a959` failed two lanes. Review B F9 (blocker) proves the `no token is reachable` residual sentence overstated: a scrubbed child reads the parent environment through `/proc` on Linux. Review C F1 (blocker) proves three labeled values render invisible in GFM. Review A F1 and Review C F2 note the missing inputs and outputs reference, and Review C F4 notes the missing repair clauses. The round rewrites two assertions, and each rewrite is the only permitted change: DOC-5 no longer pins `no token`, and DOC-3 reads the Marker and the Cache key from inside a code span. The round adds DOC-7 to DOC-9 with falsifiers MU97 to MU103. MU97 is the next free id after MU96.
+
+| ID | File | Asserts | Red now (671a959 Green) | Falsified by |
+|----|------|---------|--------------------------|--------------|
+| DOC-7 | action-docs.test.ts | Every labeled value that holds an angle bracket sits inside a backtick code span (`Action reference`, `Cache key`, `Marker`); the visible guide (fenced blocks and code spans removed) holds no raw HTML-like tag or comment. | fails (raw brackets) | MU99 |
+| DOC-8 | action-docs.test.ts | The guide names every input id and every output id of `action.yml`, parsed from the file (six inputs, three outputs), each inside a code span; one line holds `base-ref` and `no effect`. | fails (no ids) | MU100, MU101 |
+| DOC-9 | action-docs.test.ts | The memory-stop entry names `REPO_GRAPH_MAX_RSS_MB` and a repair verb (`raise` or `narrow`); the failed-base-checkout entry names `base sha`, `before the scan`, and `fetch-depth: 0`. | fails (no repair) | MU102, MU103 |
+
+Mutation receipts (each on the reference, then reverted; no survivors): MU97 restore the overstated `no token is reachable` sentence (DOC-5 fails). MU98 drop the `core.fsmonitor` mention (DOC-5 fails). MU99 unwrap the cache key code span (DOC-3 and DOC-7 fail). MU100 drop the `` `working-directory` `` id (DOC-8 fails). MU101 remove the consumer-set `base-ref` sentence (DOC-8 fails). MU102 remove the memory-stop repair verb (DOC-9 fails). MU103 remove `fetch-depth: 0` from the failed-base-checkout entry (DOC-9 fails).
+
+The residual bullet of the Phase 4 Red brief notes below is superseded by the DOC-5 row above (Review B F9). ASD-STE100 line splits (Review C F3), DOC-4 tightening, and the blank-body weak spots (Review A F2) go to tech-debt, not to this round.
 
 Phase 4 Red brief notes. The docs test and the guide must cover the items below. Each item names the fact to state, not the wording.
 

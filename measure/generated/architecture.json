@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T06:32:25.806Z",
+  "generated_at": "2026-12-05T08:06:11.738Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -170,7 +170,7 @@
         "type": "file",
         "path": "action-report.test.ts",
         "extension": "ts",
-        "size": 27480
+        "size": 30416
       },
       {
         "type": "file",
@@ -506,7 +506,7 @@
         "type": "file",
         "path": "action-inputs.ts",
         "extension": "ts",
-        "size": 4300
+        "size": 4339
       },
       {
         "type": "file",
@@ -572,7 +572,7 @@
         "type": "file",
         "path": "action-report.ts",
         "extension": "ts",
-        "size": 9519
+        "size": 9540
       },
       {
         "type": "directory",
@@ -662,7 +662,7 @@
         "type": "file",
         "path": "action-inputs.test.ts",
         "extension": "ts",
-        "size": 6753
+        "size": 12266
       },
       {
         "type": "file",
@@ -1698,13 +1698,13 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/test-strategy.md",
                 "extension": "md",
-                "size": 49381
+                "size": 52188
               },
               {
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 6999
+                "size": 8230
               },
               {
                 "type": "file",
@@ -2158,6 +2158,18 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-probe-glob2-r2.ts",
+                "extension": "ts",
+                "size": 2495
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-probe-hostile-r2.ts",
+                "extension": "ts",
+                "size": 2821
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-b-security-27a74b2.json",
                 "extension": "json",
                 "size": 16338
@@ -2176,9 +2188,39 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-probe-glob-r2.ts",
+                "extension": "ts",
+                "size": 4189
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/jr-green-6b73412.log",
                 "extension": "log",
                 "size": 4347
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-mutant-preload.ts",
+                "extension": "ts",
+                "size": 11306
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-correctness-5371133.log",
+                "extension": "log",
+                "size": 8398
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-security-5371133.json",
+                "extension": "json",
+                "size": 14375
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-probe-cap-r2.ts",
+                "extension": "ts",
+                "size": 4062
               },
               {
                 "type": "file",
@@ -2212,6 +2254,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-ux-api-5371133.log",
+                "extension": "log",
+                "size": 10616
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/strategy-e92cc92.log",
                 "extension": "log",
                 "size": 4249
@@ -2221,6 +2269,54 @@
                 "path": "runs/ci_cd_integration_20260528/spec-review-f86eabf.log",
                 "extension": "log",
                 "size": 23176
+              },
+              {
+                "type": "directory",
+                "path": "runs/ci_cd_integration_20260528/review-c-5371133-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/ci_cd_integration_20260528/review-c-5371133-tools/probe2.ts",
+                    "extension": "ts",
+                    "size": 2009
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/ci_cd_integration_20260528/review-c-5371133-tools/probe5.ts",
+                    "extension": "ts",
+                    "size": 1338
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/ci_cd_integration_20260528/review-c-5371133-tools/probe1.ts",
+                    "extension": "ts",
+                    "size": 3695
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/ci_cd_integration_20260528/review-c-5371133-tools/probe7.ts",
+                    "extension": "ts",
+                    "size": 1411
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/ci_cd_integration_20260528/review-c-5371133-tools/probe6.ts",
+                    "extension": "ts",
+                    "size": 1713
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/ci_cd_integration_20260528/review-c-5371133-tools/probe3.ts",
+                    "extension": "ts",
+                    "size": 2079
+                  },
+                  {
+                    "type": "file",
+                    "path": "runs/ci_cd_integration_20260528/review-c-5371133-tools/probe4.ts",
+                    "extension": "ts",
+                    "size": 3250
+                  }
+                ]
               },
               {
                 "type": "file",
@@ -2242,9 +2338,21 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-probe-inputs-r2.ts",
+                "extension": "ts",
+                "size": 1894
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-inputs.ts",
                 "extension": "ts",
                 "size": 2634
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-security-5371133.log",
+                "extension": "log",
+                "size": 4077
               },
               {
                 "type": "file",
@@ -2314,15 +2422,33 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-correctness-5371133.json",
+                "extension": "json",
+                "size": 18953
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-a-correctness-27a74b2.log",
                 "extension": "log",
                 "size": 4303
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/mid-red-44d9715.log",
+                "extension": "log",
+                "size": 8937
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-a-correctness-27a74b2.json",
                 "extension": "json",
                 "size": 17787
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-ux-api-5371133.json",
+                "extension": "json",
+                "size": 15037
               }
             ]
           },
@@ -5642,7 +5768,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 197847
+            "size": 198057
           }
         ]
       },

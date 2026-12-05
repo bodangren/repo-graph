@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T22:34:20.831Z",
+  "generated_at": "2026-12-05T00:57:02.022Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -402,6 +402,12 @@
       },
       {
         "type": "file",
+        "path": "export-docs.test.ts",
+        "extension": "ts",
+        "size": 11147
+      },
+      {
+        "type": "file",
         "path": "meta.test.ts",
         "extension": "ts",
         "size": 12163
@@ -494,7 +500,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 16918
+        "size": 18598
       },
       {
         "type": "file",
@@ -1650,7 +1656,7 @@
                 "type": "file",
                 "path": "tracks/graph_visualization_export_20260528/plan.md",
                 "extension": "md",
-                "size": 13892
+                "size": 14865
               },
               {
                 "type": "file",
@@ -3244,6 +3250,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/graph_visualization_export_20260528/mid-red-be7f439.log",
+                "extension": "log",
+                "size": 4371
+              },
+              {
+                "type": "file",
                 "path": "runs/graph_visualization_export_20260528/mid-red-1477a62.log",
                 "extension": "log",
                 "size": 11020
@@ -3319,6 +3331,12 @@
                 "path": "runs/graph_visualization_export_20260528/jr-green-d9c6ba5.log",
                 "extension": "log",
                 "size": 3970
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/jr-green-be7f439.log",
+                "extension": "log",
+                "size": 3072
               },
               {
                 "type": "file",
@@ -5378,7 +5396,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 183699
+            "size": 189291
           }
         ]
       },

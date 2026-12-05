@@ -141,15 +141,16 @@ Self-contained Canvas page plus the `export-html` verb wiring.
 
 Receipts, docs, docs test, performance, size, coverage, binary, and generated docs.
 
-- [~] Task: Red Phase 4 — docs contract test (`export-docs.test.ts`)
-    - Evidence: Red tests committed as 9c565a612274a19fb58ff8f5bd7e21c58c682bd6 (DOC-1 harness control passes; the other 15 assertions fail on the missing export docs); targeted `bun test graphing-tools/export-docs.test.ts` gives 1 pass, 15 fail; `bun run typecheck` exits 0; EXISTING_SET 316 pass, 0 fail; FULL 1477 pass, 7 skip, 15 fail with every failure in the new file. (The mid-red gate demands a [~] task; the orchestrator marks [x] at closeout.) Files Green must edit: `README.md`, `graphing-tools/README.md`, `.agents/skills/build-graph/SKILL.md` (## Commands). No production source changes. Resolved from the spec: the flag oracle is the imported `EXPORT_DOT_USAGE`/`EXPORT_HTML_USAGE` constant; `-o` never appears in the `--flag` set; refusal texts and the same-directory temp-file rename are literal; `--from` accepts id, exact or unique partial name, or file basename.
+- [x] Task: Red Phase 4 — docs contract test (`export-docs.test.ts`) — 9c565a6
+    - Evidence: Red tests committed as 9c565a612274a19fb58ff8f5bd7e21c58c682bd6 (DOC-1 harness control passes; the other 15 assertions fail on the missing export docs); targeted `bun test graphing-tools/export-docs.test.ts` gives 1 pass, 15 fail; `bun run typecheck` exits 0; EXISTING_SET 316 pass, 0 fail; FULL 1477 pass, 7 skip, 15 fail with every failure in the new file. Files Green must edit: `README.md`, `graphing-tools/README.md`, `.agents/skills/build-graph/SKILL.md` (## Commands). No production source changes. Resolved from the spec: the flag oracle is the imported `EXPORT_DOT_USAGE`/`EXPORT_HTML_USAGE` constant; `-o` never appears in the `--flag` set; refusal texts and the same-directory temp-file rename are literal; `--from` accepts id, exact or unique partial name, or file basename.
     - [x] Model the test on `diff-docs.test.ts`
     - [x] Pin the usage lines, exit codes, and `--output` behavior in `README.md`
     - [x] Pin the verb sections and Exit Codes in `graphing-tools/README.md`
     - [x] Pin the verbs in the build-graph skill
 
-- [ ] Task: Green Phase 4 — acceptance and hardening
-    - [ ] Update `README.md`, `graphing-tools/README.md`, and the build-graph skill
+- [~] Task: Green Phase 4 — acceptance and hardening
+    - [x] Update `README.md`, `graphing-tools/README.md`, and the build-graph skill — 2dd7d68
+        - Evidence: documentation commit 2dd7d686a4aa0efc6e752d55be29ddff00564d15; `bun test graphing-tools/export-docs.test.ts` 16 pass, 0 fail.
     - [ ] Record receipt R1: DOT time on the synthetic 10 000-node database (target 5 s, advisory)
     - [ ] Record receipt R2: headless Chrome opens the 5k-node page with the network off and `data-rendered` matches
     - [ ] Record receipt R3: per-file line coverage of the new modules from `bun test --coverage` (target 80 percent, advisory)

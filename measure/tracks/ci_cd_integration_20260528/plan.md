@@ -25,9 +25,9 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
     - [x] Neutralise paths and warnings (longer delimiter runs, visible control escapes, backslash rule)
     - [x] Unknown outputs, affected-list dedup, details render, cap boundary
     - Evidence: `graphing-tools/action-report.ts` and `graphing-tools/action-inputs.ts`; implementation commit `4b967240d90d14827e56116aff073415f66288a9`; targeted Red command 24 pass, 0 fail.
-- [~] Task: Red Phase 1 fix round 2 — leading-star matcher, warning pipe, notice separation tests (IN-8, RP-18, RP-19)
+- [x] Task: Red Phase 1 fix round 2 — leading-star matcher, warning pipe, notice separation tests (IN-8, RP-18, RP-19) — d12dec65e0fd3b5c0a7b88dc58ef06c754aa516d — d12dec6
     - Evidence: Red fix-round-2 tests at `d12dec65e0fd3b5c0a7b88dc58ef06c754aa516d` (d12dec6); IN-8 (leading-star exact pairs plus a naive recursive differential over thousands of pattern/path combinations), RP-18 (pipe-escaped warnings keep the details table at five columns), RP-19 (truncation notice on its own paragraph after a blank line); Red command 24 pass, 3 fail with every failure in the two new-test files; `bun run typecheck` green; EXISTING_SET 372 pass; FULL failures only in the two test files.
-- [ ] Task: Green Phase 1 fix round 2 — leading-star matcher, warning pipe, notice separation
+- [~] Task: Green Phase 1 fix round 2 — leading-star matcher, warning pipe, notice separation
 - [ ] Task: Measure - User Manual Verification Phase 1 fix round 2 (Protocol in workflow.md)
 - [x] Task: Measure - User Manual Verification Phase 1 fix round (Protocol in workflow.md) — 164e60008d0d6f4a0fa7b68c67c374feb30be4c2 — 164e600
     - Evidence: verify-notes.md; mechanical, no human sign-off.

@@ -106,7 +106,7 @@ function mapComment(row: unknown): GhComment {
   const comment = (row ?? {}) as Record<string, unknown>;
   const user = (comment["user"] ?? {}) as Record<string, unknown>;
   return {
-    id: Number(comment["id"] ?? 0),
+    id: Number(comment["id"]),
     body: String(comment["body"] ?? ""),
     user: { login: String(user["login"] ?? ""), type: String(user["type"] ?? "") },
   };
@@ -185,9 +185,8 @@ export function createRunDeps(options: EntryOptions): RunDeps {
     options.append(path, text);
   };
   const setFailed = (message: string): void => {
-    const escaped = escapeCoreText(message);
-    options.setFailed(escaped);
-    writeSummary(escaped);
+    options.setFailed(message);
+    writeSummary(escapeCoreText(message));
   };
   return {
     env,
@@ -209,10 +208,47 @@ export function createRunDeps(options: EntryOptions): RunDeps {
   };
 }
 
-/** Run one process and collect its exit code, stdout, and stderr. */
-function runProcess(argv: string[], opts: { cwd: string }): Promise<CliResult> {
+/** The options of the process runner: a working directory and an environment. */
+export interface ProcessOptions {
+  cwd?: string;
+  env?: Record<string, string | undefined>;
+}
+
+/**
+ * Build the child environment: unset values and every TOKEN variable are dropped.
+ *
+ * @param source The environment of the parent process.
+ * @returns The environment that the child process receives.
+ */
+function childEnvironment(source: Record<string, string | undefined>): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (value === undefined || /TOKEN/i.test(key)) continue;
+    result[key] = value;
+  }
+  return result;
+}
+
+/**
+ * Run one process and collect its exit code, stdout, and stderr.
+ *
+ * The child never receives a TOKEN variable from the environment.
+ *
+ * @param command The executable, by name or by absolute path.
+ * @param args The arguments that follow the executable.
+ * @param options The working directory and the environment of the child.
+ * @returns The exit code, stdout, and stderr of the child.
+ */
+export function runProcess(
+  command: string,
+  args: string[],
+  options: ProcessOptions = {}
+): Promise<CliResult> {
   return new Promise((done) => {
-    const child = spawn(argv[0] ?? "", argv.slice(1), { cwd: opts.cwd, env: process.env });
+    const child = spawn(command, args, {
+      cwd: options.cwd,
+      env: childEnvironment(options.env ?? process.env),
+    });
     let stdout = "";
     let stderr = "";
     child.stdout?.on("data", (chunk: Buffer) => {
@@ -226,31 +262,62 @@ function runProcess(argv: string[], opts: { cwd: string }): Promise<CliResult> {
   });
 }
 
-/** Read the event payload of the runner, when it exists. */
+/**
+ * Read the event payload of the runner, when it exists.
+ *
+ * @returns The parsed payload, or an empty object when the runner sets no path.
+ */
 async function readEventPayload(): Promise<unknown> {
   const eventPath = process.env["GITHUB_EVENT_PATH"];
   if (!eventPath) return {};
-  return JSON.parse(await readFile(eventPath, "utf8")) as unknown;
+  let text: string;
+  try {
+    text = await readFile(eventPath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new Error(`Usage: the event file is missing: ${eventPath}`);
+    }
+    throw new Error(`Action failed: the event file could not be read: ${eventPath}`);
+  }
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new Error(`Action failed: the event file is not valid JSON: ${eventPath}`);
+  }
 }
 
-/** Run the action, set the outputs, and set the exit code. */
-async function main(): Promise<void> {
-  const deps = createRunDeps({
-    env: process.env,
-    event: await readEventPayload(),
-    exec: runProcess,
-    fetchImpl: fetch as unknown as FetchLike,
-    append: (path, text) => {
-      appendFileSync(path, text);
-    },
-    setFailed: (message) => core.setFailed(message),
-    repoRoot: process.env["GITHUB_WORKSPACE"] ?? process.cwd(),
-  });
-  const result = await runAction(deps);
-  core.setOutput("nodes-changed", result.outputs.nodesChanged);
-  core.setOutput("edges-changed", result.outputs.edgesChanged);
-  core.setOutput("impact-report", result.outputs.impactReport);
-  process.exitCode = result.exitCode;
+/**
+ * Run the action, set the outputs, and set the exit code.
+ *
+ * Every throw ends here. The cause reaches the failure annotation, the job
+ * summary gets the escaped cause, and the exit code is 2 for a usage problem
+ * and 4 for a runtime error. No stack trace is printed.
+ */
+export async function main(): Promise<void> {
+  try {
+    const deps = createRunDeps({
+      env: process.env,
+      event: await readEventPayload(),
+      exec: (argv, opts) => runProcess(argv[0] ?? "", argv.slice(1), { cwd: opts.cwd }),
+      fetchImpl: fetch as unknown as FetchLike,
+      append: (path, text) => {
+        appendFileSync(path, text);
+      },
+      setFailed: (message) => core.setFailed(message),
+      repoRoot: process.env["GITHUB_WORKSPACE"] ?? process.cwd(),
+    });
+    const result = await runAction(deps);
+    core.setOutput("nodes-changed", result.outputs.nodesChanged);
+    core.setOutput("edges-changed", result.outputs.edgesChanged);
+    core.setOutput("impact-report", result.outputs.impactReport);
+    process.exitCode = result.exitCode;
+  } catch (error) {
+    const message = error instanceof Error && error.message !== "" ? error.message : String(error);
+    core.setFailed(message);
+    const summaryPath = process.env["GITHUB_STEP_SUMMARY"];
+    if (summaryPath) appendFileSync(summaryPath, escapeCoreText(message));
+    process.exitCode = /^Usage:/.test(message) ? 2 : 4;
+  }
 }
 
 if (import.meta.main) {

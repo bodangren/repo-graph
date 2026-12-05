@@ -10,7 +10,7 @@ inputs:
     required: false
     default: .
   github-token:
-    description: Token for the pull-request comment.
+    description: Token for the pull-request comment. Keep the default workflow token; a personal token never matches its own Bot comment.
     required: false
     default: ${{ github.token }}
   comment-on-pr:
@@ -27,10 +27,10 @@ inputs:
     default: ""
 outputs:
   nodes-changed:
-    description: Added plus removed plus changed nodes.
+    description: Added plus removed plus changed nodes; the string unknown when every count is null.
     value: ${{ steps.entry.outputs.nodes-changed }}
   edges-changed:
-    description: Added plus removed edges.
+    description: Added plus removed edges; the string unknown when every count is null.
     value: ${{ steps.entry.outputs.edges-changed }}
   impact-report:
     description: The Markdown impact report.
@@ -51,22 +51,23 @@ runs:
       name: Build the binary
       run: |
         bun run build
-        echo "binary-path=${{ github.action_path }}/../../../bin/repo-graph" >> "$GITHUB_OUTPUT"
+        if [ "${{ runner.os }}" = "Windows" ]; then
+          echo "binary-path=${{ github.action_path }}/../../../bin/repo-graph.exe" >> "$GITHUB_OUTPUT"
+        else
+          echo "binary-path=${{ github.action_path }}/../../../bin/repo-graph" >> "$GITHUB_OUTPUT"
+        fi
       working-directory: ${{ github.action_path }}/../../..
       shell: bash
-    - name: Restore the base database
+    - id: cache
+      name: Restore the base database
       uses: actions/cache/restore@v4
-      with:
-        path: ${{ runner.temp }}/repo-graph/base.db
-        key: repo-graph-${{ runner.os }}-${{ github.event.pull_request.base.sha }}
-    - name: Save the base database
-      uses: actions/cache/save@v4
       with:
         path: ${{ runner.temp }}/repo-graph/base.db
         key: repo-graph-${{ runner.os }}-${{ github.event.pull_request.base.sha }}
     - id: entry
       name: Run the action
       run: bun "${{ github.action_path }}/entry.ts"
+      working-directory: ${{ github.action_path }}
       env:
         INPUT_BASE-REF: ${{ github.event.pull_request.base.sha }}
         INPUT_WORKING-DIRECTORY: ${{ inputs.working-directory }}
@@ -77,3 +78,9 @@ runs:
         REPO_GRAPH_BINARY: ${{ steps.build.outputs.binary-path }}
         REPO_GRAPH_BASE_DB: ${{ runner.temp }}/repo-graph/base.db
       shell: bash
+    - name: Save the base database
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}/repo-graph/base.db
+        key: repo-graph-${{ runner.os }}-${{ github.event.pull_request.base.sha }}

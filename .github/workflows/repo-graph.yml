@@ -1,3 +1,10 @@
+# repo-graph workflow template.
+# Replace <sha> in the `uses:` line below with a release commit sha of
+# bodangren/repo-graph; the placeholder does not resolve on its own.
+# Keep `github-token: ${{ github.token }}`. The default workflow token keeps the
+# comment Bot-authored; a personal token never matches its own comment.
+# Fork note: a pull request from a fork gets the impact report in the job
+# summary and no comment, because its read-only token cannot write to the base repo.
 name: repo-graph
 description: Report the dependency impact of a pull request with repo-graph.
 on:
@@ -18,6 +25,7 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
       - name: Run the repo-graph action
         uses: bodangren/repo-graph/.github/actions/repo-graph-action@<sha>
         with:

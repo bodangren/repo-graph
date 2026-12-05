@@ -9,19 +9,19 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
 ## Phase 1 — Action core: inputs and report
 
 - [x] Task: Test strategy — `measure/tracks/ci_cd_integration_20260528/test-strategy.md` and `measure/runs/ci_cd_integration_20260528/strategy-e92cc92.log` (strategy commit 120bdbc)
-- [x] Task: Red Phase 1 — `graphing-tools/action-inputs.test.ts` and `graphing-tools/action-report.test.ts` (a0a94008f1e00d0014aac0f8d268bccefea06704; plan evidence ac2a87bde0409ea460f964af02a72fea5d96147e)
+- [x] Task: Red Phase 1 — `graphing-tools/action-inputs.test.ts` and `graphing-tools/action-report.test.ts` (a0a94008f1e00d0014aac0f8d268bccefea06704; plan evidence ac2a87bde0409ea460f964af02a72fea5d96147e) — a0a9400
     - Evidence: Red tests at `a0a94008f1e00d0014aac0f8d268bccefea06704`; all 18 fail with the named missing-module error (IN-1 to IN-7, RP-1 to RP-11; falsifiers MU1 to MU12 per test-strategy.md section 8).
     - Inputs [x]: all six inputs; each default; empty string; `true` and `false`; hyphenated `INPUT_` keys (`INPUT_BASE-REF`); unknown keys ignored. Match and no-match cases for `critical-paths` globs [x].
     - Report [x]: zero totals; per-file counts; a file with null counts and `deltaReason` (renders `n/a`, never sums); a missing `blastRadius`; a warnings list; the marker at the start; a 60,000-character truncation; a Windows path. One fixture object matches the diff JSON shape [x].
     - Inputs: all six inputs; each default; empty string; `true` and `false`; hyphenated `INPUT_` keys (`INPUT_BASE-REF`); unknown keys ignored. Match and no-match cases for `critical-paths` globs.
     - Report: zero totals; per-file counts; a file with null counts and `deltaReason` (renders `n/a`, never sums); a missing `blastRadius`; a warnings list; the marker at the start; a 60,000-character truncation; a Windows path. One fixture object matches the diff JSON shape.
-- [x] Task: Green Phase 1 — `graphing-tools/action-inputs.ts` (read and validate `INPUT_*` from an injected env, `globToRegexSource` matcher) and `graphing-tools/action-report.ts` (`buildImpactReport(report, options)` over a local `DiffReportJson` type; `diff.ts` stays unchanged) — implementation c89846817b6c20095af6055722e67d9d59ecbdf3
-- [~] Task: Red Phase 1 fix round — report neutralisation tests (RP-9 rewrite, RP-12 to RP-17)
+- [x] Task: Green Phase 1 — `graphing-tools/action-inputs.ts` (read and validate `INPUT_*` from an injected env, `globToRegexSource` matcher) and `graphing-tools/action-report.ts` (`buildImpactReport(report, options)` over a local `DiffReportJson` type; `diff.ts` stays unchanged) — implementation c89846817b6c20095af6055722e67d9d59ecbdf3 — c898468
+- [x] Task: Red Phase 1 fix round — report neutralisation tests (RP-9 rewrite, RP-12 to RP-17) — fda7a5d
     - Evidence: Red fix-round tests at `fda7a5dd925d65235e2f4927ac2ffbbb3a54c1f6`; RP-9 rewritten (the one permitted assertion change: Review A B1 and Review B F2 — the flawed backslash-before-backtick form no longer passes) plus RP-12 to RP-17; Red command 17 pass, 7 fail with every failure in `graphing-tools/action-report.test.ts`; `bun run typecheck` green; EXISTING_SET 372 pass; FULL 1509 pass, 7 skip, 7 fail.
     - [x] RP-9 rewrite: hostile paths render inert (longer delimiter run, backslash neutralisation, control escapes)
     - [x] RP-12 to RP-14: warnings neutralised, CR and control characters escaped, details block renders
     - [x] RP-15 to RP-17: unknown outputs, no duplicate entries, exact cap boundary and arithmetic
-- [ ] Task: Green Phase 1 fix round — report neutralisation
+- [~] Task: Green Phase 1 fix round — report neutralisation
     - [ ] Neutralise function for paths and warnings (longer delimiter runs, visible control escapes, backslash rule)
     - [ ] Unknown outputs, affected-list dedup, details render, cap boundary
 - [ ] Task: Measure - User Manual Verification Phase 1 fix round (Protocol in workflow.md)

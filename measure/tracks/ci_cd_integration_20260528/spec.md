@@ -93,7 +93,7 @@ A reusable workflow template `.github/workflows/repo-graph.yml` that consumers c
 7. Upsert the comment with the marker (list with `per_page=100`, follow pagination, update the first match, create only when absent); set the outputs; call `setFailed` with the matched paths on a critical path.
 8. Fork guard: read `github.event.pull_request.head.repo.full_name`; when it differs from `github.repository`, skip the comment, write a job summary notice, and still succeed. Never use `pull_request_target` with a PR checkout.
 
-The binary arrives through Path A on the runner. Testable logic lives in `graphing-tools/action-*.ts`; the thin entrypoint lives in `.github/actions/repo-graph-action/` and joins the `tsconfig.json` include and the lint path. The action owns steps 2 to 8 above; the workflow template owns step 1 plus the trigger, permissions, and timeout.
+The entrypoint's `runAction` owns steps 2, 4, 5, 6, 7, and 8: it checks out the base SHA, scans the base on a cache miss, checks out the PR head again, diffs, upserts the comment, and applies the fork guard. The YAML owns step 1 (the `actions/checkout` of the PR head with `fetch-depth: 0`), the cache restore and save of `base.db`, the build, and the call of the entrypoint. The binary arrives through Path A on the runner. Testable logic lives in `graphing-tools/action-*.ts`; the thin entrypoint lives in `.github/actions/repo-graph-action/` and joins the `tsconfig.json` include and the lint path. The action owns steps 2 to 8 above; the workflow template owns step 1 plus the trigger, permissions, and timeout.
 
 ### C4 — Documentation
 

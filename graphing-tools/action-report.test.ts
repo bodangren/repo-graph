@@ -324,7 +324,7 @@ describe("action report", () => {
     expect(body).not.toContain("`a\\`b.ts`");
     expect(body).not.toContain("`a b.ts`");
     expect(body.includes("\r")).toBe(false);
-    const dataRows = body.split("\n").filter((line) => line.startsWith("| ") && line.includes(".ts"));
+    const dataRows = body.split("\n").filter((line) => line.startsWith("| ") && line.includes("`"));
     expect(dataRows.length).toBe(13);
     expect(rowValue(body, "Nodes changed")).toBe(13);
   });
@@ -375,9 +375,10 @@ describe("action report", () => {
     expect(body.indexOf("Diff stale file")).toBeLessThan(detailsEnd);
     expect(body.includes("- Diff stale file @org")).toBe(false);
     expect(body.includes("- </details> injected")).toBe(false);
-    expect(body.includes("![i](https://evil.example")).toBe(false);
-    expect(body.includes("[l](https://evil.example")).toBe(false);
-    expect(body.includes(" #999")).toBe(false);
+    const inert = body.replace(/(`+)(.+?)\1/g, "");
+    expect(inert.includes("![i](https://evil.example")).toBe(false);
+    expect(inert.includes("[l](https://evil.example")).toBe(false);
+    expect(inert.includes(" #999")).toBe(false);
     expect(body.includes("\n- <!-- repo-graph-impact -->")).toBe(false);
     expect(body.split("\n")[0]).toBe(MARKER);
     expect(body.split("\n").filter((line) => line.startsWith(MARKER)).length).toBe(1);

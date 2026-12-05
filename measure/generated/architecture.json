@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T02:09:43.989Z",
+  "generated_at": "2026-12-05T02:48:35.492Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1662,19 +1662,19 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/spec.md",
                 "extension": "md",
-                "size": 7980
+                "size": 9917
               },
               {
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/spec-review.md",
                 "extension": "md",
-                "size": 5896
+                "size": 7050
               },
               {
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 3061
+                "size": 4275
               },
               {
                 "type": "file",
@@ -2120,6 +2120,18 @@
             "type": "directory",
             "path": "runs/ci_cd_integration_20260528",
             "children": [
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/spec-review-b072f13.json",
+                "extension": "json",
+                "size": 21670
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/spec-review-b072f13.log",
+                "extension": "log",
+                "size": 17193
+              },
               {
                 "type": "file",
                 "path": "runs/ci_cd_integration_20260528/spec-review-f86eabf.json",
@@ -5450,7 +5462,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 189974
+            "size": 191448
           }
         ]
       },

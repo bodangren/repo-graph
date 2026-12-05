@@ -50,7 +50,8 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
 - [x] Task: Green Phase 2 fix round — same behaviours in action-github.ts and action-run.ts — implementation 8710f4d8686edba037d9635c0590b5f289dcba51 — 8710f4d
     - Evidence: `graphing-tools/action-github.ts` and `graphing-tools/action-run.ts`; implementation commit `8710f4d8686edba037d9635c0590b5f289dcba51`; targeted Red command 56 pass, 0 fail.
     - Gates: EXISTING_SET 372 pass; FULL 1575 pass, 7 skip, 0 fail; typecheck, typecheck:compat, and lint pass. Scratch mutations MU26 to MU35 all fail a named test; no survivors. The real-data probe passes in the `apps/x` subdirectory. The base scan reads the base commit, HEAD returns to the head commit, and the posted body equals `buildImpactReport` of the real `diff --json`.
-- [ ] Task: Measure - User Manual Verification Phase 2 fix round (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification Phase 2 fix round (Protocol in workflow.md) — 799badbe7b99eb04de442e1107e7135028af2a0e — 799badb
+    - Evidence: verify-notes.md; mechanical, no human sign-off.
 - [x] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md) — bcdd9b36dc648b6f069ed19181e8af026c1bec61 — bcdd9b3
     - Evidence: verify-notes.md; mechanical, no human sign-off.
 

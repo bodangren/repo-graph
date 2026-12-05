@@ -101,7 +101,7 @@ This file tracks all major tracks for the project.
 
 ## In Progress
 
-- [ ] **Track: CI/CD Integration — GitHub Action**
+- [~] **Track: CI/CD Integration — GitHub Action**
   *Link: [./tracks/ci_cd_integration_20260528/](./tracks/ci_cd_integration_20260528/)* — Create a GitHub Action that runs `repo-graph scan` on PRs, generates a dependency impact report, and comments the report on the PR.
 
 ## Upcoming Tracks

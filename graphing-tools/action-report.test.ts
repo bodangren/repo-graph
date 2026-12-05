@@ -283,7 +283,7 @@ describe("action report", () => {
     expect(body).not.toContain("\\");
   });
 
-  it("RP-9 hostile paths keep the table structure and the unescaped form is absent", async () => {
+  it("RP-9 hostile paths render inert with a longer delimiter run and visible control escapes", async () => {
     const { buildImpactReport } = await loadReport();
     const body = buildImpactReport({
       ref: "abc123",
@@ -291,22 +291,42 @@ describe("action report", () => {
       files: [
         { path: "a|b.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
         { path: "a`b.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "a``b.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "`lead.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "trail.ts`", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "@org/team.md", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "<!--x.md", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "[l](u).md", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "![i](u).md", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "#1.md", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
         { path: "a<b>.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "a\rb.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
         { path: "a\nb.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
       ],
       unknown: 0,
       ignored: 0,
-      totals: { nodes: { added: 0, removed: 0, changed: 4 }, edges: { added: 0, removed: 0 } },
+      totals: { nodes: { added: 0, removed: 0, changed: 13 }, edges: { added: 0, removed: 0 } },
       warnings: [],
     });
     expect(body).toContain("`a\\|b.ts`");
-    expect(body).toContain("`a\\`b.ts`");
+    expect(body).toContain("``a`b.ts``");
+    expect(body).toContain("```a``b.ts```");
+    expect(body).toContain("`` `lead.ts ``");
+    expect(body).toContain("``trail.ts` ``");
+    expect(body).toContain("`@org/team.md`");
+    expect(body).toContain("`<!--x.md`");
+    expect(body).toContain("`[l](u).md`");
+    expect(body).toContain("`![i](u).md`");
+    expect(body).toContain("`#1.md`");
     expect(body).toContain("`a<b>.ts`");
-    expect(body).toContain("`a b.ts`");
-    expect(body).not.toContain("a|b.ts");
-    const hostileRows = body.split("\n").filter((line) => line.startsWith("| `a"));
-    expect(hostileRows.length).toBe(4);
-    expect(rowValue(body, "Nodes changed")).toBe(4);
+    expect(body).toContain("`a\\u000db.ts`");
+    expect(body).toContain("`a\\u000ab.ts`");
+    expect(body).not.toContain("`a\\`b.ts`");
+    expect(body).not.toContain("`a b.ts`");
+    expect(body.includes("\r")).toBe(false);
+    const dataRows = body.split("\n").filter((line) => line.startsWith("| ") && line.includes(".ts"));
+    expect(dataRows.length).toBe(13);
+    expect(rowValue(body, "Nodes changed")).toBe(13);
   });
 
   it("RP-10 two calls on one fixture give equal bytes and the source uses no clock or random", async () => {
@@ -336,5 +356,206 @@ describe("action report", () => {
     }
     expect(message.length).toBeGreaterThan(0);
     expect(message).toMatch(/totals/i);
+  });
+
+  it("RP-12 warnings are neutralised so no mention tag link image heading or marker stays live", async () => {
+    const { buildImpactReport } = await loadReport();
+    const fixture = baseFixture();
+    fixture["warnings"] = [
+      "Diff stale file @org/team.ts; counts are exact.",
+      "</details> injected @org/ops ![i](https://evil.example/p.png) [l](https://evil.example) #999",
+      "<!-- repo-graph-impact -->",
+    ];
+    const body = buildImpactReport(fixture);
+    const detailsStart = body.indexOf("<details>");
+    const detailsEnd = body.indexOf("</details>");
+    expect(detailsStart).toBeGreaterThanOrEqual(0);
+    expect(detailsEnd).toBeGreaterThan(detailsStart);
+    expect(body.indexOf("Diff stale file")).toBeGreaterThan(detailsStart);
+    expect(body.indexOf("Diff stale file")).toBeLessThan(detailsEnd);
+    expect(body.includes("- Diff stale file @org")).toBe(false);
+    expect(body.includes("- </details> injected")).toBe(false);
+    expect(body.includes("![i](https://evil.example")).toBe(false);
+    expect(body.includes("[l](https://evil.example")).toBe(false);
+    expect(body.includes(" #999")).toBe(false);
+    expect(body.includes("\n- <!-- repo-graph-impact -->")).toBe(false);
+    expect(body.split("\n")[0]).toBe(MARKER);
+    expect(body.split("\n").filter((line) => line.startsWith(MARKER)).length).toBe(1);
+    const checked = body.split("\n").filter((line) => line.startsWith("- ") || line.startsWith("| "));
+    for (const line of checked) {
+      const stripped = line.replace(/(`+)(.+?)\1/g, "");
+      expect(stripped.match(/(?<!\\)[@#<\[!]/)).toBe(null);
+    }
+  });
+
+  it("RP-13 lone CR LF NUL and C0 C1 controls render as visible escapes and the marker stays first and unique", async () => {
+    const { buildImpactReport } = await loadReport();
+    const body = buildImpactReport({
+      ref: "abc123",
+      committed: false,
+      files: [
+        { path: "a\rb.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "c\nd.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "e\u0000f.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "g\u0001h.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "i\u0085j.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+        { path: "<!-- repo-graph-impact -->.ts", gitStatus: "M", status: "modified", nodes: { added: 0, removed: 0, changed: 1 }, edges: { added: 0, removed: 0 } },
+      ],
+      unknown: 0,
+      ignored: 0,
+      totals: { nodes: { added: 0, removed: 0, changed: 6 }, edges: { added: 0, removed: 0 } },
+      warnings: [],
+    });
+    expect(body).toContain("`a\\u000db.ts`");
+    expect(body).toContain("`c\\u000ad.ts`");
+    expect(body).toContain("`e\\u0000f.ts`");
+    expect(body).toContain("`g\\u0001h.ts`");
+    expect(body).toContain("`i\\u0085j.ts`");
+    expect(body.includes("\r")).toBe(false);
+    expect(body.includes("\u0000")).toBe(false);
+    expect(body.includes("\u0001")).toBe(false);
+    expect(body.includes("\u0085")).toBe(false);
+    const dataRows = body.split("\n").filter((line) => line.startsWith("| ") && line.includes(".ts"));
+    expect(dataRows.length).toBe(6);
+    expect(body.split("\n")[0]).toBe(MARKER);
+    expect(body.split("\n").filter((line) => line.startsWith(MARKER)).length).toBe(1);
+  });
+
+  it("RP-14 the details block has a blank line after the summary plus a header and delimiter row", async () => {
+    const { buildImpactReport } = await loadReport();
+    const body = buildImpactReport(baseFixture());
+    expect(body).toContain("<summary>Full diff</summary>\n\n");
+    expect(body).toContain("| File | Status | Nodes | Edges |");
+    expect(body).toMatch(/\|\s*-+\s*\|\s*-+\s*\|\s*-+\s*\|\s*-+\s*\|/);
+    const summaryIndex = body.indexOf("<summary>Full diff</summary>");
+    const headerIndex = body.indexOf("| File | Status | Nodes | Edges |");
+    const firstRowIndex = body.indexOf("| `src/a.ts`");
+    expect(headerIndex).toBeGreaterThan(summaryIndex);
+    expect(firstRowIndex).toBeGreaterThan(headerIndex);
+  });
+
+  it("RP-15 all-null counts read unknown not zero in the rows and the outputs", async () => {
+    const { buildImpactReport, summarizeChanges } = await loadReport();
+    const fixture = {
+      ref: "abc123",
+      committed: false,
+      files: [
+        { path: "src/null-a.ts", gitStatus: "M", status: "modified", nodes: { added: null, removed: null, changed: null }, edges: { added: null, removed: null }, deltaReason: "scan-current" },
+        { path: "src/null-b.ts", gitStatus: "M", status: "modified", nodes: { added: null, removed: null, changed: null }, edges: { added: null, removed: null }, deltaReason: "scan-current" },
+      ],
+      unknown: 0,
+      ignored: 0,
+      totals: { nodes: { added: 0, removed: 0, changed: 0 }, edges: { added: 0, removed: 0 } },
+      warnings: ["Diff stale file src/null-a.ts; counts are null."],
+    };
+    const body = buildImpactReport(fixture);
+    expect(body).toContain("| Nodes added | n/a |");
+    expect(body).toContain("| Nodes removed | n/a |");
+    expect(body).toContain("| Nodes changed | n/a |");
+    expect(body).toContain("| Edges added | n/a |");
+    expect(body).toContain("| Edges removed | n/a |");
+    expect(summarizeChanges(fixture)).toEqual({ nodesChanged: "unknown", edgesChanged: "unknown" });
+    expect(body.toLowerCase()).toContain("unknown");
+  });
+
+  it("RP-16 the affected list holds no duplicate entries with source before test", async () => {
+    const { buildImpactReport } = await loadReport();
+    const body = buildImpactReport({
+      ref: "abc123",
+      committed: false,
+      files: [
+        { path: "src/a.ts", gitStatus: "M", status: "modified", nodes: { added: 1, removed: 0, changed: 0 }, edges: { added: 0, removed: 0 } },
+        { path: "src/b.ts", gitStatus: "M", status: "modified", nodes: { added: 1, removed: 0, changed: 0 }, edges: { added: 0, removed: 0 } },
+      ],
+      unknown: 0,
+      ignored: 0,
+      totals: { nodes: { added: 2, removed: 0, changed: 0 }, edges: { added: 0, removed: 0 } },
+      blastRadius: [
+        { file: "src/a.ts", dependents: [{ path: "src/api/router.ts", group: "source" }, { path: "src/other.ts", group: "source" }] },
+        { file: "src/b.ts", dependents: [{ path: "src/api/router.ts", group: "source" }, { path: "src/api/router.test.ts", group: "test" }] },
+      ],
+      warnings: [],
+    });
+    expect(body).toContain(AFFECTED_HEADING);
+    const dupeCount = body.split("- `src/api/router.ts`").length - 1;
+    expect(dupeCount).toBe(1);
+    expect(body.indexOf("- `src/api/router.ts`")).toBeLessThan(body.indexOf("- `src/api/router.test.ts`"));
+  });
+
+  it("RP-17 the exact cap boundary holds rows survive and no lone surrogate remains", async () => {
+    const { buildImpactReport } = await loadReport();
+    const totals = { nodes: { added: 0, removed: 0, changed: 0 }, edges: { added: 0, removed: 0 } };
+    function makeFiles(count: number): Array<Record<string, unknown>> {
+      const files: Array<Record<string, unknown>> = [];
+      for (let index = 0; index < count; index++) {
+        files.push({
+          path: `src/m-${String(index).padStart(4, "0")}.ts`,
+          gitStatus: "M",
+          status: "modified",
+          nodes: { added: 1, removed: 0, changed: 0 },
+          edges: { added: 1, removed: 0 },
+        });
+      }
+      return files;
+    }
+    const loneSurrogate = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+    let files = makeFiles(700);
+    let uncapped = buildImpactReport({ ref: "x", files, totals, warnings: [] }, { maxLength: 500000 });
+    while (uncapped.length < 60000) {
+      files.push({
+        path: `src/m-extra-${files.length}.ts`,
+        gitStatus: "M",
+        status: "modified",
+        nodes: { added: 1, removed: 0, changed: 0 },
+        edges: { added: 1, removed: 0 },
+      });
+      uncapped = buildImpactReport({ ref: "x", files, totals, warnings: [] }, { maxLength: 500000 });
+    }
+    while (uncapped.length > 60000) {
+      files.pop();
+      uncapped = buildImpactReport({ ref: "x", files, totals, warnings: [] }, { maxLength: 500000 });
+    }
+    const need = 60000 - uncapped.length;
+    if (need > 0) {
+      const last = files[files.length - 1] as Record<string, unknown>;
+      last["path"] = `${String(last["path"])}${"x".repeat(need)}`;
+      uncapped = buildImpactReport({ ref: "x", files, totals, warnings: [] }, { maxLength: 500000 });
+    }
+    expect(uncapped.length).toBe(60000);
+    const exact = buildImpactReport({ ref: "x", files, totals, warnings: [] });
+    expect(exact.length).toBe(60000);
+    expect(exact).not.toContain("Report truncated");
+    expect(exact.split("\n")[0]).toBe(MARKER);
+    const last2 = files[files.length - 1] as Record<string, unknown>;
+    last2["path"] = `${String(last2["path"])}y`;
+    const over = buildImpactReport({ ref: "x", files, totals, warnings: [] }, { maxLength: 500001 });
+    expect(over.length).toBe(60001);
+    const capped = buildImpactReport({ ref: "x", files, totals, warnings: [] });
+    expect(capped.length).toBeLessThanOrEqual(60000);
+    expect(capped).toContain("Report truncated");
+    expect(capped.split("\n")[0]).toBe(MARKER);
+    expect(capped).toContain("| `src/");
+    expect(loneSurrogate.test(capped)).toBe(false);
+    const huge = buildImpactReport(
+      {
+        ref: "x",
+        files: [{ path: `src/${"x".repeat(69900)}.ts`, gitStatus: "M", status: "modified", nodes: { added: 1, removed: 0, changed: 0 }, edges: { added: 1, removed: 0 } }],
+        totals,
+        warnings: [],
+      }
+    );
+    expect(huge.length).toBeLessThanOrEqual(60000);
+    expect(huge).toContain("Report truncated");
+    expect(huge).not.toContain("x".repeat(100));
+    expect(loneSurrogate.test(huge)).toBe(false);
+    const dependents: Array<{ path: string; group: string }> = [];
+    for (let index = 0; index < 400; index++) {
+      dependents.push({ path: `src/dep-${index}-\u{1F4E6}.ts`, group: index % 2 === 0 ? "source" : "test" });
+    }
+    const emojiFixture = { ref: "x", files: makeFiles(5), totals, blastRadius: [{ file: "src/a.ts", dependents }], warnings: [] };
+    for (let max = 300; max < 360; max++) {
+      const cut = buildImpactReport(emojiFixture, { maxLength: max });
+      expect(loneSurrogate.test(cut)).toBe(false);
+    }
   });
 });

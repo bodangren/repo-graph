@@ -146,3 +146,27 @@ Base HEAD is `fe8e205` (Green `26a2a4b` with the `c44af52`, `44e9235` Red record
 Notes on the rows. The real diff reports 2 modified files (`cli.ts`, `util.ts`) with all-null counts (`scan-current`), totals 0/0/0, and a 2-entry `blastRadius` (`util.ts` 1 dependent, `cli.ts` 0). The injected `runCli` spawns the real CLI with the scratch repo as cwd; the fake client stores comments in memory. The cache-miss scan ran against the scratch PR tree into the scratch base-DB copy, which is the documented shape of a miss (the workflow checks out the base commit first). The `setFailed` message starts with `repo-graph: critical impact in 1 path(s): ` exactly. The `heavy-run.sh` null-byte warnings are wrapper noise. The (d) file count is 8, not 4: the range `5371133..HEAD` also holds the sanctioned fix-round-2 changes to the Phase 1 modules; no other production file changed.
 
 Results match the Phase 2 plan. No row failed, none skipped.
+
+## Phase 2 fix round — working directory, checkout order, identity, fork summary
+
+This section records mechanical verification. It claims no human sign-off.
+
+Base HEAD is `b332776` (Green `8710f4d` with the `6c6cc8e`, `3fc063a` Red records). Scratch root is `/home/daniebo/.cache/repo-graph-scratch/ci-p2x`. No file went to `/tmp`, nothing was written into the repo root, and repo-graph never ran on the Reading Advantage monorepo. Scans and the full suite ran through heavy-run; the probe script (outside the repo) imports `runAction` from `action-run.ts`, spawns the real CLI (`bun graphing-tools/repo-graph.ts`) and real `git`, and uses a fake GitHub client that records calls. The scratch git project lives in `apps/x` (10 `.ts` files plus `tsconfig.json`), committed as base `e18667d`, then 2 files edited and committed as head `255e7d6`.
+
+| Check | Result | Receipt |
+|---|---|---|
+| Red command `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` through heavy-run | Pass | 56 pass, 0 fail, 286 expect calls, 2 files (37 Phase 2 tests plus 19 fix-round tests: the task brief cites the pre-fix-round 37) |
+| `EXISTING_SET` (15 strategy files) through heavy-run | Pass | 372 pass, 0 fail, 15 files |
+| `bun test` through heavy-run | Pass | 1,575 pass, 7 skip, 0 fail, 47,579 expect calls, 1,582 tests, 78 files (1,519 pre-existing plus the 56 action tests: the brief cites the pre-fix-round 1,556) |
+| `bun run typecheck`, `typecheck:compat`, `lint` through heavy-run | Pass | All exit 0 |
+| Cache miss: checkout base, scan, restore head, diff, comment | Pass | Call order `git checkout --detach <base>`, `cli scan`, `git checkout --detach <head>`, `cli diff`; base DB holds 26 nodes (non-zero, scanned from the base commit); `git rev-parse HEAD` equals the head commit afterwards; exit 0; 1 `createComment`; body equals `buildImpactReport` of the real `diff --json` |
+| Cache hit: no checkout and no scan | Pass | Only one `cli diff` call; 0 scans; 0 git calls; exit 0 |
+| Scan failure restores HEAD and carries stderr | Pass | Exit 4, `failed: true`; HEAD back on the head commit; `setFailed` text starts `Scan failed with exit 4: Stage project_discovery: 0ms; RSS 132 MiB` (the real scan stderr, control characters escaped) |
+| Identity: only a Bot leading-marker comment updates | Pass | Human leading-marker plus Bot mid-body marker: 0 updates, 1 create. Bot mid-body marker alone: 0 updates, 1 create. Bot leading-marker comment: 1 update of its id, 0 creates |
+| Fork head posts nothing and writes the summary | Pass | Exit 0; 0 client calls; summary starts `Fork PR: fork/r is not o/r; skipping the PR comment` and appends the full report |
+| Critical path with `fail-on-impact: true` fails once | Pass | Exit 1, `failed: true`, one `setFailed`: `repo-graph: critical impact in 1 path(s): cli.ts`; with `false`: exit 0 and no `setFailed` call |
+| `git diff 89c14e9..HEAD --stat -- graphing-tools/` | Pass | 8 files: `action-github.ts`, `action-run.ts` and the two test files (new), plus `action-inputs.ts`, `action-inputs.test.ts`, `action-report.ts`, `action-report.test.ts` (fix round 2: leading-star matcher, warning pipe, notice separation); `diff.ts` unchanged |
+
+Notes on the rows. The real diff reports 2 modified files (`apps/x/cli.ts` and `apps/x/util.ts`) with all-null counts (`scan-current`), totals 0/0/0. The run under test performs its own base checkout and head restore through the injected runner; the probe's own `git rev-parse` calls only read state. The scan-failure run points the base DB at a missing directory so the real scan exits non-zero; the run restores the head commit through the injected runner and the failure text carries the trimmed, escaped scan stderr. The identity result follows the shipped rule: a comment matches only when its trimmed body starts with the marker, its author type is `Bot`, and its id is finite — the human leading-marker comment matches no rule, so a create follows. The fork summary carries the notice plus the full report body. The (d) file count is 8, not 4: the range `89c14e9..HEAD` also holds the sanctioned fix-round-2 changes to the Phase 1 modules; no other production file changed.
+
+Results match the Phase 2 fix-round plan. No row failed, none skipped.

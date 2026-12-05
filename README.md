@@ -52,6 +52,21 @@ repo-graph stats graph.db
 
 Other verbs: `repo-graph explore <db> <query>` for agent graph search, `repo-graph affected <db> [file...]` for changed-file downstream impact, `repo-graph impact <db> <node-or-file>` for symbol blast radius, and `repo-graph install-hooks [--path <git-dir>]` for git hook setup.
 
+### Graph export
+
+Export a selected graph as Graphviz DOT or as an interactive HTML page:
+
+```text
+repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]
+repo-graph export-html <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>] [--title <title>]
+```
+
+`--package`, `--node-type`, and `--edge-type` may repeat. Package and node filters select nodes; edge filters select edges between selected nodes. By default, export writes only the document to stdout. `--output` (or `-o`) resolves relative paths from the current directory, creates parent directories, and atomically replaces the target with a same-directory temporary file. It refuses the database file, including a symlink to it, and an existing directory; each refusal exits 2 with `Refused --output <path>: it is the database file.` or `Refused --output <path>: it is a directory.` A successful file write prints `Wrote <absolute-path>: <n> nodes, <m> edges` to stderr.
+
+`--from` accepts a node id, an exact or unique partial name, or a file basename. `--depth` sets the closure distance (default 1; values above 10 clamp to 10). Node labels above 200 code points are truncated to 199 code points plus an ellipsis. HTML export creates one self-contained page with inline code and styles, search, a legend, zoom, pan, and node details. It uses no network, CDN, or external library, so it works offline. Large graphs use a bounded layout.
+
+Export exit codes: `0` means success, an empty result, or a depth clamp; `1` means no `--from` match; `2` means a usage error, missing database, ambiguous `--from`, or refused `--output`; `4` means a runtime error, such as a failed write.
+
 ### Diff (changed nodes and blast radius)
 
 Compare changed TypeScript paths with the graph as last scanned:

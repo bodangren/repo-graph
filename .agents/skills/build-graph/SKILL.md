@@ -61,7 +61,13 @@ repo-graph audit <db> [--json] [--docs] [--include-internal]
 repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
 repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
 repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
+repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]
+repo-graph export-html <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>] [--title <title>]
 ```
+
+`export-dot` writes a directed Graphviz document. `export-html` writes one self-contained page with inline code and styles, search, a legend, zoom, pan, and node details. The page needs no network, CDN, or external library. Large graphs use a bounded layout. Both verbs support repeatable package, node-type, and edge-type filters. `--from` accepts a node id, exact or unique partial name, or file basename; `--depth` defaults to 1 and clamps above 10. Node labels are capped at 200 code points.
+
+Without `--output`, each document goes to stdout. `--output` / `-o` creates parent folders and atomically replaces a file with a same-directory temporary file. The command refuses the database file, including a symlink, and an existing directory. A successful write reports the absolute path and node and edge counts on stderr.
 
 `REPO_GRAPH_MAX_RSS_MB` sets the process RSS limit in MiB (default `4096`).
 Set `0` or `off` to disable the guard. An empty value uses the default; an

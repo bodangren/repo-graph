@@ -315,6 +315,15 @@ The `diff` verb uses these codes:
 | 2 | `diff` usage, git ref, missing database, project root, or parse-closure budget error. |
 | 4 | `diff` runtime error or unreadable (corrupt) database. |
 
+Both export verbs use these codes:
+
+| Code | Meaning |
+|------|---------|
+| 0 | `export-dot` and `export-html`: success, empty result, or depth clamp. |
+| 1 | `export-dot` and `export-html`: `--from` has no match. |
+| 2 | `export-dot` and `export-html`: usage error, missing database, ambiguous `--from`, or refused `--output`. |
+| 4 | `export-dot` and `export-html`: runtime error, such as a failed write. |
+
 ## Schema
 
 ```sql
@@ -349,3 +358,19 @@ if [ -n "$CHANGED" ]; then
   repo-graph update ./graph.db $CHANGED
 fi
 ```
+
+### `export-dot` (Graphviz DOT)
+
+```text
+repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]
+```
+
+Write a directed Graphviz graph to stdout, or use `--output` / `-o` to create parent folders and atomically replace a file. A successful file write reports the absolute path and node and edge counts on stderr. The command refuses the database file, including a symlink to it, and an existing directory. Repeated package, node-type, and edge-type filters select nodes and edges. `--from` accepts an id, exact or unique partial name, or file basename; `--depth` defaults to 1 and clamps values above 10. Node labels are capped at 200 code points.
+
+### `export-html` (interactive graph)
+
+```text
+repo-graph export-html <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>] [--title <title>]
+```
+
+Write one self-contained HTML page to stdout or an atomically replaced file. The page has inline code and styles, search, a node-type legend, zoom, pan, and node details. It uses no network, CDN, or external library. Large graphs use a bounded layout. The filter and output rules match `export-dot`.

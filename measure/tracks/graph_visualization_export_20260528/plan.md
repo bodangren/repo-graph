@@ -148,17 +148,27 @@ Receipts, docs, docs test, performance, size, coverage, binary, and generated do
     - [x] Pin the verb sections and Exit Codes in `graphing-tools/README.md`
     - [x] Pin the verbs in the build-graph skill
 
-- [~] Task: Green Phase 4 — acceptance and hardening
+- [x] Task: Green Phase 4 — acceptance and hardening — 2dd7d68
     - [x] Update `README.md`, `graphing-tools/README.md`, and the build-graph skill — 2dd7d68
         - Evidence: documentation commit 2dd7d686a4aa0efc6e752d55be29ddff00564d15; `bun test graphing-tools/export-docs.test.ts` 16 pass, 0 fail.
-    - [ ] Record receipt R1: DOT time on the synthetic 10 000-node database (target 5 s, advisory)
-    - [ ] Record receipt R2: headless Chrome opens the 5k-node page with the network off and `data-rendered` matches
-    - [ ] Record receipt R3: per-file line coverage of the new modules from `bun test --coverage` (target 80 percent, advisory)
-    - [ ] Record receipt R4: pipe smoke (`| wc -c` equals file size plus 1) with the HTML time
-    - [ ] Record receipt R5: compiled-binary smoke (`bun run build`, DOT and HTML exits, refusal keeps the copy hash)
-    - [ ] Record receipt R6: optional `dot -Tsvg` (record `absent, skipped` when `dot` is missing)
-    - [ ] Record receipt R7: run `bun run generate`, commit `measure/generated/architecture.json`, then run `bun run check` and `git diff --exit-code measure/generated/`
-    - [ ] Run `bun test` (0 failures), rebuild, install, and smoke-test DOT and HTML exports
-    - [ ] Commit: `feat(export): harden graph visualization export`
+    - [x] Record receipt R1: DOT time on the synthetic 10 000-node database (target 5 s, advisory) — fdc9268
+        - Evidence: exit 0, wall 0:00.37, peak 212,956 kB; 1,760,062 bytes.
+    - [x] Record receipt R2: headless Chrome opens the 5k-node page with the network off and `data-rendered` matches — fdc9268
+        - Evidence: exit 0; DOM holds `data-rendered="5000"`.
+    - [x] Record receipt R3: per-file line coverage of the new modules from `bun test --coverage` (target 80 percent, advisory) — fdc9268
+        - Evidence: 257 pass, 0 fail; export-dot/filter/html-client/html/layout 100% lines, export-output 96.77%.
+    - [x] Record receipt R4: pipe smoke (`| wc -c` equals file size plus 1) with the HTML time — fdc9268
+        - Evidence: pipe 1,558,505 against file 1,558,504; HTML wall 0:01.20.
+    - [x] Record receipt R5: compiled-binary smoke (`bun run build`, DOT and HTML exits, refusal keeps the copy hash) — fdc9268
+        - Evidence: build exit 0; binary DOT and HTML exit 0 and byte-equal; refusal exit 2, hash unchanged.
+    - [x] Record receipt R6: optional `dot -Tsvg` (record `absent, skipped` when `dot` is missing) — fdc9268
+        - Evidence: `dot` absent; recorded as `absent, skipped`.
+    - [x] Record receipt R7: run `bun run generate`, commit `measure/generated/architecture.json`, then run `bun run check` and `git diff --exit-code measure/generated/` — fdc9268
+        - Evidence: generate exit 0, committed `f1542fb` and `0197505`; `git diff --exit-code measure/generated/` exit 0.
+    - [x] Run `bun test` (0 failures), rebuild, install, and smoke-test DOT and HTML exports — fdc9268
+        - Evidence: FULL 1,492 pass, 7 skip, 0 fail; installed binary sha256 matches `./bin/repo-graph`; `--version`, scan, DOT, HTML, `stats` exit 0.
+    - [x] Commit: `feat(export): harden graph visualization export`
+        - Evidence: no code change in Phase 4; docs commit 2dd7d68.
 
-- [ ] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md) — fdc9268
+    - Evidence: verify-notes.md; mechanical, no human sign-off.

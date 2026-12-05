@@ -29,7 +29,8 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
     - Evidence: Red fix-round-2 tests at `d12dec65e0fd3b5c0a7b88dc58ef06c754aa516d` (d12dec6); IN-8 (leading-star exact pairs plus a naive recursive differential over thousands of pattern/path combinations), RP-18 (pipe-escaped warnings keep the details table at five columns), RP-19 (truncation notice on its own paragraph after a blank line); Red command 24 pass, 3 fail with every failure in the two new-test files; `bun run typecheck` green; EXISTING_SET 372 pass; FULL failures only in the two test files.
 - [x] Task: Green Phase 1 fix round 2 — leading-star matcher, warning pipe, notice separation — implementation 1582f317e680e814512fcb1972de5dc4949c9e05 — 1582f31
     - Evidence: `graphing-tools/action-inputs.ts` seeds the `star` token at position zero; `graphing-tools/action-report.ts` escapes warning pipes and separates truncation notices. Implementation commit `1582f317e680e814512fcb1972de5dc4949c9e05`; targeted 27 pass; EXISTING_SET 372 pass; FULL 1519 pass, 7 skip, 0 fail; typecheck, compatibility typecheck, lint, generate, and doctor pass. Scratch mutations fail IN-8, IN-5/IN-8, RP-18, and RP-19. F4 adversarial glob: 18.6 ms.
-- [ ] Task: Measure - User Manual Verification Phase 1 fix round 2 (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification Phase 1 fix round 2 (Protocol in workflow.md) — 0e8242823dbbf478e9fc9f583db7435ff9b404ff — 0e82428
+    - Evidence: verify-notes.md; mechanical, no human sign-off.
 - [x] Task: Measure - User Manual Verification Phase 1 fix round (Protocol in workflow.md) — 164e60008d0d6f4a0fa7b68c67c374feb30be4c2 — 164e600
     - Evidence: verify-notes.md; mechanical, no human sign-off.
 - [x] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md) — 7ecec28

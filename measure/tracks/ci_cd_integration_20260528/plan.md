@@ -87,4 +87,5 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
     - Evidence: R1 coverage 100.00/100.00/100.00/95.19 for the four action modules (entry.ts 68.65 outside the list); R2 5,000 files scanned in 5.14 s wall and 892.5 MiB peak RSS, exit 0; R3 build exit 0, `--version` 0.1.0, small scan exit 0, small diff exit 0 with JSON. R4 stays an open later gate.
 - [x] Task: Install the built binary and smoke-test the action steps — 1345961a9b6aa367d297b794645211ba9b59e2a1 — 1345961
     - Evidence: installed binary updated from `14e31424...` to `3fa60f8d...` with the old copy kept at `/home/daniebo/.cache/repo-graph-scratch/p4-install/repo-graph.prev`; the entrypoint smoke test exits 0 with one comment, the three outputs, and a summary file.
-- [~] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md) — a979aeffa7629cbda93dc6a240dc26165cbdcdec — a979aef
+    - Evidence: verify-notes.md; mechanical, no human sign-off.

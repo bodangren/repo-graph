@@ -1247,7 +1247,7 @@ describe("entrypoint contract", () => {
       deps.setFailed("first\nsecond");
     } finally {
       process.stdout.write = originalWrite;
-      process.exitCode = previousExitCode;
+      process.exitCode = previousExitCode ?? 0;
     }
     const line = chunks.join("");
     expect(line).toContain("::error::first%0Asecond");

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T17:26:07.592Z",
+  "generated_at": "2026-12-05T18:41:26.521Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1734,7 +1734,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 13113
+                "size": 13234
               },
               {
                 "type": "file",
@@ -1746,7 +1746,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/verify-notes.md",
                 "extension": "md",
-                "size": 21495
+                "size": 26843
               }
             ]
           }
@@ -2677,6 +2677,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-c-ux-api-27a74b2.log",
                 "extension": "log",
                 "size": 7270
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/jr-green-ac866ee.log",
+                "extension": "log",
+                "size": 7969
               },
               {
                 "type": "file",

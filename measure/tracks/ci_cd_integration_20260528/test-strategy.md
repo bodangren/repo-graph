@@ -206,6 +206,18 @@ MU1 sum null counts as 0 (RP-4, RP-11, RP-15 fail). MU2 build the rows from `fil
 
 Round 1 reviews found blockers in the report text path (Review A B1, Review B F1 to F3, Review C N1, N2). The fix round rewrites RP-9 and adds RP-12 (warnings neutralised), RP-13 (CR and control characters), RP-14 (details block renders: blank line after the summary, a header and delimiter row), RP-15 (all-null counts read unknown, not zero; outputs are the string `unknown`), RP-16 (no duplicate affected entries), and RP-17 (exact cap boundary and arithmetic) with falsifiers MU45 to MU52. Spec C2 carries the corrected code-span rule, the control-escape rule, the warning neutralisation rule, and the `unknown` outputs.
 
+### 8.2 Phase 1 fix round 2 (leading-star matcher, warning pipe, notice separation)
+
+Round 2 re-reviews at 5371133 failed all three lanes on one blocker: the fix-round DP matcher never seeds position 0 for the `star` token, so `*.ts` misses `a.ts` and `**/*.ts` misses a root-level file (Review A N3, Review B F11, Review C C1; the MU5 survivor and the star-seed control both survive). Review C adds C2 (a warning with a pipe becomes a details-table row) and C3 (the truncation notice joins the last warning bullet). The fix round adds IN-8, RP-18, and RP-19 with no change to any existing assertion.
+
+| ID | File | Asserts | Red now | Falsified by |
+|----|------|---------|---------|--------------|
+| IN-8 | action-inputs.test.ts | Leading-star exact pairs (positive: `*.ts` vs `a.ts`, `*.tsx` vs `App.tsx`, `*.md` vs `readme.md`, `*/router.ts` vs `src/router.ts`, `**/*.ts` vs `a.ts`, `**/*.ts` vs `src/deep/a.ts`, `src/**` vs `src/a.ts`; negative: `*.ts` vs `src/a.ts`, `*/router.ts` vs `a/b/router.ts`, `*.ts` vs `a.tsx`) plus a differential property: an independent naive recursive matcher in the test file (star holds any text except `/`, globstar holds any text, `?` holds one character except `/`, `**/` is an optional directory prefix; both sides normalized per spec) compared against `matchesCriticalPath` over thousands of pattern/path combinations, deterministic, under 2 seconds. | fails | star seed removed (IN-8 fails); MU5: `*` matches `/` (IN-5 fails, IN-8 fires). |
+| RP-18 | action-report.test.ts | A warning with a pipe keeps the details table at five columns: `Diff stale file src/a\|b.ts` renders as a code span with an escaped pipe, `Diff stale file a\|b.ts` renders escaped outside a span; every `|` line between the details header and `</details>` splits on unescaped pipes into exactly the header column count, and no warning line holds a raw pipe. | fails | pipe escape dropped (RP-18 fails). |
+| RP-19 | action-report.test.ts | The truncation notice sits on its own paragraph: a blank line separates it from the last row or bullet, in a rows-at-cap body and in a warnings-only body. | fails | blank line dropped (RP-19 fails). |
+
+Proof ran against a spec-conformant reference in scratch (star seeded, warning pipe escaped, blank line before the notice): all 27 pass. The same tests against the committed code fail only IN-8, RP-18, and RP-19. Reference mutations: removing the star seed fails IN-8; MU5 (star matches `/`) fails IN-5 (and IN-8); dropping the pipe escape fails RP-18; dropping the blank line fails RP-19; no survivors. Pinned choices: pipes escape as `\|` in both warning shapes; the notice is preceded by exactly one blank line; the naive matcher covers only spec-pinned normalization (leading `./`, backslash) and spec-pinned tokens (`**`, `*`, `?`, literals).
+
 ## 9. Phase 2 — Comment upsert and run logic
 
 Risk: `high` (a token, a fork PR, a duplicate comment, and a wrong failure decision touch every consumer repository).

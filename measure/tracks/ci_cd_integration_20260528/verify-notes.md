@@ -473,3 +473,28 @@ The later fix line reads: "Run the scan and diff children in a safe child workin
 `bun run check` exits 1 only at its own doctor step. Typecheck, typecheck:compat, lint, build, and generate pass in that run. `generate` writes a fresh `generated_at` (`2026-12-05T22:01:37.238Z` becomes `2026-12-05T22:31:36.689Z`), so `git diff --exit-code measure/generated/` fails and doctor reports `Generated docs are stale`. No file was edited to hide this. The committed copy was restored after the run with `git checkout -- measure/generated/architecture.json`.
 
 Results match the Phase 4 fix-round plan. R4 stays an open later gate.
+
+### Phase 4 binary smoke
+
+Binary: `/home/daniebo/.local/bin/repo-graph`, sha256 `3fa60f8ddd35ab67e4350bcab6e0d2365b4739ae1a71efdd929123a6eccbd2c2`. Fixture generator: `/home/daniebo/.cache/repo-graph-scratch/p4smoke-generate.ts`. Fixture root: `/home/daniebo/.cache/repo-graph-scratch/p4smoke`. Every command ran through heavy-run with `TMPDIR=/home/daniebo/.cache/repo-graph-scratch`.
+
+Small project: 10 TypeScript files under `p4smoke/small` in a scratch git repository. The base scan ran with `REPO_GRAPH_MAX_RSS_MB=4096` and wrote `p4smoke/small.db`. It exits 0 and scans 30 nodes and 29 edges.
+
+Update: the probe edits `f2.ts` and `f7.ts`, then runs `/usr/bin/time -v -o p4smoke/update.time repo-graph update p4smoke/small.db p4smoke/small/f2.ts p4smoke/small/f7.ts` with `REPO_GRAPH_MAX_RSS_MB=4096`.
+
+| Number | Value |
+|---|---|
+| Exit code | 0 |
+| Update line | `Updated 2 files (21 → 21 nodes, 22 → 20 edges)` |
+| Wall time (`/usr/bin/time -v`) | 0.27 s |
+| Peak RSS (`/usr/bin/time -v`) | 148,328 KB (144.9 MiB) |
+
+Memory guard: 2,000 TypeScript files under `p4smoke/large/src`. The scan runs with `REPO_GRAPH_MAX_RSS_MB=1`, a limit far below the need.
+
+| Number | Value |
+|---|---|
+| Exit code | 4 |
+| Message | `memory budget exceeded at scan-batch: RSS 293 MiB > limit 1 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope` |
+| Stage | `scan-batch` |
+
+The memory guard is still in the installed binary. It stops the scan before persistence and exits 4.

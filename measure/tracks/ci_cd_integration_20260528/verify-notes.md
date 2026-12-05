@@ -392,3 +392,84 @@ Doc values equal the code:
 `bun run check` exits 1 only at its own doctor step. Typecheck, typecheck:compat, lint, build, and generate pass in that run. `generate` writes a fresh `generated_at` (`2026-12-05T21:29:47.025Z` becomes `2026-12-05T22:00:50.590Z`), so `git diff --exit-code measure/generated/` fails and doctor reports `Generated docs are stale`. The run edited no file to hide this. The committed copy was restored after the run with `git checkout -- measure/generated/architecture.json`.
 
 Results match the Phase 4 plan. R4 stays an open later gate; this section claims no live run.
+
+## Phase 4 fix round
+
+This section records mechanical verification. It claims no human sign-off. Base HEAD is `8bb352f98ac09434e440ec5a2c8c4ec20d65db78` (Red `fecbb88`, plan and strategy `f8cabab`, Green docs `66a5924`, plan `8bb352f`). Every command ran through heavy-run with `TMPDIR=/home/daniebo/.cache/repo-graph-scratch`.
+
+### Gates
+
+| Gate | Result |
+|---|---|
+| Red command `bun test graphing-tools/action-docs.test.ts` | 27 pass, 0 fail, 440 expect calls, 1 file, exit code 0 |
+| EXISTING_SET (15 files) | 372 pass, 0 fail, 10,663 expect calls, 15 files, exit 0 |
+| FULL `bun test` | 1,638 pass, 7 skip, 0 fail, 48,216 expect calls, 80 files, exit 0 |
+| `bun run typecheck` and `bun run typecheck:compat` | Exit 0 |
+| `bun run lint` | Exit 0; the one known warning that ESLint ignores `entry.ts`, covered by `tsc` |
+| `bun run build` | Exit 0; the binary sha256 stays `3fa60f8ddd35ab67e4350bcab6e0d2365b4739ae1a71efdd929123a6eccbd2c2` |
+| `bun run doctor` | Exit 0 |
+
+### Render check
+
+Tool: `pandoc 3.7.0.2`, `pandoc -f gfm docs/ci-cd.md -t html`. No tool was installed.
+
+| Line | Visible text in the HTML | Angle-bracket value kept |
+|---|---|---|
+| Action reference | `bodangren/repo-graph/.github/actions/repo-graph-action@<sha>` | Yes |
+| Cache key | `repo-graph-<os>-<base-sha>` | Yes |
+| Marker | `<!-- repo-graph-impact -->` | Yes |
+
+Each value sits in a `<code>` element with escaped brackets (`&lt;sha&gt;`, `&lt;os&gt;`, `&lt;base-sha&gt;`, `&lt;!-- repo-graph-impact --&gt;`), so GFM shows the full text. A grep of the HTML for a raw `<sha>` or a raw `<!-- repo-graph-impact -->` outside a code span gives no hit. No visible raw tag remains.
+
+### Claim check
+
+The Security posture residual reads verbatim:
+
+> Pull-request .env residual: The compiled scan and diff children read a .env file in their working directory. A .env file can set GIT_CONFIG_GLOBAL, GIT_DIR, GIT_WORK_TREE, or REPO_GRAPH_MAX_RSS_MB. A committed config can set `core.fsmonitor`, and git then runs that value as a hook. The child environment holds no token variable because `runProcess` drops every variable whose name matches `/TOKEN/i`. Injected child code can read the parent process environment through `/proc` on Linux. The token is therefore not isolated from a same-repo pull request.
+
+The later fix line reads: "Run the scan and diff children in a safe child working directory. Keep the directory outside the pull-request tree."
+
+`grep -i "no token is reachable\|credential-less\|token is safe\|token is isolated from" docs/ci-cd.md` gives no hit. The guide never says the token is isolated.
+
+`grep -i "verified\|windows\|minutes\|posted" docs/ci-cd.md` gives two hits, and neither is a live claim.
+
+| Hit | Context | Verdict |
+|---|---|---|
+| line 27 `The job stops after 10 minutes.` | The workflow timeout | True, not a live run claim |
+| line 37 `... writes bin/repo-graph.exe on Windows.` | The Windows binary name | True, not a "verified on Windows" claim |
+
+### Inputs and outputs
+
+`action.yml` declares six inputs and three outputs. Every id appears in `docs/ci-cd.md` inside a code span.
+
+| Kind | Id | In a code span |
+|---|---|---|
+| Input | `base-ref` | Yes |
+| Input | `working-directory` | Yes |
+| Input | `github-token` | Yes |
+| Input | `comment-on-pr` | Yes |
+| Input | `fail-on-impact` | Yes |
+| Input | `critical-paths` | Yes |
+| Output | `nodes-changed` | Yes |
+| Output | `edges-changed` | Yes |
+| Output | `impact-report` | Yes |
+
+### Diff and unchanged product
+
+`git diff --stat 671a959..HEAD`:
+
+```
+ docs/ci-cd.md                                      |  70 +++++----
+ graphing-tools/action-docs.test.ts                 | 166 +++++++++++++++++++--
+ measure/tracks/ci_cd_integration_20260528/plan.md  |   6 +
+ .../ci_cd_integration_20260528/test-strategy.md    |  16 +-
+ 4 files changed, 211 insertions(+), 47 deletions(-)
+```
+
+`git diff --stat 70d15b7..HEAD -- graphing-tools/action-*.ts .github package.json` shows one path, `graphing-tools/action-docs.test.ts` (+584), which is the Phase 4 docs test. The four action modules (`action-inputs.ts`, `action-report.ts`, `action-github.ts`, `action-run.ts`), `action.yml`, `entry.ts`, the workflow, and `package.json` are unchanged.
+
+### `bun run check`
+
+`bun run check` exits 1 only at its own doctor step. Typecheck, typecheck:compat, lint, build, and generate pass in that run. `generate` writes a fresh `generated_at` (`2026-12-05T22:01:37.238Z` becomes `2026-12-05T22:31:36.689Z`), so `git diff --exit-code measure/generated/` fails and doctor reports `Generated docs are stale`. No file was edited to hide this. The committed copy was restored after the run with `git checkout -- measure/generated/architecture.json`.
+
+Results match the Phase 4 fix-round plan. R4 stays an open later gate.

@@ -25,27 +25,60 @@ function parseBoolean(value: string | undefined, fallback: boolean, name: string
   throw new Error(`Usage: ${name} must be true or false.`);
 }
 
-function globToRegexSource(pattern: string): string {
-  let source = "";
+type GlobToken = { kind: "literal"; value: string } | { kind: "star" | "globstar" | "globstar-directory" | "question" };
+
+function tokenizeGlob(pattern: string): GlobToken[] {
+  const tokens: GlobToken[] = [];
   for (let index = 0; index < pattern.length; index++) {
     const character = pattern[index];
     if (character === "*" && pattern[index + 1] === "*") {
-      index++;
-      if (pattern[index + 1] === "/") {
-        source += "(?:.*/)?";
-        index++;
+      if (pattern[index + 2] === "/") {
+        tokens.push({ kind: "globstar-directory" });
+        index += 2;
       } else {
-        source += ".*";
+        tokens.push({ kind: "globstar" });
+        index++;
       }
     } else if (character === "*") {
-      source += "[^/]*";
+      tokens.push({ kind: "star" });
     } else if (character === "?") {
-      source += "[^/]";
+      tokens.push({ kind: "question" });
     } else {
-      source += character.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      tokens.push({ kind: "literal", value: character });
     }
   }
-  return source;
+  return tokens;
+}
+
+function matchesGlob(path: string, pattern: string): boolean {
+  const tokens = tokenizeGlob(pattern);
+  let previous = new Uint8Array(path.length + 1);
+  previous[0] = 1;
+
+  for (const token of tokens) {
+    const current = new Uint8Array(path.length + 1);
+    if (token.kind === "globstar" || token.kind === "globstar-directory") current[0] = previous[0];
+    let globstarDirectoryReachable = previous[0] === 1;
+    for (let index = 1; index <= path.length; index++) {
+      const character = path[index - 1];
+      if (token.kind === "literal") {
+        current[index] = previous[index - 1] && character === token.value ? 1 : 0;
+      } else if (token.kind === "question") {
+        current[index] = previous[index - 1] && character !== "/" ? 1 : 0;
+      } else if (token.kind === "star") {
+        current[index] =
+          previous[index] || (character !== "/" && current[index - 1]) ? 1 : 0;
+      } else if (token.kind === "globstar") {
+        current[index] = previous[index] || current[index - 1] ? 1 : 0;
+      } else {
+        current[index] =
+          previous[index] || (character === "/" && globstarDirectoryReachable) ? 1 : 0;
+        globstarDirectoryReachable ||= previous[index] === 1;
+      }
+    }
+    previous = current;
+  }
+  return previous[path.length] === 1;
 }
 
 function normalizePath(path: string): string {
@@ -84,8 +117,5 @@ export function parseActionInputs(env: Record<string, string | undefined>): Acti
  */
 export function matchesCriticalPath(path: string, globs: string[]): boolean {
   const normalizedPath = normalizePath(path);
-  return globs.some((glob) => {
-    const normalizedGlob = normalizePath(glob);
-    return new RegExp(`^${globToRegexSource(normalizedGlob)}$`).test(normalizedPath);
-  });
+  return globs.some((glob) => matchesGlob(normalizedPath, normalizePath(glob)));
 }

@@ -25,7 +25,8 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
     - [x] Neutralise paths and warnings (longer delimiter runs, visible control escapes, backslash rule)
     - [x] Unknown outputs, affected-list dedup, details render, cap boundary
     - Evidence: `graphing-tools/action-report.ts` and `graphing-tools/action-inputs.ts`; implementation commit `4b967240d90d14827e56116aff073415f66288a9`; targeted Red command 24 pass, 0 fail.
-- [ ] Task: Measure - User Manual Verification Phase 1 fix round (Protocol in workflow.md)
+- [x] Task: Measure - User Manual Verification Phase 1 fix round (Protocol in workflow.md) — 164e60008d0d6f4a0fa7b68c67c374feb30be4c2 — 164e600
+    - Evidence: verify-notes.md; mechanical, no human sign-off.
 - [x] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md) — 7ecec28
     - Evidence: verify-notes.md; mechanical, no human sign-off.
 

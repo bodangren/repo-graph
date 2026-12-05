@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T02:48:35.492Z",
+  "generated_at": "2026-12-05T03:45:39.455Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1672,9 +1672,15 @@
               },
               {
                 "type": "file",
+                "path": "tracks/ci_cd_integration_20260528/test-strategy.md",
+                "extension": "md",
+                "size": 45875
+              },
+              {
+                "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 4275
+                "size": 4459
               },
               {
                 "type": "file",
@@ -2137,6 +2143,12 @@
                 "path": "runs/ci_cd_integration_20260528/spec-review-f86eabf.json",
                 "extension": "json",
                 "size": 28503
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/strategy-e92cc92.log",
+                "extension": "log",
+                "size": 4249
               },
               {
                 "type": "file",
@@ -5462,7 +5474,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 191448
+            "size": 191878
           }
         ]
       },

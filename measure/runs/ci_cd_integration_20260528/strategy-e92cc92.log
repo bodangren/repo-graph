@@ -1,0 +1,53 @@
+# Strategy log — ci_cd_integration_20260528
+
+Role: measure-strategy. Baseline HEAD: e92cc92c61ef1e9bb23eff00b9adc3327616aa89 (short e92cc92).
+Output: measure/tracks/ci_cd_integration_20260528/test-strategy.md.
+Strategy commit: 120bdbc (`measure(strategy): add CI/CD integration test strategy`).
+
+Read for this role: `measure/index.md`, `measure/tracks.md`, the track `spec.md`, `plan.md`, `spec-review.md`, `measure/runs/ci_cd_integration_20260528/spec-review-b072f13.json` and `.log`, `measure/anti-patterns.md`, `measure/workflow.md`, `graphing-tools/diff.ts` (the report JSON shape), `graphing-tools/verify.ts` (`globToRegexSource`), and `graphing-tools/export-cli.test.ts` (the CLI-spawn model). No product source was edited.
+
+## Measurements
+
+### M-FULL — suite baseline at e92cc92
+
+Command through the heavy wrapper:
+`TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun test"`
+
+Observed: 1492 pass, 7 skip, 0 fail, 47002 expect() calls, 74 files, 154.43 s.
+The skip count must stay 7 (A4: no new `it.skip`).
+
+## Strategy decisions recorded
+
+- Four phases match the plan: inputs and report; upsert and run; action, workflow, and wiring; docs and receipts.
+- Targeted Red commands: `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts`; `... action-github.test.ts action-run.test.ts`; `... action-contract.test.ts`; `... action-docs.test.ts`.
+- Test IDs: IN-1 to IN-7; RP-1 to RP-11; GH-1 to GH-6; RUN-1 to RUN-12; OUT-1 to OUT-3; AC-1 to AC-12; DOC-1 to DOC-4. Mutations MU1 to MU44.
+- Tests are offline. A fake GitHub client and an injected CLI runner replace the network and the binary. Fixtures use `tmpdir()`.
+- `verify.ts` gains one additive export, `globToRegexSource`; `include.ts` stays unchanged. `diff.ts` and `runDiff` stay untouched.
+- `@actions/core` joins `dependencies` at Phase 3 Green; `bun.lock` changes.
+- The composite action owns C3 steps 2 to 8; the workflow template owns step 1 and the header. RA-6 records the split.
+- Security and UX/API review apply. The PM light lane waives adversarial testing and browser review.
+- Coverage (R1) and the 5k-file scan (R2) are receipts, not unit tests. The live runner receipt R4 is an open later gate that needs a GitHub remote; nothing live is claimed done.
+- phase_base_sha: capture after the strategy commit, the log commit, and the plan evidence commit, before Phase 1 Red. No SHA is embedded in the strategy as phase_base_sha.
+
+## Files written by this role
+
+- measure/tracks/ci_cd_integration_20260528/test-strategy.md (commit 120bdbc)
+- measure/runs/ci_cd_integration_20260528/strategy-e92cc92.log
+- plan.md: the strategy evidence line (owed amendment P1)
+
+## Plan amendments owed
+
+P2 to P6 in test-strategy.md section 15: add the test IDs and mutation ranges to the four Red tasks, and record the spec clarifications (RA-1, RA-4, RA-5, RA-6, RA-8).
+
+MEASURE_AGENT_RESULT
+role: measure-strategy
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+commits: 120bdbc
+tests_run: bun test = 1492 pass, 7 skip, 0 fail (47002 expect() calls, 74 files, 154.43 s) through heavy-run at e92cc92; no new tests yet (strategy role)
+files_changed: measure/tracks/ci_cd_integration_20260528/test-strategy.md; measure/runs/ci_cd_integration_20260528/strategy-e92cc92.log; plan.md strategy evidence line
+plan_updates: P1 applied (strategy evidence line); P2 to P6 are owed and listed in test-strategy.md section 15
+known_failures: none
+handoff: Strategy covers Phases 1 to 4 with targeted Red commands and mutation sets MU1 to MU44. Capture phase_base_sha only after the strategy commit, the log commit, and the plan evidence commit; never embed it. Tests run offline with a fake client and an injected CLI runner. Security and UX/API review apply; adversarial and browser review are waived by the PM light lane. `verify.ts` gains one additive export (`globToRegexSource`). `diff.ts` stays untouched. Receipts R1 (coverage) and R2 (5k-file scan) are advisory. R4 (live runner) stays open and is not claimed done; section 18 lists its exact steps.
+END_MEASURE_AGENT_RESULT

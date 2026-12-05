@@ -8,6 +8,7 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
 
 ## Phase 1 — Action core: inputs and report
 
+- [x] Task: Test strategy — `measure/tracks/ci_cd_integration_20260528/test-strategy.md` and `measure/runs/ci_cd_integration_20260528/strategy-e92cc92.log` (strategy commit 120bdbc)
 - [ ] Task: Red Phase 1 — `graphing-tools/action-inputs.test.ts` and `graphing-tools/action-report.test.ts`
     - Inputs: all six inputs; each default; empty string; `true` and `false`; hyphenated `INPUT_` keys (`INPUT_BASE-REF`); unknown keys ignored. Match and no-match cases for `critical-paths` globs.
     - Report: zero totals; per-file counts; a file with null counts and `deltaReason` (renders `n/a`, never sums); a missing `blastRadius`; a warnings list; the marker at the start; a 60,000-character truncation; a Windows path. One fixture object matches the diff JSON shape.

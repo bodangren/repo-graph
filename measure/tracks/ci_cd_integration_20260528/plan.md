@@ -42,7 +42,9 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
 
 - [~] Task: Red Phase 2 — `graphing-tools/action-github.test.ts` (fake client: `listComments`, `createComment`, `updateComment`; create, update, no match, pagination) and `graphing-tools/action-run.test.ts` (same-repo head comment path; fork head skip plus job summary; cache hit with no base scan; cache miss with base scan; critical-path match calls the injected `setFailed`; no match succeeds)
     - Evidence: Red tests at `c44af52fd5490cc56510e87c7ffd547d8cc91eb1` — c44af52; GH-1 to GH-6, RUN-1 to RUN-12, OUT-1 to OUT-3; falsifiers MU13 to MU25 per test-strategy.md section 9. Red command 0 pass, 37 fail with every failure the named missing-module error; `bun run typecheck` green; EXISTING_SET 372 pass; FULL failures only in the two new files.
-- [ ] Task: Green Phase 2 — `graphing-tools/action-github.ts` (`GitHubClient` with `listComments`, `createComment`, `updateComment`; `upsertComment(client, marker, body)`) and `graphing-tools/action-run.ts` (`runAction(deps)` with injected env, client, CLI runner, file reader, and `setFailed` callback)
+- [x] Task: Green Phase 2 — `graphing-tools/action-github.ts` (`GitHubClient` with `listComments`, `createComment`, `updateComment`; `upsertComment(client, marker, body)`) and `graphing-tools/action-run.ts` (`runAction(deps)` with injected env, client, CLI runner, file reader, and `setFailed` callback) — implementation 26a2a4b4626bda6fa813e1b824e82e281625493a — 26a2a4b
+    - Evidence: `graphing-tools/action-github.ts` and `graphing-tools/action-run.ts`; implementation commit `26a2a4b4626bda6fa813e1b824e82e281625493a`; targeted Red command 37 pass, 0 fail.
+    - Gates: EXISTING_SET 372 pass; FULL 1556 pass, 7 skip, 0 fail; typecheck, typecheck:compat, and lint pass. Scratch mutations MU13 to MU25 all fail a named test; no survivors. The real-data probe passes: the posted body equals `buildImpactReport` of the real `diff --json`.
 - [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
 ---

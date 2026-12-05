@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T12:27:00.670Z",
+  "generated_at": "2026-12-05T12:52:06.556Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1728,7 +1728,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 11168
+                "size": 11367
               },
               {
                 "type": "file",
@@ -1740,7 +1740,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/verify-notes.md",
                 "extension": "md",
-                "size": 17225
+                "size": 21495
               }
             ]
           }
@@ -2401,6 +2401,12 @@
                 "path": "runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.json",
                 "extension": "json",
                 "size": 12162
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/jr-green-3fc063a.log",
+                "extension": "log",
+                "size": 8031
               },
               {
                 "type": "file",

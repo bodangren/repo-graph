@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T03:45:39.455Z",
+  "generated_at": "2026-12-05T04:07:20.889Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -165,6 +165,12 @@
         "path": "reach.ts",
         "extension": "ts",
         "size": 22184
+      },
+      {
+        "type": "file",
+        "path": "action-report.test.ts",
+        "extension": "ts",
+        "size": 14939
       },
       {
         "type": "file",
@@ -498,6 +504,12 @@
       },
       {
         "type": "file",
+        "path": "action-inputs.ts",
+        "extension": "ts",
+        "size": 2894
+      },
+      {
+        "type": "file",
         "path": "README.md",
         "extension": "md",
         "size": 18598
@@ -555,6 +567,12 @@
         "path": "export-filter.ts",
         "extension": "ts",
         "size": 6482
+      },
+      {
+        "type": "file",
+        "path": "action-report.ts",
+        "extension": "ts",
+        "size": 4874
       },
       {
         "type": "directory",
@@ -639,6 +657,12 @@
         "path": "diff-blast.test.ts",
         "extension": "ts",
         "size": 27520
+      },
+      {
+        "type": "file",
+        "path": "action-inputs.test.ts",
+        "extension": "ts",
+        "size": 6753
       },
       {
         "type": "file",
@@ -1680,7 +1704,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 4459
+                "size": 5256
               },
               {
                 "type": "file",
@@ -2155,6 +2179,12 @@
                 "path": "runs/ci_cd_integration_20260528/spec-review-f86eabf.log",
                 "extension": "log",
                 "size": 23176
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/mid-red-ac2a87b.log",
+                "extension": "log",
+                "size": 6977
               }
             ]
           },
@@ -5474,7 +5504,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 191878
+            "size": 193016
           }
         ]
       },

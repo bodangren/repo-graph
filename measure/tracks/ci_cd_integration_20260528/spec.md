@@ -37,7 +37,7 @@ Scan auto-discovers every `tsconfig.json` under the project, so there is no `tsc
 | `edges-changed` | Decimal string: added plus removed edges; the string `unknown` when every contributing file count is null |
 | `impact-report` | The Markdown report body |
 
-The action exits 0 on success, 1 on critical impact (through `setFailed`), 2 on a usage or missing input error, and 4 on a scan, diff, or GitHub API failure. It never reads the diff exit code 1 (the `--strict` stale-file signal) as impact. The failure mechanism is `@actions/core`: `core.setFailed(paths)` in the entrypoint (add `@actions/core` to `dependencies` and commit the updated `bun.lock`); `runAction` takes an injected `setFailed` callback so tests need no network.
+The action exits 0 on success, 1 on critical impact (through `setFailed`), 2 on a usage or missing input error, and 4 on a scan, diff, or GitHub API failure. It never reads the diff exit code 1 (the `--strict` stale-file signal) as impact. The failure mechanism is `@actions/core`: `core.setFailed(paths)` in the entrypoint (add `@actions/core` to `dependencies` and commit the updated `bun.lock`); `runAction` takes an injected `setFailed` callback so tests need no network. The entrypoint falls back to `GITHUB_BASE_REF` when `INPUT_BASE-REF` is empty. A diff JSON object without `totals` is an exit 4 with no comment.
 
 ### C2 — Dependency Impact Report
 
@@ -93,7 +93,7 @@ A reusable workflow template `.github/workflows/repo-graph.yml` that consumers c
 7. Upsert the comment with the marker (list with `per_page=100`, follow pagination, update the first match, create only when absent); set the outputs; call `setFailed` with the matched paths on a critical path.
 8. Fork guard: read `github.event.pull_request.head.repo.full_name`; when it differs from `github.repository`, skip the comment, write a job summary notice, and still succeed. Never use `pull_request_target` with a PR checkout.
 
-The binary arrives through Path A on the runner. Testable logic lives in `graphing-tools/action-*.ts`; the thin entrypoint lives in `.github/actions/repo-graph-action/` and joins the `tsconfig.json` include and the lint path.
+The binary arrives through Path A on the runner. Testable logic lives in `graphing-tools/action-*.ts`; the thin entrypoint lives in `.github/actions/repo-graph-action/` and joins the `tsconfig.json` include and the lint path. The action owns steps 2 to 8 above; the workflow template owns step 1 plus the trigger, permissions, and timeout.
 
 ### C4 — Documentation
 

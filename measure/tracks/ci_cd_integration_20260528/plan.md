@@ -40,7 +40,8 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
 
 ## Phase 2 — Comment upsert and run logic
 
-- [ ] Task: Red Phase 2 — `graphing-tools/action-github.test.ts` (fake client: `listComments`, `createComment`, `updateComment`; create, update, no match, pagination) and `graphing-tools/action-run.test.ts` (same-repo head comment path; fork head skip plus job summary; cache hit with no base scan; cache miss with base scan; critical-path match calls the injected `setFailed`; no match succeeds)
+- [~] Task: Red Phase 2 — `graphing-tools/action-github.test.ts` (fake client: `listComments`, `createComment`, `updateComment`; create, update, no match, pagination) and `graphing-tools/action-run.test.ts` (same-repo head comment path; fork head skip plus job summary; cache hit with no base scan; cache miss with base scan; critical-path match calls the injected `setFailed`; no match succeeds)
+    - Evidence: Red tests at `c44af52fd5490cc56510e87c7ffd547d8cc91eb1` — c44af52; GH-1 to GH-6, RUN-1 to RUN-12, OUT-1 to OUT-3; falsifiers MU13 to MU25 per test-strategy.md section 9. Red command 0 pass, 37 fail with every failure the named missing-module error; `bun run typecheck` green; EXISTING_SET 372 pass; FULL failures only in the two new files.
 - [ ] Task: Green Phase 2 — `graphing-tools/action-github.ts` (`GitHubClient` with `listComments`, `createComment`, `updateComment`; `upsertComment(client, marker, body)`) and `graphing-tools/action-run.ts` (`runAction(deps)` with injected env, client, CLI runner, file reader, and `setFailed` callback)
 - [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 

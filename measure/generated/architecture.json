@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T19:18:18.724Z",
+  "generated_at": "2026-12-05T19:34:22.407Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -392,7 +392,7 @@
         "type": "file",
         "path": "action-contract.test.ts",
         "extension": "ts",
-        "size": 54536
+        "size": 54541
       },
       {
         "type": "file",
@@ -1734,7 +1734,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 15032
+                "size": 15286
               },
               {
                 "type": "file",
@@ -1746,7 +1746,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/verify-notes.md",
                 "extension": "md",
-                "size": 26843
+                "size": 33488
               }
             ]
           }
@@ -2803,6 +2803,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-c-ux-api-27a74b2.log",
                 "extension": "log",
                 "size": 7270
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/mid-red-r3-2ee7d0b.log",
+                "extension": "log",
+                "size": 2909
               },
               {
                 "type": "file",
@@ -6230,7 +6236,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 219315
+            "size": 219526
           }
         ]
       },

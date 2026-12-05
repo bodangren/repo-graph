@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T19:34:22.407Z",
+  "generated_at": "2026-12-05T21:11:36.913Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1728,7 +1728,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/test-strategy.md",
                 "extension": "md",
-                "size": 63944
+                "size": 67130
               },
               {
                 "type": "file",
@@ -1756,7 +1756,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 33448
+        "size": 34043
       },
       {
         "type": "file",
@@ -2248,6 +2248,18 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-ux-api-70d15b7.log",
+                "extension": "log",
+                "size": 7595
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-probe-p3r2.ts",
+                "extension": "ts",
+                "size": 3018
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-a-diff-check-89c14e9.ts",
                 "extension": "ts",
                 "size": 3701
@@ -2280,6 +2292,78 @@
                 "type": "directory",
                 "path": "runs/ci_cd_integration_20260528/probe-bunfig",
                 "children": [
+                  {
+                    "type": "directory",
+                    "path": "runs/ci_cd_integration_20260528/probe-bunfig/r2",
+                    "children": [
+                      {
+                        "type": "file",
+                        "path": "runs/ci_cd_integration_20260528/probe-bunfig/r2/gitconfig",
+                        "extension": "gitconfig",
+                        "size": 118
+                      },
+                      {
+                        "type": "file",
+                        "path": "runs/ci_cd_integration_20260528/probe-bunfig/r2/scrub-probe.ts",
+                        "extension": "ts",
+                        "size": 1441
+                      },
+                      {
+                        "type": "file",
+                        "path": "runs/ci_cd_integration_20260528/probe-bunfig/r2/printenv.ts",
+                        "extension": "ts",
+                        "size": 199
+                      },
+                      {
+                        "type": "directory",
+                        "path": "runs/ci_cd_integration_20260528/probe-bunfig/r2/envworkspace",
+                        "children": [
+                          {
+                            "type": "file",
+                            "path": "runs/ci_cd_integration_20260528/probe-bunfig/r2/envworkspace/.env",
+                            "extension": "env",
+                            "size": 214
+                          }
+                        ]
+                      },
+                      {
+                        "type": "file",
+                        "path": "runs/ci_cd_integration_20260528/probe-bunfig/r2/fsmon.sh",
+                        "extension": "sh",
+                        "size": 157
+                      },
+                      {
+                        "type": "file",
+                        "path": "runs/ci_cd_integration_20260528/probe-bunfig/r2/fsmon-marker.txt",
+                        "extension": "txt",
+                        "size": 24
+                      },
+                      {
+                        "type": "directory",
+                        "path": "runs/ci_cd_integration_20260528/probe-bunfig/r2/workspace",
+                        "children": [
+                          {
+                            "type": "file",
+                            "path": "runs/ci_cd_integration_20260528/probe-bunfig/r2/workspace/bunfig.toml",
+                            "extension": "toml",
+                            "size": 125
+                          },
+                          {
+                            "type": "file",
+                            "path": "runs/ci_cd_integration_20260528/probe-bunfig/r2/workspace/preload.ts",
+                            "extension": "ts",
+                            "size": 464
+                          }
+                        ]
+                      },
+                      {
+                        "type": "file",
+                        "path": "runs/ci_cd_integration_20260528/probe-bunfig/r2/marker.txt",
+                        "extension": "txt",
+                        "size": 77
+                      }
+                    ]
+                  },
                   {
                     "type": "directory",
                     "path": "runs/ci_cd_integration_20260528/probe-bunfig/parent",
@@ -2410,6 +2494,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.json",
+                "extension": "json",
+                "size": 14863
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-cap-r2.ts",
                 "extension": "ts",
                 "size": 4062
@@ -2461,6 +2551,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-a-correctness-801726a.log",
                 "extension": "log",
                 "size": 1318
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-probe-bunfig-70d15b7.ts",
+                "extension": "ts",
+                "size": 1988
               },
               {
                 "type": "file",
@@ -2527,6 +2623,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-a-diff-probe-89c14e9.ts",
                 "extension": "ts",
                 "size": 6031
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-correctness-70d15b7.log",
+                "extension": "log",
+                "size": 6172
               },
               {
                 "type": "file",
@@ -2599,6 +2701,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-paths-ea416ab.ts",
                 "extension": "ts",
                 "size": 4301
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.log",
+                "extension": "log",
+                "size": 7472
               },
               {
                 "type": "file",
@@ -2680,6 +2788,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-correctness-70d15b7.json",
+                "extension": "json",
+                "size": 9855
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-render.ts",
                 "extension": "ts",
                 "size": 4142
@@ -2722,6 +2836,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-ux-api-70d15b7.json",
+                "extension": "json",
+                "size": 10514
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-inputs-r2.ts",
                 "extension": "ts",
                 "size": 1894
@@ -2743,6 +2863,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-failures-ceb4a69.ts",
                 "extension": "ts",
                 "size": 12012
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-security-70d15b7.json",
+                "extension": "json",
+                "size": 17169
               },
               {
                 "type": "file",
@@ -2794,6 +2920,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-security-70d15b7.log",
+                "extension": "log",
+                "size": 9679
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-c-ux-api-89c14e9.json",
                 "extension": "json",
                 "size": 13105
@@ -2809,6 +2941,12 @@
                 "path": "runs/ci_cd_integration_20260528/mid-red-r3-2ee7d0b.log",
                 "extension": "log",
                 "size": 2909
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-mutations-70d15b7.py",
+                "extension": "py",
+                "size": 11197
               },
               {
                 "type": "file",
@@ -6236,7 +6374,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 219526
+            "size": 219738
           }
         ]
       },

@@ -1,0 +1,47 @@
+# Measure closeout \u2014 graph_visualization_export_20260528
+
+Role: closeout
+Track: graph_visualization_export_20260528
+Pre-closeout HEAD: 3afdbd0b65550a17b7fa2d8b03388a823d75b56a
+Final acceptance: measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.json (status pass, audited head 3afdbd0)
+Phase acceptance: f8eb048 (Phase 1), 1d63224 (Phase 2), e4738e1 (Phase 3), all status pass with empty blocking lists.
+
+## Preconditions
+
+- Track moved with git mv to measure/archive/graph_visualization_export_20260528.
+- Archived plan.md holds 0 [~], 0 [ ], and 0 [b] checkbox lines. All 13 top-level tasks carry a commit SHA; each indented sub-item is [x] under a covered parent.
+- Archived metadata.json holds status done and completed 2026-12-05, with the Phase 3 deviation text appended.
+- measure/tracks.md no longer lists the track in In Progress; the Archived entry carries the final acceptance sha and the light-lane state.
+- A5: the plan text holds no false-claim count; each count names its commit. The final acceptance role judged A5 to hold at 3afdbd0.
+- A6: the board entry makes no adversarial-resolved claim; it names the light lane.
+
+## Commands
+
+- git mv measure/tracks/graph_visualization_export_20260528 measure/archive/graph_visualization_export_20260528 (exit 0)
+- TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun run generate" (exit 0)
+- TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun test" (exit 0; 1492 pass, 7 skip, 0 fail, 47002 expect() calls across 74 files, 152.65 s)
+- TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun run lint && bun run typecheck && bun run typecheck:compat" (exit 0)
+- TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun run doctor" (exit 0; Doctor passed on the clean tree after the archive commit)
+- git diff --exit-code measure/generated/ (exit 0 after the archive commit)
+- python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo . --track graph_visualization_export_20260528 --runner /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh (exit 0; PASS: closeout checks passed)
+- python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role closeout --track graph_visualization_export_20260528 --phase closeout --result-file measure/runs/graph_visualization_export_20260528/closeout-3afdbd0.json --log-file measure/runs/graph_visualization_export_20260528/closeout-3afdbd0.log --runner /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh (exit 0; PASS: closeout gate passed)
+- python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role closeout --file measure/runs/graph_visualization_export_20260528/closeout-3afdbd0.json (exit 0; PASS: audit result is valid)
+
+## A9 archived-track path check
+
+The pre-move grep found the exact path measure/tracks/graph_visualization_export_20260528/ only in the track's own test-strategy.md and in this track's run logs. The graphing-tools/export-*.test.ts files cite the bare track id in comments only, not a path. The repo has no tests/ directory. The full suite passes after the move.
+
+## Result
+
+MEASURE_AGENT_RESULT
+role: closeout
+status: complete
+track: graph_visualization_export_20260528
+phase: closeout
+commits: b39b0fa, and the record-only commit after it
+tests_run: bun run generate exit 0; bun test 1492 pass 7 skip 0 fail; lint, typecheck, typecheck:compat exit 0; doctor passed; closeout gate PASS
+files_changed: measure/archive/graph_visualization_export_20260528/ (moved), measure/tracks.md, measure/lessons-learned.md, measure/generated/architecture.json, measure/runs/graph_visualization_export_20260528/ role artifacts
+plan_updates: none; the archived plan is fully complete
+known_failures: none
+handoff: The track is archived and the board is updated. Push after the orchestrator review. The audit subagent can re-run the closeout gate with the same heavy-run wrapper.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "track_id": "graph_visualization_export_20260528",
+  "closeout_date": "2026-12-05",
+  "baseline_sha": "3afdbd0b65550a17b7fa2d8b03388a823d75b56a",
+  "archive_sha": "b39b0fa3bbde33d6b9d53cd2e4023540a8c8121e",
+  "closeout_sha": "b39b0fa3bbde33d6b9d53cd2e4023540a8c8121e",
+  "lane": "light",
+  "preconditions": {
+    "plan_markers": "0 [~], 0 [ ], 0 [b]; 13 top-level tasks with a SHA; every indented sub-item [x] under a covered parent",
+    "bun_test": "pass \u2014 1492 pass, 7 skip, 0 fail, 47002 expect() calls across 74 files (152.65 s) after the archive move",
+    "bun_test_command": "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\"",
+    "bun_run_lint": "pass (exit 0)",
+    "bun_run_typecheck": "pass (exit 0) \u2014 bun run typecheck and bun run typecheck:compat",
+    "bun_run_doctor": "pass (exit 0) on the clean tree after the archive commit",
+    "bun_run_generate": "pass (exit 0) \u2014 the diff holds generated_at and the moved archive paths",
+    "generated_check_command": "git diff --exit-code measure/generated/ (exit 0 on the clean tree after the archive commit)",
+    "git_status_short": "clean after the archive commit, apart from the new closeout artifacts in the record commit"
+  },
+  "phase_acceptance": {
+    "phase_1": "pass \u2014 measure/runs/graph_visualization_export_20260528/phase-acceptance-f8eb048.json, audited_head_sha f8eb048",
+    "phase_2": "pass \u2014 measure/runs/graph_visualization_export_20260528/phase-acceptance-1d63224.json, audited_head_sha 1d63224",
+    "phase_3": "pass \u2014 measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.json, audited_head_sha e4738e1",
+    "phase_4": "not required \u2014 receipts R1-R7, docs pinned by DOC-1, install; the final acceptance audits current HEAD and covers Phase 4"
+  },
+  "final_acceptance": {
+    "status": "pass",
+    "file": "measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.json",
+    "route": "volcengine-agent-plan/glm-5.3-flash",
+    "audited_head_sha": "3afdbd0b65550a17b7fa2d8b03388a823d75b56a",
+    "evidence": "The result holds status pass, empty blocking_findings, empty violation arrays, and retry_recommendation none. Its audited_head_sha equals the pre-closeout head 3afdbd0b65550a17b7fa2d8b03388a823d75b56a."
+  },
+  "adversarial_testing": {
+    "status": "not_run",
+    "file": null,
+    "evidence": "The track ran in the PM light lane (metadata.json lane: light; PM 2026-12-03), so no adversarial round ran in any phase. The ux-browser-review did not run because the PM light lane waived it. The archived metadata.json deviation_notes and the board entry record this state."
+  },
+  "interphase_checks": {
+    "closeout_post": "pass \u2014 exit 0, PASS: closeout checks passed",
+    "role_gate": "pass \u2014 exit 0, PASS: closeout gate passed",
+    "audit_result": "pass \u2014 exit 0, PASS: audit result is valid, for measure/runs/graph_visualization_export_20260528/closeout-3afdbd0.json"
+  },
+  "commits": [
+    "3afdbd0 \u2014 measure(generated): refresh after HTML export Phase 4 (the pre-closeout baseline and the final acceptance audited head)",
+    "e4738e1 \u2014 the Phase 3 acceptance head",
+    "1d63224 \u2014 the Phase 2 acceptance head",
+    "f8eb048 \u2014 the Phase 1 acceptance head",
+    "b39b0fa \u2014 measure(closeout): archive track graph_visualization_export_20260528",
+    "the record-only commit after b39b0fa adds this manifest and the closeout result and log"
+  ],
+  "retained_evidence": [
+    "measure/archive/graph_visualization_export_20260528/plan.md",
+    "measure/archive/graph_visualization_export_20260528/spec.md",
+    "measure/archive/graph_visualization_export_20260528/test-strategy.md",
+    "measure/archive/graph_visualization_export_20260528/verify-notes.md",
+    "measure/archive/graph_visualization_export_20260528/metadata.json",
+    "measure/archive/graph_visualization_export_20260528/automation-supervisor-closeout-manifest.json",
+    "measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.json",
+    "measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.log",
+    "measure/runs/graph_visualization_export_20260528/phase-acceptance-f8eb048.json",
+    "measure/runs/graph_visualization_export_20260528/phase-acceptance-f8eb048.log",
+    "measure/runs/graph_visualization_export_20260528/phase-acceptance-f8eb048-tools/",
+    "measure/runs/graph_visualization_export_20260528/phase-acceptance-1d63224.json",
+    "measure/runs/graph_visualization_export_20260528/phase-acceptance-1d63224.log",
+    "measure/runs/graph_visualization_export_20260528/phase-acceptance-1d63224-tools/",
+    "measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.json",
+    "measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.log",
+    "measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1-tools/",
+    "measure/runs/graph_visualization_export_20260528/review-a-correctness-*.json",
+    "measure/runs/graph_visualization_export_20260528/review-a-correctness-*.log",
+    "measure/runs/graph_visualization_export_20260528/review-a-*-tools/",
+    "measure/runs/graph_visualization_export_20260528/review-b-security-*.json",
+    "measure/runs/graph_visualization_export_20260528/review-b-security-*.log",
+    "measure/runs/graph_visualization_export_20260528/review-b-*-tools/",
+    "measure/runs/graph_visualization_export_20260528/review-c-ux-api-*.json",
+    "measure/runs/graph_visualization_export_20260528/review-c-ux-api-*.log",
+    "measure/runs/graph_visualization_export_20260528/review-c-*-tools/",
+    "measure/runs/graph_visualization_export_20260528/mid-red-*.log",
+    "measure/runs/graph_visualization_export_20260528/jr-green-*.log",
+    "measure/runs/graph_visualization_export_20260528/spec-review-*.json",
+    "measure/runs/graph_visualization_export_20260528/spec-review-*.log",
+    "measure/runs/graph_visualization_export_20260528/strategy-*.log",
+    "measure/runs/graph_visualization_export_20260528/closeout-3afdbd0.json",
+    "measure/runs/graph_visualization_export_20260528/closeout-3afdbd0.log"
+  ],
+  "artifact_cleanup": "None. The orchestrator named no run artifact for deletion. measure/runs/graph_visualization_export_20260528/ holds the review, acceptance, and closeout evidence, and it stays.",
+  "anti_pattern_checks": {
+    "A5_false_claim_text": "clean \u2014 the plan counts name their commit; the final acceptance role judged A5 to hold at 3afdbd0",
+    "A6_registry_overstatement": "clean \u2014 the board entry names the three phase acceptance heads, the final acceptance head 3afdbd0, the PM light lane, and the second fix round; it makes no adversarially-resolved claim",
+    "A8_supervisor_regex": "not modified \u2014 centrally managed file",
+    "A9_archived_track_refs": "clean \u2014 the pre-move grep found the exact path only inside the track's own test-strategy.md and run logs; no test or script names it; the full suite passes after the move",
+    "A10_generated_facts_drift": "clean \u2014 bun run generate refreshed the generated facts; git diff --exit-code measure/generated/ exits 0 and bun run doctor exits 0 on the clean tree"
+  },
+  "deviations": [
+    "The track ran in the PM light lane (PM 2026-12-03), so no adversarial round and no separate UX browser review ran. The board entry and the archived metadata.json state this.",
+    "Phase 3 needed a second fix round beyond the one-round light-lane cap. The PM was informed and the breach is in the archived metadata deviation_notes and measure/lessons-learned.md.",
+    "The Phase 3 round 3 reviews (A, B, C) and the Phase 3 phase acceptance ran on DeepSeek flash (PM accepted 2026-12-04 and 2026-12-05) because Claude and Codex were WAIT. Final acceptance ran on volcengine-agent-plan/glm-5.3-flash. Green was OpenAI (hand-picked, recorded); Red was MiniMax and Muse.",
+    "Phase 4 carries no per-phase acceptance artifact. The closeout gate requires none; the final acceptance audits current HEAD and covers the Phase 4 docs and receipt commits."
+  ],
+  "lessons_learned": [
+    "Report a light-lane round-cap breach to the PM at once and record it in the archived metadata deviation_notes. This note is now in measure/lessons-learned.md."
+  ],
+  "notes": "The heavy-run wrapper of this machine is /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh. The repo holds no scripts/jobs/ folder. The scratch directory /home/daniebo/.cache/repo-graph-scratch/ held the gate output. This manifest and the closeout result and log land in a record-only commit after the archive commit b39b0fa. The audit subagent can re-run the closeout gate with the same wrapper."
+}

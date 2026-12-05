@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "track": "graph_visualization_export_20260528",
+  "phase": "closeout",
+  "baseline_sha": "3afdbd0b65550a17b7fa2d8b03388a823d75b56a",
+  "audited_head_sha": "3afdbd0b65550a17b7fa2d8b03388a823d75b56a",
+  "status": "pass",
+  "summary": "The track closed under the PM light lane. All 13 top-level plan tasks carry commit SHA evidence and every indented sub-item is [x] under a covered parent; no [~], [ ], or [b] task remains. Phase acceptance passed at f8eb048 (Phase 1), 1d63224 (Phase 2), and e4738e1 (Phase 3). Final acceptance passed at 3afdbd0, the pre-closeout head, with empty blocking and violation lists. The track moved from measure/tracks/ to measure/archive/ with git mv. The board entry moved to Archived with the final acceptance sha and the light-lane state, with no adversarial-resolved claim. metadata.json holds status done and completed 2026-12-05. The generated facts were refreshed and doctor passes on the clean tree; lint, typecheck, typecheck:compat, and the full suite pass at HEAD. The closeout gate passes.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "The track ran in the PM light lane (metadata.json lane: light; PM 2026-12-03), so no adversarial round and no separate UX browser review ran in any phase. The board entry and the archived metadata.json record this state. The open nonblocking findings sit in the measure/tech-debt.md rows of 2026-12-03 and 2026-12-04.",
+    "Phase 4 has no separate phase-acceptance artifact. The closeout gate requires none. The final acceptance audits current HEAD and covers the Phase 4 docs and receipt commits.",
+    "Phase 3 needed a second fix round beyond the one-round light-lane cap. The breach was reported to the PM and is recorded in the archived metadata deviation_notes and measure/lessons-learned.md.",
+    "The Phase 3 round 3 reviews (A, B, C) and the Phase 3 phase acceptance ran on DeepSeek flash (PM accepted 2026-12-04 and 2026-12-05) because Claude and Codex were WAIT. Final acceptance ran on volcengine-agent-plan/glm-5.3-flash. Green was OpenAI (hand-picked, recorded); Red was MiniMax and Muse."
+  ],
+  "evidence": [
+    "Identity: git rev-parse HEAD printed 3afdbd0b65550a17b7fa2d8b03388a823d75b56a before the closeout. It equals final-acceptance-3afdbd0.json audited_head_sha. git status --porcelain showed tracked files clean; the only untracked files sat under measure/runs/graph_visualization_export_20260528/.",
+    "Plan state: measure/archive/graph_visualization_export_20260528/plan.md holds 0 [~], 0 [ ], and 0 [b] checkbox lines. The 13 top-level tasks each carry a commit SHA; every indented sub-item is [x] under a covered parent.",
+    "Acceptance artifacts: phase-acceptance-f8eb048.json, phase-acceptance-1d63224.json, and phase-acceptance-e4738e1.json each hold role phase-acceptance, status pass, empty blocking_findings, and empty violation arrays. final-acceptance-3afdbd0.json holds status pass, empty blocking_findings, empty violation arrays, and retry_recommendation none.",
+    "Archive move: git mv measure/tracks/graph_visualization_export_20260528 measure/archive/graph_visualization_export_20260528. The archive folder holds plan.md, spec.md, test-strategy.md, verify-notes.md, metadata.json, and automation-supervisor-closeout-manifest.json. The In Progress section of measure/tracks.md holds _None._.",
+    "Metadata: metadata.json holds status done, lane light, completed 2026-12-05, actual_tasks 13, and the appended Phase 3 deviation_notes (light-lane waivers, DeepSeek Phase 3 round 3 reviews and phase acceptance, glm final acceptance, OpenAI Green, MiniMax and Muse Red, the second fix round beyond the cap).",
+    "Board: measure/tracks.md holds the archived entry with the link ./archive/graph_visualization_export_20260528/, a description equal to the metadata description, the final acceptance sha 3afdbd0, the phase acceptance shas, the PM light lane, and the second fix round.",
+    "A9 check: the pre-move grep found the exact path measure/tracks/graph_visualization_export_20260528/ only in the track's own test-strategy.md and in this track's run logs; no test or script names it. The graphing-tools/export-*.test.ts files cite the bare track id in comments only, not a path. The repo has no tests/ directory. The full suite passes after the move.",
+    "A5 check: the plan holds no false PASS=N or FAIL=0 claim; each count names its commit. The final acceptance role judged A5 to hold at 3afdbd0.",
+    "A6 check: the board entry names the light lane and makes no adversarial-resolved claim. The final acceptance role judged A6 to hold at 3afdbd0.",
+    "Gates at HEAD after the archive commit: bun run generate exit 0; bun run doctor exits 0 on the clean tree; bun run lint exit 0; bun run typecheck and bun run typecheck:compat exit 0; bun test through heavy-run exit 0 with 1492 pass, 7 skip, 0 fail.",
+    "A10 check: bun run generate refreshed measure/generated/architecture.json for the moved paths and the new run artifacts; git diff --exit-code measure/generated/ exits 0 after they are committed, and bun run doctor exits 0."
+  ],
+  "commands": [
+    "git rev-parse HEAD \u2014 exit 0, 3afdbd0b65550a17b7fa2d8b03388a823d75b56a",
+    "git status --porcelain \u2014 tracked files clean; untracked only under measure/runs/graph_visualization_export_20260528/",
+    "grep -rn 'measure/tracks/graph_visualization_export_20260528' \u2014 hits only in the track's test-strategy.md and this track's run logs; no test or script",
+    "git mv measure/tracks/graph_visualization_export_20260528 measure/archive/graph_visualization_export_20260528 \u2014 exit 0",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun run generate' \u2014 exit 0",
+    "TMPDIR=... HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test' \u2014 exit 0, 1492 pass, 7 skip, 0 fail, 47002 expect() calls across 74 files (152.65 s)",
+    "TMPDIR=... HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun run lint && bun run typecheck && bun run typecheck:compat' \u2014 exit 0",
+    "TMPDIR=... HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun run doctor' \u2014 exit 0, Doctor passed on the clean tree after the archive commit",
+    "git diff --exit-code measure/generated/ \u2014 exit 0 after the archive commit",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo . --track graph_visualization_export_20260528 --runner /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh \u2014 exit 0, PASS: closeout checks passed",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo . --role closeout --track graph_visualization_export_20260528 --phase closeout --result-file measure/runs/graph_visualization_export_20260528/closeout-3afdbd0.json --log-file measure/runs/graph_visualization_export_20260528/closeout-3afdbd0.log --runner /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh \u2014 exit 0, PASS: closeout gate passed",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role closeout --file measure/runs/graph_visualization_export_20260528/closeout-3afdbd0.json \u2014 exit 0, PASS: audit result is valid"
+  ],
+  "changed_files": [
+    "measure/archive/graph_visualization_export_20260528/ \u2014 the track folder moved from measure/tracks/ with git mv",
+    "measure/archive/graph_visualization_export_20260528/metadata.json \u2014 status done, completed date, actual task count, appended deviation_notes",
+    "measure/archive/graph_visualization_export_20260528/automation-supervisor-closeout-manifest.json \u2014 new",
+    "measure/tracks.md \u2014 the entry moved to Archived with the final acceptance sha and the light-lane state; In Progress holds _None._",
+    "measure/lessons-learned.md \u2014 one lesson on reporting a light-lane round-cap breach",
+    "measure/generated/architecture.json \u2014 refreshed after the archive move and the board edit",
+    "measure/runs/graph_visualization_export_20260528/ \u2014 the mid-red, jr-green, review-a/b/c, phase-acceptance, final-acceptance, and closeout role artifacts",
+    "measure/runs/graph_visualization_export_20260528/closeout-3afdbd0.json \u2014 this result",
+    "measure/runs/graph_visualization_export_20260528/closeout-3afdbd0.log \u2014 the role log with the result block"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "commits": [
+    "b39b0fa \u2014 measure(closeout): archive track graph_visualization_export_20260528",
+    "the record-only commit after b39b0fa adds this result, its log, and the closeout manifest"
+  ]
+}

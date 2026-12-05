@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T15:24:22.472Z",
+  "generated_at": "2026-12-05T15:30:17.266Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1750,7 +1750,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 32367
+        "size": 33448
       },
       {
         "type": "file",
@@ -6074,7 +6074,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 210512
+            "size": 213593
           }
         ]
       },

@@ -1,11 +1,12 @@
 {
   "track_id": "ci_cd_integration_20260528",
   "type": "feature",
-  "status": "pending",
+  "status": "in_progress",
+  "lane": "light",
   "created_at": "2026-05-28T00:00:00Z",
-  "updated_at": "2026-05-28T00:00:00Z",
-  "description": "CI/CD Integration — GitHub Action that runs repo-graph scan on PRs and comments a dependency impact report",
-  "estimated_tasks": 12,
+  "updated_at": "2026-12-05",
+  "description": "CI/CD Integration — GitHub Action that reuses the shipped repo-graph diff against the base ref and comments a dependency impact report on PRs",
+  "estimated_tasks": 15,
   "actual_tasks": null,
-  "deviation_notes": ""
+  "deviation_notes": "PM light lane: one Red/Green pass per phase, one review pass per phase, at most one fix round, then phase and final acceptance; heavy commands in heavy-run.sh. Spec review round 1 failed with 5 blockers and the edits were applied (Option A: reuse the shipped diff verb; Path A: build on the runner)."
 }

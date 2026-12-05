@@ -9,13 +9,13 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
 ## Phase 1 — Action core: inputs and report
 
 - [x] Task: Test strategy — `measure/tracks/ci_cd_integration_20260528/test-strategy.md` and `measure/runs/ci_cd_integration_20260528/strategy-e92cc92.log` (strategy commit 120bdbc)
-- [~] Task: Red Phase 1 — `graphing-tools/action-inputs.test.ts` and `graphing-tools/action-report.test.ts`
+- [x] Task: Red Phase 1 — `graphing-tools/action-inputs.test.ts` and `graphing-tools/action-report.test.ts` (a0a94008f1e00d0014aac0f8d268bccefea06704; plan evidence ac2a87bde0409ea460f964af02a72fea5d96147e)
     - Evidence: Red tests at `a0a94008f1e00d0014aac0f8d268bccefea06704`; all 18 fail with the named missing-module error (IN-1 to IN-7, RP-1 to RP-11; falsifiers MU1 to MU12 per test-strategy.md section 8).
     - Inputs [x]: all six inputs; each default; empty string; `true` and `false`; hyphenated `INPUT_` keys (`INPUT_BASE-REF`); unknown keys ignored. Match and no-match cases for `critical-paths` globs [x].
     - Report [x]: zero totals; per-file counts; a file with null counts and `deltaReason` (renders `n/a`, never sums); a missing `blastRadius`; a warnings list; the marker at the start; a 60,000-character truncation; a Windows path. One fixture object matches the diff JSON shape [x].
     - Inputs: all six inputs; each default; empty string; `true` and `false`; hyphenated `INPUT_` keys (`INPUT_BASE-REF`); unknown keys ignored. Match and no-match cases for `critical-paths` globs.
     - Report: zero totals; per-file counts; a file with null counts and `deltaReason` (renders `n/a`, never sums); a missing `blastRadius`; a warnings list; the marker at the start; a 60,000-character truncation; a Windows path. One fixture object matches the diff JSON shape.
-- [ ] Task: Green Phase 1 — `graphing-tools/action-inputs.ts` (read and validate `INPUT_*` from an injected env, `globToRegexSource` matcher) and `graphing-tools/action-report.ts` (`buildImpactReport(report, options)` over a local `DiffReportJson` type; `diff.ts` stays unchanged)
+- [x] Task: Green Phase 1 — `graphing-tools/action-inputs.ts` (read and validate `INPUT_*` from an injected env, `globToRegexSource` matcher) and `graphing-tools/action-report.ts` (`buildImpactReport(report, options)` over a local `DiffReportJson` type; `diff.ts` stays unchanged) — implementation c89846817b6c20095af6055722e67d9d59ecbdf3
 - [ ] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
 ---

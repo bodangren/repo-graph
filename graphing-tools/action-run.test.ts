@@ -1,37 +1,53 @@
 import { describe, expect, it } from "bun:test";
 
 /**
- * Phase 2 Red — failing run-logic tests for the action
- * (RUN-1 to RUN-12, OUT-1 to OUT-3).
+ * Phase 2 Red fix round — run-logic tests (RUN-1 to RUN-17, OUT-1 to OUT-3).
  *
- * Track: ci_cd_integration_20260528. Strategy: test-strategy.md section 9.
- * Every test fails at Red: `graphing-tools/action-run.ts` is absent, so the
- * loader throws the named missing-module error. No test type-imports the new
- * module, so `bun run typecheck` stays green. The diff JSON is an in-memory
- * fixture that matches the shipped `diff.ts` shape; the CLI, the file reader,
- * the GitHub client, `setFailed`, and the summary writer are injected fakes.
- * No network call, no token, no file write.
+ * Track: ci_cd_integration_20260528. Strategy: test-strategy.md section 9
+ * plus section 'Phase 2 fix round' (RUN-13 to RUN-17, MU26-MU35).
+ * The modules exist (Green Phase 2 landed), so these tests run against the
+ * real `graphing-tools/action-run.ts` through a non-literal dynamic import.
+ * No test type-imports the new module, so `bun run typecheck` stays green.
+ * The diff JSON is an in-memory fixture that matches the shipped `diff.ts`
+ * shape; the CLI, the file reader, the GitHub client, `setFailed`, and the
+ * summary writer are injected fakes. No network call, no token, no file write.
  *
- * Contract names Green must provide (strategy sections 7.1, 7.2, 7.5):
+ * One permitted rewrite: RUN-12 asserted the doubled scan target
+ * (`apps/x` in argv with cwd `apps/x`); reviews A F1, B F1, and C C1 prove
+ * the real CLI resolves the path twice, so RUN-12 now pins the single
+ * target `.` with the working directory as the runner cwd.
+ *
+ * Contract Green must provide (strategy sections 7.1, 7.2, 7.5):
  *   `runAction(deps): Promise<ActionResult>`.
  *   `deps.env` holds the hyphenated runner keys (`INPUT_BASE-REF`,
  *     `INPUT_WORKING-DIRECTORY`, `INPUT_GITHUB-TOKEN`, `INPUT_COMMENT-ON-PR`,
  *     `INPUT_FAIL-ON-IMPACT`, `INPUT_CRITICAL-PATHS`) plus `GITHUB_BASE_REF`.
- *   `deps.event` holds `{ repository, headRepoFullName, baseSha, headSha }`.
+ *   `deps.event` holds `{ repository, headRepoFullName, baseSha, headSha }`;
+ *     both SHAs are hex strings of 7 to 40 characters (case-insensitive).
+ *     A missing, malformed, or dash-led base or head SHA is a usage error
+ *     (exit 2, no CLI call, no client call, one `Usage:`-prefixed setFailed).
  *   `deps.client` is the `GitHubClient` of `action-github.ts`:
  *     `listComments({ per_page, page })`, `createComment(body)`,
- *     `updateComment(id, body)`.
- *   `deps.runCli(argv, { cwd })` returns `{ code, stdout }`; Green calls it
- *     with `[binaryPath, "scan", workingDirectory, baseDbPath]` for the base
- *     scan and `[binaryPath, "diff", baseDbPath, baseRef, "--json"]` for the
- *     diff, both with `cwd` equal to the working directory. The build is
- *     never a `runCli` call.
+ *     `updateComment(id, body)`; listed comments carry `user: { login, type }`
+ *     and only `type: "Bot"` rows match the marker.
+ *   `deps.runCli(argv, { cwd })` returns `{ code, stdout, stderr }`.
+ *     On a cache miss Green calls, in this exact order:
+ *     `["git", "checkout", "--detach", baseSha]`,
+ *     `[binaryPath, "scan", ".", baseDbPath]`,
+ *     `["git", "checkout", "--detach", headSha]` (the head restore runs in a
+ *     `finally`: also when the scan throws or exits non-zero, and the run
+ *     still reports the scan failure as before),
+ *     `[binaryPath, "diff", baseDbPath, baseRef, "--json"]`,
+ *     all with `cwd` equal to the working directory. On a cache hit Green
+ *     makes no checkout call and no scan call. The build is never a
+ *     `runCli` call. A failing base checkout is exit 4 with one `setFailed`.
  *   `deps.readFile(path)` is accepted and never called when `event` is
  *     supplied: `runAction` performs no filesystem read outside `runCli`.
  *   `deps.baseDbExists` skips the base scan when true; `deps.baseDbPath` is
  *     the cache path used as the scan output and the diff positional.
  *   `deps.setFailed(message)` records the failure; `deps.writeSummary(text)`
- *     records the job summary; `deps.runUrl` feeds the truncation notice.
+ *     records the job summary and never rejects the run when it throws;
+ *     `deps.runUrl` feeds the truncation notice.
  *   `ActionResult` holds `exitCode` (`0 | 1 | 2 | 4`), `outputs` with
  *     `nodesChanged`, `edgesChanged`, `impactReport`, `failed` (whether
  *     `setFailed` ran), and an optional `summary`.
@@ -40,15 +56,19 @@ import { describe, expect, it } from "bun:test";
  *     scan, no diff, no client call, one `setFailed` whose message starts
  *     with `Usage:`). A non-`true`/`false` boolean input is the same error.
  *   Scan: any nonzero exit is a failure (exit 4, no comment, one `setFailed`).
- *   Diff: exit 1 is success with the stale-file signal kept as a warning;
+ *     Diff: exit 1 is success with the stale-file signal kept as a warning;
  *     any other nonzero exit or an unparsable stdout is a failure (exit 4,
  *     no comment, one `setFailed`). A parsed JSON object without `totals`
  *     is a failure (exit 4, no comment, one `setFailed`).
+ *   The scan and diff failure text carries the CLI stderr: trimmed, with
+ *     every C0/C1 control character escaped as `\uXXXX`, cut at 2000
+ *     characters, falling back to stdout when stderr is empty.
  *   Same-repo head with `comment-on-pr: true` upserts the report body built
  *     by the real `buildImpactReport` through the real `upsertComment`.
  *   Fork head (`headRepoFullName !== repository`) still scans and diffs and
  *     sets the outputs, but makes zero client calls, writes one job summary
- *     notice that names the fork, and succeeds.
+ *     that holds the fork notice AND the full impact report body, and
+ *     succeeds. `result.summary` equals the written text.
  *   `comment-on-pr: false` makes zero client calls but still sets the outputs.
  *   Critical match (a changed file or a `blastRadius` dependent matches
  *     `critical-paths`): with `fail-on-impact: true` call `setFailed` once
@@ -71,10 +91,15 @@ import { describe, expect, it } from "bun:test";
 const MARKER = "<!-- repo-graph-impact -->";
 const BINARY = "/action/bin/repo-graph";
 const DB_PATH = "/tmp/runner-temp/repo-graph/base.db";
+const BASE_SHA = "0123456789abcdef0123456789abcdef01234567";
+const HEAD_SHA = "fedcba9876543210fedcba9876543210fedcba98";
+const FORK_NOTICE =
+  "Fork PR: fork/repo is not owner/repo; skipping the PR comment and writing the impact report to the job summary.";
 
 interface GhComment {
   id: number;
   body: string;
+  user?: { login: string; type: string };
 }
 
 interface GitHubClient {
@@ -86,6 +111,13 @@ interface GitHubClient {
 interface CliResult {
   code: number;
   stdout: string;
+  stderr: string;
+}
+
+interface ScriptedResult {
+  code: number;
+  stdout: string;
+  stderr?: string;
 }
 
 interface CliCall {
@@ -189,8 +221,8 @@ function sameRepoEvent(): RunEvent {
   return {
     repository: "owner/repo",
     headRepoFullName: "owner/repo",
-    baseSha: "base-sha",
-    headSha: "head-sha",
+    baseSha: BASE_SHA,
+    headSha: HEAD_SHA,
   };
 }
 
@@ -208,10 +240,13 @@ interface Harness {
 function harness(options: {
   env?: Record<string, string | undefined>;
   event?: RunEvent;
-  scan?: CliResult;
-  diff?: CliResult;
+  scan?: ScriptedResult;
+  scanThrows?: Error;
+  git?: ScriptedResult;
+  diff?: ScriptedResult;
   clientPages?: GhComment[][];
   clientThrows?: Error;
+  writeSummaryThrows?: Error;
   baseDbExists?: boolean;
   runUrl?: string;
 } = {}): Harness {
@@ -249,13 +284,22 @@ function harness(options: {
     client,
     runCli: async (argv, opts) => {
       cliCalls.push({ argv, cwd: opts.cwd });
+      if (argv[0] === "git") {
+        order.push(`checkout:${argv[3]}`);
+        const git = options.git ?? { code: 0, stdout: "" };
+        return { code: git.code, stdout: git.stdout, stderr: git.stderr ?? "" };
+      }
       if (argv.includes("scan")) {
         order.push("scan");
-        return options.scan ?? { code: 0, stdout: "" };
+        if (options.scanThrows) throw options.scanThrows;
+        const scan = options.scan ?? { code: 0, stdout: "" };
+        return { code: scan.code, stdout: scan.stdout, stderr: scan.stderr ?? "" };
       }
       order.push("diff");
-      if (options.diff !== undefined) return options.diff;
-      return { code: 0, stdout: JSON.stringify(diffFixture()) };
+      if (options.diff !== undefined) {
+        return { code: options.diff.code, stdout: options.diff.stdout, stderr: options.diff.stderr ?? "" };
+      }
+      return { code: 0, stdout: JSON.stringify(diffFixture()), stderr: "" };
     },
     readFile: async (path) => {
       readPaths.push(path);
@@ -268,6 +312,7 @@ function harness(options: {
       setFailedMessages.push(message);
     },
     writeSummary: (text) => {
+      if (options.writeSummaryThrows) throw options.writeSummaryThrows;
       summaries.push(text);
     },
     ...(options.runUrl === undefined ? {} : { runUrl: options.runUrl }),
@@ -280,12 +325,18 @@ function outputValue(outputs: ActionResult["outputs"], key: "nodesChanged" | "ed
   return outputs[key];
 }
 
-describe("RUN-1 same-repo head scans, diffs, and upserts in order", () => {
-  it("runs scan then diff then comment, sets the fixture outputs, and exits 0", async () => {
+describe("RUN-1 same-repo head checks out, scans, diffs, and upserts in order", () => {
+  it("runs base checkout then scan then head checkout then diff then comment, and exits 0", async () => {
     const run = await loadRun();
     const h = harness();
     const result = await run.runAction(h.deps);
-    expect(h.order).toEqual(["scan", "diff", "comment"]);
+    expect(h.order).toEqual([`checkout:${BASE_SHA}`, "scan", `checkout:${HEAD_SHA}`, "diff", "comment"]);
+    expect(h.cliCalls).toEqual([
+      { argv: ["git", "checkout", "--detach", BASE_SHA], cwd: "." },
+      { argv: [BINARY, "scan", ".", DB_PATH], cwd: "." },
+      { argv: ["git", "checkout", "--detach", HEAD_SHA], cwd: "." },
+      { argv: [BINARY, "diff", DB_PATH, BASE_SHA, "--json"], cwd: "." },
+    ]);
     expect(result.exitCode).toBe(0);
     expect(result.failed).toBe(false);
     expect(h.setFailedMessages).toEqual([]);
@@ -295,6 +346,20 @@ describe("RUN-1 same-repo head scans, diffs, and upserts in order", () => {
     expect(result.outputs.impactReport.startsWith(MARKER)).toBe(true);
     expect(h.clientCalls.create).toEqual([(await loadReport()).buildImpactReport(diffFixture())]);
     expect(h.readPaths).toEqual([]);
+  });
+
+  it("updates the existing bot marker instead of creating", async () => {
+    const run = await loadRun();
+    const h = harness({
+      baseDbExists: true,
+      clientPages: [[{ id: 41, body: `${MARKER}\nold`, user: { login: "repo-graph-bot", type: "Bot" } }]],
+    });
+    const result = await run.runAction(h.deps);
+    expect(h.clientCalls.update).toEqual([
+      { id: 41, body: (await loadReport()).buildImpactReport(diffFixture()) },
+    ]);
+    expect(h.clientCalls.create).toEqual([]);
+    expect(result.exitCode).toBe(0);
   });
 });
 
@@ -338,33 +403,33 @@ describe("RUN-2 fork head skips the comment and writes a job summary", () => {
 });
 
 describe("RUN-3 cache hit means no base scan", () => {
-  it("runs the diff with the DB path and never scans", async () => {
+  it("runs the diff with the DB path and never scans or checks out", async () => {
     const run = await loadRun();
     const h = harness({ baseDbExists: true });
     const result = await run.runAction(h.deps);
     const kinds = h.cliCalls.map((call) => (call.argv.includes("scan") ? "scan" : "diff"));
     expect(kinds).toEqual(["diff"]);
+    expect(h.cliCalls.some((call) => call.argv[0] === "git")).toBe(false);
+    expect(h.order).toEqual(["diff", "comment"]);
     expect(h.cliCalls[0]?.argv).toContain(DB_PATH);
     expect(result.exitCode).toBe(0);
   });
 });
 
 describe("RUN-4 cache miss means a base scan with the shipped binary path", () => {
-  it("scans before the diff in the working directory", async () => {
+  it("scans the single target dot before the diff in the working directory", async () => {
     const run = await loadRun();
     const h = harness({ baseDbExists: false });
     const result = await run.runAction(h.deps);
-    expect(h.order).toEqual(["scan", "diff", "comment"]);
-    const scan = h.cliCalls[0];
-    expect(scan?.argv[0]).toBe(BINARY);
-    expect(scan?.argv).toContain("scan");
-    expect(scan?.argv).toContain(DB_PATH);
+    expect(h.order).toEqual([`checkout:${BASE_SHA}`, "scan", `checkout:${HEAD_SHA}`, "diff", "comment"]);
+    const scan = h.cliCalls[1];
+    expect(scan?.argv).toEqual([BINARY, "scan", ".", DB_PATH]);
     expect(scan?.cwd).toBe(".");
-    const diff = h.cliCalls[1];
+    const diff = h.cliCalls[3];
     expect(diff?.argv[0]).toBe(BINARY);
     expect(diff?.argv).toContain("diff");
     expect(diff?.argv).toContain(DB_PATH);
-    expect(diff?.argv).toContain("base-sha");
+    expect(diff?.argv).toContain(BASE_SHA);
     expect(diff?.cwd).toBe(".");
     expect(h.readPaths).toEqual([]);
     expect(result.exitCode).toBe(0);
@@ -630,22 +695,200 @@ describe("RUN-11 comment-on-pr false posts nothing but still decides", () => {
   });
 });
 
-describe("RUN-12 working directory reaches the scan and the diff", () => {
-  it("runs both CLIs in apps/x and never runs a build", async () => {
+describe("RUN-12 working directory is the runner cwd with a single scan target", () => {
+  it("runs every CLI in apps/x with scan dot and never runs a build", async () => {
     const run = await loadRun();
     const h = harness({
       baseDbExists: false,
       env: { "INPUT_GITHUB-TOKEN": "token", "INPUT_WORKING-DIRECTORY": "apps/x" },
     });
     const result = await run.runAction(h.deps);
-    expect(h.cliCalls.length).toBe(2);
+    expect(h.order).toEqual([`checkout:${BASE_SHA}`, "scan", `checkout:${HEAD_SHA}`, "diff", "comment"]);
+    expect(h.cliCalls).toEqual([
+      { argv: ["git", "checkout", "--detach", BASE_SHA], cwd: "apps/x" },
+      { argv: [BINARY, "scan", ".", DB_PATH], cwd: "apps/x" },
+      { argv: ["git", "checkout", "--detach", HEAD_SHA], cwd: "apps/x" },
+      { argv: [BINARY, "diff", DB_PATH, BASE_SHA, "--json"], cwd: "apps/x" },
+    ]);
     for (const call of h.cliCalls) {
       expect(call.cwd).toBe("apps/x");
-      expect(call.argv[0]).toBe(BINARY);
+      expect(call.argv.includes("apps/x")).toBe(false);
     }
-    expect(h.cliCalls[0]?.argv).toContain("apps/x");
     expect(h.cliCalls.some((call) => call.argv.includes("build"))).toBe(false);
     expect(result.exitCode).toBe(0);
+  });
+});
+
+describe("RUN-13 cache miss checks out the base, scans, and restores the head", () => {
+  it("fails when the base checkout fails and never scans", async () => {
+    const run = await loadRun();
+    const h = harness({
+      baseDbExists: false,
+      git: { code: 1, stdout: "", stderr: "error: pathspec did not match" },
+    });
+    const result = await run.runAction(h.deps);
+    expect(h.order).toEqual([`checkout:${BASE_SHA}`]);
+    expect(h.cliCalls.some((call) => call.argv.includes("scan"))).toBe(false);
+    expect(result.exitCode).toBe(4);
+    expect(result.failed).toBe(true);
+    expect(h.setFailedMessages.length).toBe(1);
+    expect(h.setFailedMessages[0]?.toLowerCase().includes("checkout")).toBe(true);
+    expect(h.clientCalls.create).toEqual([]);
+  });
+
+  it("restores the head when the scan exits non-zero and still reports the scan failure", async () => {
+    const run = await loadRun();
+    const h = harness({ baseDbExists: false, scan: { code: 4, stdout: "scan failed" } });
+    const result = await run.runAction(h.deps);
+    expect(h.order).toEqual([`checkout:${BASE_SHA}`, "scan", `checkout:${HEAD_SHA}`]);
+    expect(result.exitCode).toBe(4);
+    expect(h.setFailedMessages.length).toBe(1);
+    expect(h.setFailedMessages[0]?.toLowerCase().includes("scan")).toBe(true);
+    expect(h.clientCalls.create).toEqual([]);
+    expect(result.outputs.impactReport).toBe("");
+  });
+
+  it("restores the head when the scan runner throws and still reports the scan failure", async () => {
+    const run = await loadRun();
+    const h = harness({ baseDbExists: false, scanThrows: new Error("runner blew up") });
+    const result = await run.runAction(h.deps);
+    expect(h.order).toEqual([`checkout:${BASE_SHA}`, "scan", `checkout:${HEAD_SHA}`]);
+    expect(result.exitCode).toBe(4);
+    expect(h.setFailedMessages).toEqual(["Scan failed: runner blew up"]);
+    expect(h.clientCalls.create).toEqual([]);
+  });
+});
+
+describe("RUN-14 malformed event SHAs are usage errors", () => {
+  it("exits 2 with no CLI and no client call for a non-hex base or head SHA", async () => {
+    const run = await loadRun();
+    const cases: RunEvent[] = [
+      { ...sameRepoEvent(), baseSha: "zzz-not-hex" },
+      { ...sameRepoEvent(), headSha: "head-sha" },
+      { ...sameRepoEvent(), headSha: "" },
+      { ...sameRepoEvent(), baseSha: "abc123" },
+      { ...sameRepoEvent(), baseSha: `${BASE_SHA}e` },
+      { ...sameRepoEvent(), baseSha: "-abcdef1" },
+    ];
+    for (const event of cases) {
+      const h = harness({ baseDbExists: false, event });
+      const result = await run.runAction(h.deps);
+      expect(result.exitCode).toBe(2);
+      expect(result.failed).toBe(true);
+      expect(h.setFailedMessages.length).toBe(1);
+      expect(h.setFailedMessages[0]?.startsWith("Usage:")).toBe(true);
+      expect(h.cliCalls).toEqual([]);
+      expect(h.clientCalls.list).toBe(0);
+      expect(h.clientCalls.create).toEqual([]);
+    }
+  });
+
+  it("accepts a 7-character and an uppercase 40-character SHA", async () => {
+    const run = await loadRun();
+    for (const sha of ["abcdef1", BASE_SHA.toUpperCase()]) {
+      const h = harness({
+        baseDbExists: true,
+        event: { ...sameRepoEvent(), baseSha: sha, headSha: sha },
+      });
+      const result = await run.runAction(h.deps);
+      expect(result.exitCode).toBe(0);
+      expect(h.cliCalls[0]?.argv).toContain(sha);
+    }
+  });
+});
+
+describe("RUN-15 fork summary carries the notice and the full report", () => {
+  it("writes the exact notice plus the report body and returns it as summary", async () => {
+    const run = await loadRun();
+    const report = (await loadReport()).buildImpactReport(diffFixture());
+    const h = harness({
+      event: { ...sameRepoEvent(), headRepoFullName: "fork/repo" },
+      baseDbExists: true,
+    });
+    const result = await run.runAction(h.deps);
+    expect(h.summaries).toEqual([`${FORK_NOTICE}\n\n${report}`]);
+    expect(result.summary).toBe(`${FORK_NOTICE}\n\n${report}`);
+    expect(h.clientCalls.list).toBe(0);
+    expect(h.clientCalls.create).toEqual([]);
+    expect(h.clientCalls.update).toEqual([]);
+    expect(outputValue(result.outputs, "nodesChanged")).toBe("5");
+    expect(result.exitCode).toBe(0);
+  });
+
+  it("still scans and diffs on a fork cache miss so the summary carries the report", async () => {
+    const run = await loadRun();
+    const report = (await loadReport()).buildImpactReport(diffFixture());
+    const h = harness({
+      event: { ...sameRepoEvent(), headRepoFullName: "fork/repo" },
+      baseDbExists: false,
+    });
+    const result = await run.runAction(h.deps);
+    expect(h.order).toEqual([`checkout:${BASE_SHA}`, "scan", `checkout:${HEAD_SHA}`, "diff"]);
+    expect(h.clientCalls.create).toEqual([]);
+    expect(h.summaries).toEqual([`${FORK_NOTICE}\n\n${report}`]);
+    expect(result.exitCode).toBe(0);
+  });
+});
+
+describe("RUN-16 failure text carries the CLI stderr", () => {
+  it("escapes control characters in the scan stderr", async () => {
+    const run = await loadRun();
+    const h = harness({
+      baseDbExists: false,
+      scan: { code: 4, stdout: "", stderr: "memory budget exceeded\nRSS 244 MiB > limit 1 MiB" },
+    });
+    const result = await run.runAction(h.deps);
+    expect(result.exitCode).toBe(4);
+    expect(h.setFailedMessages.length).toBe(1);
+    const message = h.setFailedMessages[0] ?? "";
+    expect(message.includes("memory budget exceeded\\u000aRSS 244 MiB")).toBe(true);
+    expect(message.includes("memory budget exceeded\nRSS 244 MiB")).toBe(false);
+    expect(h.clientCalls.create).toEqual([]);
+  });
+
+  it("cuts the stderr text at 2000 characters", async () => {
+    const run = await loadRun();
+    const h = harness({
+      baseDbExists: false,
+      scan: { code: 4, stdout: "scan failed", stderr: `${"x".repeat(2500)}\ntainted` },
+    });
+    const result = await run.runAction(h.deps);
+    expect(result.exitCode).toBe(4);
+    const message = h.setFailedMessages[0] ?? "";
+    expect(message.includes("x".repeat(100))).toBe(true);
+    expect(message.length).toBeLessThanOrEqual("Scan failed with exit 4: ".length + 2000);
+    expect(message.includes("tainted")).toBe(false);
+  });
+
+  it("carries the diff stderr when the diff exits non-zero", async () => {
+    const run = await loadRun();
+    const h = harness({
+      baseDbExists: true,
+      diff: { code: 2, stdout: "", stderr: "not inside a git work tree: /proj" },
+    });
+    const result = await run.runAction(h.deps);
+    expect(result.exitCode).toBe(4);
+    expect(h.setFailedMessages.length).toBe(1);
+    expect(h.setFailedMessages[0]?.includes("not inside a git work tree")).toBe(true);
+    expect(h.clientCalls.create).toEqual([]);
+  });
+});
+
+describe("RUN-17 a throwing summary write does not reject the run", () => {
+  it("still reports exit 0 with the summary on a fork when writeSummary throws", async () => {
+    const run = await loadRun();
+    const report = (await loadReport()).buildImpactReport(diffFixture());
+    const h = harness({
+      event: { ...sameRepoEvent(), headRepoFullName: "fork/repo" },
+      baseDbExists: true,
+      writeSummaryThrows: new Error("summary write failed"),
+    });
+    const result = await run.runAction(h.deps);
+    expect(result.exitCode).toBe(0);
+    expect(result.failed).toBe(false);
+    expect(result.summary).toBe(`${FORK_NOTICE}\n\n${report}`);
+    expect(outputValue(result.outputs, "nodesChanged")).toBe("5");
+    expect(h.clientCalls.create).toEqual([]);
   });
 });
 

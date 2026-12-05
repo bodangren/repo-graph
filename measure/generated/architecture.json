@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T00:58:10.642Z",
+  "generated_at": "2026-12-05T00:59:21.917Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -3336,7 +3336,7 @@
                 "type": "file",
                 "path": "runs/graph_visualization_export_20260528/jr-green-be7f439.log",
                 "extension": "log",
-                "size": 3080
+                "size": 3242
               },
               {
                 "type": "file",

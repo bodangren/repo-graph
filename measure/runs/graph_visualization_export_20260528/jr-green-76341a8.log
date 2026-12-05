@@ -1,0 +1,48 @@
+Green remediation log: graph_visualization_export_20260528, Phase 3
+Date: 2026-12-04
+
+BASES
+- phase_base_sha: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+- role_base_sha: 76341a8c9a428c96feb6663bbde05235350c0ecf
+- HEAD at role start: 76341a8c9a428c96feb6663bbde05235350c0ecf
+- Red correction commit is in phase_base_sha..HEAD.
+- Pre-existing untracked measure/runs artifacts were preserved.
+
+COMMITS
+- Implementation: 0f94d85557b405f868d8b544d9b05b7820f43ecb
+- Initial generated facts: cbbcfcae9d3b91d8b3e36ce9a2bc0812b6dcb97
+- Plan evidence: 064d59cf412fcf2c748f408ac8e7029d65bae268
+- Red plan completion: cad0ba4ea81869de2e686394404dad961ed7c355
+- Final generated facts: a2626a5eb46e746db0afe633eac6f8cb7393cb56
+- Final Green HEAD: a2626a5eb46e746db0afe633eac6f8cb7393cb56
+
+IMPLEMENTATION
+- `graphing-tools/export-html-client.ts`: added CSS-to-canvas mapping, type colours, coloured legend swatches, loop-based fit bounds, scaled pointer and wheel mapping, pan scaling, and drag-click suppression.
+- `graphing-tools/export-layout.ts`: added degree-scaled edge springs, capped grid repulsion samples, and retained deterministic coordinates and an iteration cap.
+- No committed Red test changed. No test file was added.
+
+GATES
+- Targeted Red: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts` -> 106 pass, 0 fail; exit 0.
+- Phase 1–3 export tests: heavy wrapper command -> 225 pass, 0 fail; exit 0.
+- EXISTING_SET (12 files): heavy wrapper command -> 316 pass, 0 fail; exit 0.
+- `bun run typecheck` -> exit 0.
+- `bun run typecheck:compat` -> exit 0.
+- `bun run lint` -> exit 0.
+- `bun run generate` -> exit 0.
+- `bun run doctor` after generated-facts commit -> exit 0.
+- FULL (`bun test`, heavy wrapper) -> 1,423 pass, 7 skip, 0 fail across 70 files; exit 0.
+- Real-browser check: headless Chrome, 1600x1000 viewport. Clicking the calculated on-screen position selected `chosenNode`. Details showed type `function`, file `./demo.ts`, package `demo`, incoming `1`, outgoing `0`.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+commits: implementation 0f94d85557b405f868d8b544d9b05b7820f43ecb; plan evidence 064d59cf412fcf2c748f408ac8e7029d65bae268; Red plan completion cad0ba4ea81869de2e686394404dad961ed7c355; generated facts a2626a5eb46e746db0afe633eac6f8cb7393cb56
+tests_run: targeted Red 106 pass/0 fail; Phase 1–3 225 pass/0 fail; EXISTING_SET 316 pass/0 fail; FULL 1423 pass/7 skip/0 fail; typecheck, compatibility typecheck, lint, generate, doctor exit 0; Chrome click check selected `chosenNode` at 1600x1000
+files_changed: graphing-tools/export-html-client.ts; graphing-tools/export-layout.ts; measure/tracks/graph_visualization_export_20260528/plan.md; measure/generated/architecture.json; measure/runs/graph_visualization_export_20260528/jr-green-76341a8.log
+plan_updates: Red Phase 3 task is [x] with corrected Red commit 76341a8c9a428c96feb6663bbde05235350c0ecf. Green Phase 3 task is [x] with original implementation SHA and remediation SHA 0f94d85557b405f868d8b544d9b05b7820f43ecb. Evidence records passing test counts and live checks.
+known_failures: none
+handoff: phase_base_sha 6edf2cbe92dc3ee9058ad7866aad27e61219ca56; final Green HEAD a2626a5eb46e746db0afe633eac6f8cb7393cb56. No new test files. Review the two production files and this log. Chrome profile processes were closed.
+dispositions: F1=FIX; B1=FIX; N11=FIX; N12=FIX; S21=FIX
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,82 @@
+Mid-Red log: graph_visualization_export_20260528, Phase 3 r5 fix round
+Role: Red retry r5 (session: Red · P3 r5 · graph_visualization_export)
+Date: 2026-12-04
+
+BASES
+- phase_base_sha (orchestrator-supplied) = a2626a5eb46e746db0afe633eac6f8cb7393cb56 (verified: git rev-parse HEAD returned it at role start)
+- role_base_sha (orchestrator-supplied) = a2626a5eb46e746db0afe633eac6f8cb7393cb56 (same value, resolves; tracked tree clean at start)
+- Both values were supplied and resolve. Dirty paths at start: only untracked measure/runs role artifacts (prior Green and review logs and tools). No unrelated user work. No stray file in the repo root.
+
+CONTEXT
+- Round 1 (r2) added T1 to T5 and ARC/EH/HC rows; Green 0f94d85 fixed the pointer mapping but diverged the layout on hubs. Round 2 (r3/r4) allowed the legend colour key in EH-8 and fixed one T1 arithmetic row. This round (r5) pins hub stability, spacing, whole-page fit, hit radius, drag reset, per-entry legend pairing, and drag-end suppression.
+
+COMMITS (this role)
+- test commit: fde444da72eee14e7dba84ef836f6eb0fc74cf02 "test(export): pin hub-stable layout, spacing, hit radius and drag reset"
+  files: graphing-tools/export-html.test.ts only (16 new its: L1 x6, L2 x2, L3 x2, L4, P1, P2, P3a, P3b x2; plus a header contract sharpening of the drag-suppression rule; no existing test changed)
+- plan commit: 19913ed732c0ca928055684039e6348b93261318 "measure(plan): record graph_visualization_export Phase 3 Red r5 evidence"
+  files: measure/tracks/graph_visualization_export_20260528/plan.md (Red Phase 3 task kept [~] with Evidence line carrying the test commit; Green Phase 3 task untouched)
+- Resulting HEAD: 19913ed732c0ca928055684039e6348b93261318
+
+RED COMMAND (heavy wrapper)
+- TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts"
+- Result: 109 pass, 13 fail, 122 tests. Exit code 1.
+- Failing by id (13), each fails at the current Green code for the stated defect reason:
+  L1 (6): stars of 30, 50, 200, 1000 leaves, file node with 60 contains children, hub with 160 mixed edges plus 160 leaf edges — coordinates up to 1.2e10, 7.2e14, 3.3e24, 8.2e33, 2.1e16, 1.2e23 (bound is 5000).
+  L2 (2): seeded 5 000-node graph near fraction 0.9012, 10 000-node graph 0.5872 (bound 0.10); the interaction bound holds in both.
+  L3 (2): hub page has nodes at 5.0e17 bitmap px (0 inside); 2001-node tree has 0 of 2001 inside (bound 95 percent).
+  L4 (1): hub-with-clusters ratio 4.9521 (bound 0.6) with maxAbs 2.6e12.
+  P1 (1): 0.7-radius off-centre clicks miss (hit radius 10 bitmap px, nodes drawn at 29 bitmap px).
+  P2 (1): the click after an outside-ended drag is ignored (sticky drag flag).
+- Passing new tests (3): P3a (per-entry legend pairing) and P3b x2 (drag-end suppression). They pass at HEAD because that behaviour is already correct; their Red proof is the scratch mutant runs below. The old T2 drag-click test passes under the suppression-removed mutant (it lands on the node again), which explains Review A X12: only the new P3b-1 empty-spot click catches the removal.
+- No fixture and no syntax error caused a failure.
+
+OTHER GATES (pass and fail counts recorded per M13/F3; no gate reads an exit code alone)
+- bun run typecheck: exit 0.
+- Phase 1 to 3 export files (filter, dot, cli, html, html-cli): 228 pass, 13 fail (the 13 new r5 tests only).
+- EXISTING_SET (strategy section 2, 12 files): 316 pass, 0 fail.
+- FULL aggregate: 1426 pass, 7 skip, 13 fail across 70 files (1446 tests). Every failing test sits in graphing-tools/export-html.test.ts and is new in this round. The pass delta from the a2626a5 closeout (1423) is exactly the 3 new passing tests. The skip count stays 7.
+
+EXPECTED-VALUE AUDIT (every T1 to T5 row recomputed by hand; scripts under /home/daniebo/.cache/repo-graph-scratch/r5audit/)
+- T1 row fixed in r4: (300,200) on RECT_HALF gives ((300-50)*1200/600, (200-100)*800/400) = (500, 200). All other rows rechecked against the formula; zero-size fallback is the documented contract.
+- Reference layout (ref-layout.ts: spring force divided by the larger endpoint degree, multiplied by cooling, per-node step cap, velocity damping and cap, pair-repulsion floor) satisfies every bound with margin, so Green knows each threshold is reachable:
+  stars 30/50/200/1000 maxAbs 59/101/219/451 (bound 5000); file-60 112; mixed322 189.
+  seeded 5k near fraction 0.005, 10k 0.004 (bound 0.10); interactions at most 2.4M (bound 50M).
+  cliques 0.5489, ring 0.5501, hub-clusters 0.2799 (bound 0.6); hub+isolated and tree inside fractions 1.0.
+  determinism and one-decimal hold by construction.
+- P1 geometry (verify.ts): G1 fit k = 5.857, so drawn radius is 5*5.857 = 29.3 bitmap px (above the 14 px brief threshold for every node); the 0.7 offset is 20.5 px against a 10 px old radius (misses at HEAD for the right reason). Directional-away offset keeps the target strictly nearest with second-nearest above 7 world units on both the current and the reference G1 layouts; G1 coordinates are pairwise distinct.
+- P2: farthest G1 pair is 387 CSS px apart (reference layout 372); the test picks the farthest node from the drag end and requires above 100 px.
+- P3a: nodeColor(class) is colors[2] and nodeColor(file) is colors[0] (reversed vs legend order), so an index-coloured X8 mutant visibly mismatches.
+- P3b corners sit 190+ CSS px from every G1 node (144+ on the reference layout); the drag-end point stays empty so the suppression-removed mutant clears the selection.
+
+MUTANT PROOFS (scratch copy at /home/daniebo/.cache/repo-graph-scratch/r5mut/, archive of HEAD plus the current test file)
+- X8 (swatch coloured by item index): P3a fails (sequence [#2563eb, #059669] vs expected [#d97706, #2563eb]); all other legend tests pass.
+- Suppression removed (click handler without the dragMoved guard): P3b-1 fails (empty-spot click clears the selection to ""); P3b-2 passes (the follow-up click still selects), and the old T2 drag-click test passes (it lands on the node again) — this is exactly the X12 survival from Review A.
+- P3a and P3b pass at HEAD; the mutants above are their failing proof. Every other new test fails at HEAD directly.
+
+CONTRACT NAMES GREEN MUST FOLLOW (r5 additions; r2 names unchanged)
+- Layout: divide each spring force by max(degree(source), degree(target)), multiply by cooling, cap each node step, keep a pair-repulsion floor. Bounds: finite, |v| below 5000, no exponent form, near fraction below 0.10 on the seeded graphs with interactions at or below 50 000 000, 100 percent inside on the hub page, at least 95 percent on the 2001-node tree, hub-clusters ratio below 0.6 with bounded coordinates, existing T4 bounds unchanged.
+- Hit radius covers the drawn node circle (a 0.7-radius off-centre click selects the node; Review C N23 suggests max(10, 5k+2) bitmap px or world max(5, 10/k)).
+- Drag hygiene: a drag whose pointerup lands outside the canvas leaves no stuck flag (position-based suppression: suppress only a canvas click within a few CSS px of the drag-end point; any canvas click clears the pending state).
+- Legend: each swatch pairs with its own entry colour; the r5 test pins the full ordered swatch sequence on a reversed-index type pair.
+
+SCRATCH
+- Probes and the reference layout ran under /home/daniebo/.cache/repo-graph-scratch/r5audit/ (own subdirectory); mutant runs under r5mut. Test fixtures use tmpdir() with rg-export- prefixes and remove themselves in afterAll. No stray files in the repo: final `git status --short` shows only the two commits plus untracked measure/runs role artifacts.
+
+PLAN
+- measure/tracks/graph_visualization_export_20260528/plan.md: Red Phase 3 task marked [~] before any edit outside measure/, kept [~] with an Evidence line carrying fde444da72eee14e7dba84ef836f6eb0fc74cf02. (The mid-red gate demands a [~] task.)
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+baseline_sha: a2626a5eb46e746db0afe633eac6f8cb7393cb56
+role_base_sha: a2626a5eb46e746db0afe633eac6f8cb7393cb56
+head_sha: 19913ed732c0ca928055684039e6348b93261318
+commits: fde444da72eee14e7dba84ef836f6eb0fc74cf02, 19913ed732c0ca928055684039e6348b93261318
+tests_run: bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts -> 109 pass, 13 fail, 122 tests (all 106 old tests pass; 13 new L/P tests fail; 3 new P3 tests pass with mutant proof); Phase 1-3 export files -> 228 pass, 13 fail; bun run typecheck -> exit 0; EXISTING_SET (12 files) -> 316 pass, 0 fail; FULL -> 1426 pass, 7 skip, 13 fail, all in graphing-tools/export-html.test.ts
+files_changed: graphing-tools/export-html.test.ts, measure/tracks/graph_visualization_export_20260528/plan.md
+plan_updates: Red Phase 3 task kept [~] with Evidence line carrying test commit fde444da72eee14e7dba84ef836f6eb0fc74cf02; Green Phase 3 task untouched
+known_failures: L1 (6, coordinates up to 8.2e33), L2 (2, near fractions 0.9012 and 0.5872), L3 (2, 0 inside), L4 (1, ratio 4.9521), P1 (1, off-centre clicks miss), P2 (1, sticky drag flag); P3a and P3b (3 tests) pass at HEAD and fail on the scratch mutants (X8 index-coloured swatch; suppression removal clears the selection on the empty-spot click while the follow-up click still selects)
+handoff: Green implements the r5 contract above in graphing-tools/export-layout.ts and graphing-tools/export-html-client.ts: hub-stable springs (degree-divided, cooled, step-capped) with a repulsion floor; a hit radius covering the drawn circle; position-based drag-end suppression (suppress only at the drag-end point, any click clears the pending flag); per-entry legend pairing already holds. Reference results in the log prove reachability. No production code changed in this role. No new test file was created; export-cli-common.test.ts needed no helper change.
+END_MEASURE_AGENT_RESULT

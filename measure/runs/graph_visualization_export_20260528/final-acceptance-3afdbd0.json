@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "role": "final-acceptance",
+  "track": "graph_visualization_export_20260528",
+  "phase": "Final acceptance — Phases 1 to 4 at 3afdbd0",
+  "track_base_sha": "56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55",
+  "baseline_sha": "56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55",
+  "role_base_sha": "3afdbd0b65550a17b7fa2d8b03388a823d75b56a",
+  "audited_head_sha": "3afdbd0b65550a17b7fa2d8b03388a823d75b56a",
+  "status": "pass",
+  "summary": "Final acceptance passes at 3afdbd0. All 12 non-deferred plan tasks across 4 phases are [x] with SHAs that resolve and matching subjects. The gates pass at HEAD: bun run lint, bun run typecheck, bun run typecheck:compat, bun run doctor and bash measure/doctor.sh all exit 0; the export family run (graphing-tools/export-*.test.ts, 8 files) gives 257 pass, 0 fail; the full suite through heavy-run from the repo root gives 1492 pass, 7 skip, 0 fail across 74 files — both counts match the brief and the verify-notes Phase 4 receipts. Phase acceptance results pass for Phases 1 (f8eb048), 2 (1d63224) and 3 (e4738e1), each with an empty blocking list and the baseline-to-audited-HEAD ancestry verified; reviews A, B and C at e4738e1 pass with zero blockers. Phase 4 has no phase-acceptance artifact; the role-gate script requires none, and this run covers Phase 4 at HEAD: DOC-1 pins the docs (16 pass inside the 257), receipts R1 to R7 were read, and the installed binary sha256 14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf equals ./bin/repo-graph and the verify-notes value. No production code changed after the Phase 3 acceptance head e4738e1: git diff e4738e1..HEAD -- graphing-tools/ holds only README.md and export-docs.test.ts. The PM light lane waives adversarial testing and a separate UX browser review. Nonblocking items are merged tech-debt rows (commit 7993f4f).",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] final-acceptance: Phase 4 has no separate phase-acceptance artifact. The gate script (measure_interphase_checks.py, role final-acceptance, lines 1408-1413) requires only a passing result file, track_incomplete equal to 0, and PROJECT_LINT, PROJECT_CHECKS and PROJECT_TESTS; it requires no per-phase acceptance artifact, so this is not a blocker and none was invented per the brief. This run covers Phase 4 at current HEAD: the DOC-1 docs test passes (16 of the 257), receipts R1 to R7 were read from verify-notes Phase 4, and the install and binary hash were verified on disk.",
+    "F2 [Nit] final-acceptance: the later diff e4738e1..HEAD touches two non-exempt track paths (measure/generated/architecture.json and measure/tech-debt.md) besides the plan and evidence files and the three docs files plus export-docs.test.ts. Coverage holds by the audited-HEAD-equals-current-HEAD arm: audited_head_sha equals current HEAD 3afdbd0, so every later commit is covered by direct re-verification at HEAD — all gates re-ran, DOC-1 pins the docs against the code, the generated-facts freshness check inside doctor passes, and the debt rows were read. No production .ts file changed after e4738e1.",
+    "F3 [Nit] final-acceptance: plan.md Phase 3 Green evidence records 'HEAD full suite 1,476 pass, 7 skip'. The value was true at the Phase 3 checkpoint head e4738e1 (confirmed by phase-acceptance-e4738e1.json) and current HEAD gives 1492 = 1476 plus the 16 export-docs tests added in Phase 4. It is a historical record, not a false claim; measure-closeout may refresh the line when archiving.",
+    "F4 [Nit] final-acceptance: review-a-correctness-e4738e1.json omits the test_strategy_violations, live_contract_violations, prod_wiring_violations and route_parity_violations keys; review-b and review-c carry them, all empty. The gate treats missing keys as absent, so no check failed. Same record nit as the update_memory_bug_20261204 final acceptance F1."
+  ],
+  "evidence": [
+    "Identity: git rev-parse HEAD gives 3afdbd0b65550a17b7fa2d8b03388a823d75b56a at the start and at the end. It equals role_base_sha and audited_head_sha and matches the expected 3afdbd0. git status --porcelain shows tracked files clean; the only untracked files sit under measure/runs/graph_visualization_export_20260528/ as role artifacts.",
+    "Ancestors: git merge-base --is-ancestor exits 0 for all seven pairs: track baseline 56217b0 into f8eb048 (P1 baseline into P1 audited HEAD), f6032a8 into 1d63224 (P2), 6edf2cb into e4738e1 (P3), f8eb048, 1d63224 and e4738e1 each into 3afdbd0 (audited HEADs into current HEAD), and track baseline 56217b0 into 3afdbd0.",
+    "Phase acceptance results: phase-acceptance-f8eb048.json (Phase 1, baseline 56217b0, audited f8eb048), phase-acceptance-1d63224.json (Phase 2, baseline f6032a8, audited 1d63224) and phase-acceptance-e4738e1.json (Phase 3, baseline 6edf2cb, audited e4738e1) each carry role phase-acceptance, status pass, empty blocking_findings and empty violation arrays — exactly one passing result per phase 1 to 3. Reviews at e4738e1: review-a-correctness-e4738e1.json, review-b-security-e4738e1.json and review-c-ux-api-e4738e1.json each carry audited_head_sha e4738e1, status pass and zero blocking findings (nonblocking 3, 4 and 17; routes opencode/deepseek-v4.1-flash#high).",
+    "Path-diff command and output: git diff --name-only e4738e1 HEAD lists 9 paths: .agents/skills/build-graph/SKILL.md, README.md, graphing-tools/README.md, graphing-tools/export-docs.test.ts, measure/generated/architecture.json, measure/tech-debt.md, measure/tracks/graph_visualization_export_20260528/plan.md, measure/tracks/graph_visualization_export_20260528/test-strategy.md, measure/tracks/graph_visualization_export_20260528/verify-notes.md. The track paths (git diff --name-only 56217b0 e4738e1, read against the three phase-acceptance scope records) are the export product and test files, contract/cli/commands/repo-graph wiring, the docs files, measure/generated/architecture.json, measure/tech-debt.md, measure/tracks.md and the track's measure/tracks and measure/runs files. In the later diff only plan.md, test-strategy.md and verify-notes.md are exempt plan/evidence files; the two other track paths are covered by the audited-HEAD-equals-current-HEAD arm (F2).",
+    "Production code after Phase 3: git diff e4738e1..HEAD --stat -- graphing-tools/ shows exactly 2 files: graphing-tools/README.md (25 lines, docs) and graphing-tools/export-docs.test.ts (262 lines, the DOC-1 test). No production .ts file changed after e4738e1, so the Phase 3-accepted exporter behavior is intact, and the 257-pass family run plus the 1492-pass full suite re-prove it at HEAD.",
+    "Plan truthfulness (A5): all 12 top-level tasks are [x] and every nested item is [x] (including plan.md:36, which the Phase 3 acceptance found unchecked and the Phase 4 commits fixed). Every cited SHA resolves with a matching subject: 9010097, 6288d41/6288d415, d9c6ba5, ccf1a9f/ccf1a9fc, 5827bd7, c5eeb93, 2964f1c, 8fda2b9/8fda2b9e, 6951703/6951703a, 9d83933, 3b8ee3c, bd89ba7, 319bdbaf, 408f929, 76341a8/76341a8c, fde444d/fde444da, 7420e07/7420e074, 0f94d85/0f94d855, dcb49ec/dcb49ec2, 5a08c7e, 9c565a6/9c565a61, 2dd7d68/2dd7d686, f1542fb, 0197505, fdc9268, 43deecd, 3afdbd0, plus checkpoint SHAs f8eb048, 1d63224, e4738e1 and baseline 56217b0. The one grep hit that is not a SHA, 22720000, is the dense-layout interaction count in the Phase 3 evidence line. Plan pass-count claims reproduce: 16 docs pass and 257 family pass inside my family run; FULL 1492 pass, 7 skip, 0 fail equals my full-suite run; the receipts R1 to R7 in verify-notes Phase 4 were read and their overlapping figures (257 pass, 1492/7/0, installed hash) reproduce in my runs.",
+    "Gates at HEAD, all through TMPDIR=/home/daniebo/.cache/repo-graph-scratch/final-accept-glm-3afdbd0/tmp HEAVY_MEMORY_MAX=4G CI=true heavy-run.sh: bun test on the 8 graphing-tools/export-*.test.ts files gives 257 pass, 0 fail, 13389 expect calls, 16.40 s (brief expects 257). bun run lint exits 0 (eslint graphing-tools/). bun run typecheck exits 0. bun run typecheck:compat exits 0. bun run doctor runs ./measure/doctor.sh and prints 'Doctor passed'. bash measure/doctor.sh prints 'Doctor passed' (exit 0). Full suite: bun test from the repo root through heavy-run gives 1492 pass, 7 skip, 0 fail, 47002 expect calls, 74 files, 159.73 s (brief expects 1492/7/0). The skip count stays 7 (A4: no stale intentional-red test, no new skip).",
+    "Spec goals at HEAD. V1 DOT export: ED-1 to ED-7, CC-1 to CC-9, CD-1 to CD-3 pass inside the 257; verify-notes Phase 2 receipts cover the CLI contract, refusal rows and determinism. V2 HTML export: EH-1 to EH-10 and HC-1 to HC-4 pass; the hostile '</script>' name test and the 200-code-point cap table are in the family run; R2 shows headless Chrome rendering a 5000-node page with data-rendered=\"5000\". V3 filters: EF-0 to EF-14 pass. --output rules: refusal rows byte-equal to spec.md:205-206 proven by the Phase 2 acceptance probe (96 checks) and the Phase 3 probe (47 checks). Label cap: 201 code points truncate to 199 plus U+2026, 200 stay whole, surrogate pairs kept (probes and ED-3/EH-5). Docs: DOC-1 pins README.md, graphing-tools/README.md and the build-graph skill. Compiled binary: R5 build exit 0 with byte-equal DOT and HTML outputs against the source runs. Installed binary: sha256sum of /home/daniebo/.local/bin/repo-graph and bin/repo-graph both give 14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf, equal to the verify-notes Phase 4 Install value; R5 and the Install smoke rows prove the binary carries the exporters (the same hash as the earlier bug-track install is consistent: deterministic build, no product source change between the two builds).",
+    "Receipts not re-run: per the brief I did not re-run R1 to R7; they are in measure/tracks/graph_visualization_export_20260528/verify-notes.md (Phase 4 section). No doubt was raised: the figures I could overlap (257 pass, 1492/7/0, installed sha256, docs commit 2dd7d68, Build commits fdc9268 and 43deecd) all reproduce exactly.",
+    "A5 check: every 'PASS=N, FAIL=0' or 'all checks pass' claim in plan.md matches reality (16 docs pass, 257 family pass, EXISTING_SET counts confirmed by the Green logs and acceptances, FULL 1492/7/0 reproduced, all typecheck/lint/doctor exits 0). The one stale-looking count, 1476 at plan.md:133, is a true record of the Phase 3 checkpoint head (F3).",
+    "A6 registry check: measure/tracks.md lines 99-101 hold the track as [~] In Progress with a link and a one-line description and an 'Unblocked after' note. The note makes no pass-count, FAIL=0 or adversarial-state claim, so it cannot overstate the test state.",
+    "A9 archived-path check: the repo has no tests/ directory and no tests/*.sh file, so no test references an archived track path. The track's tests build fixtures in temp directories (strategy section 1).",
+    "Waivers and routes, recorded here because metadata.json sits outside my edit scope; measure-closeout should carry them into the archive metadata. (1) The PM light lane (measure/tracks/graph_visualization_export_20260528/metadata.json, lane 'light', deviation_notes 'PM 2026-12-03: light gates...') waives the adversarial testing round and a separate UX browser review; strategy section 16 states where they would apply. (2) The Phase 3 round 3 reviews (A, B, C) and the Phase 3 phase acceptance ran on opencode/deepseek-v4.1-flash#high (DeepSeek flash), PM accepted 2026-12-04 and 2026-12-05. (3) Green ran on OpenAI (openai/gpt-6-luna#high, hand-picked because the ra-quota pick returned the Red family) and Red ran on MiniMax/Muse (opencode-go/muse-spark-1.3-contributor#high), per metadata.json deviation_notes for Phases 1 and 2 and the phase acceptance records. My own route is volcengine-agent-plan/glm-5.3-flash.",
+    "Tech debt: the Phase 1, 2 and 3 nonblocking findings are merged measure/tech-debt.md rows dated 2026-12-03 and 2026-12-04 (commit 7993f4f 'measure(debt): record HTML export Phase 3 findings', an ancestor of HEAD): Review A layout mutants N1 to N3, Review B non-finite pointer S28, Review C dense-page overlap N26, canvas behaviour N25/N27/N16, interaction gaps N13-N20 and message/help text N3-N9, plus the Phase 1 and Phase 2 rows. The file holds 50 rows, at its limit; no new row is owed by this audit.",
+    "Process notes: I edited no product, test, plan, registry or metadata file and made no commit; the only writes are the two artifacts under measure/runs/graph_visualization_export_20260528/. No shell stderr redirection was used. Scratch data sits under /home/daniebo/.cache/repo-graph-scratch/final-accept-glm-3afdbd0/.",
+    "Mechanical gate: python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role final-acceptance --track graph_visualization_export_20260528 --result-file measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.json --log-file measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.log (run after the final artifacts; output recorded in the log)."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain (HEAD 3afdbd0b65550a17b7fa2d8b03388a823d75b56a, tracked clean, untracked only under measure/runs/)",
+    "git merge-base --is-ancestor for 56217b0->f8eb048, f6032a8->1d63224, 6edf2cb->e4738e1, f8eb048->3afdbd0, 1d63224->3afdbd0, e4738e1->3afdbd0, 56217b0->3afdbd0 (all exit 0)",
+    "git diff --name-only e4738e1 HEAD (9 paths, listed in evidence)",
+    "git diff --name-only e4738e1 HEAD -- graphing-tools/ (graphing-tools/README.md, graphing-tools/export-docs.test.ts)",
+    "git diff --stat e4738e1 HEAD -- graphing-tools/ (2 files changed, 287 insertions)",
+    "git diff --name-only 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55 e4738e147450c8989296ce0c09ad200966c38a15 (track-path aggregation for the coverage record)",
+    "git log -1 --format=%s for every SHA cited in plan.md (all resolve with matching subjects; the 22720000 grep hit is an interaction count, not a SHA)",
+    "python3 -c json.load on review-a-correctness-e4738e1.json, review-b-security-e4738e1.json, review-c-ux-api-e4738e1.json (each status pass, audited e4738e1, 0 blocking; routes opencode/deepseek-v4.1-flash#high)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/final-accept-glm-3afdbd0/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/export-cli-common.test.ts graphing-tools/export-cli.test.ts graphing-tools/export-docs.test.ts graphing-tools/export-dot.test.ts graphing-tools/export-filter.test.ts graphing-tools/export-fixtures.test.ts graphing-tools/export-html-cli.test.ts graphing-tools/export-html.test.ts' (257 pass, 0 fail, 13389 expect calls, 8 files, 16.40 s)",
+    "TMPDIR=... HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun run lint' (exit 0)",
+    "TMPDIR=... HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun run typecheck && bun run typecheck:compat && bun run doctor' (three exit 0; Doctor passed)",
+    "TMPDIR=... HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bash measure/doctor.sh' (Doctor passed, exit 0)",
+    "TMPDIR=... HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test' (1492 pass, 7 skip, 0 fail, 47002 expect calls, 74 files, 159.73 s)",
+    "sha256sum /home/daniebo/.local/bin/repo-graph bin/repo-graph (both 14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf)",
+    "grep -n 'graph_visualization_export|Graph Visualization' measure/tracks.md (lines 99-101, In Progress, no test-state claim)",
+    "grep -n '7993f4f|2026-12' measure/tech-debt.md and git merge-base --is-ancestor 7993f4f HEAD (Phase 3 rows present; 7993f4f is an ancestor of HEAD)",
+    "ls tests/ (no tests/ directory exists; A9 holds)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role final-acceptance --track graph_visualization_export_20260528 --result-file measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.json --log-file measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.log"
+  ],
+  "changed_files": [
+    "measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.json",
+    "measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "volcengine-agent-plan/glm-5.3-flash",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "Every spec goal verifies at HEAD — DOT, self-contained HTML, filters, --output refusals, the 200-code-point cap, docs pinned by DOC-1, and a compiled and installed binary with byte-equal exports and matching sha256 — while the dense-page overlap (94.2 percent centre-click accuracy) stays an accepted merged debt row, so 4 not 5."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "The family run reproduces 257 pass and 0 fail at HEAD and the full suite 1492/7/0, with red-first history recorded per phase, but the layout-mutant survivors and a few refusal and cleanup rows remain unpinned as merged tech-debt rows (Phase 2 F2, Phase 3 F2)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff e4738e1..HEAD -- graphing-tools/ holds only README.md and export-docs.test.ts, the phase diffs match the planned product files per the three phase acceptances, and my only writes are the two runs artifacts."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every gate re-ran at HEAD with exact counts (257/0, 1492/7/0, lint, typecheck, compat, doctor), the binary sha256 was verified on disk against the verify-notes value, and every plan SHA resolves with a matching subject."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its pass verdict at e4738e1 holds at HEAD: the 257-pass family run and 1492-pass full suite reproduce its gate base, and its three nonblocking items are merged debt rows; I did not re-run its mutation script."
+    },
+    {
+      "reviewer_role": "review-b",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its security verdict aligns with the read-only proof rows, the refusal rows and the hostile-name escaping tests that pass inside the 257; I did not re-run its fuzz or strace probes."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its UX/API verdict matches the DOC-1-pinned help and message rows and the R2 Chrome receipt; its dense-page overlap item stays correctly nonblocking as a merged debt row; I did not re-run its click sample."
+    }
+  ]
+}

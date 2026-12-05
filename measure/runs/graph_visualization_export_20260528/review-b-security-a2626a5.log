@@ -1,0 +1,36 @@
+Review B r2 (security) at a2626a5, delta re-bind of 1477a62.
+
+Verdict: FAIL. One blocking finding.
+
+S27 [Blocker]: the edge spring force in computeLayout (export-layout.ts:86-88) diverges for a node with about 30 or more neighbours.
+- One file node with 20 contains edges: maximum coordinate 14.4, 89 485 painted pixels in Chrome.
+- One file node with 60 contains edges: maximum coordinate 2.1e16, 0 painted pixels, 0 of 61 nodes inside the canvas.
+- The real graph of this repository (2408 nodes, 3504 edges): maximum coordinate 1.16e20, 0 painted pixels, 0 of 2408 nodes inside the canvas.
+- The same graph with the 1477a62 layout: maximum 695, 307 361 painted pixels, 2408 nodes inside.
+- The data-rendered attribute reads 2408 on the blank page, so the verify-notes check cannot see it.
+- No test uses a hub. The finite and one-decimal checks pass for 1e20.
+
+Security delta: clean.
+- A node type, name or title cannot run script, inject an element or cause a request (Chrome 157, loopback request log, window.__pwned markers).
+- A positive control with an unsafe legend ran script and made 5 requests, so the probe detects a failure.
+- Swatch colours come from a fixed palette of 8 values and go through the style property. All 28 swatch styles match the fixed pattern.
+- The data block is byte-identical to 1477a62 once the x and y numbers are removed (164 nodes, 27 hostile strings, 4 titles).
+- The DB stays read-only (sha256 equal before and after).
+
+Closed: S21 (125 000 and 500 000 nodes render) and S22 (a click at the visible position selects the right node, 164 of 164 at a 1200 px box).
+Open nits: S28 (non-finite wheel input writes NaN into the view state, synthetic events only), S29 (the 50 000 000 interaction bound does not hold with many edges), S30 (page speed at 125 000 nodes), S31 (one click ignored after a drag, code reading only).
+Focused run: 106 pass, 0 fail.
+
+MEASURE_AGENT_RESULT
+status: fail
+role: review-b
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+phase_base_sha: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+role_base_sha: a2626a5eb46e746db0afe633eac6f8cb7393cb56
+audited_head_sha: a2626a5eb46e746db0afe633eac6f8cb7393cb56
+result_json: measure/runs/graph_visualization_export_20260528/review-b-security-a2626a5.json
+blocking_findings: 1
+retry_recommendation: retry_implementation
+handoff: Route S27 to Green. The spring force in export-layout.ts:86-88 diverges for a hub of about 30 neighbours: this repository graph exports blank (0 painted pixels, coordinates to 1.16e20). Fix direction: divide each edge force by max(degree), multiply by cooling, limit the step per node; add a hub test (star of 100 nodes, file with 60 children). The security delta is clean and S21 and S22 are closed. S28 to S31 fit measure/tech-debt.md. Prior S1 to S20 and S23 to S26 carry forward.
+END_MEASURE_AGENT_RESULT

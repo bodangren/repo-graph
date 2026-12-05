@@ -1,0 +1,57 @@
+Green remediation log: graph_visualization_export_20260528, Phase 3 second fix round
+Date: 2026-12-04
+
+BASES
+- phase_base_sha: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+- role_base_sha: 19913ed732c0ca928055684039e6348b93261318
+- HEAD at role start: 19913ed732c0ca928055684039e6348b93261318
+- Red test commit fde444da72eee14e7dba84ef836f6eb0fc74cf02 is inside phase_base_sha..HEAD.
+- Tracked files were clean at role start. Existing untracked run artifacts were preserved.
+
+COMMITS
+- Implementation: dcb49ec2c461dbb72b0d84d304db6e2d604a902a
+- Plan evidence: 7ffd9c72989f1fc1b46f0a96053dd82580a3ddd9
+- Generated facts: 287fc75065d28f76cfd9aad0ac07fbfb8ffbf1b6
+- Final Green HEAD: 287fc75065d28f76cfd9aad0ac07fbfb8ffbf1b6
+
+IMPLEMENTATION
+- `graphing-tools/export-layout.ts`: added deduplicated edge validation, degree-divided cooled springs, velocity and step caps, close-pair repulsion, and an edge-work cap.
+- Layout output normalizes negative zero and keeps coordinates finite and exponent-free.
+- `graphing-tools/export-html-client.ts`: expanded node hit radius and suppresses only the click at a drag-end position.
+- No committed Red test changed. No implementation-owned test file was added.
+
+GATES
+- Targeted Red: `bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts`; 122 pass, 0 fail; exit 0.
+- Phase 1 and 2 files: `bun test graphing-tools/export-filter.test.ts graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts`; 119 pass, 0 fail; exit 0.
+- EXISTING_SET: 316 pass, 0 fail; exit 0.
+- FULL: 1439 pass, 7 skip, 0 fail; exit 0.
+- Typecheck, compatibility typecheck, lint, generate, doctor, and role gate exited 0.
+- Dense layout: 2100-node complete graph, 2203950 edges, 22720000 interactions, max absolute coordinate 179.7.
+
+BROWSER
+- Chrome ran at 1600x1000. The default repository export rendered 2643 of 2643 nodes; maximum absolute data coordinate was 392.3.
+- The 22-node `--from f0 --depth 2` page rendered all 22 nodes. The 257-node selection rendered all 257 nodes.
+- Canvas nontransparent pixels were 187792, 183402, and 232421 for the 2643-, 22-, and 257-node pages.
+- Screenshot canvas crops had 218067, 201011, and 255947 non-white pixels in the same order.
+- Ten clicks on repository nodes showed the matching node details.
+- Chrome browser processes were closed. The pre-existing global crashpad handlers were left untouched.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: complete
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+phase_base_sha: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+role_base_sha: 19913ed732c0ca928055684039e6348b93261318
+commits: implementation dcb49ec2c461dbb72b0d84d304db6e2d604a902a; plan evidence 7ffd9c72989f1fc1b46f0a96053dd82580a3ddd9; generated facts 287fc75065d28f76cfd9aad0ac07fbfb8ffbf1b6
+plan_updates: Red Phase 3 task [x] with r5 commit fde444da72eee14e7dba84ef836f6eb0fc74cf02. Green Phase 3 task [x] with second remediation dcb49ec2c461dbb72b0d84d304db6e2d604a902a.
+tests_run: Red 122 pass/0 fail; Phase 1-2 119 pass/0 fail; EXISTING_SET 316 pass/0 fail; FULL 1439 pass/7 skip/0 fail; typecheck, typecheck:compat, lint, generate, doctor, role gate exit 0
+browser: repository 2643/2643; small 22/22; selection 257/257; canvas nontransparent pixels 187792/183402/232421; 10 node clicks selected matching details; Chrome closed
+dense_layout: 2100 nodes, 2203950 edges, 22720000 interactions, maxAbs 179.7
+files_changed: graphing-tools/export-layout.ts; graphing-tools/export-html-client.ts; measure/tracks/graph_visualization_export_20260528/plan.md; measure/generated/architecture.json; measure/runs/graph_visualization_export_20260528/jr-green-19913ed.log
+new_files: measure/runs/graph_visualization_export_20260528/jr-green-19913ed.log
+known_failures: none
+deferred: none
+handoff: final Green HEAD 287fc75065d28f76cfd9aad0ac07fbfb8ffbf1b6. Review the two production files, the Phase 3 plan evidence, and this log.
+dispositions: F2=FIX; S27=FIX; B2=FIX; S29=FIX; N23=FIX; N24=FIX
+END_MEASURE_AGENT_RESULT

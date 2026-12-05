@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "graph_visualization_export_20260528",
+  "phase": "Phase 3 — HTML Export with CLI Wiring",
+  "baseline_sha": "6edf2cbe92dc3ee9058ad7866aad27e61219ca56",
+  "role_base_sha": "e4738e147450c8989296ce0c09ad200966c38a15",
+  "phase_base_sha": "6edf2cbe92dc3ee9058ad7866aad27e61219ca56",
+  "audited_head_sha": "e4738e147450c8989296ce0c09ad200966c38a15",
+  "status": "pass",
+  "summary": "Round 3 (delta). F2 is fixed. A hub with 40, 200 or 2,000 neighbours gives finite, bounded and deterministic coordinates: maxAbs 111.4, 204.9 and 715.7, and every node stays on the canvas. A 125,000-node synthetic graph stays finite (maxAbs 4958.7) with 31,199,725 interactions, below 50,000,000, in 1.7 s. The default export of this repository (2752 nodes, max degree 158) fills a real headless Chrome canvas: data-rendered is 2752, and the screenshot holds about 104,800 palette pixels. The 2,100-node complete graph reproduces the plan claim exactly (22,720,000 interactions, maxAbs 179.7). The r5 tests fail 11 rows on the F2 layout, so the fix has failing-first coverage. Gates: targeted 122 pass, 0 fail; typecheck, typecheck:compat and doctor exit 0; FULL 1476 pass, 7 skip, 0 fail. Nonblocking: redundant guards and three edge cases survive mutation, and the L1 coordinate bound is not scaled with node count.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Tech-debt] review-a (updated): Mutation run at HEAD (review-a-e4738e1-tools/mut3.ts; baseline 193 pass, 0 fail in the 3 HTML/CLI test files). Killed: L8 iteration cap (3 T4 rows), L9 coordinate rounding (8 rows including EH-4 and all L1 rows), L10 both velocity and step caps (both L2 rows), C1 hit radius back to 10/k (P1), C2 legend swatch from the item index (P3a), C3 drag-end suppression removed (P3b), C5 threshold never matches (P3b). Survived: velocity cap alone (L1), step cap alone (L2), constant cooling (L3), min-degree scaling (L4), close-pair floor removed (L5), duplicate-edge dedupe removed (L6), self-edge allowed (L7), old force formula with caps (L11), pointerdown drag reset removed (C4). A full F2 revert (a2626a5 export-layout.ts) fails 11 rows: all six L1 hub rows, both L2 rows, both L3 rows and L4. Report only; the code is correct for each survivor.",
+    "N2 [Minor] review-a (new): The L1 bound |coordinate| < 5000 is fixed and not scaled with node count. The independent 125,000-node run gives maxAbs 4958.7, so a slightly larger graph would fail L1 with a correct output. No hub row above 1001 nodes exists. Nonblocking; L2 covers 10,000 seeded nodes and the 125k run is finite and bounded.",
+    "N3 [Nit] review-a (new): The L3 row '95 percent inside the canvas' is weaker than fitView's guarantee. Finite coordinates always land inside unless k clamps at 0.01 (span above 112800), so the row mainly catches NaN or Infinity. Nonblocking; the L1 rows and the independent Chrome check cover visibility."
+  ],
+  "evidence": [
+    "HEAD is e4738e147450c8989296ce0c09ad200966c38a15 = role_base_sha = audited_head_sha (git rev-parse HEAD). git status shows no tracked change; the untracked files are run artifacts under measure/runs only. phase_base_sha 6edf2cbe92dc3ee9058ad7866aad27e61219ca56 is an ancestor of HEAD. git diff 287fc75..HEAD --stat -- graphing-tools/export-*.ts is empty, so later commits changed no export file. The Phase 3 fix is dcb49ec2c461dbb72b0d84d304db6e2d604a902a; a2626a5..HEAD changes only export-layout.ts (105 lines), export-html-client.ts (25 lines), export-html.test.ts (+486) and plan.md.",
+    "F2 withdrawn: a hub with 40, 200 and 2,000 neighbours now gives finite coordinates (bad=0), maxAbs 111.4, 204.9 and 715.7, exponent-form 0, all nodes inside the 1200x800 canvas (41/41, 201/201, 2001/2001), drawn radius 34.44, 12.90 and 2.76 px. Two calls give byte-equal x and y on each star (sameBytes=true). Distinct (x,y) pairs are 41/41, 201/201 and 2001/2001. review-a-e4738e1-tools/layout-check.ts.",
+    "125,000-node synthetic graph (250,000 deterministic edges): finite 250,000, bad 0, maxAbs 4958.7, exponent 0, 125,000/125,000 inside the canvas, interactions 31,199,725 (at most 50,000,000), 1,704 ms under the heavy wrapper. The 2,100-node complete graph (2,203,950 edges) gives 22,720,000 interactions and maxAbs 179.7, exactly the plan claim.",
+    "Real page: a fresh scan gives 7799 nodes and 10127 edges. export-html -o writes 2752 nodes and 3958 edges. The data block has bad=0, maxAbs 373.5, k=1.045, 2752/2752 nodes inside the canvas, max degree 158 and a 5.22 px drawn radius. Chrome --headless=new --dump-dom gives body data-rendered=\"2752\"; the 2001-node hub page gives data-rendered=\"2001\". A PIL count of palette-coloured pixels in the screenshots gives about 104,800 (repository) and 25,900 (hub), so nodes are painted, not blank.",
+    "Determinism: two exportHtml calls of the real selection are byte-equal (665,813 bytes). Two computeLayout calls are byte-equal on every star.",
+    "Failing-first: the a2626a5 export-layout.ts (the F2 code) in a scratch copy fails 11 rows of the r5 suite (182 pass, 11 fail): all six L1 hub rows, both L2 rows, both L3 rows and L4. The HEAD layout passes 193/193 in the same 3 files.",
+    "CLI output rules still hold: export-cli.test.ts:187-211 and export-html-cli.test.ts:174-209 compare the full stderr line of every --output refusal row (database path, aliases, symlink, directory) to the spec text; export-cli-common.test.ts:756 and :768 hold the exact strings. The two-file gate passes 122 tests; the HTML document still has exactly two script elements (EH-1 row). export-dot.ts has no commit in 6edf2cb..HEAD, and the DOT tests pass in the full suite.",
+    "A5 plan check: the plan Green count 1,439 at dcb49ec equals the round-2 FULL 1,423 plus the 16 r5 cases (the 3-file baseline rose from 177 to 193). The current FULL is 1,476 = 1,439 plus 37 tests from the later update-memory track, so the plan claim is not stale. verify-notes Phase 3 rows match this run (22-node page, two script elements, refusals). No 'all checks pass' claim contradicts an exit code.",
+    "A3, A4 and A5 framework-wide checks do not apply: this phase changed no orchestration script, contract test or registry file. The r5 tests are not vacuous: loadLayout and loadHtml throw when their module is absent, and the true F2 revert fails 11 rows.",
+    "Gates: 'TMPDIR=<scratch> CI=true bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts' gives 122 pass, 0 fail, 12,492 expect calls in 11.25 s. 'bun run typecheck' exit 0; 'bun run typecheck:compat' exit 0; 'bun run doctor' prints 'Doctor passed' and exits 0. FULL via heavy-run.sh: 1476 pass, 7 skip, 0 fail, 46,922 expect calls, 1483 tests, 73 files, 179.86 s.",
+    "Scratch is /home/daniebo/.cache/repo-graph-scratch/review-a-e4738e1/. The scan, export, 125k run, mutant runs and full suite used heavy-run.sh with TMPDIR under that root; Chrome ran through heavy-run.sh. No stderr redirection was used. No repository file outside measure/runs changed, and no Chrome process remains."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain --untracked-files=all; git log --oneline -8; git diff 287fc75..HEAD --stat -- graphing-tools/export-*.ts; git diff a2626a5..HEAD --stat -- graphing-tools/export-*.ts",
+    "TMPDIR=<scratch>/tmp CI=true bun measure/runs/graph_visualization_export_20260528/review-a-e4738e1-tools/layout-check.ts stars",
+    "TMPDIR=<scratch>/tmp CI=true bun measure/runs/graph_visualization_export_20260528/review-a-e4738e1-tools/layout-check.ts page",
+    "heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun measure/runs/graph_visualization_export_20260528/review-a-e4738e1-tools/layout-check.ts large'",
+    "heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun measure/runs/graph_visualization_export_20260528/review-a-e4738e1-tools/layout-check.ts complete'",
+    "heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun graphing-tools/repo-graph.ts scan /home/daniebo/Desktop/repo-graph <scratch>/repo.db'",
+    "heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun graphing-tools/repo-graph.ts export-html <scratch>/repo.db -o <scratch>/repo.html'",
+    "heavy-run.sh -c \"google-chrome --headless=new --no-sandbox --disable-gpu --user-data-dir=<scratch>/chrome-profile --window-size=1600,1000 --virtual-time-budget=8000 --dump-dom file://<scratch>/repo.html | grep -o 'data-rendered=\\\"[0-9]*\\\"'\"",
+    "heavy-run.sh -c \"google-chrome --headless=new --no-sandbox --disable-gpu --user-data-dir=<scratch>/chrome-profile2 --window-size=1600,1000 --virtual-time-budget=8000 --dump-dom file://<scratch>/hub-page.html | grep -o 'data-rendered=\\\"[0-9]*\\\"'\"",
+    "heavy-run.sh -c 'google-chrome ... --screenshot=<scratch>/shot-repo.png file://<scratch>/repo.html; google-chrome ... --screenshot=<scratch>/shot-hub.png file://<scratch>/hub-page.html'",
+    "python3 -c 'PIL palette-pixel count on shot-repo.png and shot-hub.png'",
+    "bun -e 'exportHtml twice on the real selection; compare bytes and coordinates'",
+    "git archive -o <scratch>/old-layout.tar a2626a5 graphing-tools/export-layout.ts; tar -xf <scratch>/old-layout.tar -C <scratch>/mutcopy; bun test the 3 files in <scratch>/mutcopy; tar -xf <scratch>/head.tar -C <scratch>/mutcopy graphing-tools/export-layout.ts",
+    "heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun measure/runs/graph_visualization_export_20260528/review-a-e4738e1-tools/mut3.ts'",
+    "TMPDIR=<scratch>/tmp CI=true bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts",
+    "bun run typecheck; bun run typecheck:compat; bun run doctor",
+    "heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test'",
+    "git diff --stat 6edf2cb..HEAD -- graphing-tools/export-*.test.ts graphing-tools/export-dot.ts; git log --oneline 6edf2cb..HEAD -- graphing-tools/export-dot.ts; git status --porcelain --untracked-files=all",
+    "pgrep -af 'chrome-profile'"
+  ],
+  "changed_files": [
+    "measure/runs/graph_visualization_export_20260528/review-a-correctness-e4738e1.json",
+    "measure/runs/graph_visualization_export_20260528/review-a-correctness-e4738e1.log",
+    "measure/runs/graph_visualization_export_20260528/review-a-e4738e1-tools/layout-check.ts",
+    "measure/runs/graph_visualization_export_20260528/review-a-e4738e1-tools/mut3.ts"
+  ],
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "layout-check.ts gives finite, deterministic hub coordinates (2001-star maxAbs 715.7, 125k maxAbs 4958.7) and Chrome data-rendered=\"2752\" with 104,800 palette pixels in shot-repo.png."},
+    {"axis": "test_meaning", "score": 4, "evidence": "The a2626a5 layout fails 11 r5 rows (all six L1 hub rows, L2, L3, L4) while HEAD passes 193/193, but mut3.ts shows dedupe, self-edges and the pointerdown drag reset untested."},
+    {"axis": "scope_discipline", "score": 4, "evidence": "a2626a5..HEAD changes only export-layout.ts, export-html-client.ts, export-html.test.ts and plan.md, but the client also gains a hit-radius and drag-suppression rework beyond F2."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "Every claim has a command: the 22,720,000-interaction dense claim reproduces exactly and the FULL gate gives 1476 pass, 7 skip, 0 fail."}
+  ]
+}

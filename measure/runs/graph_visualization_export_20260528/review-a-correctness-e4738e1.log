@@ -1,0 +1,30 @@
+Review A r3 (correctness, delta round) — graph_visualization_export_20260528, Phase 3 — HTML Export with CLI Wiring
+Route: opencode/deepseek-v4.1-flash#high (ra-quota run_id 8001)
+phase_base_sha 6edf2cbe92dc3ee9058ad7866aad27e61219ca56; role_base_sha = audited_head_sha e4738e147450c8989296ce0c09ad200966c38a15 (= HEAD; no tracked change).
+Result JSON: measure/runs/graph_visualization_export_20260528/review-a-correctness-e4738e1.json
+Tools: measure/runs/graph_visualization_export_20260528/review-a-e4738e1-tools/ (layout-check.ts, mut3.ts).
+Scratch: /home/daniebo/.cache/repo-graph-scratch/review-a-e4738e1/
+
+- F2 withdrawn as fixed. A hub with 40, 200 and 2,000 neighbours gives finite coordinates (maxAbs 111.4, 204.9 and 715.7), all nodes inside the canvas, and byte-equal output on two runs. A 125,000-node graph gives maxAbs 4958.7 and 31,199,725 interactions. The 2,100-node complete graph gives 22,720,000 interactions and maxAbs 179.7, exactly the plan claim.
+- The real page draws: a fresh scan gives 7799 nodes; the export writes 2752 nodes; Chrome sets data-rendered="2752"; the screenshot holds about 104,800 palette pixels. The 2001-node hub page gives data-rendered="2001" and about 25,900 palette pixels.
+- Failing-first: the a2626a5 layout (the F2 code) fails 11 r5 rows; HEAD passes 193/193 in the same 3 files.
+- N1 updated: 7 mutants are killed (L8, L9, L10, C1, C2, C3, C5); 9 survive (L1 to L7 single guards, L11, C4). N2 and N3 are new and nonblocking.
+- CLI --output refusals keep the exact spec text for both verbs. The DOT files have no commit in the phase; the DOT tests pass.
+- Gates: targeted 122/0; typecheck 0; typecheck:compat 0; doctor 0; FULL 1476/7/0.
+
+MEASURE_AGENT_RESULT
+role: review-a
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+phase_base_sha: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+role_base_sha: e4738e147450c8989296ce0c09ad200966c38a15
+audited_head_sha: e4738e147450c8989296ce0c09ad200966c38a15
+status: pass
+summary: F2 is fixed. Hubs of 40, 200 and 2,000 neighbours stay finite, bounded, deterministic and on the canvas; a 125k graph stays finite with 31,199,725 interactions; the real 2752-node page paints in headless Chrome (data-rendered 2752, about 104,800 palette pixels). The r5 tests fail 11 rows on the F2 code, so the fix has failing-first coverage. Targeted 122/0; typecheck, typecheck:compat and doctor exit 0; FULL 1476/7/0.
+blocking_findings: none
+nonblocking_findings: N1 survivors L1-L7, L11 and C4 (redundant guards and three untested edge cases; the true F2 revert fails 11 rows); N2 the L1 bound 5000 is not scaled with node count (125k gives 4958.7); N3 the L3 95-percent row is weaker than fitView's guarantee
+evidence: layout-check.ts (stars 40/200/2000, 125k, 2100 complete, hub page); fresh scan 7799 nodes; export 2752 nodes; Chrome data-rendered 2752 and 2001; PIL palette counts 104,800 and 25,900; byte-equal exportHtml (665,813 bytes); a2626a5 layout fails 11 r5 rows; mut3.ts 193-pass baseline; exact refusal rows in export-cli.test.ts:187-211 and export-html-cli.test.ts:174-209
+gates: targeted 122 pass 0 fail; typecheck 0; typecheck:compat 0; doctor 0; FULL 1476 pass 7 skip 0 fail (1483 tests, 73 files, 179.86 s)
+retry_recommendation: none
+handoff: No blocker. Proceed to Phase 4 Red (export-docs.test.ts). Send N1, N2 and N3 to measure/tech-debt.md: the r5 suite pins the full F2 revert, but single redundant guards, duplicate-edge dedupe, self-edges and the two-drag reset have no row.
+END_MEASURE_AGENT_RESULT

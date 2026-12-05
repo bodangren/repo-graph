@@ -1,0 +1,73 @@
+Mid-Red log: graph_visualization_export_20260528, Phase 3 r2 fix round
+Role: Red retry r2 (session: Red · P3 r2 · graph_visualization_export)
+Date: 2026-12-04
+
+BASES
+- phase_base_sha (orchestrator-supplied) = 1477a620232421866998159db528222ee1d7b8a0 (verified: git rev-parse HEAD returned it at role start)
+- role_base_sha (orchestrator-supplied) = 1477a620232421866998159db528222ee1d7b8a0 (same value, resolves; tracked tree clean at start)
+- Both values were supplied and resolve. Dirty paths at start: only untracked measure/runs role artifacts (prior Green and review logs and tools). No unrelated user work. No stray file in the repo root.
+
+COMMITS (this role)
+- test commit: 408f929a6ac66fd0f2d6fc9afa2a93150c10cd8e "test(export): pin pointer mapping, type colours and edge-aware layout"
+  files: graphing-tools/export-html.test.ts (19 new its only; no existing test changed),
+         measure/generated/architecture.json (regenerated: only generated_at plus the grown file size)
+- plan commit: b348e9376dc6b55be022dfe546837c2445e4ab51 "measure(plan): record graph_visualization_export Phase 3 Red r2 evidence"
+  files: measure/tracks/graph_visualization_export_20260528/plan.md (Red Phase 3 task kept [~] with Evidence line carrying the test commit; Green Phase 3 task untouched)
+- Resulting HEAD: b348e9376dc6b55be022dfe546837c2445e4ab51
+- r3 follow-up: commit a1c579979ebb7d8e67002e16135eca1103ce9219 "test(export): allow the legend colour key in the EH-8 row" changes only the EH-8 legendTypes row (length check plus per-entry toMatchObject plus the kept order check) so entries may carry the T3 color key. Red counts after r3: 87 pass, 19 fail. Scratch-copy mutations (wrong counts; reversed order) fail the new row; correct type/count plus an extra color key passes it. The MEASURE_AGENT_RESULT block below stays valid (same failures, same handoff).
+- r4 follow-up: commit 76341a8c9a428c96feb6663bbde05235350c0ecf "test(export): correct the T1 expectation and audit the r2 rows" changes one T1 row (point {300,200} on RECT_HALF now expects {500,200} per the formula: (300-50)*1200/600=500, (200-100)*800/400=200). Audit of all 19 r2 expectations by hand plus script /home/daniebo/.cache/repo-graph-scratch/r4audit/verify.ts: every other expectation is arithmetically right (12 distinct G1 coords; fitView k=5.857 below the wheel clamp; fixed-code simulation gives 0 click and 0 hover misses on all three rects, wheel anchor error 5e-15, buggy code 36 misses; T3/T4/T5 rows verified against the contract and the probed current ratios 0.9948/1.3529/0.9978). The other trial failures are real implementation gaps, not test defects (most plausibly the missing drag-end click suppression and the legend/fill colour wiring). Red counts after r4: 87 pass, 19 fail. The MEASURE_AGENT_RESULT block below stays valid.
+
+RED COMMAND (heavy wrapper)
+- TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts"
+- Result: 87 pass, 19 fail, 106 tests, 772 expect() calls. Exit code 1.
+- Passing by id (87): every pre-existing Phase 3 test (EH-1 to EH-10, HC-1 to HC-4, ARC-3, the export-html CC suite, refusal-exact, prototype-path, tiny-scan row, CC-3 anchored row). No existing test changed and none broke.
+- Failing by id (19), each fails at the current Green code for the stated defect reason:
+  T1 (2): `T1 clientToCanvas maps CSS pixels to bitmap pixels`, `T1 a zero-size rect returns the input unchanged without dividing by zero` — `ReferenceError: clientToCanvas is not defined` (no such pure function exists).
+  T2 (9): three `T2 clicking each drawn node selects it at ...` (600x400, 1600x1000, 800x1000), three `T2 hovering each edge midpoint shows its type at ...`, `T2 a wheel zoom keeps the world point under the cursor fixed`, `T2 a drag of d CSS pixels pans the view by d times the scale`, `T2 a click that ends a drag does not clear the selection` — the details panel names the wrong node or stays empty (handlers use CSS pixels as bitmap pixels).
+  T3 (4): `T3 nodeColor is stable and distinct for the first eight node types`, `T3 legendTypes entries carry the colour of their type`, `T3 every drawn node fills with nodeColor of its type`, `T3 the legend shows one swatch child per type with the colour inline` — `ReferenceError` from the missing `nodeColor` export (colour follows the index today).
+  T4 (3): `T4 two cliques joined by one edge group tightly` (ratio 0.9948, bound 0.6), `T4 a ring of 200 nodes closes the loop` (ratio 1.3529, bound 0.6), `T4 the 10 000-node graph keeps edges shorter than random pairs` (ratio 0.9978, bound 0.8) — the layout ignores edges.
+  T5 (1): `T5 fitView on 200 000 points does not throw and uses no apply` — the static row fails (`.apply(` is present); the behavioural row passes in bun but fails in Chrome from about 125 000 nodes (Review B S21), which is why both rows exist.
+- No fixture and no syntax error caused a failure.
+
+OTHER GATES (pass and fail counts recorded per M13/F3; no gate reads an exit code alone)
+- bun run typecheck: exit 0.
+- Phase 1 to 3 export files: `bun test graphing-tools/export-filter.test.ts graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts` -> 206 pass, 19 fail (the 19 new tests only).
+- EXISTING_SET (strategy section 2, 12 files): 316 pass, 0 fail.
+- FULL aggregate: 1404 pass, 7 skip, 19 fail across 70 files (1430 tests). The 19 failures are the new T1 to T5 tests in graphing-tools/export-html.test.ts. Every old test still passes (1404 equals the 1477a62 closeout count). The skip count stays 7.
+
+DERIVED-VALUE PROBES (scratch probes under /home/daniebo/.cache/repo-graph-scratch/probe-r2/)
+- Current `computeLayout` ratios (own all-pair oracle): two 20-node cliques joined by one edge 0.9948; ring of 200 nodes 1.3529; 10 000 nodes with 10 000 edges 0.9978 with 1 554 652 interactions. These numbers set the failing side of the T4 bounds (0.6, 0.6, 0.8).
+- Threshold basis (physical reasoning, recorded for Green): two cliques collapse under a real spring force, so the mean edge length is the small intra-clique spread while random pairs span the gap (ratio near 0.1). A ring drawn as a circle gives chord over diameter near 0.03. A sparse random 10 000-node graph under a real force-directed layout lands near 0.5 to 0.7. A layout that ignores edges keeps the start order and scores about 1.0, as probed.
+- fitView with 200 000 points does not throw in bun (JavaScriptCore tolerates the apply), so the T5 static row (no `.apply(`, no spread in `fitView`) carries the Red failure; the behavioural row guards Chrome, where the same call throws from about 125 000 nodes.
+- The wheel and pan rows read the view from recorded `translate` and `scale` calls, so they never pin the boot padding. The hover oracle is `hitTestEdge` at the exact bitmap midpoint, so it holds for any layout. The click rows use only scaled rects (the identity rect passes on current code and proves nothing new).
+
+FINAL NAMES GREEN MUST EXPORT (r2 contract)
+- `clientToCanvas(x, y, rect, canvasWidth, canvasHeight)` in `CLIENT_LOGIC`, with `rect = { left, top, width, height }`. Formula: `{ x: (x - rect.left) * canvasWidth / rect.width, y: (y - rect.top) * canvasHeight / rect.height }`. A zero-size rect (width or height `0`) returns the input unchanged (`{ x, y }`).
+- `nodeColor(type)` in `CLIENT_LOGIC`: one colour string per node type, stable, distinct for at least `file, function, class, interface, type_alias, variable, import, export`.
+- `legendTypes` entries gain `color` equal to `nodeColor(type)`.
+- Every drawn node uses `nodeColor(node.type)` as its fill. The legend shows one swatch child per type with the colour in an inline style (no `innerHTML`).
+- `CLIENT_BOOT` maps every pointer event through `clientToCanvas` (click, pointermove, wheel from `clientX - rect.left`, never `offsetX`; pan deltas scaled the same way) and ignores a click that ends a pan drag.
+- `fitView` uses a loop for the minimum and maximum (no `.apply(`, no spread).
+- `computeLayout` pulls connected nodes together (T4 bounds: below 0.6 on the cliques and the ring, below 0.8 at 10 000 nodes, cost bound unchanged).
+
+SCRATCH
+- Probes ran under /home/daniebo/.cache/repo-graph-scratch/probe-r2/ (own subdirectory). Test fixtures use tmpdir() with rg-export- prefixes and remove themselves in afterAll. No stray files in the repo: final `git status --short` shows only the two commits plus untracked measure/runs role artifacts.
+
+PLAN
+- measure/tracks/graph_visualization_export_20260528/plan.md: Red Phase 3 task marked [~] before any edit outside measure/, kept [~] with an Evidence line carrying 408f929a6ac66fd0f2d6fc9afa2a93150c10cd8e. The Green Phase 3 task is untouched. (The mid-red gate demands a [~] task.)
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+baseline_sha: 1477a620232421866998159db528222ee1d7b8a0
+role_base_sha: 1477a620232421866998159db528222ee1d7b8a0
+head_sha: b348e9376dc6b55be022dfe546837c2445e4ab51
+commits: 408f929a6ac66fd0f2d6fc9afa2a93150c10cd8e, b348e9376dc6b55be022dfe546837c2445e4ab51
+tests_run: bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts -> 87 pass, 19 fail, 106 tests (all 87 old tests pass; the 19 new T1-T5 tests fail); Phase 1-3 export files -> 206 pass, 19 fail; bun run typecheck -> exit 0; EXISTING_SET (12 files) -> 316 pass, 0 fail; FULL -> 1404 pass, 7 skip, 19 fail, all in graphing-tools/export-html.test.ts
+files_changed: graphing-tools/export-html.test.ts, measure/generated/architecture.json, measure/tracks/graph_visualization_export_20260528/plan.md
+plan_updates: Red Phase 3 task kept [~] with Evidence line carrying test commit 408f929a6ac66fd0f2d6fc9afa2a93150c10cd8e; Green Phase 3 task untouched
+known_failures: T1 (2: ReferenceError clientToCanvas), T2 (9: 3 click, 3 hover, wheel, pan, drag-click — wrong details on scaled rects), T3 (4: ReferenceError nodeColor), T4 (3: ratios 0.9948, 1.3529, 0.9978 vs bounds 0.6, 0.6, 0.8), T5 (1: .apply( present); the behavioural rows pass in bun but the static row fails, and Chrome throws from about 125 000 nodes)
+handoff: Green implements the seven r2 contract names above in graphing-tools/export-html-client.ts, graphing-tools/export-layout.ts, and graphing-tools/export-html.ts, then updates the header contract in graphing-tools/export-html.test.ts only if names change. Flagged collision for the orchestrator: T3 gives legendTypes entries a color key, so the EH-8 toEqual row (which pins exactly {type, count}) will fail once Green extends the entries; Green needs an approved update to that row or an equivalent pin. No production code changed in this role. No new test file was created; export-cli-common.test.ts needed no helper change.
+END_MEASURE_AGENT_RESULT

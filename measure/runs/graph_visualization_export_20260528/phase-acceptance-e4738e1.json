@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "role": "phase-acceptance",
+  "track": "graph_visualization_export_20260528",
+  "phase": "Phase 3 — HTML Export with CLI Wiring",
+  "baseline_sha": "6edf2cbe92dc3ee9058ad7866aad27e61219ca56",
+  "role_base_sha": "e4738e147450c8989296ce0c09ad200966c38a15",
+  "phase_base_sha": "6edf2cbe92dc3ee9058ad7866aad27e61219ca56",
+  "audited_head_sha": "e4738e147450c8989296ce0c09ad200966c38a15",
+  "status": "pass",
+  "summary": "Phase 3 passes at e4738e1. All 3 plan tasks are [x] with SHAs that resolve, and all 26 nested Red and Green items are [x]. Review A, B and C target this HEAD and pass with empty blockers. The gates pass: focused 122 pass, Phase 1-2 119 pass, EXISTING_SET 316 pass, full suite 1476 pass, 7 skip, 0 fail; typecheck, compat typecheck and doctor exit 0. My live probe gives 47 checks and 0 failures, including the 200-code-point cap, hostile script escaping, title escaping, the exact refusal lines, and read-only proof. Headless Chrome sets data-rendered=\"6\" on my page. Criterion 1 on the real database gives 478 nodes and 690 calls edges. Adversarial testing and a separate UX browser review did not run; the PM light lane waives both, and the gate does not require them. Twelve nonblocking items remain; none changes a normal output. The phase product diff has six files. The export files did not change after 287fc75, and only another track's files and measure facts changed since.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] phase-acceptance: RC-1 prints M for graphing-tools/export-cli-common.test.ts and graphing-tools/export-cli.test.ts. test-strategy.md section 7.3 and RA-18 say a later phase adds files and appends nothing to an earlier test file. Phase 3 plan line 121 ordered the refusal-exact, prototype-key and M13 rows, and the commit is additive: 48 added lines and 2 replaced import lines in the helper, 57 added and 2 replaced import lines in the test file, no assertion removed. Fix: amend strategy RA-18 and RC-1 to allow the three named rows, or move them to export-html-cli.test.ts in a later round. Record issue only; no test weakens.",
+    "F2 [Nit] phase-acceptance: Review A N1 carry. Nine layout mutants survive with 193 pass: velocity cap alone, step cap alone, constant cooling, min-degree scaling, the close-pair floor, duplicate-edge dedupe, self-edge exclusion, the old force formula with caps, and the pointerdown drag reset. The code is correct for each survivor. Fix: one failing-first row per survivor class.",
+    "F3 [Nit] phase-acceptance: Review A N2 carry. The L1 coordinate bound |coordinate| < 5000 is fixed and does not scale with node count. An independent 125,000-node run reaches 4958.7, so a slightly larger graph would fail L1 with correct output. Fix: scale the bound or add a larger hub row.",
+    "F4 [Nit] phase-acceptance: Review A N3 carry. The L3 row '95 percent inside the canvas' is weaker than the fitView guarantee and mainly catches NaN or Infinity. Nonblocking; the L1 rows and the Chrome check cover visibility.",
+    "F5 [Nit] phase-acceptance: Review B S28 carry. clientToCanvas (export-html-client.ts:42-48) returns raw coordinates for a zero-size rect and has no Number.isFinite check, so a synthetic non-finite pointer can write NaN into the view. A real browser input cannot carry NaN or Infinity, and no NaN reaches the DOM. Fix: return the old view when a coordinate is not finite.",
+    "F6 [Major] phase-acceptance: Review C N26 carry. Circles still overlap on dense pages: 2463 of 2752 nodes on the default page have a drawn neighbour closer than 10 bitmap px. A centre click selects the right node 94.2 percent (full), 97.7 percent (214 nodes) and 78.0 percent (840 function nodes). The light gate keeps this nonblocking. Fix: raise the repulsion floor or keep a minimum world spacing.",
+    "F7 [Nit] phase-acceptance: Review C N25 carry. A wheel step in shrinks the graph when the fit scale is above 8, because fitView clamps k to 10 and zoomAt clamps to 8. The cursor point stays fixed within 0.18 css px. Fix: one clamp for both functions.",
+    "F8 [Nit] phase-acceptance: Review C N27 carry. nodeColor knows 8 types and hashes other types onto those colours, so the real page shows 6 distinct colours for 8 types (contract draws as class orange, schema as function green). Fix: a stable palette per type.",
+    "F9 [Nit] phase-acceptance: Review C N16 carry. The page has no viewport meta tag and no resize listener. The bitmap stays 1200x800 after a viewport change, so circles draw as ellipses, and a 360 px device scales the page. Fix: a viewport tag and a ResizeObserver.",
+    "F10 [Nit] phase-acceptance: Review C N13 to N15 and N17 to N20 carry. The edge type shows only in the details panel, not at the cursor; search highlights matches but does not filter, count, or pan; pinch zoom is absent; the canvas is not focusable and has no key controls; an empty selection shows no text; a 400-character title overflows. Fix: one UX row per item.",
+    "F11 [Nit] phase-acceptance: Review C N3 to N9 carry. The --flag=value error lacks the '; write --flag value' hint; the export-html help has no description, exit codes, default title, --from note, or unresolved note; the ambiguous table has no node id; write failures print raw runtime text; '-o newdir/' on a missing path writes a file named newdir; help columns are misaligned. Fix: doc and message text; no output changes on a normal input.",
+    "F12 [Nit] phase-acceptance: Record items for the orchestrator. (a) plan.md:36 carries one unchecked nested item under the Phase 1 Red task ('Engine only: assert notes, never exit codes or stderr text'), so a global marker check would report it. (b) Plan line 133 pins the Green-head full suite at 1439 pass; HEAD is 1476 after another track added 37 tests. The Green log confirms 1439 for that head, but the plan text is stale for closeout. (c) Review B records baseline_sha e4738e1 instead of phase base 6edf2cb; its role_base_sha, phase_base_sha and audited_head_sha are correct. (d) measure/tech-debt.md is at its 50-line limit, so the F2 to F11 rows need merged rows before they are added."
+  ],
+  "evidence": [
+    "Identity: git rev-parse HEAD gives e4738e147450c8989296ce0c09ad200966c38a15 at the start and at the end. It equals role_base_sha and audited_head_sha. Git status shows only untracked files under measure/runs/graph_visualization_export_20260528. git diff --check 6edf2cb..HEAD exits 0. The phase base 6edf2cbe92dc3ee9058ad7866aad27e61219ca56 is the commit 'measure(generated): refresh after graph_visualization_export Phase 2 housekeeping'.",
+    "Prerequisites: review-a-correctness-e4738e1.json, review-b-security-e4738e1.json and review-c-ux-api-e4738e1.json each carry audited_head_sha e4738e1 and status pass, with empty blocking_findings and empty violation arrays. The review-a, review-b and review-c role-gates each print PASS with baseline 6edf2cb (exit 0, three runs). HEAD equals the prerequisite HEAD, so no test-only commit separates them. Round 2 at a2626a5 had blockers F2, S27 and B2; Green r3 and r4 (0f94d85, dcb49ec) fixed them, and Review A F2 and Review B S27 plus Review C B2 are closed in this round.",
+    "Plan check: the Phase 3 section has 3 top-level tasks, 3 [x], 0 in progress, 0 incomplete, and 26 nested items, 26 [x]. The SHAs resolve with matching subjects: 319bdbaf33164b701251bbcbbe3787efe7c025b0 'test(export): add Phase 3 Red tests for the HTML export and CLI'; 76341a8c9a428c96feb6663bbde05235350c0ecf 'test(export): correct the T1 expectation and audit the r2 rows'; fde444da72eee14e7dba84ef836f6eb0fc74cf02 'test(export): pin hub-stable layout, spacing, hit radius and drag reset'; 7420e074b9c3f7d7a0e7df71632e2e3f0f98a6c5 'feat(export): add interactive HTML visualization export'; 0f94d85557b405f868d8b544d9b05b7820f43ecb 'fix(export): map HTML interactions and strengthen layout'; dcb49ec2c461dbb72b0d84d304db6e2d604a902a 'fix(export): stabilize HTML graph layouts and clicks'; 5a08c7ec344086c9a1eb0aa15ce7b4ac8c3641bb 'measure(verify): record graph_visualization_export Phase 3 mechanical verification'. The plan pins no pass count for the phase except the Green evidence line.",
+    "Red check: mid-red-6edf2cb.log records 1 pass and 86 fail in the two new files. The one pass is 'CC-3 the Commands block holds the anchored verb row', which passes by design. Every failure names an absent artifact: export-html.ts, export-html-client.ts, export-layout.ts, or the unknown subcommand. The full aggregate at Red is 1318 pass, 7 skip, 86 fail across 70 files, and every fail sits in export-html.test.ts or export-html-cli.test.ts. The plan claim 'CC-3 anchored row passes by design; EH-1 to EH-10, ARC-3, the export-html CC suite, HC-1 to HC-4, refusal-exact, prototype-path fail' matches the log. Retries 408f929, 76341a8, a1c5799 and fde444d only strengthen rows; no assertion weakens.",
+    "Scope: git diff --name-only 6edf2cb..287fc75 -- '*.ts' ':!*.test.ts' prints cli.ts, export-html.ts, export-html-client.ts, export-layout.ts, export-output.ts and repo-graph.ts. The strategy section 6.1 allows the export-output.ts writer module. Test files added or changed: export-html.test.ts, export-html-cli.test.ts, export-cli-common.test.ts (additive rows) and export-cli.test.ts (additive rows). The same window also holds c59de48, which opened the update_memory_bug_20261204 track card and its spec, plan and metadata; that is another track, not this phase. git diff 287fc75..HEAD -- graphing-tools/export-*.ts is empty. git diff 287fc75..HEAD -- repo-graph.ts shows only memory-guard wiring in scan and update plus the new main catch; the export-html handler, dispatch case, help branch and catch are unchanged. No test-only commit sits after a prerequisite.",
+    "Gates: TMPDIR=/home/daniebo/.cache/repo-graph-scratch/accept-e4738e1/tmp HEAVY_MEMORY_MAX=4G CI=true heavy-run.sh 'bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts' gives 122 pass, 0 fail, 12492 expect calls, 2 files, 10.67 s, exit 0. The Phase 1-2 files (export-filter, export-dot, export-cli) give 119 pass, 0 fail, 817 expect calls. bun run typecheck exits 0. bun run typecheck:compat exits 0. bun run doctor prints 'Doctor passed' after ESLint and the generated docs freshness check. EXISTING_SET (12 files) gives 316 pass, 0 fail, 10396 expect calls.",
+    "Full suite: TMPDIR=/home/daniebo/.cache/repo-graph-scratch/accept-e4738e1/tmp-full HEAVY_MEMORY_MAX=4G CI=true heavy-run.sh 'bun test' exits 0 with 1476 pass, 7 skip, 0 fail, 46922 expect calls, 1483 tests, 73 files, 155.64 s. The skip count stays 7. The 1476 count is 37 above the plan's Green-head 1439, and jr-green-19913ed.log line 27 records 1439 pass, 7 skip, 0 fail for the Green head.",
+    "Acceptance criteria map. Criterion 1: 'export-dot graph.db --package root --edge-type calls -o crit1.dot' exits 0 with 478 nodes and 690 edges; the document starts 'digraph repo_graph {', ends '}', has no trailing newline, all 690 edges carry label=\"calls\", and every endpoint is declared (independent checker, 0 bad rows). Criterion 2: 'export-html tiny.db --from <beta id> --depth 2 -o crit2.html' exits 0 with 2 nodes and 1 edge, two script elements, and no trailing newline; verify-notes.md Phase 3 records the same shape on a real scan (22 nodes, 30 edges). Criterion 3: Review C at this HEAD renders the default 2752-node page in headless Chrome with data-rendered 2752 and clicks the right node 94.2 percent of the time; my headless Chrome run of my 6-node page sets data-rendered=\"6\"; T2 rows cover click, hover, wheel and drag mapping. Criterion 4: --node-type function gives 6 of 6 HTML nodes type function and 6 of 6 DOT nodes shape=box on the probe database, and 816 of 816 DOT nodes shape=box on the real database. Criterion 5: EH-1 passes; my page has no http, https, src=, href=, @import or url( outside the data block, and headless Chrome renders it. Criterion 6: the full suite passes with 0 fail.",
+    "Live probe (phase-acceptance-e4738e1-tools/probe.ts, own checker, real CLI processes): 47 checks, 0 failed, in a fresh scratch folder. It builds a database with createSchema and inserts a 201-code-point name, a 200-code-point name, a 198-x plus emoji plus yy name, a name with </script><script>alert(1)</script>, U+2028 and U+2029, a class node and calls edges. It checks: the 201 label becomes 199 code points plus U+2026 (200 in all); the 200 label stays whole; the emoji label keeps the pair and has no lone surrogate; the hostile name round-trips through JSON.parse and the raw text is absent; no raw U+2028 or U+2029; no innerHTML; dataset.rendered is set; node order is UTF-8 byte order; edge triples are integers in range; edgeTypes is sorted and distinct; x and y are finite with at most one decimal; two runs are byte-equal; the title <b>&\"x' is escaped in <title> and <h1>; exactly two scripts; the exact refusal lines for the database and a directory; --depth without --from exits 2; no match exits 1; a repeated --title exits 2; the database SHA-256 and mtime stay equal and no -wal, -shm or -journal file appears; the -o file has no trailing newline.",
+    "Channel check: 'export-html tiny.db --node-type function | wc -c' gives 13369 bytes for a 13368-byte -o file, so stdout is the document plus the one console.log newline, as spec line 185 requires. The -o file ends with '}' for DOT and '</html>' for HTML.",
+    "Anti-pattern checks. A3: the phase diff changes no contract test (contract.test.ts has no diff), so the digit-only count rule has no new surface; my probe reads the Wrote counts and the node and edge counts as labeled integers. A4: Phase 3 has 3 [x] tasks and 26 [x] nested items, so the vacuous-pass case does not apply; the full suite has 0 fail and the skip count stays 7, so no stale intentional-red test remains. A5: the plan's Green evidence counts reproduce (122, 119, 316, and 1439 in jr-green-19913ed.log); the only drift is the full count at the later HEAD (1476), which other-track tests explain. A6: the tracks registry change in the window is the update-memory bug card only; the graph_visualization_export entry stays [~] and makes no resolved claim. A7: the phase changes no banned-term filter. No fake-gate masking: the focused run exits 0 and the counts match; Review A's mutant run records which rows fail. No caller is missing: parseArgs has the export-html case, main has the switch case, the usage catch and printHelp have branches, and the Commands row is present.",
+    "Reviewer re-checks: Review A (deepseek-v4.1-flash#high) says F2 is fixed and records 11 r5 rows failing on the old layout; I reproduced the current layout through the probe and the focused suite, and I did not re-run its mutation script. Review B (same route) says S27 and S29 are closed with hub, complete-graph and 125,000-node figures and headless Chrome at 2696 nodes; my probe confirms finite one-decimal coordinates and a Chrome render, and I did not re-run its fuzz or strace probes. Review C (same route) says B2, N23 and N24 are closed and N26 stays; my Chrome render, exact refusal rows and exit-code rows agree, and I did not re-run its 120-click sample.",
+    "Process notes and deviations: (1) One targeted test command ran directly with '2>/dev/null' before I moved all later test runs to heavy-run.sh; it was a shell stderr redirection that my brief forbids and it wrote no file. (2) The heavy wrapper printed 'command substitution: ignored null byte in input' on the wc -c channel check; the count was still correct. (3) Chrome printed dbus and GPU errors on stderr in headless mode; the DOM dump still carried data-rendered. (4) I edited no product, test, plan or registry file and made no commit. (5) Scratch data sits under /home/daniebo/.cache/repo-graph-scratch/accept-e4738e1; the only repo writes are the two artifacts and the probe under measure/runs.",
+    "Mechanical gate: python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track graph_visualization_export_20260528 --phase \"Phase 3 — HTML Export with CLI Wiring\" --baseline 6edf2cbe92dc3ee9058ad7866aad27e61219ca56 --log-file measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.log --result-file measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.json (run after the final artifact; output in the final reply)."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git log --oneline 287fc75..HEAD; git log --oneline 6edf2cb..287fc75",
+    "git diff 287fc75..HEAD --stat -- graphing-tools/export-*.ts; git diff --name-only 6edf2cb..287fc75 -- '*.ts' ':!*.test.ts'; git diff --name-status --diff-filter=MD 6edf2cb..HEAD -- '*.test.ts'",
+    "git log -1 --format='%h %s' for 319bdba, 76341a8, fde444d, 7420e07, 0f94d85, dcb49ec, 5a08c7e; git show --stat 319bdba dcb49ec 7420e07",
+    "python3 measure_interphase_checks.py status --repo /home/daniebo/Desktop/repo-graph --track graph_visualization_export",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/accept-e4738e1/tmp HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts' (122 pass, 0 fail)",
+    "TMPDIR=.../tmp-p12 HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/export-filter.test.ts graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts' (119 pass, 0 fail)",
+    "bun run typecheck (exit 0); bun run typecheck:compat (exit 0); bun run doctor (Doctor passed, exit 0)",
+    "TMPDIR=.../tmp-es HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test <EXISTING_SET, 12 files>' (316 pass, 0 fail)",
+    "TMPDIR=.../tmp-full HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun test' (1476 pass, 7 skip, 0 fail, 73 files)",
+    "TMPDIR=.../tmp-probe HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1-tools/probe.ts /home/daniebo/.cache/repo-graph-scratch/accept-e4738e1/probe3' (47 checks, 0 failed)",
+    "TMPDIR=.../tmp-probe HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun graphing-tools/repo-graph.ts export-dot graph.db --package root --edge-type calls -o .../probe3/crit1.dot' (478 nodes, 690 edges)",
+    "bun -e <checker> on crit1.dot (header, footer, no trailing newline, 690 calls edges, 0 bad endpoints)",
+    "TMPDIR=.../tmp-probe HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'cd /home/daniebo/Desktop/repo-graph && bun graphing-tools/repo-graph.ts export-html .../probe3/tiny.db --node-type function | wc -c' (13369 = 13368 + 1)",
+    "TMPDIR=.../tmp-probe HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c 'google-chrome --headless --disable-gpu --no-sandbox --dump-dom --virtual-time-budget=4000 file:///home/daniebo/.cache/repo-graph-scratch/accept-e4738e1/probe3/page.html | grep -o data-rendered' (data-rendered=\"6\")",
+    "python3 measure_interphase_checks.py role-gate --role review-a|review-b|review-c --baseline 6edf2cb --phase 'Phase 3 — HTML Export with CLI Wiring' --result-file <matching e4738e1 json> --log-file <matching e4738e1 log> (PASS x3)",
+    "python3 measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track graph_visualization_export_20260528 --phase 'Phase 3 — HTML Export with CLI Wiring' --baseline 6edf2cbe92dc3ee9058ad7866aad27e61219ca56 --log-file measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.log --result-file measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.json"
+  ],
+  "changed_files": [
+    "measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.json",
+    "measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.log",
+    "measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1-tools/probe.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "The live probe gives 47 checks and 0 failures and Criterion 1 gives 478 nodes and 690 calls edges, but dense pages still overlap (F6, export-html.ts:66 and client draw path)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "Red gives 1 pass and 86 fail with every failure on an absent module (mid-red-6edf2cb.log), and the focused suite is 122 pass, but nine layout mutants survive (F2)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 4,
+      "evidence": "The product diff is six planned files (cli.ts, repo-graph.ts, export-html.ts, export-html-client.ts, export-layout.ts, export-output.ts), but Phase 3 also edits two earlier test files against RC-1 (F1)."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "Every gate count reproduces (122, 119, 316, 1476 via heavy-run.sh) and the probe prints 47 named checks, but the plan's full count 1439 and Review B's baseline key are stale (F12)."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its F2 fix and 11 failing r5 rows match my focused 122-pass run and layout probe; I did not re-run its mutation script."
+    },
+    {
+      "reviewer_role": "review-b",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its S27 and S29 closure matches my finite one-decimal coordinates and Chrome render; its baseline_sha key is wrong (F12c) and I did not re-run its fuzz probes."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its refusal and exit rows match my probe and its Chrome render matches my data-rendered run; I did not re-run its 120-click sample."
+    }
+  ]
+}

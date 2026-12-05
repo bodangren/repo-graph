@@ -1,0 +1,49 @@
+# Measure Green log — Phase 4 docs
+
+Role: Measure Jr Green. Track: graph_visualization_export_20260528.
+Phase: Phase 4 — Acceptance and Hardening.
+
+## Base SHAs
+
+- phase_base_sha: 5cc97fddc682412f73275c03784c8626f0417916
+- role_base_sha: be7f439f36213b3f2b4835ba47cc33aeb6a5ace9
+- HEAD after role commits: 2556fa4ae2f98f19829358fecccdc04b9c13694e
+
+## Changes
+
+- Docs commit: 2dd7d686a4aa0efc6e752d55be29ddff00564d15 (`docs: describe export-dot and export-html`).
+- Plan-evidence commit: d7b9e2364adfee5f91f1d6fec9b3cbf7cee0d326.
+- Generated-facts refresh: 2556fa4ae2f98f19829358fecccdc04b9c13694e.
+- Updated only `README.md`, `graphing-tools/README.md`, and `.agents/skills/build-graph/SKILL.md` outside Measure.
+- The repository has one tracked copy of the build-graph skill.
+- No receipt items, build, install, or binary smoke test were performed.
+
+## Verification
+
+- Red command before edits: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/export-docs.test.ts` → 1 pass, 15 fail, exit 1; all failures named missing export documentation.
+- Targeted Green command: same command → 16 pass, 0 fail, exit 0.
+- Phase 1 to 4 export tests → 257 pass, 0 fail.
+- EXISTING_SET (12 files) → 316 pass, 0 fail.
+- `bun run typecheck`, `bun run typecheck:compat`, and `bun run lint` → exit 0.
+- `bun run generate` → exit 0; generated `measure/generated/architecture.json`.
+- `bun test` → 1492 pass, 7 skip, 0 fail; 74 files.
+- `bun run doctor` before the generated facts commit → exit 1 because the generated file was uncommitted.
+- `bun run doctor` after the generated facts commit → exit 0.
+- Interphase role gate → exit 1: two non-deferred incomplete tasks remain, the Build-owned receipt tasks.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: pass
+track: graph_visualization_export_20260528
+phase: Phase 4 — Acceptance and Hardening
+baseline_sha: 5cc97fddc682412f73275c03784c8626f0417916
+role_base_sha: be7f439f36213b3f2b4835ba47cc33aeb6a5ace9
+head_sha: 2556fa4ae2f98f19829358fecccdc04b9c13694e
+commits: 2dd7d686a4aa0efc6e752d55be29ddff00564d15, d7b9e2364adfee5f91f1d6fec9b3cbf7cee0d326, 357e443f922ebba66c80ea51a98d6d3a599fa427, 2556fa4ae2f98f19829358fecccdc04b9c13694e
+tests_run: targeted export-docs 16 pass, 0 fail; Phase 1 to 4 export tests 257 pass, 0 fail; EXISTING_SET 316 pass, 0 fail; FULL 1492 pass, 7 skip, 0 fail
+files_changed: README.md; graphing-tools/README.md; .agents/skills/build-graph/SKILL.md; measure/tracks/graph_visualization_export_20260528/plan.md; measure/generated/architecture.json
+plan_updates: Red Phase 4 task [x] with evidence 9c565a6; Green Phase 4 docs item [x] with implementation SHA 2dd7d68; receipt items, full-suite task, and commit task remain open for Build; Phase 4 verification remains open
+known_failures: interphase role gate exits 1 because two Build-owned receipt tasks remain open
+handoff: Docs are committed. Build owns receipts R1 to R7, binary rebuild, install and smoke tests, and Phase 4 verification. Targeted Red output: 1 pass, 15 fail, exit 1 before edits; 16 pass, 0 fail, exit 0 after edits. Immutable phase_base_sha is 5cc97fddc682412f73275c03784c8626f0417916. Final Green HEAD is 2556fa4ae2f98f19829358fecccdc04b9c13694e.
+dispositions: none
+END_MEASURE_AGENT_RESULT

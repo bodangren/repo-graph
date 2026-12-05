@@ -1,0 +1,43 @@
+Phase acceptance log, graph_visualization_export_20260528, Phase 3 (HTML Export with CLI Wiring), audited HEAD e4738e1.
+Route: opencode/deepseek-v4.1-flash#high. Result JSON: phase-acceptance-e4738e1.json. Probe script: phase-acceptance-e4738e1-tools/probe.ts.
+Phase base 6edf2cbe92dc3ee9058ad7866aad27e61219ca56. Role base and audited HEAD e4738e147450c8989296ce0c09ad200966c38a15.
+
+Gate commands and results (exit 0 unless stated):
+- heavy-run.sh 'bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts': 122 pass, 0 fail, 12492 expect calls, 10.67 s.
+- heavy-run.sh 'bun test graphing-tools/export-filter.test.ts graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts': 119 pass, 0 fail, 817 expect calls.
+- bun run typecheck: exit 0. bun run typecheck:compat: exit 0. bun run doctor: Doctor passed (ESLint and generated docs freshness).
+- EXISTING_SET (12 files): 316 pass, 0 fail, 10396 expect calls.
+- Full suite through heavy-run.sh: 1476 pass, 7 skip, 0 fail, 46922 expect calls, 1483 tests, 73 files, 155.64 s.
+- Plan: Phase 3 has 3 top-level tasks, 3 [x], 0 in progress, 0 incomplete, and 26 nested items, 26 [x]. The SHAs 319bdba, 76341a8, fde444d, 7420e07, 0f94d85, dcb49ec and 5a08c7e resolve with matching subjects.
+- Red log mid-red-6edf2cb.log: 1 pass (CC-3 anchored row by design) and 86 fail, all in the two new files. FULL at Red: 1318 pass, 7 skip, 86 fail.
+- Review A, B and C role-gates at e4738e1 with baseline 6edf2cb: PASS x3. Adversarial testing and a separate UX browser review did not run; the PM light lane waives both, recorded; the gate does not require them.
+- Scope: product diff 6edf2cb..287fc75 has cli.ts, repo-graph.ts, export-html.ts, export-html-client.ts, export-layout.ts and export-output.ts. git diff 287fc75..HEAD -- graphing-tools/export-*.ts is empty. repo-graph.ts after 287fc75 holds only memory-guard wiring from another track.
+- RC-1: git diff --name-status --diff-filter=MD 6edf2cb..HEAD -- '*.test.ts' prints M for export-cli-common.test.ts and export-cli.test.ts. The rows are additive (48 and 57 added lines, only 2 replaced import lines each) and Phase 3 plan line 121 ordered them; strategy section 7.3 and RA-18 need an amendment (F1).
+- Live probe: 47 checks, 0 failed. It covers the 200-code-point cap (201 to 199 plus ellipsis, 200 whole, astral pair kept), hostile </script> round trip, U+2028/U+2029 escaping, title escaping, exact refusal lines, exit codes 0, 1 and 2, no trailing newline, two scripts, no external URL, read-only database, and byte determinism.
+- Criterion 1 on graph.db: export-dot --package root --edge-type calls gives 478 nodes and 690 edges; all edges carry label="calls"; every endpoint is declared; the header and footer and the no-trailing-newline rule hold.
+- Channel check: stdout is 13369 bytes for a 13368-byte -o file (document plus one console.log newline).
+- Browser: headless Chrome on my 6-node page sets data-rendered="6". Review C at this HEAD renders the 2752-node default page with data-rendered 2752 and clicks the right node 94.2 percent of the time.
+- Phase 3 plan Green evidence counts reproduce: 122, 119, 316, and 1439 at the Green head (jr-green-19913ed.log:27). The full count at this later HEAD is 1476; another track added 37 tests.
+
+Deviations (also in the result JSON):
+- One targeted test command ran directly with 2>/dev/null before I moved all later test runs to heavy-run.sh. The brief forbids shell stderr redirection. It wrote no file.
+- The heavy wrapper printed 'command substitution: ignored null byte in input' on the wc -c channel check; the count was still correct.
+- Chrome printed dbus and GPU errors on stderr in headless mode; the DOM dump still carried data-rendered.
+- I edited no product, test, plan or registry file and made no commit.
+
+Mechanical gate (run after the final artifact):
+python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track graph_visualization_export_20260528 --phase "Phase 3 — HTML Export with CLI Wiring" --baseline 6edf2cbe92dc3ee9058ad7866aad27e61219ca56 --log-file measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.log --result-file measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.json
+(output recorded in the final reply)
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+commits: none
+tests_run: export-html and export-html-cli 122 pass, 0 fail; Phase 1-2 files 119 pass, 0 fail; EXISTING_SET 316 pass, 0 fail; full suite via heavy-run.sh 1476 pass, 7 skip, 0 fail; typecheck, typecheck:compat, doctor exit 0; live probe 47 checks, 0 failed; Criterion 1 on graph.db 478 nodes, 690 calls edges; headless Chrome data-rendered="6"
+files_changed: measure/runs/graph_visualization_export_20260528/phase-acceptance-e4738e1.json, phase-acceptance-e4738e1.log, phase-acceptance-e4738e1-tools/probe.ts
+plan_updates: none (gate-only role)
+known_failures: none blocking; twelve nonblocking items F1 to F12 in the result JSON
+handoff: Phase 3 passes at e4738e1 and Phase 4 can start. Amend test-strategy RA-18 and RC-1 for the three Phase 3 rows in export-cli.test.ts and export-cli-common.test.ts (F1). Send Review A N1 to N3, Review B S28, and Review C N26, N25, N27, N16, N3 to N9, N13 to N20 to measure/tech-debt.md; that file is at its 50-line limit, so the rows need merged. Fix the Phase 1 nested unchecked item, the stale full count 1439 against 1476, and Review B's baseline_sha key (F12). Adversarial testing and a separate UX browser review did not run; the PM light lane waives both. Judge mutated-handler runs by pass and fail counts, not exit codes.
+END_MEASURE_AGENT_RESULT

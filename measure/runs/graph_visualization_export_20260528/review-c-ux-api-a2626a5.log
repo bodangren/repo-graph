@@ -1,0 +1,55 @@
+Review C r2 (CLI/UX and the page as a user sees it), delta round 1477a62..a2626a5
+audited_head_sha a2626a5eb46e746db0afe633eac6f8cb7393cb56 (= HEAD at start and at end; tracked files clean); phase_base_sha 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+Route: claude-agent/sonnet#xhigh
+
+Verdict: FAIL. One blocking finding (B2). B1 of r1 is fixed.
+
+B1 of r1 (clicks missed the drawn nodes): FIXED. A click on the centre of each of 15 drawn nodes selects the right node 15 of 15 at 1280x800, 1600x1000 and all 7 viewports (105 of 105; 4 of 105 at 1477a62). Real-repo pages that draw: 27 of 27 (100 percent) and 234 of 235 (99.6 percent; the miss is an overlap: 'dbOrPath' lies 1.0 bitmap px from 'createCleanGraph'). The exact 22-node and 257-node selections were not given, so I used selections of 27 and 235 nodes.
+Details panel: exact text 'label (type) / file / package_id / Incoming / Outgoing' with counts from the database: 15 of 15, 27 of 27, 234 of 234.
+Edge hover: 'Edge: <type>' appears in the DETAILS PANEL (12 of 12 edge midpoints on three pages), not at the cursor; the page has no tooltip element (N13, unchanged).
+Wheel zoom: the node under the cursor drifts 0.12 to 0.30 css px (worst of 3 nodes); a 100 px drag moves the graph by 99.8 css px (122.0 bitmap px at 1280x800).
+Legend: a swatch, the type name and the count for each type; nodes use the same colours (6 of 6 types, 6 distinct colours). Types outside the 8 known types share colours (N27).
+Search: hit, miss, partial, upper case, padded query and clear are right on four pages.
+Touch: tap selects 15 of 15; one-finger pan works; pinch is absent (N17).
+
+B2 [blocking]: the edge-aware layout diverges on hub graphs and stacks nodes on large graphs.
+  (a) Spring force (distance - 12) * 0.8 / sqrt(deg(a) * deg(b)) (export-layout.ts:86-87) is unstable for a hub: stiffness 0.8 * sqrt(d) per step. Star graph by computeLayout (layout-repro.ts): hub degree 19 gives max |coordinate| 15; degree 29 gives 2.0e9; degree 99 gives 8.9e19; degree 999 gives 8.4e33. At 1477a62 all stars stayed under 470.
+  Real-repo default export (2 634 nodes): bounding box 1.2e20 x 3.5e20 world units; fitView clamps k at 0.01; 0 of 2 634 nodes lie inside the canvas; the canvas is blank (screenshot). The 179-node runDeps function graph is blank too (0 of 179). 15 of 28 exported real-repo pages diverge. At 1477a62 the same databases gave 1 450 x 1 451 and 428 x 429.
+  (b) 5 000 nodes: 3 063 (61 percent) within 0.5 world units of another node, 4 519 (90.4 percent) within 10. 10 000 nodes: 6 609 (66 percent) and 9 041 (90.4 percent). A centre click on a sampled node selects it 35 of 300 times (11.7 percent) at 1280x800, 40 of 300 (13.3 percent) at 1600x1000, 21 of 200 (10.5 percent) at 10 000 nodes. At 1477a62 the nearest neighbour was at least 13.1 units.
+  The tests use cliques, a ring and a random graph; none has a hub, none bounds the extent or the spacing.
+  Layout numbers (edge length / random-pair distance): 0.56 (15 nodes), 0.43 (27), 0.53 (66), 0.65 (235), 0.12 (5 000), 0.12 (10 000); 6.70 (179) and 26.99 (2 634) on the diverged pages. Nodes outside the canvas after the first fit: 0 on every bounded page. Overlap (neighbour under 10 units): 8 of 15, 21 of 27, 234 of 235.
+  Route to Green: cap the spring gain (divide by the node degree, keep the stiffness per node below 1, or clamp the step), keep nodes about 10 units apart, add star-graph tests (hub degree 30, 100, 1 000) that bound the maximum coordinate, the spacing and the fit.
+
+Scale: 10 000 nodes load in 62 ms; median frame time after a pointermove 21.5 ms (p95 27.3 ms), against 50.5 ms at 1477a62; per-event cost 3.9 ms. The page stays usable at that size (but see B2b).
+
+CLI contract: unchanged and clean. cli-rows.ts: 0 FAIL over about 80 checks (28 of 28 usage rows exit 2; exit codes 0, 1, 2 and 4; refusal lines equal to spec.md:205-206; help; default title; stdout against -o). Parity of export-dot and export-html (node set, edge set, exit code, stderr): 10 of 10 selections, including the real default (2 634 nodes, 3 797 edges).
+
+Findings, nonblocking
+  N23 [Major] hit radius is a fixed 10 bitmap px, a drawn node has radius 5 * k (k up to 10): a click at 0.8 of the drawn radius selects 0 of 12, 0 of 23 and 0 of 2 nodes. The centre click passes. Option: hit radius max(10, 5 * k + 2).
+  N24 [Minor] dragMoved stays true after a pan drag that ends outside the canvas: the next click is ignored once (4 pages).
+  N25 [Minor] wheel-in at fit scale 10 shrinks the graph to 8 (fit clamp 10, zoom clamp 8).
+  N26 [Major] bounded pages overlap: 8 of 15, 21 of 27, 234 of 235 nodes; the 235-node page is one blob; edges hidden. Same fix area as B2.
+  N27 [Minor] types outside the 8 known types share colours: 'contract' with 'class', 'schema' with 'function' on the real default.
+  CLOSED: N11 (colour by type, legend swatches), N12 on bounded pages (ratio 0.12 to 0.65), N15 (selection kept after a drag that ends on the canvas), N21 (median frame 21.5 ms), N22 (tests now run handlers through a stub rect; the hub gap is B2), N2, N10.
+  UNCHANGED: N13 (edge type in the panel, no tooltip at the cursor), N14 (search ring only), N16 (fixed 1200x800 bitmap, no resize handler, no viewport meta; click, hover, wheel and pan stay right after a resize), N17 (no pinch), N18 (Tab reaches the search box only), N19 (empty page shows the title only), N20 (400-character title overflows: scrollWidth 4 646), N3, N4, N5, N6, N7, N8, N9.
+
+Tests: cd S/head && TMPDIR=S/tmp CI=true bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 224 pass, 0 fail, 1356 expect() calls in 4 files (6.36 s).
+
+CONTEST: none was routed to this role in r2. B1 of r1 was fixed and is not kept.
+
+Repo state at the end: HEAD unchanged (a2626a5). No tracked change. The only untracked paths are under measure/runs. No stray file in the repo. My Chrome processes are killed (0 left with my profile path).
+
+Tooling note: no shell redirection and no tee in any command. I never ran opencode or openchamber. No file in /tmp. measure-guard blocked one shell command that copied files into the repo; I wrote the scripts with the write tool.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: fail
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+commits: none
+tests_run: cd <scratch archive of a2626a5> && TMPDIR=<own scratch> CI=true bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 224 pass, 0 fail in 4 files; cli-rows.ts ran about 80 CLI checks with 0 FAIL (28 of 28 usage rows, exit codes 0, 1, 2 and 4, refusal lines, help, parity with export-dot on 10 of 10 selections); page-r2.ts, page-test2.ts, page-test3.ts, page-test4.ts and page-touch.ts drove the page in headless Chrome (7 viewports, click, details, edge hover, wheel, pan, legend, search, touch, 0 to 10 000 nodes); layout-stats.ts, layout-quality.ts and layout-repro.ts measured the layout
+files_changed: measure/runs/graph_visualization_export_20260528/review-c-ux-api-a2626a5.json and .log, and scratch scripts under measure/runs/graph_visualization_export_20260528/review-c-a2626a5-tools/ (page-r2.ts, page-touch.ts, layout-repro.ts)
+plan_updates: none
+known_failures: B2 (blocking) the edge-aware layout diverges on graphs with a hub node (star graph with hub degree 29: coordinates of 2e9; real-repo default export of 2 634 nodes: width 1.2e20, 0 of 2 634 nodes inside the canvas, blank page; 179-node function graph blank; 15 of 28 real-repo pages diverge) and stacks nodes on large graphs (5 000 nodes: 61 percent within 0.5 units, centre click selects the right node 11.7 percent of the time; 10 000 nodes: 10.5 percent); no test uses a hub graph. Nonblocking: N23 hit radius 10 px against a drawn radius of 5k px, N24 drag flag sticks after a drag that ends outside the canvas, N25 wheel-in shrinks the graph at fit scale 10, N26 node overlap on bounded pages, N27 colour collisions for unlisted types; N13, N14, N16 to N20 and N3 to N9 unchanged; N11, N12, N15, N21, N22, N2 and N10 closed.
+handoff: FAIL at a2626a5eb46e746db0afe633eac6f8cb7393cb56, retry_recommendation retry_implementation. B1 of r1 is fixed (clicks 15 of 15 at 7 viewports; hover, wheel and pan follow the pointer; legend swatches match node colours). The CLI contract is clean (0 FAIL over about 80 rows; 224 focused tests pass). One blocking item for Green: B2, export-layout.ts:81-92 gives a spring stiffness of 0.8 * sqrt(d) for a hub of degree d and diverges above d of about 18, so the real-repo default export draws an empty canvas; large graphs also stack nodes. Fix: cap the spring gain or the step, keep nodes about 10 units apart, add star-graph tests (hub degree 30, 100, 1 000) for the maximum coordinate, the spacing and the fit. Optional (not blocking): N23 hit radius max(10, 5k + 2), N24 reset dragMoved on pointerup, N25 align the fit clamp (10) with the zoom clamp (8), N27 more type colours. Facts changed: none for company-facing material.
+END_MEASURE_AGENT_RESULT

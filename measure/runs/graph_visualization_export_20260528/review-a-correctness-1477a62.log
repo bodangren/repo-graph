@@ -1,0 +1,32 @@
+# Review A r1 (correctness) — Phase 3 — HTML Export with CLI Wiring
+
+Track: graph_visualization_export_20260528
+phase_base_sha: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+role_base_sha = audited_head_sha: 1477a620232421866998159db528222ee1d7b8a0
+Result JSON: measure/runs/graph_visualization_export_20260528/review-a-correctness-1477a62.json
+Tools: measure/runs/graph_visualization_export_20260528/review-a-1477a62-tools/ (dotcompare.ts, oracle.ts, client.ts, quality.ts, clickprobe.ts, mut.ts)
+Scratch: /home/daniebo/.cache/repo-graph-scratch/review-a-1477a62/
+
+- F1 blocker: click, edge hover and wheel use CSS pixels as canvas pixels. In Chrome a click on a drawn node shows its details 0 of 22 (s8) and 0 of 257 (s9) times. The control with a 1200x800 CSS canvas gives 22 of 22 and 257 of 257.
+- The data is correct. The oracle agrees with selectExportGraph on 20 of 20 sets. Chrome data-rendered equals the node count on 6 pages, the hostile page included.
+- export-dot gives the same bytes as 1d63224 on 31 rows, refusal lines included.
+- Layout: reported interactions = own count; 1 560 838 at 10 000 nodes; deterministic; one decimal.
+- Mutations: 26 of 30 killed; B5, B7, B8, B9b survive (N1).
+- Gates: targeted 206 pass; FULL 1404 pass, 7 skip, 0 fail; typecheck 0; typecheck:compat 0; doctor 0.
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: fail
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+phase_base_sha: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+role_base_sha: 1477a620232421866998159db528222ee1d7b8a0
+audited_head_sha: 1477a620232421866998159db528222ee1d7b8a0
+result_path: measure/runs/graph_visualization_export_20260528/review-a-correctness-1477a62.json
+retry_recommendation: retry_implementation
+blocking_findings: F1 (click, edge hover and wheel zoom map CSS pixels as canvas pixels; Chrome click probe hits 0 of 22 and 0 of 257 nodes at default CSS, control hits all)
+nonblocking_findings: N1 (mutants B5, B7, B8, B9b survive); N2 (fitView k 0.01..10 against wheel 0.1..8, no preventDefault); N3 (node color by index, legend has no color key); N4 (RC-1 prints M for two Phase 2 test files, no deviation note); N5 (no M18 to M26 receipts in the Green log; short JSDoc on three exports)
+withdrawn: Phase 2 N3 withdrawn: the export-html verb and its help row exist; Phase 2 N6 withdrawn: mutants R1 and R2 now fail the two exact refusal-text tests
+gates: targeted 206 pass 0 fail; FULL 1404 pass, 7 skip, 0 fail; typecheck exit 0; typecheck:compat exit 0; doctor exit 0; EXISTING_SET in the scratch copy 314 pass 2 fail (git check-ignore needs .git; FULL in the repo passes them)
+handoff: Route F1 to Green (round 1, one fix round under the PM light gate). Map client coordinates to canvas pixels in the click, pointermove, wheel and pan handlers, or size the canvas to its CSS box and redraw on resize. Put the mapping in a pure CLIENT_LOGIC function so a new Red row can pin it. Proof after the fix: rerun review-a-1477a62-tools/clickprobe.ts on an exported page at the default CSS; hits must equal tried. Send N1 to N5 to measure/tech-debt.md or fold N2 into the F1 fix.
+END_MEASURE_AGENT_RESULT

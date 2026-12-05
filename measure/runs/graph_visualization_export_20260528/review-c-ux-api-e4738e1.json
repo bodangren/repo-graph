@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "graph_visualization_export_20260528",
+  "phase": "Phase 3 — HTML Export with CLI Wiring",
+  "baseline_sha": "e4738e147450c8989296ce0c09ad200966c38a15",
+  "role_base_sha": "e4738e147450c8989296ce0c09ad200966c38a15",
+  "phase_base_sha": "6edf2cbe92dc3ee9058ad7866aad27e61219ca56",
+  "audited_head_sha": "e4738e147450c8989296ce0c09ad200966c38a15",
+  "contract_applicability": {
+    "applies": true,
+    "reason": "Phase 3 adds the export-html verb (usage, help, exit codes, stdout and stderr, --output refusals) and the interactive page that the verb writes (layout, click, edge hover, search, legend, zoom, pan). No HTTP route exists. This r3 round audits the fix diff a2626a5..HEAD and the page at HEAD.",
+    "path_evidence": [
+      "graphing-tools/repo-graph.ts:225 Commands row; :848 handleExportHtml; :936 usage catch; :1007 switch case",
+      "graphing-tools/cli.ts:86-87 EXPORT_HTML_USAGE; :111 parseExportHtmlArgs",
+      "graphing-tools/export-html.ts:85-105 page structure and two script elements",
+      "graphing-tools/export-html-client.ts:42-94 pure helpers (clientToCanvas, fitView, nodeColor); :111-219 draw, click, hover, wheel, pointerdown, legend"
+    ]
+  },
+  "status": "pass",
+  "summary": "PASS at e4738e1 under the PM light gate. B2 is closed: the layout is bounded, so every page fits the canvas. A 2 752-node default export has a 730 x 697 world box and 0 nodes outside the canvas (at r2 the box was 1.2e20 and all nodes were outside). A star with hub degree 999 stays at 500, and a tree of 40 hubs with 30 leaves each stays at 191. A 159-node page built on a file node with 158 neighbours renders 159 of 159 nodes. N23 and N24 are closed: a click at 0.8 of the drawn radius selects the node (22 of 22), and the first click after a drag that ends outside the canvas selects the node. CLI rows pass 0 FAIL: 28 usage rows, 8 refusal rows, exit codes 0/1/2/4, stdout and stderr discipline, help, and export-dot parity on 10 selections. Focused tests give 203 pass and 0 fail. N26 is only partly closed: circles overlap on dense pages, and a centre click selects the right node in 94.2 percent (full), 97.7 percent (214 nodes) and 78.0 percent (840 function nodes). This stays nonblocking under the light gate. The other N items remain nonblocking as listed.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N26 [Major] review-c [Layout, visual]: B2 is closed, but circles still overlap on dense pages. The count is nodes whose drawn circles overlap (nearest neighbour times fit k below 10 bitmap px). 15, 22 and 33-node pages: 0 of 15, 0 of 22 and 0 of 33. A 159-node hub page: 82 of 159 (51.6 percent) and 15 centres closer than 2 px. A 214-node page: 61 of 214 (28.5 percent) and 9 centres closer than 2 px. A 840-node function-only page: 625 of 840 (74.4 percent) and 405 centres closer than 2 px. The 2 752-node default page: 2 463 of 2 752 (89.5 percent) and 595 centres closer than 2 px. The mean edge length divided by the mean random-pair distance is 0.47 (full), 0.43 (214), 0.55 (15), 0.54 (33) and 0.11 (840), so the edges do draw shorter than random pairs. A centre click on each drawn node selected the right node 113 of 120 (94.2 percent, full), 209 of 214 (97.7 percent, 214), 150 of 159 (94.3 percent, hub) and 78 of 100 (78.0 percent, 840 function nodes). Every miss had another node within 2.6 bitmap px. Searched nodes stay findable. Option: raise the repulsion floor or keep a minimum world spacing.",
+    "N25 [Minor] review-c [Zoom]: a wheel step in still shrinks the graph when the fit scale is above 8. fitView clamps k to 10 and zoomAt clamps to 8. The 15-node page went from k 10.000 to 8.000 on a wheel-in step, and the 22-node page from 8.273 to 8.000. The node under the cursor stays under it (drift at most 0.18 css px).",
+    "N27 [Minor] review-c [Legend and colour]: nodeColor knows 8 types and hashes every other type onto those 8 colours. The real repo has 8 types, and the legend shows 6 distinct colours for them: 'contract' draws in the orange of 'class' and 'schema' in the green of 'function'. The 5 000 and 10 000-node synthetic pages also showed 5 colours for 6 types in r2.",
+    "N13 [Minor] review-c [Edge hover]: the edge type shows in the details panel as 'Edge: <type>' and not at the cursor. The page has no tooltip element (role=tooltip 0, title attributes 0). It shows 12 of 12 edge midpoints on the 22, 159 and 214-node pages. On the full page no edge midpoint has 14 px of clearance, so the check is untestable there.",
+    "N14 [Minor] review-c [Search]: search highlights matches with a thin ring and does not filter. Non-matching nodes stay drawn, and there is no match count, no 'no match' text and no pan to the match. The ring counts equal the expected counts on every page, and the clear resets to 0.",
+    "N16 [Minor] review-c [Resize and display]: the bitmap stays 1200x800 and no resize listener exists. After a viewport change from 1280x800 to 896x640 the bitmap is still 1200x800 and the css box is 600x486, so circles draw as ellipses. The page has no viewport meta tag. On a 360 px device the layout viewport is 980 px, the page is scaled, and it has no horizontal overflow (docScrollWidth 980 against innerWidth 980). Clicks at that size selected 15 of 15 nodes on the 15-node page but 28 of 40 on the full page because the hit world radius grows with the scale.",
+    "N17 [Nit] review-c [Touch]: pinch zoom is absent (r2: k 10.000 before and after two fingers moved from 60 to 300 px apart). Touch tap selects a node (15 of 15), and a one-finger drag moves the view by the right distance.",
+    "N18 [Nit] review-c [Keyboard]: Tab reaches the search box only. The canvas has no tabindex and no key pans, zooms or selects.",
+    "N19 [Nit] review-c [Empty graph]: the page of an empty selection shows only the title. It has no 'no nodes' text.",
+    "N20 [Nit] review-c [Title]: a 400-character title without spaces overflows. The document scrollWidth was 4 646 against a 1 280 px viewport in r2, and overflow-wrap stays normal.",
+    "N3 [Nit] review-c [Message]: '--title=x' and '--output=x' end after 'does not take --flag=value'. The sibling verbs add '; write --flag value'. Confirmed at HEAD.",
+    "N4 [Minor] review-c [Help text]: the help of export-html has no description line, no exit codes, no default title text, no note that --depth needs --from and no note on 'unresolved'. The Commands block row is present.",
+    "N5 [Minor] review-c [Contract/UX]: the ambiguous table of '--from dup' has the columns type, name and file_path and no node id.",
+    "N6 [Nit] review-c [Message]: failures print raw runtime texts and exit 4: 'EEXIST: file already exists, mkdir ...', 'EACCES: permission denied, open ...', 'disk I/O error' and 'file is not a database'. No temp file stays.",
+    "N7 [Nit] review-c [Output]: 'export-html <db> -o newdir/' for a path that does not exist writes a FILE named 'newdir' (14 264 B) and exits 0. Confirmed at HEAD.",
+    "N8 [Nit] review-c [Output, spec-pinned RA-9, PM-reversible: Yes]: stdout is the file plus one newline (14 263 B against 14 262 B), and the -o file ends with '</html>'.",
+    "N9 [Nit] review-c [Help alignment]: the description of benchmark, export-dot and export-html starts in column 40, and the older rows start in column 41 (config and diff in column 42)."
+  ],
+  "evidence": [
+    "E1 Provenance: git rev-parse HEAD = e4738e147450c8989296ce0c09ad200966c38a15 = role_base_sha = audited_head_sha before and after the checks. phase_base_sha is 6edf2cbe92dc3ee9058ad7866aad27e61219ca56. git diff --stat is empty and the only untracked paths are under measure/runs/. git diff 287fc75..HEAD --stat -- graphing-tools/export-*.ts is empty, so the export modules did not change after Green r4.",
+    "E2 Focused tests: heavy-run bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts graphing-tools/cli.test.ts gave 203 pass, 0 fail, 12 631 expect() calls in 3 files (12.38 s). The suite includes L1 to L4 (hub boundedness, spacing, 95 percent inside on a 2 001-node tree) and P1 (hit radius).",
+    "E3 CLI rows (cli-rows.ts against the HEAD archive): 0 FAIL. 28 of 28 usage rows exit 2 with empty stdout and one 'Usage error: <reason>. Usage: ...' line. The 8 refusal rows for both verbs equal the spec text. Missing database exits 2 and creates no folder; no match exits 1; ambiguous exits 2 with the table; depth 11 clamps with one note. stdout equals the -o file plus one newline. export-dot parity on 10 selections gives equal node sets, edge sets, stderr and exit codes. The database hash and mtime do not move.",
+    "E4 Layout bounds (layout-repro.ts on HEAD export-layout.ts): star hubs of degree 19, 29, 99, 999 give max |coordinate| 43, 93, 167 and 500. Trees of 3, 10 and 40 hubs with 30 leaves give 195, 134 and 191. At r2 degree 29 gave 2.0e9 and degree 999 gave 8.4e33. B2 is closed.",
+    "E5 Real repository pages (scan of the HEAD archive: 7 799 nodes, 10 127 edges). Default: 2 752 nodes and 3 958 edges, bbox 730 x 697, fit k 1.045, 0 outside the canvas. --package repo-graph: 2 744 nodes, bbox 708 x 728, 0 outside. --node-type function: 840 nodes, bbox 920 x 918, 0 outside. --edge-type calls: 648 nodes, 0 outside. --node-type unresolved: 5 047 nodes, bbox 2 230 x 2 220, 0 outside. --from contract.ts depth 1 (a file node with 158 neighbours): 159 nodes and 292 edges, bbox 229 x 245, 0 outside, page renders 159. --from exportDot depth 2: 22 nodes and 30 edges, bbox 91 x 88, 0 outside.",
+    "E6 Page checks (page-r2.ts, headless Chrome 1280x800): from.html 0 FAIL (22 of 22 clicks, 12 of 12 edge midpoints, 8 of 8 ring clicks, pan, zoom drift at most 0.18 px, search, legend). hub.html 1 FAIL: 150 of 159 clicks (94.3 percent), all other rows pass. p235.html 0 FAIL: 209 of 214 clicks (97.7 percent), 12 of 12 edge midpoints. full.html 3 FAIL: 113 of 120 clicks (94.2 percent), 16 of 17 ring clicks, 6 colours for 8 types; zoom, pan, search, legend counts and render pass. fn.html 1 FAIL: 78 of 100 clicks (78.0 percent); zoom, pan, search, legend pass. The three layout FAIL lines are the residual overlap, not divergence.",
+    "E7 Overlap count at fit scale (overlap.ts): circles overlap (nearest neighbour times k below 10 bitmap px) on 0 of 15, 0 of 22, 0 of 33, 82 of 159 (51.6 percent), 61 of 214 (28.5 percent), 625 of 840 (74.4 percent), 2 463 of 2 752 (89.5 percent) and 4 732 of 5 047 (93.8 percent) nodes. Centres closer than 2 bitmap px: 0, 0, 0, 15, 9, 405, 595 and 495.",
+    "E8 Layout quality (layout-quality.ts): mean edge length divided by mean random-pair distance is 0.47 (full), 0.47 (package), 0.11 (function), 0.26 (calls), 0.47 (hub 159), 0.47 (from 22), 0.55 (15), 0.43 (214) and 0.54 (33). Every page is below 1, so edges pull connected nodes together.",
+    "E9 Phone width (phone.ts at 360x640, dpr 2, mobile): the page has no viewport meta, so the layout viewport is 980 px. docScrollWidth 980 equals innerWidth 980, bodyScrollWidth 980, canvas right 696, h1 right 958, so no horizontal overflow. The two-column grid stays because the 760 px media query does not trigger at 980. Clicks: 15 of 15 (15-node page), 37 of 40 (159-node hub) and 28 of 40 (full).",
+    "E10 Closed r2 items: B2 (blank page on hubs and large graphs) is closed by the bounded layout. N23 is closed: a click at 0.8 of the drawn radius selects the node on 22 of 22, 10 of 10 and 8 of 8 rows. N24 is closed: the first click after a drag that ends outside the canvas selects the node (R6c passes on every page). N11, N12, N15, N21 and N22 stay closed from r2 and the code that they cover is unchanged.",
+    "E11 Scratch and tooling: S=/home/daniebo/.cache/repo-graph-scratch/review-c-p3-r3-e4738e1 with TMPDIR=$S/tmp. The scan ran through heavy-run.sh. I used no shell redirection and no tee, and I never ran opencode or openchamber. Chrome used profile folders under the scratch path and was killed at the end. New tools: review-c-e4738e1-tools/overlap.ts, phone.ts and smallfixture.ts."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git diff --stat; git diff 287fc75..HEAD --stat -- graphing-tools/export-*.ts",
+    "git archive e4738e147450c8989296ce0c09ad200966c38a15 | tar -x -C $S/head",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun $S/head/graphing-tools/repo-graph.ts scan /home/daniebo/Desktop/repo-graph $S/real.db\" (7 799 nodes, 10 127 edges)",
+    "bun $S/head/graphing-tools/repo-graph.ts export-html $S/real.db -o $S/out/full.html; ... --package repo-graph -o pkg.html; --node-type function -o fn.html; --edge-type calls -o calls.html; --from 'file:.../contract.ts' --depth 1 -o hub.html; --from 'function:...:exportDot' --depth 2 -o from.html; --node-type unresolved -o unresolved.html; --title '<b>x</b> & \"y\"' -o title.html",
+    "bun $S/head/graphing-tools/repo-graph.ts export-html $S/real.db --from 'function:.../schema.ts:createSchema' --depth 2 -o $S/out/p235.html; --from 'function:.../commands.ts:runDeps' --depth 2 --node-type function -o $S/out/p179.html; export-html $S/small.db -o $S/out/s15.html",
+    "bun measure/runs/graph_visualization_export_20260528/review-c-e4738e1-tools/smallfixture.ts $S",
+    "bun measure/runs/graph_visualization_export_20260528/review-c-1477a62-tools/layout-stats.ts <9 pages>; layout-quality.ts <9 pages>; bun measure/runs/graph_visualization_export_20260528/review-c-e4738e1-tools/overlap.ts <10 pages>",
+    "bun measure/runs/graph_visualization_export_20260528/review-c-a2626a5-tools/layout-repro.ts $S/head/graphing-tools/export-layout.ts",
+    "bun measure/runs/graph_visualization_export_20260528/review-c-a2626a5-tools/page-r2.ts $S $S/out/from.html 1280 800 $S/real.db 22; ... hub.html 1280 800 $S/real.db 200; p235.html 1280 800 $S/real.db 220; full.html 1280 800 $S/real.db 120; fn.html 1280 800 $S/real.db 100",
+    "bun measure/runs/graph_visualization_export_20260528/review-c-e4738e1-tools/phone.ts $S $S/out/s15.html 360 640; ... hub.html 360 640; ... full.html 360 640",
+    "bun measure/runs/graph_visualization_export_20260528/review-c-1477a62-tools/cli-rows.ts $S (0 FAIL)",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts graphing-tools/cli.test.ts\" (203 pass, 0 fail)"
+  ],
+  "changed_files": [
+    "measure/runs/graph_visualization_export_20260528/review-c-ux-api-e4738e1.json",
+    "measure/runs/graph_visualization_export_20260528/review-c-ux-api-e4738e1.log",
+    "measure/runs/graph_visualization_export_20260528/review-c-e4738e1-tools/overlap.ts",
+    "measure/runs/graph_visualization_export_20260528/review-c-e4738e1-tools/phone.ts",
+    "measure/runs/graph_visualization_export_20260528/review-c-e4738e1-tools/smallfixture.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {"axis": "correctness", "score": 4, "evidence": "overlap.ts and page-r2.ts: B2 is closed (2 752 nodes in a 730x697 box, 0 outside; star degree 999 at 500), but circles still overlap on dense pages (2 463 of 2 752) and one wheel-in step at k 8.273 gives 8.000."},
+    {"axis": "test_meaning", "score": 4, "evidence": "export-html.test.ts:1728-1900 has L1 to L4 hub boundedness, spacing and 95-percent-inside rows plus P1 hit-radius rows; 203 focused tests pass, but no test bounds the drawn-circle overlap that N26 reports."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git show --stat dcb49ec lists only graphing-tools/export-html-client.ts and graphing-tools/export-layout.ts; git diff 287fc75..HEAD --stat -- graphing-tools/export-*.ts is empty."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "Every claim has a command result: cli-rows.ts 0 FAIL, page-r2.ts click rates per page, overlap.ts overlap counts, layout-repro.ts star extents and 203 focused tests."}
+  ]
+}

@@ -1,0 +1,63 @@
+Mid-Red log: graph_visualization_export_20260528, Phase 3 — HTML Export with CLI Wiring
+Role: Red for Phase 3 (session: Red · P3 · graph_visualization_export)
+Date: 2026-12-04
+
+BASES
+- phase_base_sha = 6edf2cbe92dc3ee9058ad7866aad27e61219ca56 (verified: git rev-parse HEAD returned it at role start)
+- role_base_sha  = 6edf2cbe92dc3ee9058ad7866aad27e61219ca56 (same value, resolves; tracked tree clean at start)
+- Dirty paths at start: none. `git status --short` printed nothing. No unrelated user work existed. No stray `0` file existed in the repo root.
+
+COMMITS (this role)
+- test commit: 319bdbaf33164b701251bbcbbe3787efe7c025b0 "test(export): add Phase 3 Red tests for the HTML export and CLI"
+  files: graphing-tools/export-html.test.ts (new: EH-1 to EH-10, ARC-3, plus parseHtmlDocument/loadHtml exports),
+         graphing-tools/export-html-cli.test.ts (new: CC suite via defineCommonCliTests, HC-1 to HC-4, refusal-exact, prototype-path, tiny-scan row),
+         graphing-tools/export-cli-common.test.ts (helpers only: expectedRefusalDatabaseLine, expectedRefusalDirectoryLine, PROTOTYPE_FILE_PATHS, buildPrototypeGraph),
+         graphing-tools/export-cli.test.ts (two added rows only: dot refusal-exact, dot prototype grouping),
+         measure/generated/architecture.json (regenerated: only generated_at plus the two new files)
+- plan commit: f485247a073a8e5a714bdd6a9353346115e51952 "measure(plan): record graph_visualization_export Phase 3 Red evidence"
+  files: measure/tracks/graph_visualization_export_20260528/plan.md (Red task kept [~] with Evidence sub-bullet carrying 319bdbaf33164b701251bbcbbe3787efe7c025b0)
+- Resulting HEAD: f485247a073a8e5a714bdd6a9353346115e51952
+
+RED COMMAND (heavy wrapper)
+- TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts"
+- Result: 1 pass, 86 fail, 87 tests, 18 expect() calls. Exit code 1.
+- Passing by id (1): `export-html help > CC-3 the Commands block holds the anchored verb row`. It passes by design at Red: repo-graph.ts:210 already lists the export-html Commands row (the plan records this). It pins the row; it proves no verb wiring.
+- Failing by id (86), every one fails for the expected missing-module or missing-verb reason:
+  export-html.test.ts (26): EH-1 (1); EH-2 (2); EH-3 (2); EH-4 (1); EH-5 (1); EH-6 (2: determinism, static layout tokens); EH-7 (1); EH-8 (9: matchNodes, hitTestNode, hitTestEdge, screen/world, zoomAt, fitView, nodeDetails, legendTypes, verbatim); EH-9 (3); EH-10 (1); ARC-3 (3: purity, client strings, handler).
+  export-html-cli.test.ts (60): CC-1 (5); CC-2 (37); CC-3 help-usage (1); CC-4, CC-5, CC-6, CC-9 (4); CC-7a to CC-7e (5); CC-8 (1); HC-1, HC-2, HC-3, HC-4 (4); refusal-exact (1); prototype-path (1); tiny-scan companion (1).
+- Failure reasons observed: `Cannot find module './export-html'` (render paths), `Cannot find module './export-html-client'` (logic/boot paths), `Cannot find module './export-html-layout'` via readTool (static paths), `Unknown subcommand: export-html` (parser and main paths), generic help without the usage constant (CC-3 help-usage), real-process exit 4 for the unknown verb (CC-7b, CC-7c, CC-7d, CC-7e, CC-8). Each reason names the absent artifact. No fixture and no syntax error caused a failure.
+
+OTHER GATES (pass and fail counts recorded per M13/F3; no gate reads an exit code alone)
+- bun run typecheck: exit 0.
+- Helpers: `bun test graphing-tools/export-fixtures.test.ts graphing-tools/export-cli-common.test.ts` -> Ran 0 tests, exit 0 (helpers register no test on import).
+- Phase 1 and 2 files: `bun test graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts` -> 71 pass, 0 fail. This run includes the two new export-dot rows (refusal-exact, prototype grouping), and both pass against current code.
+- EXISTING_SET (strategy section 2, 12 files): 316 pass, 0 fail.
+- FULL aggregate: 1318 pass, 7 skip, 86 fail across 70 files. Every failing test sits in the two new files (checked: no `(fail)` line names an old-file describe; the EH rows live in export-html.test.ts and the export-html/CC/HC rows live in export-html-cli.test.ts). The pass delta from the Phase 2 closeout (1315) is exactly the anchored CC-3 row plus the two new export-dot rows. The skip count stays 7 (no new it.skip).
+
+DERIVED-VALUE PROBES and mismatch record
+- Probe A (synthetic mapping, 10000 nodes / 13000 edges): DISTINCT (source, target, type) = 10000, not above 12000. EH-10 pins the probe value (10000 nodes, 10000 edges) with the floor precondition (file above 100000 bytes). No mismatch with the strategy: section 7.2 already states exactly 10000 distinct triples.
+- Probe B (refusal text): `export-dot -o <db>` stderr equals exactly `["Refused --output <abs>: it is the database file."]`; `-o <dir>` equals exactly `["Refused --output <abs>: it is a directory."]`. The new exact-text rows pin these lines for both verbs (dot rows verified passing now; html rows fail until Green mirrors the handler).
+- Probe C (prototype grouping): `exportDot` groups `__proto__` and `constructor` file paths exactly, in byte order `./a.ts`, `__proto__`, `constructor`, with loose empty-path nodes last. The new grouping rows pin this (dot row verified passing now). Control from Review B S19 holds: a plain object throws for these keys.
+- Probe D (`help export-html` at Red): prints generic help without the usage constant, exit 0. CC-3 help-usage fails for this reason. The Commands block row pre-exists, so the anchored-row sub-test passes at Red. Green must add the help branch, not the Commands row.
+
+SCRATCH
+- Probes ran under /home/daniebo/.cache/repo-graph-scratch/probe-p3/ (own subdirectory). Test fixtures use tmpdir() with rg-export- prefixes and remove themselves in afterAll. No stray files remain: final `git status --short` shows only the two commits plus this untracked log file.
+
+PLAN
+- measure/tracks/graph_visualization_export_20260528/plan.md: Red Phase 3 task marked [~] before any edit outside measure/, kept [~] with an Evidence sub-bullet carrying 319bdbaf33164b701251bbcbbe3787efe7c025b0. (The mid-red gate demands a [~] task.)
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+baseline_sha: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+role_base_sha: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+head_sha: f485247a073a8e5a714bdd6a9353346115e51952
+commits: 319bdbaf33164b701251bbcbbe3787efe7c025b0, f485247a073a8e5a714bdd6a9353346115e51952
+tests_run: bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts -> 1 pass, 86 fail, 87 tests (only CC-3 anchored row passes by design); bun test graphing-tools/export-dot.test.ts graphing-tools/export-cli.test.ts -> 71 pass, 0 fail; bun test graphing-tools/export-fixtures.test.ts graphing-tools/export-cli-common.test.ts -> Ran 0 tests, exit 0; bun run typecheck -> exit 0; EXISTING_SET (12 files) -> 316 pass, 0 fail; FULL -> 1318 pass, 7 skip, 86 fail, all in the two new files
+files_changed: graphing-tools/export-html.test.ts, graphing-tools/export-html-cli.test.ts, graphing-tools/export-cli-common.test.ts, graphing-tools/export-cli.test.ts, measure/generated/architecture.json, measure/tracks/graph_visualization_export_20260528/plan.md
+plan_updates: Red Phase 3 task kept [~] with Evidence sub-bullet carrying test commit 319bdbaf33164b701251bbcbbe3787efe7c025b0
+known_failures: EH-1, EH-2 (2), EH-3 (2), EH-4, EH-5, EH-6 (2), EH-7, EH-8 (9), EH-9 (3), EH-10, ARC-3 (3) in export-html.test.ts; CC-1 (5), CC-2 (37), CC-3 help-usage, CC-4, CC-5, CC-6, CC-7a to CC-7e (5), CC-8, CC-9, HC-1, HC-2, HC-3, HC-4, refusal-exact, prototype-path, tiny-scan row in export-html-cli.test.ts; every one fails for the expected reason (graphing-tools/export-html.ts, graphing-tools/export-html-client.ts, graphing-tools/export-layout.ts, the export-html parser, usage constant, and handler do not exist)
+handoff: Green implements graphing-tools/export-html.ts (exportHtml), graphing-tools/export-html-client.ts (CLIENT_LOGIC, CLIENT_BOOT), graphing-tools/export-layout.ts (computeLayout), the export-html parser plus usage constant, help branch, handleExportHtml, switch case, and usage-error catch per the strategy sections 6.1 to 6.5 and the header contracts in the two new test files. Two pre-existing conditions need no fix: repo-graph.ts:210 already lists the export-html Commands row, and the 10k synthetic database holds exactly 10000 distinct triples (EH-10 pins this).
+END_MEASURE_AGENT_RESULT

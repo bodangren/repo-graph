@@ -1,0 +1,68 @@
+# Measure final acceptance log — Graph Visualization Export (DOT & HTML)
+
+Role: Measure Final Acceptance (report-only). Track: graph_visualization_export_20260528.
+Repo: /home/daniebo/Desktop/repo-graph (master). Route: volcengine-agent-plan/glm-5.3-flash.
+
+## Base SHAs
+
+- track_base_sha / baseline_sha: 56217b0173f9beeb5ae6dce3bb1d00ed53a7ef55
+- role_base_sha = audited_head_sha = current HEAD: 3afdbd0b65550a17b7fa2d8b03388a823d75b56a
+
+## What was checked
+
+1. Identity: HEAD equals 3afdbd0 (expected), tracked files clean, untracked files only under
+   measure/runs/graph_visualization_export_20260528/.
+2. Ancestry: 56217b0 -> f8eb048 (P1), f6032a8 -> 1d63224 (P2), 6edf2cb -> e4738e1 (P3),
+   and each audited HEAD plus the track baseline into current HEAD 3afdbd0 (7 pairs, all exit 0).
+3. Phase results: phase-acceptance-f8eb048.json, phase-acceptance-1d63224.json,
+   phase-acceptance-e4738e1.json each pass with empty blocking lists; reviews A, B, C at
+   e4738e1 pass with 0 blockers (routes opencode/deepseek-v4.1-flash#high).
+   Phase 4 has no phase-acceptance artifact; the role-gate script (measure_interphase_checks.py,
+   role final-acceptance) requires none — it requires a passing result file, track_incomplete 0,
+   and PROJECT_LINT / PROJECT_CHECKS / PROJECT_TESTS. Covered by direct audit at HEAD.
+4. Path diff e4738e1..HEAD: 9 paths — three docs files, graphing-tools/export-docs.test.ts,
+   measure/generated/architecture.json, measure/tech-debt.md, and the track plan, strategy and
+   verify-notes. No production .ts changed after e4738e1. audited_head_sha equals current HEAD,
+   so every later commit is covered by re-verification at HEAD.
+5. Plan truthfulness (A5): 12 top-level tasks all [x]; all cited SHAs resolve with matching
+   subjects; plan claims reproduce (16 docs pass and 257 family pass inside the family run;
+   FULL 1492 pass, 7 skip, 0 fail reproduced; line 133's 1476 is a true record of the Phase 3
+   checkpoint head, current 1492 = 1476 + 16 DOC-1 tests). plan.md:36 item now [x].
+6. Gates at HEAD (all via TMPDIR=/home/daniebo/.cache/repo-graph-scratch/final-accept-glm-3afdbd0/tmp
+   HEAVY_MEMORY_MAX=4G CI=true heavy-run.sh):
+   - bun test graphing-tools/export-*.test.ts (8 files): 257 pass, 0 fail, 13389 expect calls, 16.40 s.
+   - bun run lint: exit 0.
+   - bun run typecheck: exit 0. bun run typecheck:compat: exit 0.
+   - bun run doctor: Doctor passed. bash measure/doctor.sh: Doctor passed.
+   - Full suite bun test from the repo root: 1492 pass, 7 skip, 0 fail, 47002 expect calls, 74 files, 159.73 s.
+7. Binary: sha256sum /home/daniebo/.local/bin/repo-graph bin/repo-graph both give
+   14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf, equal to the verify-notes
+   Phase 4 Install value. R5 proves the built binary exports DOT and HTML byte-equal.
+8. Receipts R1 to R7 read from verify-notes.md Phase 4 section, not re-run per the brief; no
+   doubt raised (overlapping figures reproduce exactly).
+9. Anti-pattern audit: A5 pass-count claims match reality. A6: measure/tracks.md lines 99-101
+   make no test-state claim. A9: no tests/ directory and no tests/*.sh file exist.
+10. Waivers recorded (metadata.json is outside my edit scope; measure-closeout carries them into
+    the archive metadata): PM light lane waives adversarial testing and a separate UX browser
+    review; Phase 3 round 3 reviews and phase acceptance ran on DeepSeek flash, PM accepted
+    2026-12-04 and 2026-12-05; Green was OpenAI (gpt-6-luna#high, hand-picked), Red was
+    MiniMax/Muse (muse-spark-1.3-contributor#high).
+11. Tech debt: Phase 1-3 nonblocking findings are merged measure/tech-debt.md rows (commit
+    7993f4f, ancestor of HEAD); file at its 50-row limit; no new row owed.
+
+## Gate command
+
+python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role final-acceptance --track graph_visualization_export_20260528 --result-file measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.json --log-file measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.log
+
+MEASURE_AGENT_RESULT
+role: final-acceptance
+status: complete
+track: graph_visualization_export_20260528
+phase: Final acceptance — Phases 1 to 4 at 3afdbd0
+commits: none (report-only; audited HEAD 3afdbd0)
+tests_run: bun test graphing-tools/export-*.test.ts 257 pass 0 fail; bun run lint exit 0; bun run typecheck exit 0; bun run typecheck:compat exit 0; bun run doctor Doctor passed; bash measure/doctor.sh Doctor passed; full suite via heavy-run 1492 pass 7 skip 0 fail across 74 files
+files_changed: measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.json; measure/runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.log
+plan_updates: none (report-only; all 12 plan tasks [x] with resolving SHAs)
+known_failures: none
+handoff: Final acceptance passes. Route to measure-closeout for the archive move. Carry the waivers into archive metadata: PM light lane (adversarial testing and separate UX browser review waived), Phase 3 round 3 reviews and acceptance on DeepSeek flash (PM accepted 2026-12-04/05), Green OpenAI hand-picked, Red MiniMax/Muse. Nonblocking items are merged tech-debt rows (7993f4f). Installed binary sha256 14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf equals ./bin/repo-graph and the verify-notes value.
+END_MEASURE_AGENT_RESULT

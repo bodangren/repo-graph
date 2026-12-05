@@ -1,0 +1,54 @@
+Jr Green log: graph_visualization_export_20260528, Phase 3 — HTML Export with CLI Wiring
+Role: Green
+
+BASES
+- phase_base_sha: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+- role_base_sha: f485247a073a8e5a714bdd6a9353346115e51952
+- Role base was HEAD at start. The tracked worktree was clean. The untracked Mid Red log was preserved.
+- Red commit 319bdbaf33164b701251bbcbbe3787efe7c025b0 is inside phase_base_sha..HEAD.
+
+RED RETEST
+- Command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts"
+- Result before implementation: 1 pass, 86 fail, 87 tests. The expected failures named the missing HTML modules and export-html command wiring.
+
+IMPLEMENTATION
+- Commit 7420e074b9c3f7d7a0e7df71632e2e3f0f98a6c5: feat(export): add interactive HTML visualization export
+- Shared strict export parser for DOT and HTML, including --title.
+- Added deterministic HTML encoding and labels, safe inline browser client, bounded layout, export-html CLI wiring, and shared output validation/writes.
+- Updated generated architecture facts. Updated the SQLite graph with repo-graph update for structural source changes.
+- New files: graphing-tools/export-html.ts, graphing-tools/export-html-client.ts, graphing-tools/export-layout.ts, graphing-tools/export-output.ts.
+
+GATES
+- Targeted Red command after implementation: 87 pass, 0 fail; exit 0.
+- Phase 1–3 export files: 206 pass, 0 fail; exit 0.
+- EXISTING_SET (12 files): 316 pass, 0 fail; exit 0.
+- FULL through heavy wrapper: 1,404 pass, 7 skip, 0 fail; exit 0.
+- bun run typecheck: exit 0.
+- bun run typecheck:compat: exit 0.
+- bun run lint: exit 0.
+- bun run generate: exit 0.
+- bun run doctor: exit 0 after implementation commit and again after plan evidence commit.
+- Build graph update: exit 0.
+- Initial doctor before commits reported generated architecture stale because it was not committed. Doctor passed after the generated facts commit.
+- Mechanical role gate output: `INFO: no heavy-run wrapper found; running gate commands directly`; `FAIL: current phase still has 1 non-deferred incomplete tasks`. This is only the Phase 3 manual-verification task reserved for Build.
+- Role gate command: env GREEN_TEST_COMMAND="TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts" python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role jr-green --track graph_visualization_export_20260528 --phase "Phase 3 — HTML Export with CLI Wiring" --baseline f485247a073a8e5a714bdd6a9353346115e51952 --log-file measure/runs/graph_visualization_export_20260528/jr-green-f485247.log
+
+PLAN AND HEAD
+- Plan evidence commit: 5d17734f9d01238d2bed2d67652628ac58bbcc10
+- Green task is [x] with implementation SHA evidence. Red task is [x] with test SHA evidence.
+- Phase 3 manual verification remains open for the Build session.
+- Final HEAD: 5d17734f9d01238d2bed2d67652628ac58bbcc10
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: partial
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+commits: 7420e074b9c3f7d7a0e7df71632e2e3f0f98a6c5, 5d17734f9d01238d2bed2d67652628ac58bbcc10
+tests_run: Red retest 87 pass 0 fail; Phase 1–3 export tests 206 pass 0 fail; EXISTING_SET 316 pass 0 fail; FULL 1404 pass 7 skip 0 fail; typecheck, typecheck:compat, lint, generate, doctor, and graph update exited 0
+files_changed: graphing-tools/cli.ts, graphing-tools/repo-graph.ts, graphing-tools/export-html.ts, graphing-tools/export-html-client.ts, graphing-tools/export-layout.ts, graphing-tools/export-output.ts, measure/generated/architecture.json, measure/tracks/graph_visualization_export_20260528/plan.md
+plan_updates: Red and Green Phase 3 tasks are [x] with SHA evidence; manual verification stays open.
+known_failures: none
+handoff: Implementation gates pass, but the mechanical role gate remains partial because the planned Phase 3 manual-verification task is open for Build. Review the HTML security, CLI wiring, deterministic layout, and atomic output behavior. phase_base_sha is 6edf2cbe92dc3ee9058ad7866aad27e61219ca56; final Green HEAD is 5d17734f9d01238d2bed2d67652628ac58bbcc10. The Mid Red log remains untracked and unchanged.
+dispositions: none
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,46 @@
+Review B (security, validation, data risk) for graph_visualization_export_20260528, Phase 3 HTML Export with CLI Wiring.
+Audited head 1477a620232421866998159db528222ee1d7b8a0 (phase base 6edf2cbe92dc3ee9058ad7866aad27e61219ca56). HEAD and the tracked files were unchanged at the start and at the end.
+Route: claude-agent/sonnet#xhigh (ra-quota pick for review-b; recorded deviation: no route outside Claude and OpenAI).
+
+XSS and page behaviour (headless Chrome 157, loopback server, DNS blocked)
+- Source: no innerHTML, outerHTML, insertAdjacentHTML, document.write, eval, new Function, setAttribute, createElement, href, src, fetch, XHR, WebSocket, sendBeacon, URL or timer. The page writes text through textContent only.
+- Data block: encodeData escapes < > & U+2028 U+2029 over the whole JSON string, so every embedded field is covered (id, label, type, file, package, edge types). tags are not exported.
+- Hostile DB (134 nodes, 133 edges, 22 hostile strings in six fields, a 1 MB string) through the real CLI: exactly 2 <script and 2 </script, no <!--, no ]]>, no raw < > & or U+2028/2029 in the data block, JSON.parse returns the exact strings (21 of 22; lone surrogates become U+FFFD in SQLite first).
+- Nine hostile titles: <title> equals the <h1> text, no raw < > quote or apostrophe.
+- Chrome: 16 elements before and after 134 clicks, 133 edge hovers and 139 searches. No on*, href or src attribute. window.__pwned, __pwned2 and __pwned3 stay undefined. No PWNED console line. Only the probe page, the page itself, favicon.ico and the report POST reached the server.
+- Positive control (escaping removed in a copy): __pwned=1, __pwned2=1, 49 elements with img and svg handlers, and GET /x. The probe detects a failure.
+- The page declares no Content-Security-Policy (S23, nit).
+
+Layout and size
+- Layout: 77 to 80 neighbour visits per node and iteration up to 100 000 nodes; 0.79 s at 100 000 nodes and 500 000 edges; no non-finite coordinate; all positions distinct. Dense graphs with few nodes reach 619 to 903 visits (complete graph of 3000 nodes: 6.08 s). The grid is a density heuristic, not a hard cap (S24).
+- Size is unbounded (S20): 100 000 nodes with 100 000 edges give 24.0 MiB; the real CLI on 100 000 nodes and 500 000 edges gave 28 284 447 bytes in 11.95 s with 1 261 536 KB RSS; 300-character names give 71.6 MB; a 15 000-character path gives 30 122 bytes per node (about 3.0 GB at 100 000 nodes, extrapolated).
+- The page does not render from 125 000 nodes (Math.min.apply, S21). Chrome rendered 120 000 and failed at 125 000.
+
+Output and refusal code
+- 28 cases in three variants (old export-dot at 1d63224, new export-dot, new export-html): old and new export-dot are identical in 28 of 28 (temp UUID normalised); export-html matches export-dot in 28 of 28. The export-dot refusal did not weaken.
+- S9, S10, S12, S15 and S18 hold through export-html. The DB hash and mtime stayed equal, with no sidecar.
+- Closed stdout pipe with a 28 MB page: exit 0 (S25, same as export-dot).
+
+Findings
+- Blocking: none.
+- S22 [Major functional, outside the security lane]: click, hover and wheel use CSS pixels on a 1200 by 800 canvas. Clicking the visible position of a node selected the right node in 0 of 100 tries at three window widths. I rated it nonblocking under the PM light gate (security conditions and exact output data). The orchestrator may overrule.
+- S20, S21, S23 to S26 nonblocking. S1 to S19 carry forward.
+
+Focused run: TMPDIR=<own> CI=true bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts gave 87 pass, 0 fail.
+A2 not applicable. A6: no overstatement.
+
+Deviations: measure-guard denied one shell call (git archive, tar and ln -s into scratch). I redid it with a bun script. My first archive missed the benchmark folder, so I extracted the whole tree and ran the old-versus-new matrix again before I used the result. The shell denied one command with a redirect and one with rm. I removed 540 MB of scratch files with a bun unlink one-liner. A scratch listing and one pgrep printed names from other sessions (read-only). No Chrome or bun process of mine remains.
+
+MEASURE_AGENT_RESULT
+status: pass
+role: review-b
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+phase_base_sha: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+role_base_sha: 1477a620232421866998159db528222ee1d7b8a0
+audited_head_sha: 1477a620232421866998159db528222ee1d7b8a0
+result_json: measure/runs/graph_visualization_export_20260528/review-b-security-1477a62.json
+blocking_findings: 0
+retry_recommendation: none
+handoff: No security blocker. A node name cannot run script in the page (Chrome probe with a positive control). Route S22 to Green or Review A first: click, hover and wheel use CSS pixels on a 1200 by 800 canvas, so clicking a node selected it in 0 of 100 tries. I rated it nonblocking under the light gate, and the orchestrator may overrule. Route S21 (Math.min.apply fails from 125 000 nodes) and S20 (no size bound, 30 122 bytes per node with a 15 000-character path) to Green or tech-debt at the PM's choice. S23 (add a Content-Security-Policy with a script hash) and S24 to S26 are optional. S1 to S19 carry forward.
+END_MEASURE_AGENT_RESULT

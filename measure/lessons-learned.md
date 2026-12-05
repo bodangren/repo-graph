@@ -21,6 +21,8 @@
 
 - (2026-12-05, update_memory_bug_20261204) **Give every plan checkbox a done marker before closeout.** The closeout gate scans all checkbox lines, including indented sub-items, so an indented `[ ]` fails the closeout even when its parent is `[x]` with a SHA. Mark each sub-item `[x]` under the parent evidence or drop the checkbox.
 
+- (2026-12-05, graph_visualization_export_20260528) **Report every light-lane round-cap breach to the PM at once.** Phase 3 needed a second fix round beyond the one-round light-lane cap. The PM waived adversarial testing and a separate UX browser review for this track. The breach was reported and recorded in the archived metadata deviation_notes. Do not add an unapproved fix round in silence.
+
 ## Patterns That Worked Well
 
 - (2026-07-22, scanner_memory_scalability_20260722) **Bound compiler worlds before micro-optimizing traversal.** Indexed symbol lookup removed superlinear work but still missed the real-monorepo gate. Deepest-tsconfig ownership, syntax-only 32-file Projects, AST-free global resolution, and atomic path-based persistence cut peak RSS by 50.7%. Stage-level stderr telemetry and two normalized full scans made the performance result auditable without changing stdout.

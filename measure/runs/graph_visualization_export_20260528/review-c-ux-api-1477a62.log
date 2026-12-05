@@ -1,0 +1,73 @@
+Review C (CLI/UX contract and the page as a user sees it), Phase 3 — HTML Export with CLI Wiring, at 1477a620232421866998159db528222ee1d7b8a0
+phase_base_sha 6edf2cbe92dc3ee9058ad7866aad27e61219ca56. role_base_sha = audited_head_sha = 1477a620232421866998159db528222ee1d7b8a0 (git rev-parse HEAD at the start and at the end; no tracked change).
+Verdict: FAIL (light gate, one pass). One blocking finding (B1). Result JSON: measure/runs/graph_visualization_export_20260528/review-c-ux-api-1477a62.json
+Route: claude-agent/sonnet#xhigh.
+
+contract_applicability: applies. Phase 3 adds the export-html verb and the page it writes. The diff 6edf2cb..1477a62 in graphing-tools holds cli.ts, repo-graph.ts, export-html.ts, export-html-client.ts, export-layout.ts, export-output.ts and five test files. No HTTP route exists.
+
+Method. I ran the CLI from a git archive copy of 1477a62 in the scratch folder S=/home/daniebo/.cache/repo-graph-scratch/review-c-1477a62 (TMPDIR=$S/tmp), because other reviewers use the same checkout. I drove the page in headless Chrome 157 over the DevTools protocol from bun scripts (cdp.ts, page-test.ts to page-test6.ts). The export file is not modified. A recorder script injected with Page.addScriptToEvaluateOnNewDocument logs the canvas calls. Real mouse and touch input comes from Input.dispatchMouseEvent and Input.dispatchTouchEvent. Scripts: measure/runs/graph_visualization_export_20260528/review-c-1477a62-tools/.
+
+BLOCKING
+  B1 [Major] The page does not select a node that the user clicks where it is drawn.
+    Cause: the canvas bitmap is fixed at 1200x800 (export-html.ts:95) and the CSS box follows the window (export-html.ts:38). The handlers use CSS pixels as bitmap pixels (export-html-client.ts:123, :129, :139, :144).
+    Evidence (real Chrome, click on the centre of each drawn node, 15 nodes):
+      1280x800: right node 0 of 15. 1496x1000: 4 of 15 (the x scale is 1.00 there). 1920x1080: 0. 1000x700: 0. 800x600: 0. 375x667 mobile: 0. 1280x800 at dpr 2: 0. Total 4 of 105.
+      1600x1000, offline: 0 of 15 as exported. The control run (inline CSS makes the canvas 1200x800 CSS px): 15 of 15.
+      At 1280x800 the nodes with a bitmap y above the CSS height (608) cannot be selected by any click.
+      Edge hover: 1 of 8 midpoints show 'Edge: <type>' where the edge is drawn; 7 of 8 at the handler's own coordinates.
+      Wheel zoom: the node under the cursor moved 18.0 CSS px (it must stay).
+      Drag pan: a 100 px drag moved the graph 81.8 px.
+      One node: a click where it is drawn shows nothing; at the handler's coordinates it shows 'only0 (function) ...'.
+    Spec: spec.md:103-104 and Acceptance Criterion 3 ('clickable nodes').
+    Why no test sees it: the fake DOM of export-html.test.ts has no-op addEventListener stubs and a canvas stub whose width and rect agree (N22). 205 of 205 focused tests pass.
+    Route to Green: convert each event offset with canvas.width / rect.width and canvas.height / rect.height, or set the bitmap size from the CSS box on load and on resize. Add a test that dispatches click, wheel and pointermove through a stub whose rect differs from width and height.
+
+CLI contract (all ok, 0 FAIL over about 80 checks in cli-rows.ts)
+  Usage rows: 28 of 28 exit 2, stdout empty, one line 'Usage error: <reason>. Usage: repo-graph export-html <db> ...'. export-dot rejects --title. Options before <db> work.
+  Exit codes: 0 (success, empty selection, depth clamp), 1 (--from no match, absolute path), 2 (usage, missing database 'Database not found: <path>', ambiguous --from with 'Ambiguous name' and the table, refusals), 4 (parent is a file, read-only parent, directory as <db>, text file as <db>). Stdout is empty on every non-zero exit.
+  Refusal lines, both verbs, 8 rows: 'Refused --output <abs>: it is the database file.' and 'Refused --output <abs>: it is a directory.' equal spec.md:205-206, exit 2, one stderr line, database hash and mtime unchanged.
+  Channels: -o gives empty stdout and a last stderr line 'Wrote <abs>: 15 nodes, 18 edges'. Without -o stdout is the page plus one newline and stderr holds the notes only. The default title is 'repo-graph Visualization' in <title> and <h1>. The title is escaped in both places. Two runs give equal bytes. The database stays read-only.
+  Help: four spellings print the same 8 lines (usage constant plus 7 option lines). The Commands block holds the export-dot and export-html rows.
+  Parity: 10 of 10 selections give the same node set, edge set, exit code and stderr for export-dot and export-html (real repo: 2 604 nodes, 3 767 edges).
+  No http://, https://, src=, href=, @import, url(, <link, <img or <iframe in 8 exported files. The page renders offline with 0 requests other than file://.
+
+PAGE features (run in Chrome unless noted)
+  render ok (data-rendered equals the node count for 0, 1, 15, 2 604, 5 000 and 10 000 nodes; no console error). search ok in logic (7 of 7 ring counts: hit, miss, partial, case, padded, clear) but it only highlights (N14). click: see B1; the details text is right when the node is reached (type, file, package_id, incoming and outgoing counts from the database). edge hover: see B1 and N13. wheel zoom: k x1.15 per step, clamps 0.1 and 8; the anchor is wrong (B1). drag pan: works, speed wrong (B1). legend: text counts right, no colour (N11). touch: one-finger pan works, pinch does not exist (N17; spec has no touch text). keyboard: Tab reaches the search box only (N18). resize: bitmap never resized (N16). empty graph: title only (N19). one node: draws at the centre. long label: wraps. long title: overflows (N20).
+  layout (N12): the layout is a sane disc without coincident nodes (5 000 nodes: nearest neighbour at least 13.1 world units, bounding box 1 976 x 1 977, no node outside the canvas after fit; 10 000 nodes: at least 16.1, 2 794 x 2 798) but it ignores the edges: edge length over random-pair distance is 0.98 (15 nodes), 0.99 (5k), 1.00 (10k).
+  scale (N21): 10 000 nodes load in 87 ms; script cost per event 4.3 ms; median frame 50.5 ms after a pointermove.
+
+Findings, nonblocking
+  N11 [Major] node colour is palette[index % 6], not by type; the legend is plain text without colour. 3 of 6 types in more than one colour, 5 of 6 colours shared by types.
+  N12 [Major] the layout ignores the edges (see above).
+  N13 [Minor] the edge type shows in the details panel, not at the cursor; no source or target.
+  N14 [Minor] search highlights with a thin ring; no filter, no count, no 'no match' text, no pan to the match; no node label on the canvas.
+  N15 [Minor] the click that ends a pan drag clears the selection.
+  N16 [Minor] fixed bitmap, no resize listener, stretched aspect (1.62 at 1280x800, 2.14 at 1920x1080 against 1.50), blur at dpr 2, no viewport meta so the 760 px rule does not apply on a phone.
+  N17 [Nit] pinch zoom absent; no zoom button.
+  N18 [Nit] canvas has no keyboard use.
+  N19 [Nit] an empty page shows the title only.
+  N20 [Nit] a long title without spaces overflows the page width.
+  N21 [Nit] every pointermove redraws the whole graph.
+  N22 [Minor] no test runs a page event handler.
+  Carry-forward: N2 CLOSED (the verb is wired). N10 CLOSED (export-cli.test.ts:198-205 and export-html-cli.test.ts:185-191 pin the full refusal lines). N3, N4, N5, N6, N7, N8 and N9 unchanged and checked on export-html.
+
+Tests: cd $S/head && TMPDIR=$S/tmp CI=true bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 205 pass, 0 fail, 971 expect() calls in 4 files (6.62 s).
+
+CONTEST: none was routed to this role.
+
+Repo state at the end: HEAD unchanged (1477a62). No tracked change. The only untracked paths are under measure/runs. No stray file in the repo root. My Chrome processes are killed (0 left with my profile path). I did not touch the other Chrome processes on the host.
+
+Tooling note: no shell redirection and no tee in any command. I never ran opencode or openchamber. No file in /tmp.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: fail
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+commits: none
+tests_run: cd <scratch archive of 1477a62> && TMPDIR=<own scratch> CI=true bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts graphing-tools/cli.test.ts graphing-tools/contract.test.ts gave 205 pass, 0 fail in 4 files; cli-rows.ts ran about 80 CLI checks with 0 FAIL (28 of 28 usage rows, exit codes 0, 1, 2 and 4, refusal lines for both verbs, help, stdout against -o, parity with export-dot on 10 of 10 selections); page-test.ts to page-test6.ts drove the page in headless Chrome 157 (7 viewports, touch, search, zoom, pan, legend, 0 to 10 000 nodes)
+files_changed: measure/runs/graph_visualization_export_20260528/review-c-ux-api-1477a62.json and .log, and scratch scripts under measure/runs/graph_visualization_export_20260528/review-c-1477a62-tools/ (setup.ts, cdp.ts, page-test.ts, page-test2.ts, page-test3.ts, page-test4.ts, page-test5.ts, page-test6.ts, layout-stats.ts, layout-quality.ts, cli-rows.ts)
+plan_updates: none
+known_failures: B1 (blocking) a click on a node where it is drawn does not select it: the canvas bitmap is 1200x800, the CSS box follows the window, and the handlers use CSS pixels as bitmap pixels (right node 0 of 15 at 1280x800 and 1600x1000, 4 of 105 over 7 viewports, 15 of 15 in a control run with a 1200x800 CSS box); edge hover, wheel zoom anchor and pan speed fail by the same cause. Nonblocking: N11 node colour does not encode type and the legend has no colour; N12 the layout ignores the edges (edge to random-pair distance 0.98 to 1.00); N13 to N22 smaller page items (edge text in the panel, weak search highlight, selection cleared by a drag, fixed bitmap and no resize, no pinch, no keyboard use, empty page text, long title overflow, redraw on every pointermove, no test runs a handler); carry-forward N3 to N9 unchanged; N2 and N10 closed.
+handoff: FAIL at 1477a620232421866998159db528222ee1d7b8a0, retry_recommendation retry_implementation. The CLI contract is clean (0 FAIL over about 80 real checks; exit codes, usage rows, refusal lines equal to spec.md:205-206, help, channels and parity with export-dot all pass; 205 focused tests pass). One blocking item for Green: B1, the page maps pointer positions in CSS pixels onto a fixed 1200x800 bitmap, so click, edge hover, wheel zoom and pan are wrong in a real browser (export-html.ts:38 and :95, export-html-client.ts:123, :129, :139, :144). Fix: convert offsets with canvas.width / rect.width and canvas.height / rect.height, or size the bitmap from the CSS box on load and resize, and add a test that runs the handlers against a stub with a different rect. Optional input for the PM (not a gate): N11 colour by type with legend swatches, and N12 a stronger spring or more iterations so connected nodes group. Facts changed: none for company-facing material.
+END_MEASURE_AGENT_RESULT

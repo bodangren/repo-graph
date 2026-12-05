@@ -1,0 +1,28 @@
+# Review C (CLI, API and page UX) — Phase 3 round 3
+
+Audited HEAD: e4738e147450c8989296ce0c09ad200966c38a15 (master, tracked tree clean).
+Phase base: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56.
+Route: opencode/deepseek-v4.1-flash#high (ra-quota run_id 8001).
+Scratch: /home/daniebo/.cache/repo-graph-scratch/review-c-p3-r3-e4738e1.
+Verdict: PASS under the PM light gate. Blocking findings: none.
+
+B2 is closed. The bounded layout keeps every page inside the canvas. A 2 752-node default export has a 730 x 697 world box and 0 nodes outside the canvas; at r2 the box was 1.2e20 and all nodes were outside. A star with hub degree 999 stays at 500, and a tree of 40 hubs with 30 leaves each stays at 191. A page built on the file node contract.ts (158 neighbours) renders 159 of 159 nodes.
+
+N23 and N24 are closed: a click at 0.8 of the drawn radius selects the node, and the first click after a drag that ends outside the canvas selects the node.
+
+CLI rows pass with 0 FAIL: 28 usage rows, 8 refusal rows for both verbs, exit codes 0/1/2/4, stdout and stderr discipline, help, and export-dot parity on 10 selections. The focused suite gives 203 pass and 0 fail.
+
+N26 is only partly closed: circles still overlap on dense pages. Centre clicks select the right node in 94.2 percent (full), 97.7 percent (214 nodes), 94.3 percent (159-node hub) and 78.0 percent (840 function nodes). The rest of the r2 N items remain nonblocking. Phone width has no horizontal overflow, but the page has no viewport meta, so a 360 px device lays out at 980 px and scales the page.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+commits: dcb49ec (fix under audit), 287fc75 (architecture refresh), e4738e1 (audited HEAD)
+tests_run: focused bun test export-html.test.ts export-html-cli.test.ts cli.test.ts = 203 pass, 0 fail; cli-rows.ts = 0 FAIL; page-r2.ts on 5 pages; overlap.ts and layout-quality.ts on 9 to 10 pages; layout-repro.ts on star, ring and tree graphs; phone.ts at 360x640 on 3 pages
+files_changed: measure/runs/graph_visualization_export_20260528/review-c-ux-api-e4738e1.json, review-c-ux-api-e4738e1.log, review-c-e4738e1-tools/overlap.ts, review-c-e4738e1-tools/phone.ts, review-c-e4738e1-tools/smallfixture.ts
+plan_updates: none (audit only)
+known_failures: none against the gate; nonblocking N26 residual overlap (click 94.2 percent on the full page, 78.0 percent on the 840-node function page), N25 wheel-in clamp, N27 colour collisions, N16 no resize and no viewport meta, and the unchanged N3 to N9 and N13 to N20 items
+handoff: Phase 3 passes the Review C light gate at e4738e1 under the PM light gate. B2, N23 and N24 are closed. Route N26 to Green only as a later hardening item if dense-graph overlap matters; no blocking work is open for this phase. Next planned task is Phase 4 Red (`export-docs.test.ts`).
+END_MEASURE_AGENT_RESULT

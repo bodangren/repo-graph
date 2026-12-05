@@ -88,6 +88,11 @@ This file tracks all major tracks for the project.
   *Fix the repo-graph update OOM growth (12.3 GB RSS) and add a hard memory guard*
   *Closed 2026-12-05. Final acceptance passed at `8f3e652` (audited head equals the pre-closeout head). Phase acceptance passed at `13a65ab` for Phase 2 and Phase 3. The track ran in the PM light lane (2026-12-04), so no adversarial round and no UX browser review ran (no UI). Reviews ran on DeepSeek flash; one fix round (B1, fixed at `79e8d9a`). Green ran on OpenAI (hand-picked). The installed binary sha256 is `14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf`. Open nonblocking findings stay in the tech-debt.md rows of 2026-12-04.*
 
+- [x] **Track: Graph Visualization Export (DOT & HTML)**
+  *Link: [./archive/graph_visualization_export_20260528/](./archive/graph_visualization_export_20260528/)*
+  *Graph Visualization Export (DOT & HTML) — export knowledge graph to Graphviz DOT and a self-contained interactive HTML page*
+  *Closed 2026-12-05. Final acceptance passed at `3afdbd0` (audited head equals the pre-closeout head). Phase acceptance passed at `f8eb048` for Phase 1, `1d63224` for Phase 2, and `e4738e1` for Phase 3. The track ran in the PM light lane (2026-12-03), so no adversarial round and no UX browser review ran. Phase 3 needed a second fix round beyond the light-lane cap (reported to the PM). Open nonblocking findings stay in the tech-debt.md rows of 2026-12-03 and 2026-12-04.*
+
 ## Superseded Tracks
 
 - [x] **Track: Binary & Scanner Unification** — *superseded before implementation on 2026-07-15*
@@ -96,9 +101,7 @@ This file tracks all major tracks for the project.
 
 ## In Progress
 
-- [~] **Track: Graph Visualization Export (DOT & HTML)**
-  *Link: [./tracks/graph_visualization_export_20260528/](./tracks/graph_visualization_export_20260528/)* — Export the knowledge graph to Graphviz DOT format and a self-contained interactive HTML page.
-  *Unblocked after: `graph_correctness_jsdoc_ts7_20260715` completion; visualization must consume its direction-preserving relationships.*
+_None._
 
 ## Upcoming Tracks
 

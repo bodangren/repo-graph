@@ -1,0 +1,69 @@
+Review B (security, validation, robustness) — round 3, Phase 3 — HTML Export with CLI Wiring
+Track: graph_visualization_export_20260528
+Date: 2026-12-05
+Route: opencode/deepseek-v4.1-flash#high (ra-quota run_id 8001)
+
+BASES
+- phase_base_sha = 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+- role_base_sha = audited_head_sha = e4738e147450c8989296ce0c09ad200966c38a15
+- HEAD = e4738e147450c8989296ce0c09ad200966c38a15 at the start, after the tests and at the end.
+- Tracked tree clean. Untracked files are only under measure/runs/.
+- dcb49ec is an ancestor of 287fc75. git diff --stat 287fc75..HEAD -- graphing-tools/export-*.ts is empty, so the export modules did not change after Green r4.
+
+RESULT: PASS, no blocker.
+
+S27 CLOSED (hub and dense layout)
+- star of 40 leaves: maxAbs 111.4, 137,503 interactions, 13 ms.
+- star of 200 leaves: maxAbs 204.9, 673,181 interactions, 30 ms.
+- star of 2,000 leaves: maxAbs 715.7, 6,680,044 interactions, 198 ms, 109 MiB.
+- complete 2,100 nodes (2,203,950 edges): maxAbs 179.7, 22,720,000 interactions, 3.4 s, 783 MiB.
+- 125,000 nodes with 125,000 edges: maxAbs 4,958.6, 30,098,322 interactions, 1.1 s, 195 MiB.
+- 125,000 nodes plus a 2,000-neighbour hub: maxAbs 4,958.6, 30,122,322 interactions, 1.1 s.
+- Real repository export: 2,696 nodes, 3,642 edges, maxAbs 377.8; headless Chrome data-rendered="2696", 0 img, no NaN.
+
+S29 CLOSED (edge cost cap)
+- export-layout.ts:48-52 sets an edge budget and a 100,000-per-step cap.
+- The pathological complete graph is the worst counted case at 22,720,000 interactions and 3.4 s, below the 50,000,000 bound. An ordinary repository does not hang.
+
+S28 NIT (non-finite pointer result)
+- clientToCanvas has no Number.isFinite check and zoomAt can receive a non-finite value.
+- A real MouseEvent cannot carry NaN or Infinity. The page does not hang and no NaN reached the DOM. Nonblocking.
+
+ESCAPING
+- 9 hostile payloads in node name, type, file_path, package_id and id, 3 hostile edge types and a hostile title (</script>, <!--, </style>, </title>, U+2028, U+2029, NUL, emoji, backtick).
+- 2 script opens and 2 closes; data block has no raw <, >, &, </ or U+2028/U+2029; JSON.parse round trip exact; no tag src, href or on* attribute.
+- Headless Chrome renders the hostile page: data-rendered="9", 0 img, no data-pwned, no NaN, no raw NUL.
+- No http://, https://, eval(, new Function, fetch(, innerHTML, XMLHttpRequest, WebSocket or importScripts in the page or the client source.
+
+OUTPUT PATH
+- Five refusals exit 2, stdout empty, listing unchanged, exact spec text: database path, dot alias, dotdot alias, symlink, directory.
+- Existing file overwritten with the stdout document and no trailing newline.
+- Symlink to an ordinary file becomes a regular file and the real target is unchanged (POSIX rename over the link; export-output.ts is unchanged).
+- Write failure with a regular-file parent and with a read-only parent exits 4, no temp left.
+- Missing database exits 2 and creates no folder.
+
+TESTS
+- TMPDIR=<scratch>/tmp HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts graphing-tools/export-dot.test.ts" -> 135 pass, 0 fail, 12,637 expect calls, 3 files, 12.09 s.
+
+A2 / A6
+- A2 not applicable: local file, no status flip, no consent artifact.
+- A6 clean: measure/tracks.md has no resolved security claim for this track; the plan and verify-notes claims match the probes.
+
+CONTEST
+- The brief held no CONTEST item. Nothing is kept and nothing is withdrawn.
+
+RULE NOTES
+- Every build, test and probe ran through heavy-run.sh with HEAVY_MEMORY_MAX=4G, CI=true and TMPDIR under /home/daniebo/.cache/repo-graph-scratch/review-b-e4738e1/. No redirection. Probe files sit only under measure/runs/**. No product, test, plan or registry file was edited and no commit was made.
+
+MEASURE_AGENT_RESULT
+role: review-b
+status: complete
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+commits: none (audit-only; audited HEAD e4738e147450c8989296ce0c09ad200966c38a15)
+tests_run: bun test graphing-tools/export-html.test.ts graphing-tools/export-html-cli.test.ts graphing-tools/export-dot.test.ts -> 135 pass 0 fail; layout, escaping, output-path and headless Chrome probes pass
+files_changed: measure/runs/graph_visualization_export_20260528/review-b-security-e4738e1.json; measure/runs/graph_visualization_export_20260528/review-b-security-e4738e1.log; measure/runs/graph_visualization_export_20260528/review-b-e4738e1-tools/{l1-layout,h1-hostile,o2-output,l2-real}.ts
+plan_updates: none (audit-only)
+known_failures: none
+handoff: S27 and S29 are closed and no blocker stands. S28 stays a nonblocking nit (non-finite pointer input can write NaN into the view state; a real event cannot carry it). Proceed to Phase 4. Compare with review-a and review-c on the same HEAD e4738e1.
+END_MEASURE_AGENT_RESULT

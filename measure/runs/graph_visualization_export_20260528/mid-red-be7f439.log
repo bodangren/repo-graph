@@ -1,0 +1,63 @@
+# Mid-Red log — Phase 4 Red (export-docs.test.ts)
+
+Role: Measure Mid Red. Track: graph_visualization_export_20260528.
+Phase: Phase 4 — Acceptance and Hardening.
+Session: Red · P4 · graph_visualization_export.
+
+## Base SHAs
+
+- phase_base_sha: 5cc97fddc682412f73275c03784c8626f0417916
+- role_base_sha: 5cc97fddc682412f73275c03784c8626f0417916
+- HEAD after role commits: be7f439f36213b3f2b4835ba47cc33aeb6a5ace9
+
+## Git status before edits (dirty paths classified)
+
+Untracked `measure/runs/graph_visualization_export_20260528/*` logs and
+tool dirs are role artifacts of earlier roles. No tracked file was dirty.
+No unrelated user work was present. Untouched.
+
+## Commits by this role
+
+- 9c565a612274a19fb58ff8f5bd7e21c58c682bd6 — test(docs): pin the export-dot and export-html documentation
+- be7f439f36213b3f2b4835ba47cc33aeb6a5ace9 — measure(plan): record HTML export Phase 4 Red evidence
+
+## Evidence
+
+- RED_TEST_COMMAND: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/export-docs.test.ts` → 1 pass (DOC-1 harness control), 15 fail (all fail on missing export text: no `export-dot`/`export-html` anchor in any doc yet).
+- `bun run typecheck` → exit 0.
+- EXISTING_SET (12 files, strategy section 2) through heavy-run → 316 pass, 0 fail.
+- FULL (`bun test`, heavy-run) → 1477 pass, 7 skip, 15 fail; every failing test sits in the new file `graphing-tools/export-docs.test.ts`.
+- No existing test file changed: `git diff --name-status 5cc97fddc682412f73275c03784c8626f0417916..HEAD -- '*.test.ts'` prints only `A graphing-tools/export-docs.test.ts`.
+
+## Handoff to Green
+
+Files Green must edit: `README.md`, `graphing-tools/README.md`,
+`.agents/skills/build-graph/SKILL.md` (the `## Commands` section).
+No production source changes.
+
+Ambiguities resolved from the spec (recorded in the test header): the flag
+oracle is the imported `EXPORT_DOT_USAGE`/`EXPORT_HTML_USAGE` constant
+(dot: `--depth --edge-type --from --node-type --output --package`; html adds
+`--title`); the `-o` alias never appears in the `--flag` set; the refusal
+texts are `Refused --output <path>: it is the database file.` and
+`Refused --output <path>: it is a directory.`; the atomic write is a temp
+file in the same directory renamed over the target; `--from` accepts a node
+id, an exact or unique partial name, or a file basename.
+
+No product decision is needed. No user question is pending.
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: graph_visualization_export_20260528
+phase: Phase 4 — Acceptance and Hardening
+baseline_sha: 5cc97fddc682412f73275c03784c8626f0417916
+role_base_sha: 5cc97fddc682412f73275c03784c8626f0417916
+head_sha: be7f439f36213b3f2b4835ba47cc33aeb6a5ace9
+commits: 9c565a612274a19fb58ff8f5bd7e21c58c682bd6, be7f439f36213b3f2b4835ba47cc33aeb6a5ace9
+tests_run: bun test graphing-tools/export-docs.test.ts -> 1 pass (DOC-1 harness control), 15 fail (all fail on missing export-dot/export-html text); bun run typecheck -> exit 0; EXISTING_SET (12 files) -> 316 pass, 0 fail; FULL -> 1477 pass, 7 skip, 15 fail, all in graphing-tools/export-docs.test.ts
+files_changed: graphing-tools/export-docs.test.ts, measure/tracks/graph_visualization_export_20260528/plan.md
+plan_updates: Red Phase 4 task kept [~] with Evidence line carrying test commit 9c565a612274a19fb58ff8f5bd7e21c58c682bd6; the four nested items ticked; Green Phase 4 task untouched
+known_failures: 15 DOC-1 assertions (anchored usage lines, flag sets, --output rules, exit codes 0/1/2/4, self-contained page, verb sections, Exit Codes, basename, repo-generic windows) fail for the right reason: no doc names export-dot or export-html yet
+handoff: Green edits README.md, graphing-tools/README.md, and .agents/skills/build-graph/SKILL.md (## Commands) per the contract in the test header: anchored usage lines with the exact flag sets of EXPORT_DOT_USAGE/EXPORT_HTML_USAGE; --output stdout default, Wrote line, Refused --output database-file and directory texts, temp-file rename, exit 2; exit codes 0/1/2/4; self-contained export-html page with no CDN and offline wording; one section per verb, Exit Codes naming both verbs with 0/1/2/4, basename for --from; no path under /home/daniebo in the export windows. No production source changes. The mid-red gate demands the [~] marker; the orchestrator marks the Red task [x] at closeout.
+END_MEASURE_AGENT_RESULT

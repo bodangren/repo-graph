@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T01:14:02.140Z",
+  "generated_at": "2026-12-05T01:48:09.844Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1002,6 +1002,42 @@
           },
           {
             "type": "directory",
+            "path": "archive/graph_visualization_export_20260528",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/graph_visualization_export_20260528/spec.md",
+                "extension": "md",
+                "size": 15825
+              },
+              {
+                "type": "file",
+                "path": "archive/graph_visualization_export_20260528/test-strategy.md",
+                "extension": "md",
+                "size": 70315
+              },
+              {
+                "type": "file",
+                "path": "archive/graph_visualization_export_20260528/plan.md",
+                "extension": "md",
+                "size": 15894
+              },
+              {
+                "type": "file",
+                "path": "archive/graph_visualization_export_20260528/metadata.json",
+                "extension": "json",
+                "size": 2661
+              },
+              {
+                "type": "file",
+                "path": "archive/graph_visualization_export_20260528/verify-notes.md",
+                "extension": "md",
+                "size": 19203
+              }
+            ]
+          },
+          {
+            "type": "directory",
             "path": "archive/gortex_ideas_20261129",
             "children": [
               {
@@ -1606,7 +1642,7 @@
         "type": "file",
         "path": "tracks.md",
         "extension": "md",
-        "size": 9966
+        "size": 10346
       },
       {
         "type": "directory",
@@ -1633,42 +1669,6 @@
                 "path": "tracks/ci_cd_integration_20260528/metadata.json",
                 "extension": "json",
                 "size": 374
-              }
-            ]
-          },
-          {
-            "type": "directory",
-            "path": "tracks/graph_visualization_export_20260528",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/graph_visualization_export_20260528/spec.md",
-                "extension": "md",
-                "size": 15825
-              },
-              {
-                "type": "file",
-                "path": "tracks/graph_visualization_export_20260528/test-strategy.md",
-                "extension": "md",
-                "size": 70315
-              },
-              {
-                "type": "file",
-                "path": "tracks/graph_visualization_export_20260528/plan.md",
-                "extension": "md",
-                "size": 15894
-              },
-              {
-                "type": "file",
-                "path": "tracks/graph_visualization_export_20260528/metadata.json",
-                "extension": "json",
-                "size": 2159
-              },
-              {
-                "type": "file",
-                "path": "tracks/graph_visualization_export_20260528/verify-notes.md",
-                "extension": "md",
-                "size": 19203
               }
             ]
           }
@@ -2253,6 +2253,12 @@
                 "size": 8649
               },
               {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.json",
+                "extension": "json",
+                "size": 19371
+              },
+              {
                 "type": "directory",
                 "path": "runs/graph_visualization_export_20260528/review-a-1477a62-tools",
                 "children": [
@@ -2563,6 +2569,12 @@
                 "path": "runs/graph_visualization_export_20260528/mid-red-56217b0.log",
                 "extension": "log",
                 "size": 6218
+              },
+              {
+                "type": "file",
+                "path": "runs/graph_visualization_export_20260528/final-acceptance-3afdbd0.log",
+                "extension": "log",
+                "size": 5467
               },
               {
                 "type": "directory",
@@ -5404,7 +5416,7 @@
         "type": "file",
         "path": "lessons-learned.md",
         "extension": "md",
-        "size": 6256
+        "size": 6653
       },
       {
         "type": "file",

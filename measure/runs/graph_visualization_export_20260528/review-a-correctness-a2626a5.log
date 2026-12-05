@@ -1,0 +1,28 @@
+Review A r2 (correctness, delta round) — graph_visualization_export_20260528, Phase 3 — HTML Export with CLI Wiring
+Route: claude-agent/opus#high
+phase_base_sha 6edf2cbe92dc3ee9058ad7866aad27e61219ca56; role_base_sha = audited_head_sha a2626a5eb46e746db0afe633eac6f8cb7393cb56 (= HEAD; no tracked change).
+Result JSON: measure/runs/graph_visualization_export_20260528/review-a-correctness-a2626a5.json
+Tools: measure/runs/graph_visualization_export_20260528/review-a-a2626a5-tools/ (diverge.ts, layout.ts, relayout.ts, cdpprobe.ts, mut2.ts); the r1 tools oracle.ts, client.ts and mut.ts ran from a scratch copy with the scratch path changed.
+Scratch: /home/daniebo/.cache/repo-graph-scratch/review-a-a2626a5/
+
+- F1 closed. In headless Chrome with real CDP mouse input, a click selects 22 of 22 nodes (s8) and 257 of 257 nodes (control-s9) at 1280x800, 1600x1000 and 800x1000. Hover, wheel and a 100 px drag are correct.
+- F2 blocker (new, in the lines that 0f94d85 changed): the spring force in export-layout.ts:86-87 diverges at hub nodes. The default export of this repository puts 2551 of 2634 nodes beyond 1e6. The 257-node page draws no node in the canvas (shot-s9.png, shot-s0.png). A star with 50 leaves gives maxAbs 7.2e14.
+- N3 closed (colour by type, legend swatches). N1 updated (M22, X8, X12 survive). N2 partly fixed. N6, N7, N8 new and nonblocking.
+- Gates: targeted 225/0; typecheck, typecheck:compat and doctor exit 0; FULL 1423/7/0 in one run, 1422/7/1 in two runs (5 s timeouts under load in files that this phase did not change).
+
+MEASURE_AGENT_RESULT
+role: review-a
+track: graph_visualization_export_20260528
+phase: Phase 3 — HTML Export with CLI Wiring
+phase_base_sha: 6edf2cbe92dc3ee9058ad7866aad27e61219ca56
+role_base_sha: a2626a5eb46e746db0afe633eac6f8cb7393cb56
+audited_head_sha: a2626a5eb46e746db0afe633eac6f8cb7393cb56
+status: fail
+summary: F1 is fixed in a real browser (22 of 22 and 257 of 257 clicks at 3 window sizes). New blocker F2: the remediated spring force diverges at hub nodes, so the default export and the 257-node page draw an empty canvas.
+blocking_findings: F2 (export-layout.ts:86-87 spring force has no cooling or step cap; star of 50 leaves maxAbs 7.2e14; default export 2551 of 2634 nodes beyond 1e6; s9 0 of 257 nodes inside the canvas; screenshots blank)
+nonblocking_findings: N1 updated (B5, B7, B8, B9b, M22, X8, X12 survive); N2 partly fixed (zoom bounds, no preventDefault, dragMoved stuck after an off-canvas release); N3 closed (residual colour collisions class=contract, function=schema); N4 and N5 unchanged; N6 hover replaces node details; N7 disk size follows zoom, ellipses; N8 neighbour cap visits cells in a fixed order
+evidence: cdpprobe.ts (Chrome, real input, 3 sizes); diverge.ts; layout.ts; relayout.ts control page; screenshots shot-s0.png, shot-s9.png, shot-control-s9.png; mut2.ts 12 of 14 killed; mut.ts 26 of 31 killed; oracle 20 sets agree except F2 coordinates; counter 7 941 595 at 10k nodes; fitView 200000 and 1000000 finite in Chrome
+gates: targeted 225 pass 0 fail; typecheck 0; typecheck:compat 0; doctor 0; FULL 1423/7/0 (run 2), 1422/7/1 (runs 1 and 3, unrelated 5 s timeouts)
+retry_recommendation: retry_implementation
+handoff: Route F2 to Green as the second remediation round of Phase 3 (a defect in the lines that the remediation changed). Make the spring step stable: scale it by the cooling factor and by the larger endpoint degree, or clamp the per-step displacement, and keep T4 passing. Add Red rows: stars of 50 and 200 leaves stay within 10 times the seed radius with a ratio below 1; a hub fixture of degree 160 exports one-decimal JSON coordinates; fitView puts every node inside the canvas. Proof: rerun diverge.ts and cdpprobe.ts on s0 and s9 (no node beyond 1e4; hits equal tried). Send N1, N2 and N6 to N8 to measure/tech-debt.md or to Review C.
+END_MEASURE_AGENT_RESULT

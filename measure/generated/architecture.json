@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T21:29:47.025Z",
+  "generated_at": "2026-12-05T22:01:37.238Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1740,7 +1740,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 16473
+                "size": 18636
               },
               {
                 "type": "file",
@@ -1752,7 +1752,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/verify-notes.md",
                 "extension": "md",
-                "size": 33488
+                "size": 41888
               }
             ]
           }
@@ -2227,6 +2227,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-identity-ea416ab.ts",
                 "extension": "ts",
                 "size": 5220
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/jr-green-c1ffab2.log",
+                "extension": "log",
+                "size": 8172
               },
               {
                 "type": "file",
@@ -6386,7 +6392,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 225354
+            "size": 225693
           }
         ]
       },

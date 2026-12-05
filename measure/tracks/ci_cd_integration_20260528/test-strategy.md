@@ -318,8 +318,8 @@ Two existing assertions are rewritten, and each rewrite is the only permitted ch
 | AC-14 | action-contract.test.ts | The entrypoint step holds `working-directory: ${{ github.action_path }}`, so bun reads the action bunfig and not the pull-request tree. | fails (no cwd) | MU83 |
 | AC-15 | action-contract.test.ts | The workflow checkout holds `persist-credentials: false`, so the pull-request tree holds no token in `.git/config`. | fails (no pin) | MU85 |
 | AC-16 | action-contract.test.ts | The build step names a `runner.os`/`RUNNER_OS` condition and the `.exe` name, so the Windows `REPO_GRAPH_BINARY` is right. | fails (no `.exe`) | MU86 |
-| AC-17 | action-contract.test.ts | A workflow comment block says to replace `<sha>`, a comment names the fork note, and `github-token: ${{ github.token }}` stays. | fails (no comments) | MU87 (text) |
-| AC-18 | action-contract.test.ts | The `nodes-changed` and `edges-changed` descriptions name the `unknown` sentinel; the `github-token` description names the default workflow token and that a personal token never matches its own comment. | fails (text) | MU88 (text) |
+| AC-17 | action-contract.test.ts | A workflow comment block says to replace `<sha>`, a comment names the fork note, and `github-token: ${{ github.token }}` stays. | fails (no comments) | MU-AC17 |
+| AC-18 | action-contract.test.ts | The `nodes-changed` and `edges-changed` descriptions name the `unknown` sentinel; the `github-token` description names the default workflow token and that a personal token never matches its own comment. | fails (text) | MU-AC18 |
 | AC-19 | action-contract.test.ts | The `package.json` build script holds `--no-compile-autoload-bunfig`, the chosen compiled-binary mitigation. | fails (no flag) | MU90 |
 | EN-10 | action-contract.test.ts | The exported `runProcess(command, args, options)` returns the exit code, stdout, and stderr of a real child (exit 3). | fails (not exported) | MU91 |
 | EN-11 | action-contract.test.ts | `runProcess` gives the child no `INPUT_GITHUB-TOKEN`, `GITHUB_TOKEN`, or `*TOKEN*` variable, and keeps `PATH`, `HOME`, `REPO_GRAPH_MAX_RSS_MB`, and other non-secret variables; a real child prints its env. | fails (not exported) | MU84 |
@@ -329,7 +329,7 @@ Two existing assertions are rewritten, and each rewrite is the only permitted ch
 
 Proof: a spec-conformant reference in scratch passes 36 of 36. The committed tree fails only AC-4, AC-13 to AC-19, EN-7, and EN-10 to EN-14 (22 pass, 14 fail). The bunfig probe on pinned bun 1.3.14: an interpreted `bun` and the default compiled binary both run a pull-request `preload` from the cwd, and a binary built with `--no-compile-autoload-bunfig` runs none.
 
-Mutation receipts (each on the reference, then reverted; no survivors): MU81 save before entry (AC-4 fails). MU82 no cache-miss condition (AC-13 fails). MU83 no entry cwd (AC-14 fails). MU84 token kept in the child env (EN-11 fails). MU85 `persist-credentials: true` (AC-15 fails). MU86 no `.exe` path (AC-16 fails). MU87 no top-level catch (EN-12 fails). MU88 double escape (EN-7, EN-14 fail). MU89 id coerced to 0 (EN-13 fails). MU90 the bunfig mitigation is removed (AC-19 fails). MU91 `runProcess` drops stdout and stderr (EN-10 fails, and EN-11 fires).
+Mutation receipts (each on the reference, then reverted; no survivors): MU81 save before entry (AC-4 fails). MU82 no cache-miss condition (AC-13 fails). MU83 no entry cwd (AC-14 fails). MU84 token kept in the child env (EN-11 fails). MU85 `persist-credentials: true` (AC-15 fails). MU86 no `.exe` path (AC-16 fails). MU87 no top-level catch (EN-12 fails). MU88 double escape (EN-7, EN-14 fail). MU89 id coerced to 0 (EN-13 fails). MU90 the bunfig mitigation is removed (AC-19 fails). MU91 `runProcess` drops stdout and stderr (EN-10 fails, and EN-11 fires). MU-AC17 removes the workflow comment block (AC-17 fails). MU-AC18 removes the `unknown` sentinel from the `nodes-changed` description (AC-18 fails).
 
 Phase 3 Red brief notes. The entrypoint must resolve the working directory relative to the repo root: a relative scan or diff target is resolved against `path.resolve(inputs.workingDirectory)` (or the equivalent of the repo root), never against the action directory, and the contract test pins the resolved form. The entrypoint must use `core.setFailed`-style escaping: CR becomes `%0D`, LF becomes `%0A`, and `::` sequences in a matched path are escaped or split before any `setFailed` or summary write, so a hostile path cannot inject a workflow command. The entrypoint passes the base sha as `INPUT_BASE-REF` (PA2), so the diff positional equals the checked-out base sha rather than a branch name. The entrypoint's real `RunDeps` shape is: `runCli` dispatches `git`, `bun`, and the built binary and returns `{ code, stdout, stderr }`; the GitHub client (over `fetch` or the built-in client) authenticates with the token from the environment and maps each comment to `{ id, body, user: { login, type } }`, paging with `per_page: 100`; the file writer and the summary writer are injected; `setFailed` applies core-style escaping to CR, LF, and `::` (A-F7). On failure the entrypoint writes the `setFailed` text to `GITHUB_STEP_SUMMARY` as well, because `runAction`'s `failure()` writes no summary (C5). The token input default stays `${{ github.token }}`: only a Bot-authored comment matches, so the docs tell the user to keep the default workflow token — a personal token (type `User`) never matches its own comment (B-F6, A-F5; enforced in the Phase 4 docs). The Phase 4 docs state that `fetch-depth: 0` is required and show what a failed base checkout looks like (C6).
 
@@ -344,8 +344,25 @@ Security: applies in part (no token or secret in the guide; no unsafe shell copy
 | DOC-2 | action-docs.test.ts | `README.md` holds exactly one line that starts with a pointer to `docs/ci-cd.md`. | fails | MU42: the pointer is removed. |
 | DOC-3 | action-docs.test.ts | Doc values equal the code: `bun-version` from `action.yml`; the marker from `action-github.ts`; `60000` from `action-report.ts`; `4096` and the cache key form from the action. The test parses the labeled values (A3, A11). | fails | MU43: a doc value differs from the code. |
 | DOC-4 | action-docs.test.ts | The guide makes no live claim: no "verified on Windows", no "runs in 2 minutes", no "posted on PR" without the later-gate wording. A named later-gate paragraph holds `later gate`. | fails | MU44: a live claim is added. |
+| DOC-5 | action-docs.test.ts | The guide holds a security-posture section that names the trusted same-repo `pull_request` posture, the pull-request `.env` autoload residual (B-F8), `persist-credentials: false`, and the `--no-compile-autoload-bunfig` build flag; the guide never says pull-request code cannot execute. | fails | MU92: the section is removed. |
+| DOC-6 | action-docs.test.ts | The guide tells the reader to pin the action reference by sha and says a floating tag can move (B-F3); it names the default workflow token as the only safe token, because a personal token creates a duplicate comment on every run (B-F6, A-F5). | fails | MU93: the sha-pin advice is removed. |
 
-Mutation receipts: MU42 remove the cache and fork section and the README pointer (DOC-1, DOC-2 fail). MU43 change `4096` to `8192` in the guide (DOC-3 fails). MU44 add "Verified on Windows and macOS" to the guide (DOC-4 fails).
+Mutation receipts: MU42 remove the cache and fork section and the README pointer (DOC-1, DOC-2 fail). MU43 change `4096` to `8192` in the guide (DOC-3 fails). MU44 add "Verified on Windows and macOS" to the guide (DOC-4 fails). MU92 remove the security-posture section (DOC-5 fails). MU93 remove the sha-pin advice (DOC-6 fails).
+
+Phase 4 Red brief notes. The docs test and the guide must cover the items below. Each item names the fact to state, not the wording.
+
+- The guide must not claim that pull-request code never executes. It states the trusted same-repo `pull_request` posture: a same-repo branch can read the token, and a fork cannot.
+- The compiled scan and diff children autoload a pull-request `.env` from their working directory (B-F8). A `.env` can set `GIT_CONFIG_GLOBAL` to a committed config whose `core.fsmonitor` hook git then runs, or set `GIT_DIR`, `GIT_WORK_TREE`, or `REPO_GRAPH_MAX_RSS_MB`. No token is reachable, because `runProcess` drops every variable that matches `/TOKEN/i`; the child is credential-less. The guide states this residual plainly and names the safe child cwd as the robust later fix.
+- The checkout holds `persist-credentials: false`, so the pull-request tree holds no token in `.git/config`.
+- The build uses `--no-compile-autoload-bunfig`, so the compiled binary runs no pull-request `bunfig.toml` preload.
+- `fetch-depth: 0` is required. The guide states what a failed base checkout looks like (C6): the checkout error names the base sha, and the run stops before the scan.
+- Use the default workflow token only. A personal token has user type `User` and never matches its own Bot comment, so each run creates a new comment (B-F6, A-F5).
+- The action reference is a floating tag today. The guide recommends a sha pin (B-F3) and says a floating tag can move.
+- The cache key form is `repo-graph-<os>-<base-sha>`. The cache saves after the scan and only on a miss, so a cache hit skips the base checkout and the base scan.
+- The comment upsert stops after 10 pages of 100 comments, so the marker must sit within the first 1,000 comments. A marker past that cap gives a duplicate comment.
+- A fork pull request gets the report in the job summary and no comment, because its read-only token cannot write to the base repo.
+- The exit codes are 0 for success, 1 for `fail-on-impact`, 2 for a usage error, and 4 for a runtime error or the memory stop. The guide states the memory stop and the `REPO_GRAPH_MAX_RSS_MB` limit.
+- The live runner receipt (R4) stays a later gate. The guide holds the later-gate wording and no live claim.
 
 Receipts (commands, not tests). Run through `H`. Record the exit code and output in the role log.
 
@@ -434,7 +451,7 @@ The strategy role edits `plan.md` only for its own evidence line. The orchestrat
 | Kind | Tests | What a pass proves |
 |------|-------|--------------------|
 | Live behavior (in process) | IN-1 to IN-7, RP-1 to RP-11, GH-1 to GH-8, RUN-1 to RUN-17, OUT-1 to OUT-3 | The real modules parse, render, upsert through the fake client, and decide, with no network. |
-| Static or artifact | AC-1 to AC-12, DOC-1 to DOC-4 | A file holds a structure or an anchored line. A pass does not prove that GitHub accepts the file or that a user follows the guide. Mutations MU60 to MU75 and MU42 to MU44 give the proof. |
+| Static or artifact | AC-1 to AC-12, DOC-1 to DOC-6 | A file holds a structure or an anchored line. A pass does not prove that GitHub accepts the file or that a user follows the guide. Mutations MU60 to MU75, MU42 to MU44, and MU92 to MU93 give the proof. |
 | Control | IN-2, RP-1, GH-4, AC-1 | The fixture or file holds its preconditions. |
 | Receipt | R1 to R4, MU1 to MU44 | A recorded command result. A receipt does not run in `bun test`. |
 

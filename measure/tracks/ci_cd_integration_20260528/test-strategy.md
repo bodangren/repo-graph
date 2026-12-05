@@ -142,7 +142,7 @@ Red reaches each new module through a non-literal dynamic import. Red reads each
 | Affected | `### 🔥 Affected Entry Points`, one bullet per `blastRadius[].dependents` file, source group before test group, each path in a code span. No section when `blastRadius` is absent or empty. |
 | Details | `<details>` then `<summary>Full diff</summary>`, one row per changed file with status and counts, then the `warnings` list, then `</details>`. |
 | Paths | Forward slashes. Windows `\` becomes `/`. A leading `./` is stripped. |
-| Escaping | In a table cell, `\|` escapes a pipe and a backtick is escaped inside a code span. A newline becomes a space. `<` and `>` stay inside a code span. |
+| Escaping | Show a path in a code span whose delimiter run is longer than the longest backtick run in the path, padded with one space each side when the path starts or ends with a backtick (a backslash never escapes inside a code span). Escape every C0 and C1 control character (CR, LF, NUL) as a visible escape such as `\uXXXX`. Outside a code span, neutralise `@`, `#`, `<`, `[`, `!` with a backslash; run warnings through the same function. |
 | Cap | `maxLength` default 60 000. Above it, the detail rows are cut and the notice of RA-7 is appended. |
 
 ### 7.4 `action.yml` and workflow pins
@@ -189,12 +189,22 @@ Security: applies in part (report escaping of scanned file paths; no shell, no t
 | RP-6 | action-report.test.ts | `warnings` lines appear inside the details block, after the file rows, in order. | fails | MU2: warnings are dropped. |
 | RP-7 | action-report.test.ts | A fixture above 60 000 characters gives a body of at most 60 000; the marker stays first; the truncation notice with the run URL appears; the heading and metric table stay. | fails | MU4: no cap or no notice. |
 | RP-8 | action-report.test.ts | `src\\api\\router.ts` renders `src/api/router.ts`. A Windows drive path keeps its prefix and uses `/`. | fails | MU11: a raw backslash is shown. |
-| RP-9 | action-report.test.ts | Hostile paths: `a\|b.ts`, `` a`b.ts ``, `a<b>.ts`, and a path with a newline keep the table structure. The unescaped form is absent. | fails | MU9: a pipe breaks the row. |
+| RP-9 | action-report.test.ts | Hostile paths keep the table structure and render inert: `a\|b.ts`, backtick runs (`a`b.ts`, `a``b.ts`, a leading and a trailing backtick), `a<b>.ts`, `@org/team.md`, `<!--x.md`, `[l](u).md`, `![i](u).md`, `#1.md`, a lone CR, and a path with a newline. The unescaped or single-backtick form is absent. | fails | MU9: a pipe breaks the row; MU52: a single-backtick delimiter closes the span early. |
 | RP-10 | action-report.test.ts | Two calls on one fixture give equal bytes. `Date.now` and `Math.random` are not used (static check after comment stripping). | fails | MU12: a timestamp in the body. |
 | RP-11 | action-report.test.ts | A report with no `totals` returns an error (RA-8); the body is not built. | fails | MU1: a missing total renders 0. |
+| RP-12 | action-report.test.ts | Warnings are neutralised: a warning with `@org/team`, `</details>`, `![i](url)`, `[l](url)`, `#123`, and a marker line renders no live mention, tag, link, image, heading, or marker. The raw warning text is absent. | fails | MU45: warnings print raw. |
+| RP-13 | action-report.test.ts | Control characters are neutralised: a lone CR, CRLF, NUL, and other C0/C1 characters render as visible escapes (for example `\u000d`) and never split a row. | fails | MU46: a lone CR splits the row. |
+| RP-14 | action-report.test.ts | The details block renders: a blank line after `</summary>`, then a header row and a delimiter row, then the file rows. | fails | MU47: no blank line, header, or delimiter row. |
+| RP-15 | action-report.test.ts | All-null counts read unknown, not zero: the metric rows show `n/a`, and `nodes-changed` and `edges-changed` are the string `unknown`. | fails | MU1: null is summed as 0; MU48: unknown renders as 0. |
+| RP-16 | action-report.test.ts | The affected list has no duplicate entries: shared dependents appear once, source group before test group. | fails | MU49: duplicates are listed. |
+| RP-17 | action-report.test.ts | Exact cap boundary and arithmetic: a body of exactly 60000 is untouched; 60001 gets the notice and the result is at most 60000 characters including the notice; at least one detail row remains. | fails | MU50: `<=` becomes `<`; MU51: `available` replaces the row budget. |
 
 Mutation receipts (Green runs each once, then reverts; `git diff` must be empty after each revert; the log records the failing IDs):
-MU1 sum null counts as 0 (RP-4, RP-11 fail). MU2 build the rows from `files` and drop warnings (RP-2, RP-3, RP-5, RP-6 fail). MU3 put the heading before the marker (RP-1 fails). MU4 skip the cap (RP-7 fails). MU5 let `*` match `/` (IN-5 fails). MU6 read `INPUT_BASE_REF` (IN-6 fails). MU7 split on commas only (IN-4 fails). MU8 default `commentOnPr` false and skip validation (IN-2, IN-3, IN-7 fail). MU9 leave `|` unescaped (RP-9 fails). MU10 skip the `\\` to `/` normalization before the match (IN-5 fails). MU11 display the raw backslash path (RP-8 fails). MU12 add `Date.now()` to the body (RP-10 fails).
+MU1 sum null counts as 0 (RP-4, RP-11, RP-15 fail). MU2 build the rows from `files` and drop warnings (RP-2, RP-3, RP-5, RP-6 fail). MU3 put the heading before the marker (RP-1 fails). MU4 skip the cap (RP-7 fails). MU5 let `*` match `/` (IN-5 fails). MU6 read `INPUT_BASE_REF` (IN-6 fails). MU7 split on commas only (IN-4 fails). MU8 default `commentOnPr` false and skip validation (IN-2, IN-3, IN-7 fail). MU9 leave `|` unescaped (RP-9 fails). MU10 skip the `\\` to `/` normalization before the match (IN-5 fails). MU11 display the raw backslash path (RP-8 fails). MU12 add `Date.now()` to the body (RP-10 fails). MU45 print warnings raw (RP-12 fails). MU46 leave a lone CR and C0/C1 controls raw (RP-13 fails). MU47 drop the blank line, header row, or delimiter row (RP-14 fails). MU48 render `unknown` as 0 (RP-15 fails). MU49 skip affected-list dedup (RP-16 fails). MU50 change `<=` to `<` at the complete-length check (RP-17 fails). MU51 use the full `maxLength` as the row budget (RP-17 loses its rows). MU52 use a single-backtick delimiter for every path (RP-9 fails on a backtick path).
+
+### 8.1 Phase 1 fix round (report neutralisation)
+
+Round 1 reviews found blockers in the report text path (Review A B1, Review B F1 to F3, Review C N1, N2). The fix round rewrites RP-9 and adds RP-12 (warnings neutralised), RP-13 (CR and control characters), RP-14 (details block renders: blank line after the summary, a header and delimiter row), RP-15 (all-null counts read unknown, not zero; outputs are the string `unknown`), RP-16 (no duplicate affected entries), and RP-17 (exact cap boundary and arithmetic) with falsifiers MU45 to MU52. Spec C2 carries the corrected code-span rule, the control-escape rule, the warning neutralisation rule, and the `unknown` outputs.
 
 ## 9. Phase 2 — Comment upsert and run logic
 
@@ -282,7 +292,7 @@ Receipts (commands, not tests). Run through `H`. Record the exit code and output
 - `package.json` `lint` currently is `eslint graphing-tools/`. Green extends it to the entrypoint directory and keeps the boundaries rules.
 - `bin/` stays ignored. No binary is committed.
 - New public names: the six inputs, the three outputs, `REPO_GRAPH_MAX_RSS_MB` in the workflow, and the `<!-- repo-graph-impact -->` marker. The docs match the code (A11).
-- The comment body escapes scanned text. A file path can hold `|`, a backtick, `<`, `>`, or a newline. The report test pins the escape.
+- The comment body neutralises scanned text. A file path can hold `|`, a backtick, `<`, `>`, `@`, `#`, `[`, `!`, or a control character. Paths render in code spans with a longer delimiter run; controls render as visible escapes; `@`, `#`, `<`, `[`, `!` outside code spans take a backslash; warnings run through the same function. RP-9, RP-12, and RP-13 pin the neutralisation.
 - The action never interpolates a PR title or a branch name into a shell command. The base and head SHAs come from the trusted `github.event` context and are quoted. A fork PR changes only `head.repo.full_name`; the guard reads it before a checkout of untrusted code.
 - The workflow uses `pull_request`, not `pull_request_target`. A PR checkout under `pull_request_target` would expose the token. AC-8 and the security review check this.
 - `bun run generate` runs before each phase commit. `generated_at` changes every run, so judge by moved paths (A10).
@@ -294,7 +304,7 @@ The PM light lane waives the adversarial-testing role. These rows stay in the st
 
 | ID | Case | Expected result | Covered by |
 |----|------|-----------------|------------|
-| B-1 | A file path with `|`, a backtick, `<`, `>`, or a newline | The table and details stay valid; the raw text is escaped | RP-9 |
+| B-1 | A file path with `|`, a backtick, `<`, `>`, `@`, `#`, `[`, `!`, or a control character | The table and details stay valid and render inert (longer delimiter run, visible control escapes, backslash neutralisation); the raw text is escaped | RP-9, RP-12, RP-13 |
 | B-2 | A 200 000-character body | At most 60 000 characters; the marker and table stay | RP-7 |
 | B-3 | A comment list of 1 000+ comments | Ten pages read at most; the first marker updated | GH-1 |
 | B-4 | Two comments with the marker | One update of the first; no create | GH-6 |

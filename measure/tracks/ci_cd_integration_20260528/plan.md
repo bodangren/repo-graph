@@ -16,6 +16,14 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
     - Inputs: all six inputs; each default; empty string; `true` and `false`; hyphenated `INPUT_` keys (`INPUT_BASE-REF`); unknown keys ignored. Match and no-match cases for `critical-paths` globs.
     - Report: zero totals; per-file counts; a file with null counts and `deltaReason` (renders `n/a`, never sums); a missing `blastRadius`; a warnings list; the marker at the start; a 60,000-character truncation; a Windows path. One fixture object matches the diff JSON shape.
 - [x] Task: Green Phase 1 — `graphing-tools/action-inputs.ts` (read and validate `INPUT_*` from an injected env, `globToRegexSource` matcher) and `graphing-tools/action-report.ts` (`buildImpactReport(report, options)` over a local `DiffReportJson` type; `diff.ts` stays unchanged) — implementation c89846817b6c20095af6055722e67d9d59ecbdf3
+- [ ] Task: Red Phase 1 fix round — report neutralisation tests (RP-9 rewrite, RP-12 to RP-17)
+    - [ ] RP-9 rewrite: hostile paths render inert (longer delimiter run, backslash neutralisation, control escapes)
+    - [ ] RP-12 to RP-14: warnings neutralised, CR and control characters escaped, details block renders
+    - [ ] RP-15 to RP-17: unknown outputs, no duplicate entries, exact cap boundary and arithmetic
+- [ ] Task: Green Phase 1 fix round — report neutralisation
+    - [ ] Neutralise function for paths and warnings (longer delimiter runs, visible control escapes, backslash rule)
+    - [ ] Unknown outputs, affected-list dedup, details render, cap boundary
+- [ ] Task: Measure - User Manual Verification Phase 1 fix round (Protocol in workflow.md)
 - [x] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md) — 7ecec28
     - Evidence: verify-notes.md; mechanical, no human sign-off.
 

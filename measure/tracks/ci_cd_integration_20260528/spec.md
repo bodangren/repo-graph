@@ -33,8 +33,8 @@ Scan auto-discovers every `tsconfig.json` under the project, so there is no `tsc
 
 | Output | Description |
 |--------|-------------|
-| `nodes-changed` | Decimal string: added plus removed plus changed nodes |
-| `edges-changed` | Decimal string: added plus removed edges |
+| `nodes-changed` | Decimal string: added plus removed plus changed nodes; the string `unknown` when every contributing file count is null |
+| `edges-changed` | Decimal string: added plus removed edges; the string `unknown` when every contributing file count is null |
 | `impact-report` | The Markdown report body |
 
 The action exits 0 on success, 1 on critical impact (through `setFailed`), 2 on a usage or missing input error, and 4 on a scan, diff, or GitHub API failure. It never reads the diff exit code 1 (the `--strict` stale-file signal) as impact. The failure mechanism is `@actions/core`: `core.setFailed(paths)` in the entrypoint (add `@actions/core` to `dependencies` and commit the updated `bun.lock`); `runAction` takes an injected `setFailed` callback so tests need no network.
@@ -66,7 +66,9 @@ The data source is `repo-graph diff <db> <base-sha> --json`: the `totals`, `file
 </details>
 ```
 
-The comment body starts with the marker `<!-- repo-graph-impact -->`. The comment is capped at 60,000 characters (under the 65,536-character comment limit); overflow becomes a truncation notice with a run-log link. A null count renders `n/a` and never enters a sum (`null + 0` would report zero changes for an unknown file); the `warnings` array is listed under the details block. The `nodes-changed` and `edges-changed` outputs use the diff `totals`, which skip null-count files.
+The comment body starts with the marker `<!-- repo-graph-impact -->`. The comment is capped at 60,000 characters (under the 65,536-character comment limit); overflow becomes a truncation notice with a run-log link. A null count renders `n/a` and never enters a sum (`null + 0` would report zero changes for an unknown file); the `warnings` array is listed under the details block. The `nodes-changed` and `edges-changed` outputs use the diff `totals`, which skip null-count files. When every contributing file count is null, the report says the counts are unknown, not zero: the metric rows show `n/a` and both outputs are the string `unknown`.
+
+Every path and every warning is neutralised before it reaches Markdown. Show a path in a code span whose delimiter run is longer than the longest backtick run in the path, padded with one space on each side when the path starts or ends with a backtick (a backslash before a backtick does not escape inside a code span). Escape every C0 and C1 control character, including CR, LF, and NUL, as a visible escape such as `\uXXXX` (or a replacement character); a lone CR never reaches the output, so it cannot split a table row. Run every text that comes from the PR author through the same neutralising function, including the diff `warnings`, so `@mentions`, `#numbers`, HTML tags, `<!--`, and link or image syntax cannot act live: outside a code span, insert a backslash before `@`, `#`, `<`, `[`, and `!`. Paths, and warnings that embed paths, use the code span form. A warning with no path in it is still passed through the same function, so its text cannot act live either.
 
 ### C3 — Workflow Template
 

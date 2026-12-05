@@ -18,7 +18,7 @@ The action builds the binary on the runner (Path A): `oven-sh/setup-bun@v2` with
 
 | Input | Required | Default | Description |
 |-------|----------|---------|-------------|
-| `base-ref` | No | `${{ github.base_ref }}` | Base ref for the diff |
+| `base-ref` | No | `${{ github.base_ref }}` | Base ref for the diff; the action wiring sets `INPUT_BASE-REF` from `github.event.pull_request.base.sha` (the entrypoint reads that value) |
 | `working-directory` | No | `.` | Project directory to scan |
 | `github-token` | No | `${{ github.token }}` | Token for the PR comment; no personal token by default |
 | `comment-on-pr` | No | `true` | Whether to post a comment on the PR |
@@ -84,16 +84,18 @@ A reusable workflow template `.github/workflows/repo-graph.yml` that consumers c
 - Every `run:` step uses `shell: bash` with forward-slash relative paths; `\\` is normalized before comparisons.
 
 **Steps:**
-1. `actions/checkout` with `fetch-depth: 0`.
+1. `actions/checkout` with `fetch-depth: 0` and `persist-credentials: false`.
 2. Check out `github.event.pull_request.base.sha` in the same `github.workspace` (the DB stores the project root, so the base scan must run in the same path).
-3. Build the binary: setup-bun, `bun install --frozen-lockfile`, and `bun run build` at the action root, keeping the binary path in a step output (the base scan needs the built binary on the runner path).
-4. Scan the base: `repo-graph scan . ${{ runner.temp }}/repo-graph/base.db`. Restore `actions/cache` with `path: ${{ runner.temp }}/repo-graph/base.db` and key `repo-graph-<os>-<base-sha>` before the scan to skip it; save the DB after the scan. The cache path, the scan output, and the diff positional are the same file. On a cache miss or a first PR, always scan the base. Do not scan the PR: the shipped diff uses the DB as the base and the working tree as the new state.
+3. Build the binary: setup-bun, `bun install --frozen-lockfile`, and `bun run build` at the action root, keeping the binary path in a step output (the base scan needs the built binary on the runner path). The build emits `bin/repo-graph.exe` on Windows and disables bunfig autoload in the compiled binary.
+4. Scan the base: `repo-graph scan . ${{ runner.temp }}/repo-graph/base.db`. Restore `actions/cache` with `path: ${{ runner.temp }}/repo-graph/base.db` and key `repo-graph-<os>-<base-sha>` before the scan to skip it. Save the DB after the scan: the save step comes after the entrypoint step that owns the scan, and it runs only on a cache miss (`if: steps.<restore id>.outputs.cache-hit != 'true'`). The cache path, the scan output, and the diff positional are the same file. On a cache miss or a first PR, always scan the base. Do not scan the PR: the shipped diff uses the DB as the base and the working tree as the new state.
 5. Check out the PR head at `github.event.pull_request.head.sha`.
 6. Run `repo-graph diff ${{ runner.temp }}/repo-graph/base.db <base-sha> --json`.
 7. Upsert the comment with the marker (list with `per_page=100`, follow pagination, update the first match, create only when absent); set the outputs; call `setFailed` with the matched paths on a critical path.
 8. Fork guard: read `github.event.pull_request.head.repo.full_name`; when it differs from `github.repository`, skip the comment, write a job summary notice, and still succeed. Never use `pull_request_target` with a PR checkout.
 
 The entrypoint's `runAction` owns steps 2, 4, 5, 6, 7, and 8: it checks out the base SHA, scans the base on a cache miss, checks out the PR head again, diffs, upserts the comment, and applies the fork guard. The YAML owns step 1 (the `actions/checkout` of the PR head with `fetch-depth: 0`), the cache restore and save of `base.db`, the build, and the call of the entrypoint. The binary arrives through Path A on the runner. Testable logic lives in `graphing-tools/action-*.ts`; the thin entrypoint lives in `.github/actions/repo-graph-action/` and joins the `tsconfig.json` include and the lint path. The action owns steps 2 to 8 above; the workflow template owns step 1 plus the trigger, permissions, and timeout.
+
+The entrypoint step runs with `working-directory: ${{ github.action_path }}`, so bun reads the action's own bunfig and never a pull-request bunfig. The checkout keeps no credentials (`persist-credentials: false`). The entrypoint runs the scan and diff children through a process runner that drops `INPUT_GITHUB-TOKEN`, `GITHUB_TOKEN`, and every variable whose name contains `TOKEN` from the child environment. The build adds `--no-compile-autoload-bunfig`, so the compiled scan and diff binary never loads a pull-request bunfig too.
 
 ### C4 — Documentation
 

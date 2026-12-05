@@ -12,7 +12,7 @@
 
 A reusable composite GitHub Action in `.github/actions/repo-graph-action/`, referenced as `bodangren/repo-graph/.github/actions/repo-graph-action@<sha>`.
 
-The action builds the binary on the runner (Path A): `oven-sh/setup-bun@v2` with a pinned Bun version, `bun install --frozen-lockfile` (cached by lockfile hash), then `bun run build`, and uses the built `bin/repo-graph` (`bin/repo-graph.exe` on Windows). A release workflow with platform assets is out of scope.
+The action builds the binary on the runner (Path A): `oven-sh/setup-bun@v2` with `bun-version: 1.3.14` (matching `bun-types` ^1.3.14; the value moves with the lockfile), `bun install --frozen-lockfile` (cached by lockfile hash), then `bun run build`, and uses the built `bin/repo-graph` (`bin/repo-graph.exe` on Windows). The setup-bun, install, and build steps run at the action repository root with `working-directory: ${{ github.action_path }}/../../..`; the `working-directory` input applies only to the scan and the diff. A release workflow with platform assets is out of scope.
 
 **Action inputs:**
 
@@ -23,7 +23,9 @@ The action builds the binary on the runner (Path A): `oven-sh/setup-bun@v2` with
 | `github-token` | No | `${{ github.token }}` | Token for the PR comment; no personal token by default |
 | `comment-on-pr` | No | `true` | Whether to post a comment on the PR |
 | `fail-on-impact` | No | `false` | Call `setFailed` when a critical path matches |
-| `critical-paths` | No | `` (empty) | Newline or comma list of project-relative globs |
+| `critical-paths` | No | `` (empty) | Newline or comma list of project-relative globs, matched with `globToRegexSource` |
+
+`action-inputs.ts` reads the runner env with the hyphenated uppercase keys (`process.env['INPUT_BASE-REF']`); hyphens are preserved, so `INPUT_BASE_REF` is undefined. `critical-paths` splits on commas and newlines, trims each entry, and treats empty as no critical path. Matching normalizes `\\` to `/` and strips a leading `./`, then applies `**`, `*`, `?`, and literal segments through `globToRegexSource` (exported from `verify.ts`, or copied into `action-inputs.ts`). Add match and no-match cases.
 
 Scan auto-discovers every `tsconfig.json` under the project, so there is no `tsconfig-path` input. `--config` stays for custom edge types.
 
@@ -35,7 +37,7 @@ Scan auto-discovers every `tsconfig.json` under the project, so there is no `tsc
 | `edges-changed` | Decimal string: added plus removed edges |
 | `impact-report` | The Markdown report body |
 
-The action exits 0 on success, 1 on critical impact (through `setFailed`), 2 on a usage or missing input error, and 4 on a scan, diff, or GitHub API failure. It never reads the diff exit code 1 (the `--strict` stale-file signal) as impact.
+The action exits 0 on success, 1 on critical impact (through `setFailed`), 2 on a usage or missing input error, and 4 on a scan, diff, or GitHub API failure. It never reads the diff exit code 1 (the `--strict` stale-file signal) as impact. The failure mechanism is `@actions/core`: `core.setFailed(paths)` in the entrypoint (add `@actions/core` to `dependencies` and commit the updated `bun.lock`); `runAction` takes an injected `setFailed` callback so tests need no network.
 
 ### C2 — Dependency Impact Report
 
@@ -50,12 +52,13 @@ The data source is `repo-graph diff <db> <base-sha> --json`: the `totals`, `file
 |--------|-------|
 | Nodes added | 3 |
 | Nodes removed | 1 |
+| Nodes changed | 1 |
 | Edges added | 5 |
 | Edges removed | 2 |
 
 ### 🔥 Affected Entry Points
-- `src/api/router.ts` → `src/handlers/user.ts`
-- `src/cli.ts:main`
+- `src/api/router.ts`
+- `src/cli.ts`
 
 <details>
 <summary>Full diff</summary>
@@ -63,7 +66,7 @@ The data source is `repo-graph diff <db> <base-sha> --json`: the `totals`, `file
 </details>
 ```
 
-The comment body starts with the marker `<!-- repo-graph-impact -->`. The comment is capped at 60,000 characters (under the 65,536-character comment limit); overflow becomes a truncation notice with a run-log link.
+The comment body starts with the marker `<!-- repo-graph-impact -->`. The comment is capped at 60,000 characters (under the 65,536-character comment limit); overflow becomes a truncation notice with a run-log link. A null count renders `n/a` and never enters a sum (`null + 0` would report zero changes for an unknown file); the `warnings` array is listed under the details block. The `nodes-changed` and `edges-changed` outputs use the diff `totals`, which skip null-count files.
 
 ### C3 — Workflow Template
 
@@ -81,11 +84,12 @@ A reusable workflow template `.github/workflows/repo-graph.yml` that consumers c
 **Steps:**
 1. `actions/checkout` with `fetch-depth: 0`.
 2. Check out `github.event.pull_request.base.sha` in the same `github.workspace` (the DB stores the project root, so the base scan must run in the same path).
-3. Scan the base: `repo-graph scan . <base-db>`. Restore `actions/cache` key `repo-graph-<os>-<base-sha>` before the scan to skip it; save the DB after the scan. On a cache miss or a first PR, always scan the base. Do not scan the PR: the shipped diff uses the DB as the base and the working tree as the new state.
-4. Check out the PR head.
-5. Run `repo-graph diff <db> <base-sha> --json`.
-6. Upsert the comment with the marker (list with `per_page=100`, follow pagination, update the first match, create only when absent); set the outputs; call `setFailed` with the matched paths on a critical path.
-7. Fork guard: read `github.event.pull_request.head.repo.full_name`; when it differs from `github.repository`, skip the comment, write a job summary notice, and still succeed. Never use `pull_request_target` with a PR checkout.
+3. Build the binary: setup-bun, `bun install --frozen-lockfile`, and `bun run build` at the action root, keeping the binary path in a step output (the base scan needs the built binary on the runner path).
+4. Scan the base: `repo-graph scan . ${{ runner.temp }}/repo-graph/base.db`. Restore `actions/cache` with `path: ${{ runner.temp }}/repo-graph/base.db` and key `repo-graph-<os>-<base-sha>` before the scan to skip it; save the DB after the scan. The cache path, the scan output, and the diff positional are the same file. On a cache miss or a first PR, always scan the base. Do not scan the PR: the shipped diff uses the DB as the base and the working tree as the new state.
+5. Check out the PR head at `github.event.pull_request.head.sha`.
+6. Run `repo-graph diff ${{ runner.temp }}/repo-graph/base.db <base-sha> --json`.
+7. Upsert the comment with the marker (list with `per_page=100`, follow pagination, update the first match, create only when absent); set the outputs; call `setFailed` with the matched paths on a critical path.
+8. Fork guard: read `github.event.pull_request.head.repo.full_name`; when it differs from `github.repository`, skip the comment, write a job summary notice, and still succeed. Never use `pull_request_target` with a PR checkout.
 
 The binary arrives through Path A on the runner. Testable logic lives in `graphing-tools/action-*.ts`; the thin entrypoint lives in `.github/actions/repo-graph-action/` and joins the `tsconfig.json` include and the lint path.
 
@@ -109,7 +113,7 @@ A docs contract test modeled on `diff-docs.test.ts` pins the guide.
 - The comment is idempotent through the marker: a second run on the same head produces exactly one comment with the new body.
 - The action runs on `ubuntu-latest`, `windows-latest`, and `macos-latest` (one acceptance criterion per runner; Windows and macOS runs are human or later gates). Use `bin/repo-graph.exe` on Windows.
 - All tests that exist before this track pass without modification (1,492 pass, 7 skip, 0 fail at 3afdbd0; `bun test` reports 0 failures).
-- New modules keep at least 80% line coverage.
+- New modules keep at least 80% line coverage (a receipt, not a gate unless the owner adds a threshold): `bun test --coverage` records the per-file line coverage of `action-inputs.ts`, `action-report.ts`, `action-github.ts`, and `action-run.ts`.
 - Tests run offline only: no network calls, no secrets; a fake GitHub client covers create, update, no match, and pagination.
 
 ---

@@ -9,23 +9,25 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
 ## Phase 1 — Action core: inputs and report
 
 - [ ] Task: Red Phase 1 — `graphing-tools/action-inputs.test.ts` and `graphing-tools/action-report.test.ts`
-- [ ] Task: Green Phase 1 — `graphing-tools/action-inputs.ts` (read and validate `INPUT_*` from an injected env) and `graphing-tools/action-report.ts` (`buildImpactReport(report, options)`)
+    - Inputs: all six inputs; each default; empty string; `true` and `false`; hyphenated `INPUT_` keys (`INPUT_BASE-REF`); unknown keys ignored. Match and no-match cases for `critical-paths` globs.
+    - Report: zero totals; per-file counts; a file with null counts and `deltaReason` (renders `n/a`, never sums); a missing `blastRadius`; a warnings list; the marker at the start; a 60,000-character truncation; a Windows path. One fixture object matches the diff JSON shape.
+- [ ] Task: Green Phase 1 — `graphing-tools/action-inputs.ts` (read and validate `INPUT_*` from an injected env, `globToRegexSource` matcher) and `graphing-tools/action-report.ts` (`buildImpactReport(report, options)` over a local `DiffReportJson` type; `diff.ts` stays unchanged)
 - [ ] Task: Measure - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
 ---
 
 ## Phase 2 — Comment upsert and run logic
 
-- [ ] Task: Red Phase 2 — `graphing-tools/action-github.test.ts` (fake client: create, update, no match, pagination; fork detection and the skip result; cache-miss path through the injected runner)
-- [ ] Task: Green Phase 2 — `graphing-tools/action-github.ts` (`GitHubClient` with `listComments`, `createComment`, `updateComment`; `upsertComment(client, marker, body)`) and `graphing-tools/action-run.ts` (`runAction(deps)` with injected env, client, CLI runner, and file reader)
+- [ ] Task: Red Phase 2 — `graphing-tools/action-github.test.ts` (fake client: `listComments`, `createComment`, `updateComment`; create, update, no match, pagination) and `graphing-tools/action-run.test.ts` (same-repo head comment path; fork head skip plus job summary; cache hit with no base scan; cache miss with base scan; critical-path match calls the injected `setFailed`; no match succeeds)
+- [ ] Task: Green Phase 2 — `graphing-tools/action-github.ts` (`GitHubClient` with `listComments`, `createComment`, `updateComment`; `upsertComment(client, marker, body)`) and `graphing-tools/action-run.ts` (`runAction(deps)` with injected env, client, CLI runner, file reader, and `setFailed` callback)
 - [ ] Task: Measure - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
 ---
 
 ## Phase 3 — Packaging: action, workflow, and wiring
 
-- [ ] Task: Red Phase 3 — `graphing-tools/action-contract.test.ts` (action.yml inputs, outputs, and steps; permissions and the fork guard; workflow trigger and timeout)
-- [ ] Task: Green Phase 3 — `.github/actions/repo-graph-action/action.yml`, the entrypoint, `.github/workflows/repo-graph.yml`, and the tsconfig and lint wiring for the entrypoint directory
+- [ ] Task: Red Phase 3 — `graphing-tools/action-contract.test.ts` (action.yml inputs, outputs, and steps; permissions and the fork guard; workflow trigger and timeout; `bun-version: 1.3.14`; build steps run at `${{ github.action_path }}/../../..`; build before the base scan with one binary path; cache path, scan output, and diff positional are the same `${{ runner.temp }}/repo-graph/base.db`)
+- [ ] Task: Green Phase 3 — `.github/actions/repo-graph-action/action.yml`, the entrypoint, `.github/workflows/repo-graph.yml` (base DB `${{ runner.temp }}/repo-graph/base.db`, build before scan, `bun-version: 1.3.14`), and the tsconfig and lint wiring for the entrypoint directory
 - [ ] Task: Measure - User Manual Verification 'Phase 3' (Protocol in workflow.md)
 
 ---
@@ -33,7 +35,7 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
 ## Phase 4 — Docs, receipts, and gates
 
 - [ ] Task: Red Phase 4 — `graphing-tools/action-docs.test.ts` (docs contract test for `docs/ci-cd.md` and the README pointer, modeled on `diff-docs.test.ts`)
-- [ ] Task: Green Phase 4 — `docs/ci-cd.md` and the one-line README pointer; then `bun run generate`, commit the regenerated `measure/generated/architecture.json`, `git diff --exit-code measure/generated/`, `bun run check`, `bun test`, the build, and the receipts
+- [ ] Task: Green Phase 4 — `docs/ci-cd.md` and the one-line README pointer; then `bun run generate`, commit the regenerated `measure/generated/architecture.json`, `git diff --exit-code measure/generated/`, `bun run check`, `bun test --coverage` (record the per-file line coverage of the four action modules against the 80% advisory receipt), the build, and the receipts
 - [ ] Task: Receipts (advisory two-minute run with the command and the number; the 'live runner receipt' later gate: referenced action, real comment, update on synchronize, Windows and macOS — needs a GitHub remote and is not claimed done)
 - [ ] Task: Install the built binary and smoke-test the action steps
 - [ ] Task: Measure - User Manual Verification 'Phase 4' (Protocol in workflow.md)

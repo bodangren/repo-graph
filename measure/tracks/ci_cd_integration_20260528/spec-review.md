@@ -18,6 +18,10 @@ The track adds a GitHub Action that runs repo-graph on each pull request, compar
 
 Per this spec, repo-graph scans a project into graph.db with auto-discovered tsconfigs, and the shipped `repo-graph diff <db> <git-ref>` compares the working tree with a git ref and reports per-file counts and blast radius as JSON (`totals`, `files`, `blastRadius`, `warnings`) with exits 0, 1, 2, or 4. The suite last closed with 1,492 pass, 7 skip, and 0 fail. The binary builds locally with `bun run build` into the ignored `bin/`; the repository has no `.github` directory and no release artifact, so the Action builds on the runner.
 
+## Round 2 amendments
+
+Round 2 (spec-review-b072f13, 0 blockers, gate PASS) added fourteen nonblocking findings; all are applied. F15: `action-run.test.ts` joins Phase 2 Red with the fork, skip, cache-hit, cache-miss, `setFailed`, and no-match cases. F16: Phase 1 Red lists the input and report cases. F17: the build runs at `${{ github.action_path }}/../../..`, checked by the contract test. F18: the 'Nodes changed' row and file-path example. F19: null renders `n/a`, warnings listed, outputs use diff `totals`, cases in Phase 1 Red. F20: `globToRegexSource` with token, normalization, and split rules, cases in Phase 1 Red. F21: base DB `${{ runner.temp }}/repo-graph/base.db`, triple-match contract check. F22: Option 1, `@actions/core` plus an injected `setFailed` callback (with `bun.lock` updated at Green). F23: coverage receipt for the four action modules. F24: `bun-version: 1.3.14`, contract-checked. F25: checkout at `github.event.pull_request.head.sha`. F26: hyphenated `INPUT_*` read form. F27: build step before the base scan with one binary path, contract-checked. F28: local `DiffReportJson` in `action-report.ts`, `diff.ts` unchanged.
+
 ## Findings
 
 - F1 [Blocker, fixed]: the two-database `repo-graph diff <base.db> <pr.db>` is gone. Spec C3 and the plan reuse the shipped verb (Option A); `diff.ts` and `runDiff` stay untouched and the `GraphDiff`, `AffectedEntryPoint`, and `DiffOptions` types are deleted.

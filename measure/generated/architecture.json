@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T08:25:32.102Z",
+  "generated_at": "2026-12-05T09:20:03.299Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -69,6 +69,12 @@
         "path": "diff-classify.test.ts",
         "extension": "ts",
         "size": 38035
+      },
+      {
+        "type": "file",
+        "path": "action-github.ts",
+        "extension": "ts",
+        "size": 1670
       },
       {
         "type": "file",
@@ -462,6 +468,12 @@
       },
       {
         "type": "file",
+        "path": "action-github.test.ts",
+        "extension": "ts",
+        "size": 7973
+      },
+      {
+        "type": "file",
         "path": "build-graph.test.ts",
         "extension": "ts",
         "size": 876
@@ -636,6 +648,12 @@
       },
       {
         "type": "file",
+        "path": "action-run.test.ts",
+        "extension": "ts",
+        "size": 29739
+      },
+      {
+        "type": "file",
         "path": "contract-env-scanner.test.ts",
         "extension": "ts",
         "size": 19843
@@ -735,6 +753,12 @@
         "path": "contract-remediation-r3.test.ts",
         "extension": "ts",
         "size": 9246
+      },
+      {
+        "type": "file",
+        "path": "action-run.ts",
+        "extension": "ts",
+        "size": 7709
       },
       {
         "type": "file",
@@ -1686,7 +1710,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/spec.md",
                 "extension": "md",
-                "size": 11187
+                "size": 11446
               },
               {
                 "type": "file",
@@ -1704,7 +1728,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 8547
+                "size": 9445
               },
               {
                 "type": "file",
@@ -2182,9 +2206,27 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-mutant-preload-89c14e9.ts",
+                "extension": "ts",
+                "size": 10618
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/spec-review-b072f13.log",
                 "extension": "log",
                 "size": 17193
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-diff-check-89c14e9.ts",
+                "extension": "ts",
+                "size": 3701
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-probe-glob-r3.ts",
+                "extension": "ts",
+                "size": 6711
               },
               {
                 "type": "file",
@@ -2218,6 +2260,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-probe-hostile-r3.ts",
+                "extension": "ts",
+                "size": 5340
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-b-security-5371133.json",
                 "extension": "json",
                 "size": 14375
@@ -2230,6 +2278,18 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.log",
+                "extension": "log",
+                "size": 5994
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/mid-red-44e923a.log",
+                "extension": "log",
+                "size": 10580
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-redos.ts",
                 "extension": "ts",
                 "size": 1019
@@ -2239,6 +2299,18 @@
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-regex.ts",
                 "extension": "ts",
                 "size": 2890
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-security-89c14e9.json",
+                "extension": "json",
+                "size": 12829
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.log",
+                "extension": "log",
+                "size": 6212
               },
               {
                 "type": "file",
@@ -2260,6 +2332,24 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-diff-probe-89c14e9.ts",
+                "extension": "ts",
+                "size": 6031
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.json",
+                "extension": "json",
+                "size": 14185
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.json",
+                "extension": "json",
+                "size": 12162
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-c-ux-api-5371133.log",
                 "extension": "log",
                 "size": 10616
@@ -2269,6 +2359,12 @@
                 "path": "runs/ci_cd_integration_20260528/strategy-e92cc92.log",
                 "extension": "log",
                 "size": 4249
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-ux-api-89c14e9.log",
+                "extension": "log",
+                "size": 7476
               },
               {
                 "type": "file",
@@ -2343,6 +2439,18 @@
                 "size": 6977
               },
               {
+                "type": "directory",
+                "path": "runs/ci_cd_integration_20260528/review-c-89c14e9-tools",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "runs/ci_cd_integration_20260528/review-c-89c14e9-tools/probe8.ts",
+                    "extension": "ts",
+                    "size": 4174
+                  }
+                ]
+              },
+              {
                 "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-inputs-r2.ts",
                 "extension": "ts",
@@ -2353,6 +2461,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-inputs.ts",
                 "extension": "ts",
                 "size": 2634
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-security-89c14e9.log",
+                "extension": "log",
+                "size": 4411
               },
               {
                 "type": "file",
@@ -2383,6 +2497,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-regex2.ts",
                 "extension": "ts",
                 "size": 1604
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-ux-api-89c14e9.json",
+                "extension": "json",
+                "size": 13105
               },
               {
                 "type": "file",
@@ -5774,7 +5894,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 202798
+            "size": 207031
           }
         ]
       },

@@ -303,3 +303,35 @@ R4 is not claimed. It needs a GitHub remote and these items:
 - a run on `windows-latest` and `macos-latest`.
 
 The offline probes of Phase 3 cover the same paths with a stub API. They do not replace R4.
+
+### Install the built binary
+
+The installed binary is `/home/daniebo/.local/bin/repo-graph`. The built binary is `/home/daniebo/Desktop/repo-graph/bin/repo-graph`.
+
+| Item | sha256 |
+|---|---|
+| Installed before the update | `14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf` |
+| Backup of the old binary | `/home/daniebo/.cache/repo-graph-scratch/p4-install/repo-graph.prev`, same sha256 `14e31424...` |
+| Built binary, copied over the installed one | `3fa60f8ddd35ab67e4350bcab6e0d2365b4739ae1a71efdd929123a6eccbd2c2` |
+| Installed after the update | `3fa60f8ddd35ab67e4350bcab6e0d2365b4739ae1a71efdd929123a6eccbd2c2` |
+
+The two hashes differed, so the copy ran. `/home/daniebo/.local/bin/repo-graph --version` prints `0.1.0`.
+
+### Action smoke test
+
+Command: `bun p4-smoke.ts` through heavy-run, exit 0. The probe script is `/home/daniebo/.cache/repo-graph-scratch/p4-smoke.ts`; the log is `/home/daniebo/.cache/repo-graph-scratch/p4-smoke.log`.
+
+The probe runs `bun .github/actions/repo-graph-action/entry.ts` with working directory `${{ github.action_path }}`, the `INPUT_*` env values from `action.yml`, `GITHUB_EVENT_PATH` with a same-repo `pull_request` event, `GITHUB_OUTPUT`, `GITHUB_STEP_SUMMARY`, a stub GitHub API on a loopback port, and `REPO_GRAPH_BINARY` at the installed binary. The scratch repo holds the project in `proj/` and two commits.
+
+| Check | Result |
+|---|---|
+| Entrypoint exit code | 0 |
+| Comment creates | 1 |
+| Comment updates | 0 |
+| Comment holds the marker | Yes |
+| `GITHUB_OUTPUT` holds `nodes-changed` | Yes, value 1 |
+| `GITHUB_OUTPUT` holds `edges-changed` | Yes, value 1 |
+| `GITHUB_OUTPUT` holds `impact-report` | Yes, the full report |
+| `GITHUB_STEP_SUMMARY` exists | Yes; 0 bytes on the comment path |
+
+A first probe run failed because the probe did not pre-create `GITHUB_OUTPUT`; a real runner creates that file before the step. After the probe created the empty file, the run passed. The failure path wrote `Missing file at path: ...` to the summary, so that path is also observed.

@@ -2,7 +2,7 @@
 
 ## Overview
 
-`repo-graph` is designed to help developers understand their codebase. The most valuable time to surface dependency information is during code review. This track creates a GitHub Action that runs `repo-graph scan` on every pull request, compares the resulting graph against the base branch, and posts a structured dependency impact report as a PR comment.
+`repo-graph` ships a `repo-graph diff <db> <git-ref>` verb: it compares the working tree with a git ref and reports per-file counts and blast radius. This track adds a GitHub Action that runs `repo-graph scan` on each pull request, reuses the shipped diff against the base ref, and posts a Markdown dependency impact report as a PR comment. No new diff command is added: `graphing-tools/diff.ts` and `runDiff` stay untouched, and no two-database verb named `diff` is introduced.
 
 ---
 
@@ -10,38 +10,40 @@
 
 ### C1 — GitHub Action Definition
 
-Create a reusable GitHub Action in `.github/actions/repo-graph-action/` (or a standalone repo if preferred).
+A reusable composite GitHub Action in `.github/actions/repo-graph-action/`, referenced as `bodangren/repo-graph/.github/actions/repo-graph-action@<sha>`.
+
+The action builds the binary on the runner (Path A): `oven-sh/setup-bun@v2` with a pinned Bun version, `bun install --frozen-lockfile` (cached by lockfile hash), then `bun run build`, and uses the built `bin/repo-graph` (`bin/repo-graph.exe` on Windows). A release workflow with platform assets is out of scope.
 
 **Action inputs:**
 
 | Input | Required | Default | Description |
 |-------|----------|---------|-------------|
-| `db-path` | No | `graph.db` | Path to the SQLite database artifact |
-| `tsconfig-path` | No | `tsconfig.json` | Path to the TypeScript project config |
+| `base-ref` | No | `${{ github.base_ref }}` | Base ref for the diff |
+| `working-directory` | No | `.` | Project directory to scan |
+| `github-token` | No | `${{ github.token }}` | Token for the PR comment; no personal token by default |
 | `comment-on-pr` | No | `true` | Whether to post a comment on the PR |
-| `fail-on-impact` | No | `false` | Fail the workflow if critical nodes are affected |
+| `fail-on-impact` | No | `false` | Call `setFailed` when a critical path matches |
+| `critical-paths` | No | `` (empty) | Newline or comma list of project-relative globs |
+
+Scan auto-discovers every `tsconfig.json` under the project, so there is no `tsconfig-path` input. `--config` stays for custom edge types.
 
 **Action outputs:**
 
 | Output | Description |
 |--------|-------------|
-| `nodes-changed` | Number of nodes added/removed/modified |
-| `edges-changed` | Number of edges added/removed |
-| `impact-report` | Markdown summary of the impact |
+| `nodes-changed` | Decimal string: added plus removed plus changed nodes |
+| `edges-changed` | Decimal string: added plus removed edges |
+| `impact-report` | The Markdown report body |
+
+The action exits 0 on success, 1 on critical impact (through `setFailed`), 2 on a usage or missing input error, and 4 on a scan, diff, or GitHub API failure. It never reads the diff exit code 1 (the `--strict` stale-file signal) as impact.
 
 ### C2 — Dependency Impact Report
 
-The report compares the PR graph against the base branch graph and summarizes:
-
-- **New nodes**: functions, classes, interfaces added.
-- **Deleted nodes**: functions, classes, interfaces removed.
-- **Modified nodes**: same ID but different edges or properties.
-- **New edges**: new call, import, extends relationships.
-- **Deleted edges**: removed relationships.
-- **Affected entry points**: top-level exports that transitively depend on changed nodes.
+The data source is `repo-graph diff <db> <base-sha> --json`: the `totals`, `files`, `blastRadius`, and `warnings` fields of the documented JSON. The report tables use `totals.nodes.added/removed/changed` and `totals.edges.added/removed` plus `files[].nodes/edges`. The details block lists each changed file with its status and counts, capped with a truncation notice. Affected entry points are the `blastRadius[].dependents` files at `--depth 1`, grouped source and test. A modified node is a node with the same id where the line span, summary, documentation, or tags differ; edge changes count only in the edge rows. The report never claims node names: the diff JSON holds no node ids or names.
 
 **Report format (Markdown):**
 ```markdown
+<!-- repo-graph-impact -->
 ## 📊 repo-graph Impact Report
 
 | Metric | Count |
@@ -61,48 +63,65 @@ The report compares the PR graph against the base branch graph and summarizes:
 </details>
 ```
 
+The comment body starts with the marker `<!-- repo-graph-impact -->`. The comment is capped at 60,000 characters (under the 65,536-character comment limit); overflow becomes a truncation notice with a run-log link.
+
 ### C3 — Workflow Template
 
-Provide a reusable workflow template `.github/workflows/repo-graph.yml` that consumers can copy.
+A reusable workflow template `.github/workflows/repo-graph.yml` that consumers copy.
 
 **Workflow triggers:**
 - `pull_request` (opened, synchronize)
 
+**Permissions, timeout, and memory:**
+- `permissions: contents: read` and `pull-requests: write`.
+- `timeout-minutes: 10`.
+- `REPO_GRAPH_MAX_RSS_MB: 4096`; an exit 4 lands in the job summary with the memory message.
+- Every `run:` step uses `shell: bash` with forward-slash relative paths; `\\` is normalized before comparisons.
+
 **Steps:**
-1. Checkout PR code.
-2. Checkout base branch graph.db artifact (or generate it from cache).
-3. Run `repo-graph scan` on PR code.
-4. Run `repo-graph diff` (new command) to compare PR graph vs base graph.
-5. Comment the report on the PR (using `actions/github-script` or similar).
+1. `actions/checkout` with `fetch-depth: 0`.
+2. Check out `github.event.pull_request.base.sha` in the same `github.workspace` (the DB stores the project root, so the base scan must run in the same path).
+3. Scan the base: `repo-graph scan . <base-db>`. Restore `actions/cache` key `repo-graph-<os>-<base-sha>` before the scan to skip it; save the DB after the scan. On a cache miss or a first PR, always scan the base. Do not scan the PR: the shipped diff uses the DB as the base and the working tree as the new state.
+4. Check out the PR head.
+5. Run `repo-graph diff <db> <base-sha> --json`.
+6. Upsert the comment with the marker (list with `per_page=100`, follow pagination, update the first match, create only when absent); set the outputs; call `setFailed` with the matched paths on a critical path.
+7. Fork guard: read `github.event.pull_request.head.repo.full_name`; when it differs from `github.repository`, skip the comment, write a job summary notice, and still succeed. Never use `pull_request_target` with a PR checkout.
+
+The binary arrives through Path A on the runner. Testable logic lives in `graphing-tools/action-*.ts`; the thin entrypoint lives in `.github/actions/repo-graph-action/` and joins the `tsconfig.json` include and the lint path.
 
 ### C4 — Documentation
 
-Add a `CI_CD.md` file in `docs/` explaining:
+Add `docs/ci-cd.md` plus a one-line pointer in `README.md`, covering:
 - How to add the action to a repository.
-- How to cache `graph.db` between runs for performance.
-- How to interpret the impact report.
-- How to configure `fail-on-impact` for critical paths.
+- Install and build (setup-bun, lockfile cache, binary path).
+- The cache key, the first PR, and the fork PR rule.
+- How to interpret the impact report and the marker.
+- How to configure `fail-on-impact` and `critical-paths`.
+- Troubleshooting (exit codes, exit 4 memory stop, comment cap).
+
+A docs contract test modeled on `diff-docs.test.ts` pins the guide.
 
 ---
 
 ## Non-Functional Requirements
 
-- Action must complete in < 2 minutes for repositories up to 5k files.
-- Report comment must be idempotent — subsequent pushes update the existing comment rather than creating new ones.
-- The action must work on `ubuntu-latest`, `windows-latest`, and `macos-latest` runners.
-- All existing tests pass without modification.
-- New tests must cover the `diff` command logic (≥ 80% coverage on new modules).
+- Advisory receipt, not a gate: under 2 minutes for repositories up to 5k files (recorded with the command and the number).
+- The comment is idempotent through the marker: a second run on the same head produces exactly one comment with the new body.
+- The action runs on `ubuntu-latest`, `windows-latest`, and `macos-latest` (one acceptance criterion per runner; Windows and macOS runs are human or later gates). Use `bin/repo-graph.exe` on Windows.
+- All tests that exist before this track pass without modification (1,492 pass, 7 skip, 0 fail at 3afdbd0; `bun test` reports 0 failures).
+- New modules keep at least 80% line coverage.
+- Tests run offline only: no network calls, no secrets; a fake GitHub client covers create, update, no match, and pagination.
 
 ---
 
 ## Acceptance Criteria
 
-- [ ] The GitHub Action can be referenced from another repo and runs successfully on PRs.
-- [ ] A PR comment is posted with the impact report after the action runs.
-- [ ] Re-pushing to the PR updates the existing comment instead of creating duplicates.
-- [ ] `repo-graph diff graph-base.db graph-pr.db` outputs a structured JSON/Markdown diff.
-- [ ] `fail-on-impact: true` causes the workflow to fail when a configured critical node is affected.
-- [ ] Existing 172 tests continue to pass.
+- [ ] Referenced action runs on a PR (live runner receipt — a documented later gate that needs a GitHub remote; not claimed done).
+- [ ] A real comment posts, and a re-push on synchronize updates it (live runner receipt — same gate).
+- [ ] Windows and macOS runs (live runner receipt — same gate).
+- [ ] Offline: the report body, input parsing, marker upsert, critical-path rule, fork detection, and the cache-miss path pass in `bun test` with a fake client and injected env.
+- [ ] `fail-on-impact: true` calls `setFailed` with the matched paths when a changed file or dependent file matches `critical-paths`.
+- [ ] `bun test` reports 0 failures.
 
 ---
 
@@ -112,3 +131,6 @@ Add a `CI_CD.md` file in `docs/` explaining:
 - Automatic graph.db artifact storage in GitHub Packages or external S3.
 - Semantic diffing of node bodies (AST-level diff) — structural graph diff only.
 - Integration with GitHub Code Scanning or SARIF output.
+- A release workflow with `linux-x64`, `windows-x64`, and `darwin-arm64` assets (Path B); the action builds on the runner.
+- `pull_request_target` with a PR checkout.
+- A `--tsconfig <path>` scan option (a separate product change with its own Red and Green tests).

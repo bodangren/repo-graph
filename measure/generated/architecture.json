@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T06:09:57.553Z",
+  "generated_at": "2026-12-05T06:32:25.806Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1704,7 +1704,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 6878
+                "size": 6999
               },
               {
                 "type": "file",
@@ -1716,7 +1716,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/verify-notes.md",
                 "extension": "md",
-                "size": 3984
+                "size": 9689
               }
             ]
           }
@@ -2173,6 +2173,12 @@
                 "path": "runs/ci_cd_integration_20260528/spec-review-b072f13.log",
                 "extension": "log",
                 "size": 17193
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/jr-green-6b73412.log",
+                "extension": "log",
+                "size": 4347
               },
               {
                 "type": "file",

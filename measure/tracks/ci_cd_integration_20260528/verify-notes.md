@@ -245,3 +245,61 @@ What a live GitHub runner must still prove (later gate R4). A live run must prov
 Notes on the rows. The lint warning is not an error and does not fail the gate. ESLint excludes the entrypoint by configuration, so `tsc --noEmit` is the proof for it. The earlier double-escape defect is gone: the entrypoint sends the raw message to `core.setFailed`, and `@actions/core` escapes it once, so the annotation holds `%0A` and never `%250A`.
 
 Results match the Phase 3 fix-round plan. No row failed, none skipped.
+
+## Phase 4
+
+This section records the Phase 4 receipts and the mechanical verification. It claims no human sign-off. Every command ran through heavy-run with `TMPDIR=/home/daniebo/.cache/repo-graph-scratch`. Scratch data sits under `/home/daniebo/.cache/repo-graph-scratch/`; no file went to `/tmp`; repo-graph never ran on the Reading Advantage monorepo.
+
+### R1 — coverage
+
+Command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "cd /home/daniebo/Desktop/repo-graph && bun test --coverage"`. Exit code 0.
+
+The run gives 1,635 pass, 7 skip, 0 fail, 48,158 expect calls, 80 files, 213.75 s. Per-file line coverage matches the Green record.
+
+| File | % Lines | Result against the 80% advisory |
+|---|---|---|
+| `graphing-tools/action-inputs.ts` | 100.00 | Pass |
+| `graphing-tools/action-report.ts` | 100.00 | Pass |
+| `graphing-tools/action-github.ts` | 100.00 | Pass |
+| `graphing-tools/action-run.ts` | 95.19 | Pass; uncovered lines 157, 181, 188, 191, 197, 200, 209, 223 |
+| `.github/actions/repo-graph-action/entry.ts` | 68.65 | Outside the receipt list by design |
+
+### R2 — 5,000-file advisory run
+
+Generator: `/home/daniebo/.cache/repo-graph-scratch/p4-r2-generate.ts`, run with `bun p4-r2-generate.ts` through heavy-run. Exit 0. It writes 5,000 `.ts` files under `/home/daniebo/.cache/repo-graph-scratch/p4-r2-fixture` (50 groups, import chains).
+
+Scan command: `REPO_GRAPH_MAX_RSS_MB=4096 /usr/bin/time -v -o p4-r2.time /home/daniebo/Desktop/repo-graph/bin/repo-graph scan p4-r2-fixture p4-r2.db`, working directory `/home/daniebo/.cache/repo-graph-scratch`, through heavy-run. Exit code 0.
+
+| Number | Value |
+|---|---|
+| Files | 5,000 |
+| Nodes | 15,000 |
+| Edges | 19,948 |
+| Internal scan time | 4,718 ms |
+| Wall time (`/usr/bin/time -v`) | 5.14 s |
+| Peak RSS (`/usr/bin/time -v`) | 913,940 KB (892.5 MiB) |
+
+Exit 0 and under 2 minutes both hold. The spec calls this an advisory receipt. `docs/ci-cd.md` holds no 2-minute claim; its only minutes statement is `The job stops after 10 minutes`, which is the workflow timeout.
+
+### R3 — build, version, small scan, small diff
+
+`bun run build` through heavy-run: exit 0.
+
+| Item | Value |
+|---|---|
+| Binary path | `/home/daniebo/Desktop/repo-graph/bin/repo-graph` |
+| mtime | 2026-12-06 04:53 local |
+| sha256 | `3fa60f8ddd35ab67e4350bcab6e0d2365b4739ae1a71efdd929123a6eccbd2c2` |
+| `bin/repo-graph --version` | `0.1.0` |
+| Small scan (`scan p4-r3/project p4-r3/small.db`) | Exit 0; 1 node, 0 edges |
+| Small diff (`diff p4-r3/base.db <base-sha> --json`) | Exit 0; prints a JSON diff object |
+
+### R4 — live runner receipt (open later gate)
+
+R4 is not claimed. It needs a GitHub remote and these items:
+
+- a real pull-request comment and an update on `synchronize`;
+- a real cache restore and save that hit on the second run;
+- a run on `windows-latest` and `macos-latest`.
+
+The offline probes of Phase 3 cover the same paths with a stub API. They do not replace R4.

@@ -15,7 +15,7 @@ export interface RunDeps {
   env: Record<string, string | undefined>;
   event: RunEvent;
   client: GitHubClient;
-  runCli: (argv: string[], opts: { cwd: string }) => Promise<{ code: number; stdout: string }>;
+  runCli: (argv: string[], opts: { cwd: string }) => Promise<{ code: number; stdout: string; stderr: string }>;
   readFile: (path: string) => Promise<string>;
   baseDbExists: boolean;
   baseDbPath: string;
@@ -34,8 +34,11 @@ export interface ActionResult {
 }
 
 type DiffReportInput = Parameters<typeof buildImpactReport>[0];
+type CliResult = { code: number; stdout: string; stderr: string };
 
 const UNKNOWN_OUTPUTS = { nodesChanged: "unknown", edgesChanged: "unknown", impactReport: "" };
+const SHA_PATTERN = /^[0-9a-f]{7,40}$/i;
+const FAILURE_DETAIL_MAX = 2000;
 
 function failure(deps: RunDeps, exitCode: 2 | 4, message: string): ActionResult {
   deps.setFailed(message);
@@ -44,6 +47,17 @@ function failure(deps: RunDeps, exitCode: 2 | 4, message: string): ActionResult 
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
+}
+
+function escapeControlCharacters(value: string): string {
+  return value.replace(/[\u0000-\u001f\u007f-\u009f]/g, (character) =>
+    `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`
+  );
+}
+
+function failureDetail(result: CliResult): string {
+  const detail = escapeControlCharacters(result.stderr.trim()) || escapeControlCharacters(result.stdout.trim());
+  return detail.slice(0, FAILURE_DETAIL_MAX);
 }
 
 function resolveBaseRef(env: Record<string, string | undefined>, eventBaseSha: string): string {
@@ -95,10 +109,12 @@ function matchedCriticalPaths(report: Record<string, unknown>, globs: string[]):
  * Run the action over injected dependencies and return its result.
  *
  * The run reads the inputs from the environment, uses the base ref from the
- * input, the `GITHUB_BASE_REF` fallback, or the event base SHA, scans the
- * base only when no cached base database exists, and diffs the working tree
- * against that database. A same-repository head upserts the report comment;
- * a fork head writes a job-summary notice and posts nothing.
+ * input, the `GITHUB_BASE_REF` fallback, or the event base SHA, and requires
+ * hex event SHAs. On a cache miss it checks out the base SHA, scans `.` in
+ * the working directory, and restores the head SHA. It then diffs the
+ * working tree against the base database. A same-repository head upserts
+ * the report comment; a fork head writes the notice and the full report to
+ * the job summary and posts nothing.
  *
  * @param deps Injected environment, event, client, CLI runner, and callbacks.
  * @returns The exit code, the outputs, and whether the run failed.
@@ -115,24 +131,77 @@ export async function runAction(deps: RunDeps): Promise<ActionResult> {
   if (baseRef === "" || baseRef.startsWith("-")) {
     return failure(deps, 2, `Usage: base-ref is empty or invalid: ${JSON.stringify(baseRef)}.`);
   }
+  if (!SHA_PATTERN.test(deps.event.baseSha.trim())) {
+    return failure(
+      deps,
+      2,
+      `Usage: base sha is missing or not a 7 to 40 character hex string: ${JSON.stringify(deps.event.baseSha)}.`
+    );
+  }
+  if (!SHA_PATTERN.test(deps.event.headSha.trim())) {
+    return failure(
+      deps,
+      2,
+      `Usage: head sha is missing or not a 7 to 40 character hex string: ${JSON.stringify(deps.event.headSha)}.`
+    );
+  }
 
   const workingDirectory = inputs.workingDirectory;
 
   if (!deps.baseDbExists) {
-    let scan: { code: number; stdout: string };
+    let baseCheckout: CliResult;
     try {
-      scan = await deps.runCli([deps.binaryPath, "scan", workingDirectory, deps.baseDbPath], {
+      baseCheckout = await deps.runCli(["git", "checkout", "--detach", deps.event.baseSha], {
         cwd: workingDirectory,
       });
     } catch (error) {
-      return failure(deps, 4, `Scan failed: ${errorMessage(error, "the scan runner threw.")}`);
+      return failure(deps, 4, `Checkout failed: ${errorMessage(error, "the checkout runner threw.")}`);
+    }
+    if (baseCheckout.code !== 0) {
+      return failure(
+        deps,
+        4,
+        `Checkout failed with exit ${baseCheckout.code}: ${failureDetail(baseCheckout)}`.trim()
+      );
+    }
+
+    let scan: CliResult | undefined;
+    let scanError: unknown;
+    try {
+      scan = await deps.runCli([deps.binaryPath, "scan", ".", deps.baseDbPath], { cwd: workingDirectory });
+    } catch (error) {
+      scanError = error;
+    }
+    let restore: CliResult | undefined;
+    let restoreError: unknown;
+    try {
+      restore = await deps.runCli(["git", "checkout", "--detach", deps.event.headSha], {
+        cwd: workingDirectory,
+      });
+    } catch (error) {
+      restoreError = error;
+    }
+    if (scanError !== undefined) {
+      return failure(deps, 4, `Scan failed: ${errorMessage(scanError, "the scan runner threw.")}`);
+    }
+    if (restoreError !== undefined) {
+      return failure(deps, 4, `Checkout failed: ${errorMessage(restoreError, "the checkout runner threw.")}`);
+    }
+    if (scan === undefined) {
+      return failure(deps, 4, "Scan failed: the scan runner returned no result.");
     }
     if (scan.code !== 0) {
-      return failure(deps, 4, `Scan failed with exit ${scan.code}: ${scan.stdout}`.trim());
+      return failure(deps, 4, `Scan failed with exit ${scan.code}: ${failureDetail(scan)}`.trim());
+    }
+    if (restore === undefined) {
+      return failure(deps, 4, "Checkout failed: the checkout runner returned no result.");
+    }
+    if (restore.code !== 0) {
+      return failure(deps, 4, `Checkout failed with exit ${restore.code}: ${failureDetail(restore)}`.trim());
     }
   }
 
-  let diff: { code: number; stdout: string };
+  let diff: CliResult;
   try {
     diff = await deps.runCli([deps.binaryPath, "diff", deps.baseDbPath, baseRef, "--json"], {
       cwd: workingDirectory,
@@ -141,7 +210,7 @@ export async function runAction(deps: RunDeps): Promise<ActionResult> {
     return failure(deps, 4, `Diff failed: ${errorMessage(error, "the diff runner threw.")}`);
   }
   if (diff.code !== 0 && diff.code !== 1) {
-    return failure(deps, 4, `Diff failed with exit ${diff.code}: ${diff.stdout}`.trim());
+    return failure(deps, 4, `Diff failed with exit ${diff.code}: ${failureDetail(diff)}`.trim());
   }
 
   let parsed: unknown;
@@ -183,9 +252,14 @@ export async function runAction(deps: RunDeps): Promise<ActionResult> {
     const notice =
       `Fork PR: ${deps.event.headRepoFullName} is not ${deps.event.repository}; ` +
       "skipping the PR comment and writing the impact report to the job summary.";
-    await deps.writeSummary(notice);
+    const summaryText = `${notice}\n\n${outputs.impactReport}`;
+    try {
+      await deps.writeSummary(summaryText);
+    } catch {
+      // A failing summary writer never rejects the run. The result still carries the summary text.
+    }
     const critical = applyCritical();
-    return { exitCode: critical.exitCode, outputs, failed: critical.failed, summary: notice };
+    return { exitCode: critical.exitCode, outputs, failed: critical.failed, summary: summaryText };
   }
 
   if (inputs.commentOnPr) {

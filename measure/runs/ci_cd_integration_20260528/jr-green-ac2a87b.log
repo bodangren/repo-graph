@@ -1,0 +1,68 @@
+# Green log — Phase 1 Action core (ci_cd_integration_20260528)
+
+Role: Green · P1 · ci_cd_integration. Date: 2026-12-05.
+Repo: `/home/daniebo/Desktop/repo-graph` (master).
+
+## Base SHAs
+
+- `phase_base_sha`: `c2fbb6fdd788c3e94ba320eaff7a56097a59d617`.
+- `role_base_sha`: `ac2a87bde0409ea460f964af02a72fea5d96147e`.
+- The phase base is an ancestor of the role base. The committed Red test SHA `a0a94008f1e00d0014aac0f8d268bccefea06704` is in `phase_base_sha..HEAD`.
+- Initial status included a pre-existing edit to `measure/tracks.md` and prior role logs. I left those paths unchanged.
+
+## Implementation
+
+- Added `graphing-tools/action-inputs.ts` and `graphing-tools/action-report.ts`.
+- `diff.ts` stayed unchanged. The new action module keeps its glob matcher local and imports no CLI modules.
+- The report uses a local `DiffReportJson` type. No dependency was added.
+- Implementation commit: `c89846817b6c20095af6055722e67d9d59ecbdf3`.
+- Plan evidence commit: `3651a5c12d822b0a3202e656c48c917a7d02f1a4`.
+
+## Verification
+
+- Targeted Red command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts`.
+- Targeted result after implementation: 18 pass, 0 fail, 106 expect calls.
+- `EXISTING_SET`: 372 pass, 0 fail, 15 files.
+- `bun run typecheck`, `bun run typecheck:compat`, `bun run lint`, and `bun run generate`: exit 0.
+- `FULL` (`bun test`): 1510 pass, 7 skip, 0 fail, 47116 expect calls, 76 files.
+- `bash measure/doctor.sh`: passed after the implementation and generated facts commit.
+- Graph update: `repo-graph update ./graph.db graphing-tools/action-inputs.ts graphing-tools/action-report.ts`; 2 files updated, 62 nodes and 78 edges added.
+- Interphase role-gate exited 1: it found one incomplete task, the planned Phase 1 manual verification task. The gate reports an expected hold for Build.
+
+## Mutation spot checks
+
+- MU1: a null row rendered as `0`; RP-4 failed. An initial mutation of the helper alone survived because that helper did not format file rows.
+- MU2: RP-6 failed when warning lines were removed.
+- MU3: RP-1 failed when the marker moved below the heading.
+- MU4: RP-7 failed when the cap was bypassed.
+- MU5: IN-5 failed when `*` matched `/`.
+- MU6: IN-6 failed when the underscore env key replaced the hyphenated key.
+- MU7: IN-4 failed when splitting used commas only.
+- MU8: IN-2 failed when `commentOnPr` defaulted to false.
+- MU9: RP-9 failed when pipes were not escaped.
+- MU10: IN-5 failed when changed paths skipped slash normalization.
+- MU11: RP-8 failed when displayed paths kept backslashes.
+- MU12: RP-10 failed when `Date.now()` was added to the marker.
+
+## Remaining manual task
+
+`Measure - User Manual Verification 'Phase 1'` stays open for the Build session. No manual action was claimed.
+
+MEASURE_AGENT_RESULT
+status: fail
+role: jr-green
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+baseline_sha: c2fbb6fdd788c3e94ba320eaff7a56097a59d617
+role_base_sha: ac2a87bde0409ea460f964af02a72fea5d96147e
+head_sha: 3651a5c12d822b0a3202e656c48c917a7d02f1a4
+commits: c89846817b6c20095af6055722e67d9d59ecbdf3 feat(action): add action input parsing and the impact report; 3651a5c12d822b0a3202e656c48c917a7d02f1a4 measure(plan): record CI/CD Phase 1 Green evidence
+changed_files: graphing-tools/action-inputs.ts; graphing-tools/action-report.ts; measure/generated/architecture.json; measure/tracks/ci_cd_integration_20260528/plan.md; measure/runs/ci_cd_integration_20260528/jr-green-ac2a87b.log
+red_command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts
+red_result: 18 pass, 0 fail, 106 expect calls
+new_files: graphing-tools/action-inputs.ts; graphing-tools/action-report.ts; measure/runs/ci_cd_integration_20260528/jr-green-ac2a87b.log
+mutations: MU1=RP-4; MU2=RP-6; MU3=RP-1; MU4=RP-7; MU5=IN-5; MU6=IN-6; MU7=IN-4; MU8=IN-2; MU9=RP-9; MU10=IN-5; MU11=RP-8; MU12=RP-10
+facts_changed: none
+gate: FAIL; the role-gate found one incomplete task, the planned Phase 1 manual verification task
+handoff: Phase 1 manual verification remains open for Build; role-gate exit 1 is expected until that task closes
+END_MEASURE_AGENT_RESULT

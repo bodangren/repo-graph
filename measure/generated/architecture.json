@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T04:07:20.889Z",
+  "generated_at": "2026-12-05T04:12:23.561Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1704,7 +1704,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 5256
+                "size": 5316
               },
               {
                 "type": "file",
@@ -2167,6 +2167,12 @@
                 "path": "runs/ci_cd_integration_20260528/spec-review-f86eabf.json",
                 "extension": "json",
                 "size": 28503
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/jr-green-ac2a87b.log",
+                "extension": "log",
+                "size": 4277
               },
               {
                 "type": "file",

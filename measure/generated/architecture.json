@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T09:37:43.906Z",
+  "generated_at": "2026-12-05T12:27:00.670Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -74,7 +74,7 @@
         "type": "file",
         "path": "action-github.ts",
         "extension": "ts",
-        "size": 1670
+        "size": 2356
       },
       {
         "type": "file",
@@ -470,7 +470,7 @@
         "type": "file",
         "path": "action-github.test.ts",
         "extension": "ts",
-        "size": 7973
+        "size": 12134
       },
       {
         "type": "file",
@@ -650,7 +650,7 @@
         "type": "file",
         "path": "action-run.test.ts",
         "extension": "ts",
-        "size": 29739
+        "size": 41093
       },
       {
         "type": "file",
@@ -758,7 +758,7 @@
         "type": "file",
         "path": "action-run.ts",
         "extension": "ts",
-        "size": 7709
+        "size": 10422
       },
       {
         "type": "file",
@@ -1710,7 +1710,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/spec.md",
                 "extension": "md",
-                "size": 11446
+                "size": 11822
               },
               {
                 "type": "file",
@@ -1722,13 +1722,13 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/test-strategy.md",
                 "extension": "md",
-                "size": 52188
+                "size": 56769
               },
               {
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 9713
+                "size": 11168
               },
               {
                 "type": "file",
@@ -2206,6 +2206,18 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-probe-identity-ea416ab.ts",
+                "extension": "ts",
+                "size": 5220
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-ux-api-ea416ab.log",
+                "extension": "log",
+                "size": 11218
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-a-mutant-preload-89c14e9.ts",
                 "extension": "ts",
                 "size": 10618
@@ -2233,6 +2245,18 @@
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-glob-r2.ts",
                 "extension": "ts",
                 "size": 4189
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/mid-red-3fc063a.log",
+                "extension": "log",
+                "size": 9152
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-correctness-ea416ab.json",
+                "extension": "json",
+                "size": 14893
               },
               {
                 "type": "file",
@@ -2302,9 +2326,27 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-memory-probe-p2.py",
+                "extension": "py",
+                "size": 558
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-probe-ea416ab.ts",
+                "extension": "ts",
+                "size": 6323
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-regex.ts",
                 "extension": "ts",
                 "size": 2890
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-probe-p2.ts",
+                "extension": "ts",
+                "size": 1283
               },
               {
                 "type": "file",
@@ -2317,6 +2359,12 @@
                 "path": "runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.log",
                 "extension": "log",
                 "size": 6212
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-security-ea416ab.json",
+                "extension": "json",
+                "size": 15976
               },
               {
                 "type": "file",
@@ -2356,6 +2404,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-probe-failures-ea416ab.ts",
+                "extension": "ts",
+                "size": 7159
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-c-ux-api-5371133.log",
                 "extension": "log",
                 "size": 10616
@@ -2365,6 +2419,12 @@
                 "path": "runs/ci_cd_integration_20260528/strategy-e92cc92.log",
                 "extension": "log",
                 "size": 4249
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-probe-paths-ea416ab.ts",
+                "extension": "ts",
+                "size": 4301
               },
               {
                 "type": "file",
@@ -2523,6 +2583,18 @@
                 "size": 4226
               },
               {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-correctness-ea416ab.log",
+                "extension": "log",
+                "size": 12978
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-security-ea416ab.log",
+                "extension": "log",
+                "size": 9636
+              },
+              {
                 "type": "directory",
                 "path": "runs/ci_cd_integration_20260528/review-c-27a74b2-tools",
                 "children": [
@@ -2554,6 +2626,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-a-mutations-ea416ab.py",
+                "extension": "py",
+                "size": 5183
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-a-correctness-5371133.json",
                 "extension": "json",
                 "size": 18953
@@ -2581,6 +2659,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-c-ux-api-5371133.json",
                 "extension": "json",
                 "size": 15037
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-ux-api-ea416ab.json",
+                "extension": "json",
+                "size": 14862
               }
             ]
           },
@@ -5900,7 +5984,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 207031
+            "size": 210302
           }
         ]
       },

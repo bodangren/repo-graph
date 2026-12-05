@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T09:20:03.299Z",
+  "generated_at": "2026-12-05T09:37:43.906Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1728,7 +1728,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 9445
+                "size": 9713
               },
               {
                 "type": "file",
@@ -1740,7 +1740,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/verify-notes.md",
                 "extension": "md",
-                "size": 13575
+                "size": 17225
               }
             ]
           }
@@ -1750,7 +1750,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 31191
+        "size": 32056
       },
       {
         "type": "file",
@@ -2281,6 +2281,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.log",
                 "extension": "log",
                 "size": 5994
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/jr-green-44e923a.log",
+                "extension": "log",
+                "size": 6912
               },
               {
                 "type": "file",

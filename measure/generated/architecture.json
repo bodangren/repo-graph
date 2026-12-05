@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T08:12:19.719Z",
+  "generated_at": "2026-12-05T08:14:20.132Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1704,7 +1704,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 8230
+                "size": 8426
               },
               {
                 "type": "file",

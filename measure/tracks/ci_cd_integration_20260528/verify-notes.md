@@ -335,3 +335,60 @@ The probe runs `bun .github/actions/repo-graph-action/entry.ts` with working dir
 | `GITHUB_STEP_SUMMARY` exists | Yes; 0 bytes on the comment path |
 
 A first probe run failed because the probe did not pre-create `GITHUB_OUTPUT`; a real runner creates that file before the step. After the probe created the empty file, the run passed. The failure path wrote `Missing file at path: ...` to the summary, so that path is also observed.
+
+### Phase 4 docs read-through
+
+`docs/ci-cd.md` holds these anchored headings: Add the action (line 6); Install and build (23); Cache, first pull request, and forks (36); The impact report and the marker (49); fail-on-impact and critical-paths (63); Troubleshooting (70); Security posture (84); Verification status (96).
+
+`README.md` holds one pointer line at line 5: `docs/ci-cd.md - CI/CD setup for the repo-graph GitHub Action: add the action, read the impact report, and repair a failed run.`
+
+Claim check with `grep -i 'verified\|windows\|minutes\|posted' docs/ci-cd.md` gives two hits, and neither is a live claim.
+
+| Hit | Context | Verdict |
+|---|---|---|
+| line 21 `The job stops after 10 minutes.` | The workflow timeout | True, not a live run claim |
+| line 31 `... and bin/repo-graph.exe on Windows.` | The Windows binary name | True, not a "verified on Windows" claim |
+
+`grep -i 'never executes\|cannot execute\|does not execute\|no code' docs/ci-cd.md` gives no hit. The guide never says that pull-request code cannot execute. The later-gate paragraph sits at line 97 and holds `later gate`.
+
+Doc values equal the code:
+
+| Value | Guide | Code |
+|---|---|---|
+| Bun version | `1.3.14` | `action.yml:44` |
+| Marker | `<!-- repo-graph-impact -->` | `graphing-tools/action-github.ts:16` |
+| Comment cap | `60000` | `graphing-tools/action-report.ts:29` |
+| Memory limit | `4096` | `.github/workflows/repo-graph.yml:21` |
+| Cache key | `repo-graph-<os>-<base-sha>` | `action.yml:66` and `:86` |
+
+### Phase 4 diff and gates
+
+`git diff --stat 70d15b7..HEAD`:
+
+```
+ README.md                                          |   2 +
+ docs/ci-cd.md                                      |  98 +++++
+ graphing-tools/action-docs.test.ts                 | 448 +++++++++++++++++++++
+ measure/generated/architecture.json                | 160 +++++++-
+ measure/tech-debt.md                               |   2 +-
+ measure/tracks/ci_cd_integration_20260528/plan.md  |  15 +-
+ .../ci_cd_integration_20260528/test-strategy.md    |  29 +-
+ .../ci_cd_integration_20260528/verify-notes.md     |  90 +++++
+ 8 files changed, 827 insertions(+), 17 deletions(-)
+```
+
+| Gate | Result |
+|---|---|
+| Red command `bun test graphing-tools/action-docs.test.ts` | 24 pass, 0 fail, 382 expect calls, 1 file, exit 0 |
+| EXISTING_SET (15 files) | 372 pass, 0 fail, 10,663 expect calls, 15 files, exit 0 |
+| FULL `bun test` | 1,635 pass, 7 skip, 0 fail, 48,158 expect calls, 80 files, exit 0 |
+| `bun run typecheck` and `bun run typecheck:compat` | Exit 0 |
+| `bun run lint` | Exit 0; the one known warning that ESLint ignores `entry.ts`, covered by `tsc` |
+| `bun run build` | Exit 0; the binary sha256 stays `3fa60f8d...` |
+| `bun run doctor` | Exit 0 |
+
+### `bun run check`
+
+`bun run check` exits 1 only at its own doctor step. Typecheck, typecheck:compat, lint, build, and generate pass in that run. `generate` writes a fresh `generated_at` (`2026-12-05T21:29:47.025Z` becomes `2026-12-05T22:00:50.590Z`), so `git diff --exit-code measure/generated/` fails and doctor reports `Generated docs are stale`. The run edited no file to hide this. The committed copy was restored after the run with `git checkout -- measure/generated/architecture.json`.
+
+Results match the Phase 4 plan. R4 stays an open later gate; this section claims no live run.

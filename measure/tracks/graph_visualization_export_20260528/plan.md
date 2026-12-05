@@ -141,11 +141,12 @@ Self-contained Canvas page plus the `export-html` verb wiring.
 
 Receipts, docs, docs test, performance, size, coverage, binary, and generated docs.
 
-- [ ] Task: Red Phase 4 — docs contract test (`export-docs.test.ts`)
-    - [ ] Model the test on `diff-docs.test.ts`
-    - [ ] Pin the usage lines, exit codes, and `--output` behavior in `README.md`
-    - [ ] Pin the verb sections and Exit Codes in `graphing-tools/README.md`
-    - [ ] Pin the verbs in the build-graph skill
+- [~] Task: Red Phase 4 — docs contract test (`export-docs.test.ts`)
+    - Evidence: Red tests committed as 9c565a612274a19fb58ff8f5bd7e21c58c682bd6 (DOC-1 harness control passes; the other 15 assertions fail on the missing export docs); targeted `bun test graphing-tools/export-docs.test.ts` gives 1 pass, 15 fail; `bun run typecheck` exits 0; EXISTING_SET 316 pass, 0 fail; FULL 1477 pass, 7 skip, 15 fail with every failure in the new file. (The mid-red gate demands a [~] task; the orchestrator marks [x] at closeout.) Files Green must edit: `README.md`, `graphing-tools/README.md`, `.agents/skills/build-graph/SKILL.md` (## Commands). No production source changes. Resolved from the spec: the flag oracle is the imported `EXPORT_DOT_USAGE`/`EXPORT_HTML_USAGE` constant; `-o` never appears in the `--flag` set; refusal texts and the same-directory temp-file rename are literal; `--from` accepts id, exact or unique partial name, or file basename.
+    - [x] Model the test on `diff-docs.test.ts`
+    - [x] Pin the usage lines, exit codes, and `--output` behavior in `README.md`
+    - [x] Pin the verb sections and Exit Codes in `graphing-tools/README.md`
+    - [x] Pin the verbs in the build-graph skill
 
 - [ ] Task: Green Phase 4 — acceptance and hardening
     - [ ] Update `README.md`, `graphing-tools/README.md`, and the build-graph skill

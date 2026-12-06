@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T23:29:58.362Z",
+  "generated_at": "2026-12-06T23:29:23.562Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1740,7 +1740,7 @@
                 "type": "file",
                 "path": "tracks/ci_cd_integration_20260528/plan.md",
                 "extension": "md",
-                "size": 22336
+                "size": 22334
               },
               {
                 "type": "file",
@@ -1762,7 +1762,7 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 35109
+        "size": 35257
       },
       {
         "type": "file",
@@ -2194,6 +2194,12 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-ux-api-17d257d.json",
+                "extension": "json",
+                "size": 8910
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-glob2-r2.ts",
                 "extension": "ts",
                 "size": 2495
@@ -2230,6 +2236,18 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/phase-acceptance-probe-p4-17d257d.ts",
+                "extension": "ts",
+                "size": 10077
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/phase-acceptance-sentences-p4-17d257d.py",
+                "extension": "py",
+                "size": 714
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/jr-green-c1ffab2.log",
                 "extension": "log",
                 "size": 8172
@@ -2263,6 +2281,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-c-ux-api-70d15b7.log",
                 "extension": "log",
                 "size": 7595
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-ux-api-17d257d.log",
+                "extension": "log",
+                "size": 6028
               },
               {
                 "type": "file",
@@ -2536,6 +2560,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-c-probe-p4r2.ts",
+                "extension": "ts",
+                "size": 3468
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.log",
                 "extension": "log",
                 "size": 5994
@@ -2602,15 +2632,33 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/phase-acceptance-mutations-p4-17d257d.py",
+                "extension": "py",
+                "size": 6241
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-c-probe-p2.ts",
                 "extension": "ts",
                 "size": 1283
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/phase-acceptance-p4-17d257d.json",
+                "extension": "json",
+                "size": 17252
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-c-probe-p2x.ts",
                 "extension": "ts",
                 "size": 9257
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-security-17d257d.log",
+                "extension": "log",
+                "size": 7377
               },
               {
                 "type": "file",
@@ -2860,6 +2908,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/review-b-security-17d257d.json",
+                "extension": "json",
+                "size": 10261
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-b-probe-realgit-ceb4a69.ts",
                 "extension": "ts",
                 "size": 7069
@@ -2917,6 +2971,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-b-security-70d15b7.json",
                 "extension": "json",
                 "size": 17169
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/phase-acceptance-p4-17d257d.log",
+                "extension": "log",
+                "size": 2941
               },
               {
                 "type": "file",

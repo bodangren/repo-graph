@@ -75,6 +75,7 @@
   "artifact_cleanup": "None deleted. The brief named no artifact for deletion. The run folder joins the archive commit in full. The probe-bunfig folder is 100 KiB, so the brief exception for a large scratch folder did not trigger. Nothing was left out of measure/runs/ci_cd_integration_20260528/.",
   "lessons_learned": "No new lesson was added at closeout. The RUN-12 row in measure/tech-debt.md stays open and unchanged in meaning.",
   "commits": [
+    "5287939 — measure(closeout): archive track ci_cd_integration_20260528 (the archive commit)",
     "94dd53d — measure(generated): refresh architecture.json (the pre-closeout head)"
   ]
 }

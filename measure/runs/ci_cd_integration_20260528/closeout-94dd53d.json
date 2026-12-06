@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "role": "closeout",
+  "track": "ci_cd_integration_20260528",
+  "phase": "closeout",
+  "baseline_sha": "94dd53dc1f172a21c34488380f564be1871120a3",
+  "audited_head_sha": "94dd53dc1f172a21c34488380f564be1871120a3",
+  "status": "pass",
+  "summary": "Closeout passes for ci_cd_integration_20260528. Final acceptance passed at the pre-closeout head 94dd53d. Phase acceptance passed at 89c14e9, ceb4a69, 70d15b7, and 17d257d. The track moved to measure/archive/ and metadata status is done. R4 stays open as deferred:public. The RUN-12 safe child working directory stays open in measure/tech-debt.md. The light lane ran no adversarial round.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "FA1: the commits 4b1b6e8 and 94dd53d after Phase 4 acceptance are record-only. They hold a plan wording fix, two tech-debt rows, and the generated artifact. The registry note states this coverage basis.",
+    "FA2 closed: closeout ticked the three met spec acceptance boxes. The three live-runner boxes stay open by design.",
+    "FA3 closed: closeout added the R4 [b] line with owner deferred:public. The line stays visible in Phase 4 of the archived plan.",
+    "The light lane ran no adversarial round. The registry note claims no adversarial pass.",
+    "Manual verification ran mechanically with receipts in verify-notes.md. It claims no human sign-off."
+  ],
+  "evidence": [
+    "Pre-closeout head: git rev-parse HEAD at start gave 94dd53dc1f172a21c34488380f564be1871120a3. Final acceptance records a pass at the same head.",
+    "Plan state: the archived plan holds 32 [x] tasks with commit SHA evidence. It holds 0 [~] tasks and 0 [ ] tasks. It holds one [b] task for R4 with (deferred:public).",
+    "Checker plan feedback: plan_closeout_feedback for the archived plan gave no feedback. The [b] marker sits outside the checker task regex. The R4 line stays visible in the plan text.",
+    "Phase acceptance: the four phase result files each hold status pass. Each file holds empty blocking findings and empty violation arrays.",
+    "Final acceptance: measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.json holds status pass. Its summary records the audited head 94dd53dc1f172a21c34488380f564be1871120a3.",
+    "Archive move: git mv moved the track to measure/archive/ci_cd_integration_20260528/. Archive commit 5287939a4b315b395f160ee6274d01e66088056a holds the move.",
+    "Metadata: status is done. The completed date is 2026-12-07. The lane is light. The actual task count is 32.",
+    "Registry: measure/tracks.md no longer lists the track in the active section. The archived entry description equals the collapsed metadata description. The In Progress section reads _No track is in progress._",
+    "A9 check: a pre-move grep for measure/tracks/ci_cd_integration_20260528 gave no hit in graphing-tools/, .github/, or docs/. Bun test through heavy-run after the move exited 0. No test file changed at closeout.",
+    "A5 check: final acceptance judged A5 clean at the pre-closeout head. Closeout added no pass claim to the plan text.",
+    "A6 check: the registry note states the light lane and the record-only commits. It states R4 open and RUN-12 open. It holds no test count and no adversarial pass claim.",
+    "RUN-12 state: the 2026-12-06 row in measure/tech-debt.md stays open. It holds the outside-use condition for the safe child working directory.",
+    "Artifact cleanup: no artifact was deleted. The brief named no artifact for deletion. The probe-bunfig folder is 100 KiB, so the large-scratch exception did not trigger."
+  ],
+  "commands": [
+    "git rev-parse HEAD — 94dd53dc1f172a21c34488380f564be1871120a3",
+    "git mv measure/tracks/ci_cd_integration_20260528 measure/archive/ci_cd_integration_20260528 — exit 0",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun run generate — exit 0",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo /home/daniebo/Desktop/repo-graph --track ci_cd_integration_20260528 — exit 0, PASS: closeout checks passed",
+    "bun run doctor — exit 0, Doctor passed",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" — exit 0 after the archive move. See the final acceptance log for counts at the same code head."
+  ],
+  "changed_files": [
+    "measure/archive/ci_cd_integration_20260528/ — the track folder moved from measure/tracks/",
+    "measure/archive/ci_cd_integration_20260528/plan.md — one [b] R4 line with (deferred:public)",
+    "measure/archive/ci_cd_integration_20260528/spec.md — the three met acceptance boxes ticked",
+    "measure/archive/ci_cd_integration_20260528/metadata.json — status done, completed 2026-12-07, actual_tasks 32, closure record",
+    "measure/archive/ci_cd_integration_20260528/automation-supervisor-closeout-manifest.json — new, updated with the archive commit sha",
+    "measure/tracks.md — the entry moved to Archived; the In Progress section reads _No track is in progress._",
+    "measure/generated/architecture.json — regenerated after the archive move",
+    "measure/runs/ci_cd_integration_20260528/ — the full run folder joined the archive commit, including probe-bunfig/",
+    "measure/runs/ci_cd_integration_20260528/closeout-94dd53d.json — this result",
+    "measure/runs/ci_cd_integration_20260528/closeout-94dd53d.log — the role log with the result block"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "commits": [
+    "5287939 — measure(closeout): archive track ci_cd_integration_20260528"
+  ]
+}

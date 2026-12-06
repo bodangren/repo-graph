@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T23:56:15.301Z",
+  "generated_at": "2026-12-06T23:57:19.873Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -1014,7 +1014,7 @@
                 "type": "file",
                 "path": "archive/ci_cd_integration_20260528/automation-supervisor-closeout-manifest.json",
                 "extension": "json",
-                "size": 6175
+                "size": 6275
               },
               {
                 "type": "file",
@@ -2199,6 +2199,12 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/closeout-94dd53d.log",
+                "extension": "log",
+                "size": 3609
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-c-ux-api-17d257d.json",
                 "extension": "json",
                 "size": 8910
@@ -3192,6 +3198,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-a-probe-setfailed-801726a.ts",
                 "extension": "ts",
                 "size": 1437
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/closeout-94dd53d.json",
+                "extension": "json",
+                "size": 5854
               },
               {
                 "type": "file",

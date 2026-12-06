@@ -1,0 +1,190 @@
+# Mid-Red log — Red Phase 1 fix round (report neutralisation), track ci_cd_integration_20260528
+
+Session: Red · P1 · ci_cd_integration · r2. Repo: /home/daniebo/Desktop/repo-graph (master).
+Role: Red retry for the Phase 1 FIX ROUND. Tests only; no production code changed.
+
+## SHAs
+
+- phase_base_sha: c2fbb6fdd788c3e94ba320eaff7a56097a59d617 (resolves; supplied by orchestrator)
+- role_base_sha: e78932d9010d92e5c0af3c679f2e98af9c93a7d5 (HEAD at role start; resolves)
+- test commit: fda7a5dd925d65235e2f4927ac2ffbbb3a54c1f6 ("test(action): pin the report neutralisation and the cap boundary")
+- plan commit (HEAD): a0c3a96c62752d31542600191ec6a8a2b8c2128f ("measure(plan): record CI/CD Phase 1 fix round Red evidence")
+- role proof: git log e78932d..HEAD holds exactly the two commits above; git diff e78932d..HEAD --stat touches only graphing-tools/action-report.test.ts and measure/tracks/ci_cd_integration_20260528/plan.md.
+
+## Dirty-path classification (git status --short before edits)
+
+- Relevant (this role): M graphing-tools/action-report.test.ts, M measure/tracks/ci_cd_integration_20260528/plan.md.
+- Generated/ignorable: untracked measure/runs/ci_cd_integration_20260528/* review artifacts (review-a/b/c JSON, logs, probes, spec-review logs, mid-red-ac2a87b.log). Left untouched.
+- Unrelated user work: none.
+
+## Scope
+
+- phase_base_sha c2fbb6f is the Phase 1 scope base. All Phase 1 production work (action-inputs.ts, action-report.ts) predates this round and stays untouched.
+- role_base_sha e78932d proves this role committed new Red work (two commits above).
+
+## What changed
+
+1. graphing-tools/action-report.test.ts
+   - RP-9 REWRITTEN (the one permitted change of an existing assertion): the old test pinned the flawed single-backtick form "`a\\`b.ts" and space-for-newline "`a b.ts". That form is wrong: CommonMark 0.30 section 6.1 says backslash escapes do not work in code spans, so the span closes early and the rest renders live; a lone CR is a line ending per section 2.1 and splits the row. Reason: Review A blocker B1 and Review B blocker F2 (same line, two lanes). New RP-9 expects the corrected forms below and asserts the flawed backslash-before-backtick form is absent.
+   - RP-12 ADDED (MU45; Review B F1): warnings neutralised — @org/team, </details>, ![i](url), [l](url), #123, marker text.
+   - RP-13 ADDED (MU46; Review B F3): lone CR, LF, NUL, C0, C1 controls escaped as visible escapes; row stays one line; marker first and unique.
+   - RP-14 ADDED (MU47; Review C N1): details block blank line after summary, header row, delimiter row.
+   - RP-15 ADDED (MU48; Review C N2): all-null counts read unknown, not zero; outputs are "unknown".
+   - RP-16 ADDED (MU49; Review A N8, Review C N3): no duplicate affected entries.
+   - RP-17 ADDED (MU50, MU51; Review A N1, N2): exact 60000 boundary and arithmetic; rows survive; oversized row dropped; no lone surrogate.
+   - Every other existing test (IN-1 to IN-7, RP-1 to RP-8, RP-10, RP-11) kept unchanged and passing where the amended spec does not change its expectation. No other existing test needed a change for the amendment.
+2. measure/tracks/ci_cd_integration_20260528/plan.md
+   - 'Red Phase 1 fix round' marked [~] while editing; left [~] with an Evidence line carrying the test commit sha (mid-red gate wants a [~] task); nested items ticked [x].
+
+## Gate evidence
+
+- Red command (TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts): 17 pass, 7 fail, 143 expect() calls, 2 files.
+  - The 7 failures are exactly: RP-9 (rewritten), RP-12, RP-13, RP-14, RP-15, RP-16, RP-17 — all in graphing-tools/action-report.test.ts. Each fails on a named expect assertion (contains/toBe/toMatch), not a crash.
+  - Named failure reasons (old code echoes, leaks, or splits):
+    - RP-9: expected "``a`b.ts``" (longer delimiter), got "`a\\`b.ts`" (flawed backslash escape that closes the span early).
+    - RP-12: body holds "- Diff stale file @org" raw (warnings print raw, F1).
+    - RP-13: expected "`a\\u000db.ts", got raw CR in "`a\rb.ts" (lone CR splits the row, F3).
+    - RP-14: expected "<summary>Full diff</summary>\n\n", got no blank line and no header/delimiter row.
+    - RP-15: expected "| Nodes added | n/a |", got "| Nodes added | 0 |" (null read as zero).
+    - RP-16: expected 1 affected bullet for src/api/router.ts, got 2 (no dedup).
+    - RP-17: lone-surrogate regex matches the cut body (fallback slice splits a surrogate pair).
+  - The 17 passes are IN-1 to IN-7, RP-1 to RP-8, RP-10, RP-11 — all old tests that still hold under the amended spec.
+- bun run typecheck (through heavy-run): green (tsc --noEmit, no output).
+- EXISTING_SET (strategy section 2, through heavy-run): 372 pass, 0 fail, 10659 expect() calls, 15 files.
+- FULL (bun test, through heavy-run): 1509 pass, 7 skip, 7 fail, 47153 expect() calls, 1523 tests, 76 files. Every failing test sits in graphing-tools/action-report.test.ts (the 7 listed above). Skip stays 7. No other file fails.
+
+## Contract for Green (exact names, signatures, output forms)
+
+- Module: graphing-tools/action-report.ts. Keep `diff.ts` untouched.
+- `buildImpactReport(report: DiffReportJson, options?: { runUrl?: string; maxLength?: number }): string` — Markdown body, default maxLength 60000.
+- `summarizeChanges(report: DiffReportJson): { nodesChanged: string; edgesChanged: string }` — decimal strings, or "unknown" when every contributing file count is null.
+- Marker first line `<!-- repo-graph-impact -->`; heading `## 📊 repo-graph Impact Report`; metric rows `| Metric | Count |` then Nodes added/removed/changed, Edges added/removed; affected section `### 🔥 Affected Entry Points`, source group before test group; details block `<details><summary>Full diff</summary>` + blank line + `| File | Status | Nodes | Edges |` header + delimiter row + file rows + warnings + `</details>`; truncation notice `_Report truncated; see the run log: <url>._` (or `_Report truncated._`).
+- Neutralise every path and every warning through one function:
+  - normalize `\` to `/`, strip one leading `./` (Windows drive prefix stays);
+  - escape every C0/C1 control incl. CR, LF, NUL as lowercase `\uXXXX` (e.g. CR `\u000d`, LF `\u000a`, NUL `\u0000`);
+  - show a path in a code span whose backtick delimiter run is longer than the longest backtick run in the path, padded with one space each side when the path starts or ends with a backtick; keep `|` escaped as `\|` in table rows;
+  - a backslash never escapes a backtick (no `\`` form);
+  - outside a code span, backslash-escape `@`, `#`, `<`, `[`, `!`; warnings that embed paths use the code span form.
+- Unknown: files non-empty and every file count null → metric rows `n/a`, body names `unknown`, outputs `{ nodesChanged: "unknown", edgesChanged: "unknown" }`. Empty files + zero totals still read `0` (RP-1).
+- Affected list deduplicated by path, source before test.
+- Cap: exactly 60000 untouched (no notice); 60001 truncated with notice, total at most 60000 including the notice, at least one detail row kept; an oversized single row dropped safely; no lone surrogate at the cut (surrogate-safe slice).
+- Kill list the tests pin: MU45 (raw warnings), MU46 (raw lone CR/controls), MU47 (no blank line/header/delimiter), MU48 (unknown as 0), MU49 (duplicate affected), MU50 (`<=` to `<` at 60000), MU51 (full maxLength as row budget, rows lost), MU52 (single-backtick delimiter for backtick paths), plus Review A survivors M13 (cap arithmetic masked by final clamp) and M19 (exact 60000 boundary).
+
+## Choices pinned where the amended text leaves the exact output open
+
+- Control escape form: lowercase `\uXXXX` with four hex digits (not a replacement character). Tests assert e.g. `\u000d`, `\u000a`, `\u0000`, `\u0001`, `\u0085`.
+- Details header exact string: `| File | Status | Nodes | Edges |`. Delimiter: any valid GFM delimiter row (tests match `/\|\s*-+\s*\|.../`).
+- File-row count wording unchanged (`n added, n removed, n changed` / `n added, n removed`; `n/a` for null).
+- Warning inertness pinned as property: strip code spans via `/(`+)(.+?)\1/g`, then `/(?<!\\)[@#<\[!]/` must match nothing on `- `/`| ` lines (trusted marker and `<details>/<summary>` tags checked separately: marker line first and unique).
+- Unknown detection: `files.length > 0` and every file count null (preserves RP-1 zero case).
+- Cap notice wording unchanged (RA-7).
+
+## Anti-pattern notes
+
+- Counts use labeled integers (A3: rowValue parses `| Metric | n |`); no digit-only search.
+- No deliverable-presence check added (A4); skip stays 7.
+- No live-runner claim (A5/A6); live proof stays R4.
+- No bare-word exclusion filters (A7); marker match uses the exact marker prefix.
+- No archived-track path (A9); no doc-to-code drift (A11) beyond the recorded header/escape choices Green must implement.
+
+MEASURE_AGENT_RESULT
+status: done
+role: mid-red
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+phase_base_sha: c2fbb6fdd788c3e94ba320eaff7a56097a59d617
+role_base_sha: e78932d9010d92e5c0af3c679f2e98af9c93a7d5
+baseline_sha: c2fbb6fdd788c3e94ba320eaff7a56097a59d617
+head_sha: a0c3a96c62752d31542600191ec6a8a2b8c2128f
+test_commit_sha: fda7a5dd925d65235e2f4927ac2ffbbb3a54c1f6
+plan_commit_sha: a0c3a96c62752d31542600191ec6a8a2b8c2128f
+tests: graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts
+test_files: graphing-tools/action-report.test.ts
+changed_files: graphing-tools/action-report.test.ts, measure/tracks/ci_cd_integration_20260528/plan.md
+red_command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts
+red_pass: 17
+red_fail: 7
+red_failing_ids: RP-9, RP-12, RP-13, RP-14, RP-15, RP-16, RP-17
+existing_set: 372 pass, 0 fail
+full: 1509 pass, 7 skip, 7 fail
+full_failing_files: graphing-tools/action-report.test.ts
+typecheck: pass
+gate_command: RED_TEST_COMMAND="TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts" python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role mid-red --track ci_cd_integration_20260528 --phase "Phase 1 — Action core: inputs and report" --baseline e78932d9010d92e5c0af3c679f2e98af9c93a7d5 --log-file measure/runs/ci_cd_integration_20260528/mid-red-a0c3a96.log
+END_MEASURE_AGENT_RESULT
+
+## Note — Red retry r3 (Green contest of RP-9, upheld for the spec)
+
+Green contested RP-9 line 315: the test expected a trailing-backtick path as
+"``trail.ts` ``" (space only on the closing side). Orchestrator decision: the
+spec is right and the test was wrong. spec.md line 71 and the r2 log say a
+path that starts OR ends with a backtick gets ONE space on EACH side inside a
+delimiter run longer than the path's longest backtick run.
+
+Fix (commit d657d868ed6f49e1d69ee644d7fe1c79a9a591bc, one line, test file
+only): line 315 now expects "`` trail.ts` ``" for path 'trail.ts`'.
+Re-audit of RP-9 and RP-13 for the same class: the leading-backtick line
+("`` `lead.ts ``") already pads both sides; interior-backtick lines
+("``a`b.ts``", "```a``b.ts```") need no padding; all single-delimiter
+expectations cover paths with no edge backtick; RP-13 paths hold no
+backticks, so no padding applies there.
+
+Baseline proof (HEAD 5d0b856, scratch copy under
+/home/daniebo/.cache/repo-graph-scratch/red-r3-baseline-check with
+node_modules symlinked, corrected test overlaid, run through heavy-run):
+17 pass, 7 fail; the failures are RP-9 and RP-12 to RP-17, each the same
+named assertion failure as r2 (longer delimiter, raw warnings, raw CR,
+missing blank line/header, zero-not-unknown, duplicate entry, lone
+surrogate); the 17 old tests pass. Green's uncommitted changes in
+graphing-tools/action-report.ts and graphing-tools/action-inputs.ts were not
+touched, staged, stashed, or reverted.
+
+## Note — Red retry r4 (reference-implementation proof of RP-9 and RP-12)
+
+Green found two test defects and the orchestrator ordered proof against a
+spec-conformant reference instead of weakening tests to fit one
+implementation. Scratch reference:
+`/home/daniebo/.cache/repo-graph-scratch/red-r4-ref/graphing-tools/action-report.ts`
+(built from `git archive HEAD`, node_modules symlinked; Green may read it for
+comparison, not copy blindly). It implements the amended spec literally:
+backslash to slash, one leading ./ stripped, C0/C1 as lowercase \uXXXX,
+code-span delimiter longer than the longest backtick run with one space of
+padding on both sides for edge backticks, @ # < [ ! escaped outside code
+spans, path-embedding warnings in whole-warning code spans, no-path warnings
+escaped, details blank line after </summary> with header
+`| File | Status | Nodes | Edges |` plus delimiter, all-null files n/a with
+unknown outputs, affected dedup source-first, 60000 cap with row budget and a
+surrogate-safe final clamp.
+
+Defect 1, RP-9 line 327 (wrong row filter): the fixture holds 13 file paths
+but only 8 end in `.ts` (5 end in `.md`), so
+`line.includes(".ts")` counts 8 against `expect(...).toBe(13)` and fails even
+for a correct implementation. Proof: reference run gave Expected 13,
+Received 8. Fix: filter `line.startsWith("| ") && line.includes("`")` — every
+file row carries a code span; header, delimiter, and metric rows carry none.
+RP-13 keeps its `.ts` filter: all 6 of its fixture paths end in `.ts`.
+
+Defect 2, RP-12 lines 378-380 (raw link-text assertions): plain-substring
+checks for `![i](`, `[l](`, and ` #999` forbid the code-span form that the
+amended spec explicitly permits for path-embedding warnings ("warnings that
+embed paths, use the code span form"). Proof: the spec-literal reference
+wraps the whole path-embedding warning in one code span, so the raw link text
+is present but inert, and line 378 failed. Ruling: not defensible as written.
+Fix: check the span-stripped body
+(`body.replace(/(`+)(.+?)\1/g, "")`) so the tokens must be absent outside
+code spans under both compliant shapes (code-span and backslash-escape). The
+per-line property loop is unchanged and still pins the escape rule; MU45
+still fails via lines 377-380.
+
+Proof runs (all through heavy-run):
+- Reference with fixed tests: 24 pass, 0 fail, 246 expect() calls.
+- Committed baseline (old module) with fixed tests, second scratch copy
+  `red-r4-base`: 17 pass, 7 fail — RP-9 and RP-12 to RP-17 fail with the same
+  named assertion failures as r2; the 17 old tests pass.
+- Mutation kill list on the reference (each run fails a named test, no
+  survivor): MU45 kills RP-12; MU46 kills RP-9 and RP-13; MU47 kills RP-14;
+  MU48 kills RP-15; MU49 kills RP-16; MU50 and M19 (same `<=` to `<` edit)
+  kill RP-17; MU51 and M13 (same row-budget edit) kill RP-17; MU52 kills RP-9.
+- Commit `6b734129f613e2be5dd375b24f33e29f8f47fa94` holds only
+  `graphing-tools/action-report.test.ts` (5 insertions, 4 deletions).
+  Green's uncommitted `action-report.ts`/`action-inputs.ts` edits were not
+  touched, staged, stashed, or reverted.

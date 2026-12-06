@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 2 — Comment upsert and run logic",
+  "baseline_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "phase_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "role_base_sha": "ea416abde0294ee9d265ef740b70fa7127b2584a",
+  "audited_head_sha": "ea416abde0294ee9d265ef740b70fa7127b2584a",
+  "contract_applicability": {
+    "applies": true,
+    "reason": "Phase 2 ships the GitHub Action run contract: the comment upsert over the GitHub API client, the run decisions, the action outputs, the fork guard, and the failure messages that a CI user reads in a GitHub Actions log and job summary. The exact phase diff 89c14e9..ea416ab adds graphing-tools/action-github.ts, action-github.test.ts, action-run.ts and action-run.test.ts plus measure records; no HTTP route or UI route exists, so route parity does not apply and I file no route finding. No browser review is needed; the user-facing surfaces are Markdown text and CI messages, which this audit reads statically.",
+    "path_evidence": [
+      "graphing-tools/action-github.ts:1-12 the GhComment and GitHubClient shapes; :14-18 the marker and the page bounds; :20-47 the upsert, pagination and match rule",
+      "graphing-tools/action-run.ts:5-34 the RunEvent, RunDeps and ActionResult shapes; :40-55 the failure helper and base-ref fallback; :67-92 the critical-path match; :94-204 runAction",
+      "graphing-tools/action-inputs.ts:20-26 the boolean usage text; :96-111 the input parse; :120-123 the critical-path matcher",
+      "graphing-tools/action-report.ts:26 the report marker; :214-245 the summary outputs and the body",
+      "measure/tracks/ci_cd_integration_20260528/spec.md:17-40 the input and output tables and the exit codes; :42-71 the report and escaping rules; :80-96 the workflow and fork guard; :123-130 the acceptance rows",
+      "measure/tracks/ci_cd_integration_20260528/test-strategy.md:122-133 the input and output pins; :221-250 section 9 and MU13 to MU25; :245 RUN-12",
+      "measure/tracks/ci_cd_integration_20260528/plan.md:53-57 the Phase 3 packaging and wiring tasks"
+    ]
+  },
+  "status": "fail",
+  "summary": "FAIL at ea416ab. The Phase 2 modules implement the comment upsert, the outputs, the critical-path rule, the diff exit 1 rule, and the failure exits, and the 37 focused tests pass. One blocker: the base scan applies the `working-directory` input twice, so a subdirectory project scans an empty path (0 nodes against 5 with the correct form) and the first PR report is wrong. Two nonblocking defects: the fork notice promises the impact report in the job summary but writes only the notice, and a scan failure message drops the CLI stderr so the memory message is missing. One Nit: the comment marker is defined twice. The audit-result schema gate passes; the role gate reports the blocker, as expected for a fail audit.",
+  "retry_recommendation": "escalate_human",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "ux_applicability": "not_applicable",
+  "webbridge_status": "not_run",
+  "webbridge_evidence": {
+    "screenshots": [],
+    "accessibility_snapshots": [],
+    "interactions": []
+  },
+  "blocking_findings": [
+    "C1 [Blocker] review-c: The base scan applies the `working-directory` input twice. `runAction` at graphing-tools/action-run.ts:119-126 passes `workingDirectory` as the scan positional and as the CLI cwd, so `working-directory: apps/x` runs `repo-graph scan apps/x <db>` from `apps/x` and reads `apps/x/apps/x`. A scratch scan with the real CLI gives `Scanned 0 nodes, 0 edges`; `scan .` from the same cwd gives `Scanned 5 nodes, 5 edges`. The first PR on a subdirectory project then diffs against an empty base DB and posts a wrong report or fails with exit 4. RUN-12 at graphing-tools/action-run.test.ts:633-649 pins both the cwd and the `apps/x` positional, so the suite passes. Rationale: spec.md:22 makes `working-directory` a public input, and spec.md:88 says the DB stores the project root, so the base scan must read the project files. Fix: pass `.` as the scan positional when the cwd is the working directory, or keep the cwd at the repo root and pass the input once; update RUN-12 and test-strategy.md:245."
+  ],
+  "nonblocking_findings": [
+    "C2 [Major] review-c: The fork notice claims a report that is not written. `runAction` at graphing-tools/action-run.ts:182-186 writes only `Fork PR: f/r is not o/r; skipping the PR comment and writing the impact report to the job summary.` to the summary and returns the same text in `summary`; the 322-character impact report stays in `outputs.impactReport` and never reaches `writeSummary`. A probe at measure/runs/ci_cd_integration_20260528/review-c-probe-p2.ts prints `summary includes report heading: false`. A fork user reads a pointer to a summary that holds one sentence and no report. Rationale: spec.md:94 and test-strategy.md:105-120 require a job summary notice and the entrypoint writes the summary, so the notice must name a real place. Fix: write the notice plus `outputs.impactReport`, or point to the action output or the run log, and keep one summary writer for `writeSummary` and `result.summary`.",
+    "C3 [Major] review-c: A scan failure message is empty of cause. `RunDeps.runCli` at graphing-tools/action-run.ts:18 returns only `{ code, stdout }`, and the scan failure at :124-131 and the diff failure at :137-145 append only `stdout`. The shipped CLI prints fatal errors to stderr: graphing-tools/repo-graph.ts:1036 prints the MemoryBudgetError with `console.error`, and the top-level catch at :1044 does the same. A scratch probe at measure/runs/ci_cd_integration_20260528/review-c-memory-probe-p2.py with `REPO_GRAPH_MAX_RSS_MB=1` gives exit 4, `stdout` length 0, and the memory message on stderr; the action message becomes `Scan failed with exit 4:`. Rationale: spec.md:83 requires an exit 4 to land in the job summary with the memory message, and a CI user needs the cause. Fix: carry `stderr` in the `runCli` result and append it to the failure text, or invoke the commands so their JSON error form lands on stdout; add a RUN-10 case.",
+    "C4 [Nit] review-c: The comment marker is defined twice. graphing-tools/action-github.ts:15 exports `MARKER`, and graphing-tools/action-report.ts:26 keeps a private `MARKER` with the same text. graphing-tools/action-run.ts:1 imports the first for the upsert and :169 calls `buildImpactReport`, which uses the second. A later edit to one copy makes the next run miss its own comment and create a duplicate, which breaks the idempotency rule at spec.md:115. Rationale: one constant should have one owner. Fix: export the marker from one module and import it in the other, or pass it to `buildImpactReport`."
+  ],
+  "evidence": [
+    "E1 Provenance: `git rev-parse HEAD` = ea416abde0294ee9d265ef740b70fa7127b2584a = audited_head_sha and role_base_sha. phase_base_sha = baseline_sha = 89c14e91372211ed1664def903e481b4e6d7c68f. `git diff 89c14e9..ea416ab --name-status -- graphing-tools/ .github/` adds graphing-tools/action-github.ts, action-github.test.ts, action-run.ts and action-run.test.ts; no .github file exists yet. `git diff 26a2a4b..HEAD --stat -- graphing-tools/action-github.ts graphing-tools/action-run.ts` is empty, so the audited files equal the Green commit.",
+    "E2 C1 working-directory: graphing-tools/action-run.ts:119 and :124-126 pass `workingDirectory` as the scan positional and as the cwd. The real CLI run from /home/daniebo/.cache/repo-graph-scratch/rv-c-p2/apps/x with `scan apps/x <db>` prints `Scanned 0 nodes, 0 edges` and exits 0; the same CLI with `scan . <db>` prints `Scanned 5 nodes, 5 edges`. RUN-12 at graphing-tools/action-run.test.ts:633-649 asserts both the cwd and the positional, so the suite passes. test-strategy.md:245 and section 7.2 pin the double use.",
+    "E3 C2 fork summary: the probe measure/runs/ci_cd_integration_20260528/review-c-probe-p2.ts calls the real `runAction` with a fork event and prints `summary count: 1`, `summary includes report heading: false`, `report length: 322`, and the notice text. graphing-tools/action-run.ts:183-186 writes only the notice and returns it as `summary`; `outputs.impactReport` is not passed to `writeSummary`.",
+    "E4 C3 stderr: graphing-tools/repo-graph.ts:1036 prints the MemoryBudgetError with `console.error`, and the top-level catch at :1044 does the same. The probe measure/runs/ci_cd_integration_20260528/review-c-memory-probe-p2.py runs `scan . <db>` with `REPO_GRAPH_MAX_RSS_MB=1` and prints `exit 4`, `stdout_len 0`, and the stderr line `memory budget exceeded at scan-batch: RSS 244 MiB > limit 1 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`. `RunDeps.runCli` at graphing-tools/action-run.ts:18 carries only `stdout`, and :124-131 and :137-145 append only it.",
+    "E5 C4 marker: graphing-tools/action-github.ts:15 exports `MARKER`; graphing-tools/action-report.ts:26 declares a second private `MARKER` with the same text. graphing-tools/action-run.ts:1 imports the first for the upsert and :169 calls `buildImpactReport`, which uses the second.",
+    "E6 Tests: TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts\" gives 37 pass, 0 fail, 167 expect() calls, 2 files. `bun run typecheck` exits 0. The Green log records FULL 1556 pass, 7 skip, 0 fail.",
+    "E7 Outputs and no-change path: RUN-1, RUN-11, OUT-1, OUT-2 and OUT-3 pass; `summarizeChanges` gives `5`/`7` for the fixture, `0`/`0` for zero totals, and `unknown`/`unknown` when every file count is null (graphing-tools/action-report.ts:214-220). The empty diff builds a 322-character report with zero metric values and no detail rows; the same-repo path still creates one comment, and the marker makes it idempotent.",
+    "E8 Gate: `python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-ea416ab.json` prints `PASS: audit result is valid`. The role gate with the phase and baseline prints `FAIL: audit status must be pass, got 'fail'; C1 ...`, which is the expected result for a fail audit.",
+    "E9 Scratch and tooling: S=/home/daniebo/.cache/repo-graph-scratch/rv-c-p2. Every bun run went through heavy-run.sh with HEAVY_MEMORY_MAX=4G, CI=true and TMPDIR set. I used no shell redirection or tee, never ran opencode or openchamber, ran repo-graph only on the scratch project, and wrote no repo file outside measure/runs/ci_cd_integration_20260528/."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git diff 89c14e9..ea416ab --name-status -- graphing-tools/ .github/; git diff 26a2a4b..HEAD --stat -- graphing-tools/action-github.ts graphing-tools/action-run.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run typecheck\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/.cache/repo-graph-scratch/rv-c-p2/apps/x && bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts scan apps/x /home/daniebo/.cache/repo-graph-scratch/rv-c-p2/wrong.db\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/.cache/repo-graph-scratch/rv-c-p2/apps/x && bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts scan . /home/daniebo/.cache/repo-graph-scratch/rv-c-p2/right.db\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"python3 measure/runs/ci_cd_integration_20260528/review-c-memory-probe-p2.py\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-probe-p2.ts\"",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-ea416ab.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --role review-c-ux-api --track ci_cd_integration_20260528 --phase \"Phase 2 — Comment upsert and run logic\" --baseline 89c14e91372211ed1664def903e481b4e6d7c68f --result-file measure/runs/ci_cd_integration_20260528/review-c-ux-api-ea416ab.json --log-file measure/runs/ci_cd_integration_20260528/review-c-ux-api-ea416ab.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-ea416ab.json",
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-ea416ab.log",
+    "measure/runs/ci_cd_integration_20260528/review-c-probe-p2.ts",
+    "measure/runs/ci_cd_integration_20260528/review-c-memory-probe-p2.py"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 2,
+      "evidence": "The same-repo upsert, outputs, critical-path rule, diff exit 1, and failure exits are right (37 focused tests pass), but a supported input is wrong: `working-directory: apps/x` scans `apps/x/apps/x` (0 nodes against 5 with `scan .`; action-run.ts:119-126)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "The 37 tests are real and fail at Red, but RUN-12 at action-run.test.ts:633-649 pins the double path, and no test covers the stderr failure text; the suite passes with C1 in place."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff 89c14e9..ea416ab --name-status adds only the two Phase 2 modules and their tests plus measure records; action-inputs.ts, action-report.ts, and diff.ts are unchanged by this phase."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every finding has a file:line or a command result: the two scratch scans (0 vs 5 nodes), the fork probe (summary includes report heading: false), the memory probe (exit 4, stdout 0, stderr message), and the 37-test and typecheck runs."
+    }
+  ]
+}

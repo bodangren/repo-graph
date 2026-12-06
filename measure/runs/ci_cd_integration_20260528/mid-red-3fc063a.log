@@ -1,0 +1,99 @@
+# Mid-Red log — Phase 2 fix round (ci_cd_integration_20260528)
+
+Role: Red · P2 · ci_cd_integration · r2. Date: 2026-12-05.
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+## Base SHAs
+
+- `phase_base_sha` (orchestrator-supplied): `89c14e91372211ed1664def903e481b4d6d7c68f`.
+- `role_base_sha` (verified with `git rev-parse HEAD` before edits): `ea416abde0294ee9d265ef740b70fa7127b2584a`.
+- Tracked files were clean at start. Untracked `measure/runs/...` files are prior role artifacts; they were read never and left untouched.
+
+## Why (reviews at ea416ab, all fail)
+
+- Review A F1 (blocker): scan doubles the working directory; RUN-12 pinned the doubled argv. A F2 (major): no base checkout or head restore in `runAction`. A F3 (nit): `readFile` and `event.headSha` unused (headSha is now used).
+- Review B F1 (blocker): same doubling. B F2 (major): no author check, a human marker comment is updated. B F3 (nit): throwing `writeSummary` rejects. B F4 (nit): id-less row reaches `updateComment`. B F5 (nit): raw path in `setFailed` stays a Phase 3 entrypoint task.
+- Review C C1 (blocker): same doubling. C C2 (major): fork summary lacks the report. C C3 (major): failure text drops stderr. C C4 (nit): double marker constant left for Green.
+
+## Work
+
+- Added three plan lines under Phase 2 before the closed verification line; marked the Red fix-round task `[~]` while editing and left it `[~]` with an Evidence line carrying the test commit sha.
+- Reworked `graphing-tools/action-github.test.ts` (GH-7, GH-8; bot-user fixtures) and `graphing-tools/action-run.test.ts` (rewrote RUN-12 — the one permitted assertion change — added RUN-13 to RUN-17, a RUN-1 bot-update case, hex event SHAs). No production code was written or changed.
+- Spec C3: entrypoint `runAction` owns steps 2, 4, 5, 6, 7, 8; YAML owns step 1, cache restore/save, build, entrypoint call.
+- Strategy: amended the Phase 3 rows that mention YAML scan or checkout steps (§7.4 Composite order, AC-4, AC-5, AC-6, MU30 receipt line) and added section `9.1 Phase 2 fix round` (GH-7, GH-8, RUN-12 rewritten, RUN-13 to RUN-17, MU26 to MU35).
+
+## Evidence
+
+- Red command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` → `36 pass`, `20 fail`. Every failure is a named new-behavior assertion: GH-7 (3), GH-8 (4), rewritten RUN-1/RUN-4/RUN-12 (3), RUN-13 (3), RUN-14 malformed (1), RUN-15 (2), RUN-16 (3), RUN-17 (1). Two new compatibility controls pass before and after (RUN-1 bot-update case, RUN-14 short/uppercase accept case); all other old tests pass.
+- `bun run typecheck` → green.
+- `EXISTING_SET` through heavy-run → `372 pass`, `0 fail`, 15 files.
+- `FULL` through heavy-run → `1555 pass`, `7 skip`, `20 fail`, 1582 tests, 78 files; all 20 failures sit in the two Phase 2 files. Skip stays `7`.
+
+## Proof first (scratch references)
+
+- Scratch copy 1 at `/home/daniebo/.cache/repo-graph-scratch/p2r2-proof` (`git archive ea416ab` plus a `node_modules` symlink; the two final test files copied in). Spec-conformant reference fix of `action-github.ts` and `action-run.ts` written there only.
+- Reference run: `56 pass`, `0 fail`, 286 expect calls. No test defect found; no spec gap found. (One reference-authoring defect was fixed during proof: a control-character regex written with literal escapes; the tests caught nothing because the file was fixed before the run.)
+- Scratch copy 2 is the committed code: 36 pass, 20 fail with the named failures above; all other tests pass.
+- Mutations MU26 to MU35 on the reference in `/home/daniebo/.cache/repo-graph-scratch/p2r2-mut` (each reverted; pristine files verified identical after):
+  - MU26 doubled scan target → RUN-12 fails.
+  - MU27 missing base checkout → RUN-1, RUN-4, RUN-12, RUN-13, RUN-15 fail.
+  - MU28 swapped checkout order → RUN-1, RUN-4, RUN-12, RUN-13, RUN-15 fail.
+  - MU29 restore only on success → RUN-13 (both finally cases) fail.
+  - MU30 no author check → GH-7 (all 3) fail.
+  - MU31 undefined id through → GH-8 (2) fail.
+  - MU32 summary without report → RUN-15 (both), RUN-17 fail.
+  - MU33 stdout-only failure text → RUN-16 (all 3) fail.
+  - MU34 `writeSummary` throw propagates → RUN-17 fails.
+  - MU35 accept any SHA → RUN-14 fails.
+- No survivors.
+
+## Commits
+
+- `6c6cc8ef92cb2ecae18e835db821cedf5b675543` — `test(action): pin the working directory, the base checkout order and the comment author`.
+- `3fc063a5f0186a4314cc66e3e98d2186e1010161` — `measure(plan): record CI/CD Phase 2 fix round Red evidence`.
+- Resulting HEAD: `3fc063a5f0186a4314cc66e3e98d2186e1010161`.
+
+## Contract Green must provide
+
+`graphing-tools/action-github.ts`:
+- `GhComment` gains optional `user?: { login: string; type: string }`. `user` stays optional so a malformed row is skippable, never fatal.
+- `upsertComment` matches only rows whose trimmed body starts with the marker AND whose `user?.type` is `"Bot"`. Rows with a missing or non-numeric `id`, or a non-string body, are skipped; their ids never reach `updateComment`. Otherwise the GH-1 to GH-6 rules stand (per_page 100, 10-page cap, first match in list order, create on miss).
+
+`graphing-tools/action-run.ts`:
+- `RunEvent` keeps `{ repository, headRepoFullName, baseSha, headSha }`; both SHAs must match `/^[0-9a-f]{7,40}$/i`. A missing, malformed, or dash-led base or head SHA is exit 2 with zero CLI calls, zero client calls, and one `Usage:`-prefixed `setFailed`.
+- `RunDeps.runCli` result shape gains stderr: `(argv: string[], opts: { cwd: string }) => Promise<{ code: number; stdout: string; stderr: string }>`. `readFile` stays accepted and unused when `event` is supplied.
+- Cache miss order through the injected runner, all with `cwd` equal to the working directory: `["git", "checkout", "--detach", baseSha]`, then `[binaryPath, "scan", ".", baseDbPath]`, then `["git", "checkout", "--detach", headSha]` in a `finally` (also when the scan throws or exits non-zero, and the run still reports the scan failure as before), then `[binaryPath, "diff", baseDbPath, baseRef, "--json"]`. Cache hit: no checkout call and no scan call. The build is never a `runCli` call. A failing base checkout is exit 4 with one `setFailed` and no scan.
+- Scan and diff failure text carries the stderr: trimmed, every C0/C1 character escaped as `\uXXXX`, cut at 2000 characters, stdout used when stderr is empty. Thrown runners keep `Scan failed: <message>` / `Diff failed: <message>`.
+- Fork: summary text and `result.summary` equal the fork notice plus `"\n\n"` plus the full `buildImpactReport` body. A throwing `writeSummary` never rejects the run; the result is still reported.
+- Everything else from the round-1 contract stands (base-ref chain, exit codes, critical-path message, outputs, unknown failure outputs).
+- Reference path (scratch only): `/home/daniebo/.cache/repo-graph-scratch/p2r2-proof/graphing-tools/action-github.ts`, `.../action-run.ts`.
+
+## Strategy and spec deltas
+
+- spec.md C3: one paragraph on the entrypoint/YAML split (steps 2/4/5/6/7/8 vs step 1, cache, build, entrypoint call).
+- test-strategy.md: §7.4 Composite order, AC-4, AC-5, AC-6, MU30 receipt line reworded to the entrypoint ownership; new section `9.1 Phase 2 fix round`.
+- Flag for the orchestrator: MU26 to MU35 collide with the Phase 3 labels MU26 to MU41 in section 10. The fix round takes MU26 and up per the round brief; section 10 needs renumbering before Phase 3 Red.
+- Changed fixtures (spec-forced): event SHAs are 40-hex; RUN-4 diff assertion reads the hex base; GH-2, GH-3, GH-5 whitespace, GH-6, GH-1 cap markers gain the bot user.
+
+## Questions for the orchestrator
+
+- Renumber the section 10 MU26–MU41 labels before Phase 3 Red, or confirm the fix round keeps MU26–MU35 and Phase 3 moves.
+- Phase 3 entrypoint must resolve the working directory relative to the repo root (review wording); the run tests pin cwd passthrough only.
+
+MEASURE_AGENT_RESULT
+status: pass
+role: mid-red
+track: ci_cd_integration_20260528
+phase: Phase 2 — Comment upsert and run logic
+baseline_sha: ea416abde0294ee9d265ef740b70fa7127b2584a
+role_base_sha: ea416abde0294ee9d265ef740b70fa7127b2584a
+head_sha: 3fc063a5f0186a4314cc66e3e98d2186e1010161
+commits: 6c6cc8ef92cb2ecae18e835db821cedf5b675543 test(action): pin the working directory, the base checkout order and the comment author; 3fc063a5f0186a4314cc66e3e98d2186e1010161 measure(plan): record CI/CD Phase 2 fix round Red evidence
+tests: graphing-tools/action-github.test.ts (GH-1 to GH-8); graphing-tools/action-run.test.ts (RUN-1 to RUN-17, OUT-1 to OUT-3)
+red_command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts
+red_result: 36 pass, 20 fail (all 20 fail on named new-behavior assertions; old tests pass except the one permitted RUN-12 rewrite)
+typecheck: pass
+existing_set: 372 pass, 0 fail
+full_result: 1555 pass, 7 skip, 20 fail (all 20 in the two Phase 2 files; skip stays 7)
+remaining_failures: GH-7 GH-8 RUN-1 RUN-4 RUN-12 RUN-13 RUN-14 RUN-15 RUN-16 RUN-17 (20 tests: 7 github, 13 run)
+END_MEASURE_AGENT_RESULT

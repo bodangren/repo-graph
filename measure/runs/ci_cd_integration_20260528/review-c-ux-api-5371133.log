@@ -1,0 +1,60 @@
+Review C — user-facing contract — for track ci_cd_integration_20260528, phase "Phase 1 — Action core: inputs and report".
+Audited HEAD is 537113358d36bd7e38ec649e8d34628f92a42261 (role_base_sha = audited_head_sha = baseline_sha). phase_base_sha is c2fbb6fdd788c3e94ba320eaff7a56097a59d617. Route: minimax-cn-coding-plan/MiniMax-M3.1-Flash. HEAD was this sha at the start and at the end. The tracked tree was clean; the only untracked files were under measure/runs/. This is a report-only role. I changed no implementation, test, plan or registry file, and I made no commit. This is the re-review after the one allowed fix round (implementation 4b96724, tests fda7a5d, d657d86, 6b73412). The brief held no CONTEST item, so no finding is kept under that rule.
+
+WHAT THE PHASE SHIPS
+The diff c2fbb6f..5371133 adds graphing-tools/action-inputs.ts and graphing-tools/action-report.ts plus their tests. The input module reads six hyphenated INPUT_ keys, applies the defaults, parses the booleans and matches critical-path globs. The report module turns the shipped diff JSON into the Markdown PR comment and the two output strings. No HTTP route exists, so the contract under review is the Action input and output surface and the comment text.
+
+THE ROUTED ITEMS
+The Green fix round recorded dispositions B1=FIX; F1=FIX; F2=FIX; F3=FIX; N1=FIX; N2=FIX; N3=FIX; F4=FIX (measure/runs/ci_cd_integration_20260528/jr-green-6b73412.log:66). My three items were N1, N2 and N3. I checked each against the HEAD source and the rendered output.
+
+N1 withdrawn: the details block now holds a blank line after `</summary>`, a `| File | Status | Nodes | Edges |` header row and a delimiter row (action-report.ts:146-148). Pandoc renders the block as a real table in the modified, clean, all-null and truncated cases. The earlier raw-text render is gone.
+N2 withdrawn: an all-null PR gives `n/a` in the five metric rows, the line `Counts are unknown for all changed files.`, and outputs `{"nodesChanged":"unknown","edgesChanged":"unknown"}`. RP-15 passes.
+N3 withdrawn: the affected list holds one bullet per path. RP-16 passes and the probe body shows `src/api/router.ts` once.
+
+HOW I CHECKED IT
+I built the report bodies from the shipped diff JSON shape and rendered each with `pandoc -f gfm -t html`. The matcher probe extracts the pre-fix action-inputs.ts from commit 27a74b2 with `git show` and compares it with the HEAD module. Every bun run went through heavy-run.sh with TMPDIR under /home/daniebo/.cache/repo-graph-scratch/review-c-p1-5371133. I used no shell redirection and no tee.
+
+FINDINGS
+C1 [Blocker] a glob that starts with `*` never matches. The fix-round matcher in graphing-tools/action-inputs.ts:58-82 copies `previous[0]` into `current[0]` for the two globstar tokens only (line 60). The `star` branch (lines 68-70) does not copy it, so a `*` token at the start of a pattern cannot match the empty string at position 0 and never begins a match. The pre-fix file at 27a74b2 returns true for these pairs. Rationale: spec.md:26 requires the critical-path match to apply `*` through `globToRegexSource`, verify.ts:675 maps `*` to `[^/]*`, and test-strategy.md:130 states that `*` holds any text except `/`. A user who sets `fail-on-impact: true` with `critical-paths: "*.ts"` or `"**/*.ts"` gets no `setFailed` call for a root-level file that matches, so the configured gate stays silent. Fix direction: copy `previous[0]` into `current[0]` for the `star` token as well, and add a test for `*.ts` against `a.ts`.
+
+Probe. probe6 extracts graphing-tools/action-inputs.ts from 27a74b2 and compares it with the HEAD module. `*.ts` against `a.ts` gives old=true and new=false; `*.ts` against `index.ts` old=true new=false; `**/*.ts` against `a.ts` old=true new=false; `*` against `a.ts`, `index.ts`, `a.md` and `README.md` old=true new=false; `*.md` against `a.md` and `README.md` old=true new=false. Every other pair in the table agrees, and every difference loses a match. probe4 compares the pre-fix matcher with the HEAD matcher over 432 pairs: 8 differences, all with a glob that starts with `*`. The 24 focused tests pass, so no test covers this case. Review A reports the same defect as its N3 blocker and names the same line 60.
+
+C2 [Major] a warning that holds a pipe breaks the details table. `warningRow` at action-report.ts:91-95 leaves `|` raw, and the fix round put the warnings inside the table block that starts at line 147. GFM splits a table row on every raw pipe, so the warning line becomes a table row. Rationale: the diff warning for a stale file holds the path (diff.ts:457, :464, :469), so a file named `a|b.ts` gives a row whose text splits across the File, Status, Nodes and Edges columns. The rendered table then holds a row that is not a file, and the warning list is gone. Fix direction: escape `|` in the warning text, or put the warnings after a blank line.
+
+Probe. probe7 builds the body with the warning text that diff.ts emits for a stale file whose path holds a pipe. Pandoc renders a fourth table row whose cells read "- `Diff stale file a", "b.ts; counts: nodes added null, ...", an empty cell and an empty cell. The file rows themselves keep their pipe escaped and render as `a|b.ts`.
+
+C3 [Nit] the truncation notice joins the last warning bullet. `assembleBody` at action-report.ts:155-159 joins the rows with a newline and appends the notice without a blank line. Rationale: in a truncated body that keeps a warning, GFM reads the notice as a lazy continuation of that bullet, so the run-log link appears inside the warning item. Fix direction: put a blank line before the notice.
+
+Probe. probe3 writes the truncated bodies at maxLength 1200 and 5000. The render of trunc-1200.md shows the notice inside the last warning item. The render of trunc-5000.md shows the notice as its own paragraph, because the last row before it is a table row.
+
+THE REPORT LAYOUT
+Pandoc renders the modified body as four blocks: the marker as one hidden HTML comment, the heading, the metric table, the affected list, then the details block with a table and a warning list. The all-null body adds the line `Counts are unknown for all changed files.` as a paragraph. The clean body holds an empty details table. The 200-file body is 22,791 characters and needs no truncation. The cap holds: probe2 gives 91 characters at maxLength 200 and 300, 387 at 400, 471 at 500, 775 at 800, 1175 at 1200, 1983 at 2000 and 4975 at 5000, and the marker stays first with the notice present.
+
+The earlier N4 stays open and is not re-filed: a clean PR shows an empty details table and no "no code files changed" line. The second part of the earlier N5 stays open and is not re-filed: the truncation notice names no row count.
+
+THE INPUT CONTRACT
+IN-1 to IN-7 pass. The six hyphenated keys map, the defaults match the spec, `INPUT_BASE_REF` alone gives an empty baseRef, `GITHUB_BASE_REF` fills baseRef, `yes` and `1` throw `Usage: comment-on-pr must be true or false.`, and `TRUE ` and ` False` parse. The error text names the input and reads well. The matcher agrees with the pre-fix matcher on 54 of 54 pairs except the leading-`*` pairs in N8. The `**/` rule still differs from verify.ts, as Review A N3 recorded; the fix round kept that rule.
+
+TESTS
+TMPDIR=<scratch>/tmp through heavy-run.sh, `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts`: 24 pass, 0 fail, 245 expect() calls, 2 files.
+TMPDIR=<scratch>/tmp through heavy-run.sh, `bun test`: 1516 pass, 7 skip, 0 fail, 47249 expect() calls, 76 files.
+TMPDIR=<scratch>/tmp through heavy-run.sh, `bun run typecheck && bun run lint`: both exit 0.
+
+GATE
+`python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-5371133.json` prints `PASS: audit result is valid` and exits 0. The script help gives the flags `--role` and `--file` for the audit-result check, so the brief's `--repo`, `--track`, `--phase`, `--baseline`, `--result-file` and `--log-file` flags do not exist for this command.
+
+VERDICT
+FAIL at 5371133. The fix round landed the three routed items and the report now reads well in rendered GitHub Markdown. The blocker sits in the same fix round: the matcher rewrite for Review B F4 changed the match result for every glob that starts with `*`. That change breaks the pinned matcher semantics in spec.md:26 and test-strategy.md:130 and leaves a configured fail-on-impact gate silent on root-level files. Review A reports the same defect. Two nonblocking report defects stay. Route parity does not apply and I file no route item. No live-runner claim exists in this phase.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+commits: none (audit only; audited HEAD 5371133)
+tests_run: focused bun test action-inputs.test.ts action-report.test.ts = 24 pass, 0 fail; full bun test = 1516 pass, 7 skip, 0 fail; bun run typecheck and bun run lint = exit 0; seven probe scripts through heavy-run.sh; pandoc gfm render checks on nine report bodies; audit-result gate = PASS
+files_changed: measure/runs/ci_cd_integration_20260528/review-c-ux-api-5371133.json, measure/runs/ci_cd_integration_20260528/review-c-ux-api-5371133.log, measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe1.ts, probe2.ts, probe3.ts, probe4.ts, probe5.ts, probe6.ts, probe7.ts
+plan_updates: none (audit only)
+known_failures: one blocker, C1 a glob that starts with `*` never matches, so the fail-on-impact gate stays silent on root-level files; two nonblocking items, C2 a warning with a pipe breaks the details table, C3 the truncation notice joins the last warning bullet
+handoff: FAIL at 5371133. N1, N2 and N3 are withdrawn; the details block renders as a table, an all-null PR reports unknown counts, and the affected list has no duplicate. C1 is a blocker in the fix-round matcher rewrite at graphing-tools/action-inputs.ts:58-82: the `star` token does not copy `previous[0]` into `current[0]`, so a glob that starts with `*` never matches. The pre-fix file at 27a74b2 matched these pairs, and Review A reports the same defect as its N3 blocker. The spec at spec.md:26 and the strategy at test-strategy.md:130 pin `*` as any text except `/`. The fix is one line plus a test for `*.ts` against `a.ts`. C2 and C3 are nonblocking report layout defects in the same changed file. The orchestrator sends C1 to the user with the escalate_human recommendation. Route parity does not apply.
+END_MEASURE_AGENT_RESULT

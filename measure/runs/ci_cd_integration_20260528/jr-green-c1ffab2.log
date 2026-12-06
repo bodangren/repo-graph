@@ -1,0 +1,113 @@
+# Junior Green — CI/CD Integration, Phase 4 (docs, receipts, and gates)
+
+Role: jr-green. Track: ci_cd_integration_20260528. Phase: `Phase 4 — Docs, receipts, and gates`.
+Session: Green · P4 · ci_cd_integration.
+
+## Shas
+
+- phase_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+- role_base_sha: c1ffab2320959646d9e538ea4ead5db439994fb1 (HEAD at role start, tracked files clean)
+- implementation commit: 0b4fd816a5509f449c687224c3de4c1a23d1e5fd (0b4fd81) — `docs(action): add the CI/CD guide and the README pointer`
+- generated-facts commit: 5ef8456425260951eb267c682ac0076a0de664e2 (5ef8456) — `measure(generated): refresh after CI/CD Phase 4 Green`
+- plan-evidence commit: b3230712d56a1b9cf1b31c6914e197715f40a1ee (b323071) — `measure(plan): record CI/CD Phase 4 Green evidence`
+- final Green HEAD: b3230712d56a1b9cf1b31c6914e197715f40a1ee
+
+The committed Red change c198b4ab4217ddf81a28f3051b7a4ab89c2143e8 (c198b4a) sits inside phase_base_sha..HEAD. The Red test file stays unchanged.
+
+## What the role wrote
+
+- `docs/ci-cd.md`: the guide with the eight exact section headings (`## Add the action`, `## Install and build`, `## Cache, first pull request, and forks`, `## The impact report and the marker`, `## fail-on-impact and critical-paths`, `## Troubleshooting`, `## Security posture`, `## Verification status`) and every labeled line. The code-equal values are `1.3.14`, `<!-- repo-graph-impact -->`, `60000 characters`, `4096 MiB`, `repo-graph-<os>-<base-sha>`, and the five metric row labels. The `Later gate` paragraph holds the only live-gate wording. The guide holds no live claim and never says pull-request code does not execute.
+- `README.md`: one pointer line that starts with `docs/ci-cd.md`.
+- `measure/generated/architecture.json`: regenerated after the docs change.
+
+The prose is new. The Red reference at `/home/daniebo/.cache/repo-graph-scratch/p4-ref` was read for comparison only.
+
+## Command evidence
+
+Targeted Red command:
+
+    TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-docs.test.ts
+    24 pass, 0 fail, 382 expect() calls, 24 tests, 1 file, exit 0.
+
+Before the docs write, the same command gave 0 pass, 24 fail, exit 1. Every failure named its cause: the missing file `docs/ci-cd.md` or the README pointer count.
+
+EXISTING_SET (test-strategy.md section 2, 15 files) through heavy-run:
+
+    372 pass, 0 fail, 10663 expect() calls, 15 files, exit 0.
+
+Typecheck, compatibility check, and lint through heavy-run:
+
+    tsc --noEmit, exit 0.
+    tsc6 --noEmit, exit 0.
+    eslint graphing-tools/ .github/actions/repo-graph-action/entry.ts, 0 errors, 1 known warning, exit 0.
+
+Build:
+
+    bun run build, exit 0; the binary is ./bin/repo-graph.
+
+`bun run generate`: exit 0; it wrote `measure/generated/architecture.json`. Commit 5ef8456425260951eb267c682ac0076a0de664e2. `git diff --exit-code measure/generated/` exits 0 after the commit.
+
+`bun run check`: exit 1, only at its own doctor step. Its typecheck, typecheck:compat, lint, build, and generate steps pass. The generate step writes a new `generated_at` timestamp and a new self-size, so `measure/generated/architecture.json` differs from HEAD when doctor runs. This is the known artifact noted in `jr-green-affd911.log`. The working copy was restored to the committed artifact. Standalone `bun run doctor` then exits 0 with `=== Doctor passed ===`.
+
+FULL `bun test` through heavy-run:
+
+    1635 pass, 7 skip, 0 fail, 48158 expect() calls, 1642 tests, 80 files, exit 0.
+
+## Coverage receipt (R1, advisory 80 percent)
+
+`bun test --coverage` through heavy-run, exit 0. Per-file line coverage:
+
+- `graphing-tools/action-inputs.ts`: 100.00 (functions 100.00)
+- `graphing-tools/action-report.ts`: 100.00 (functions 100.00)
+- `graphing-tools/action-github.ts`: 100.00 (functions 100.00)
+- `graphing-tools/action-run.ts`: 95.19 (functions 100.00)
+- `.github/actions/repo-graph-action/entry.ts`: 68.65 (functions 77.78) — reported, outside the receipt list
+- All files: 95.97 lines.
+
+All four receipt modules are above the 80 percent advisory.
+
+## Mutation spot check on the Green files
+
+Scratch copy of the committed docs and the files the test reads, under `/home/daniebo/.cache/repo-graph-scratch/green-p4-mut`. Script: `/home/daniebo/.cache/repo-graph-scratch/green-p4-mutations.py`. 8 mutations, 8 killed, 0 survivors.
+
+- MU42 removes the cache and fork section and the README pointer. Killed: DOC-1 cache section, DOC-2 README pointer, DOC-3 cache key.
+- MU43 changes 4096 to 8192. Killed: DOC-3 memory limit.
+- MU44 adds `Verified on Windows and macOS`. Killed: DOC-4 no live claim.
+- MU92 removes the security posture section. Killed: DOC-1 security posture, DOC-5 trusted posture, DOC-5 persist-credentials and bunfig flag, DOC-5 .env residual.
+- MU93 removes the sha pin advice. Killed: DOC-1 Add the action, DOC-6 sha pin.
+- MU94 removes the later gate line. Killed: DOC-1 Verification status, DOC-4 named later-gate paragraph.
+- MU95 adds `Pull-request code never executes in the job`. Killed: DOC-5 no never-execute claim.
+- MU96 adds `The action posted on PR 42 last week`. Killed: DOC-4 no live claim.
+
+## Floor and open tasks
+
+The targeted command, EXISTING_SET, FULL, typecheck, compatibility check, lint, doctor, and build pass. `bun run check` exits 1 only at the doctor step of its own generate, as described above.
+
+`Receipts`, `Install the built binary and smoke-test the action steps`, and the Phase 4 User Manual Verification task stay `[ ]` for the Build session. The live runner receipt R4 stays a later gate; this guide makes no live claim.
+
+`measure/runs/` holds untracked audit logs from earlier roles. This role leaves them untouched. Tracked files are clean at final HEAD.
+
+No test defect found.
+
+## Dispositions
+
+dispositions: none
+
+    MEASURE_AGENT_RESULT
+    role: jr-green
+    status: pass
+    track: ci_cd_integration_20260528
+    phase: Phase 4 — Docs, receipts, and gates
+    baseline_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+    phase_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+    role_base_sha: c1ffab2320959646d9e538ea4ead5db439994fb1
+    head_sha: b3230712d56a1b9cf1b31c6914e197715f40a1ee
+    route: opencode/deepseek-v4.1-flash#high
+    commits: 0b4fd816a5509f449c687224c3de4c1a23d1e5fd docs(action): add the CI/CD guide and the README pointer; 5ef8456425260951eb267c682ac0076a0de664e2 measure(generated): refresh after CI/CD Phase 4 Green; b3230712d56a1b9cf1b31c6914e197715f40a1ee measure(plan): record CI/CD Phase 4 Green evidence
+    tests_run: targeted Red command 24 pass, 0 fail, exit 0; EXISTING_SET 372 pass, 0 fail, exit 0; typecheck exit 0; typecheck:compat exit 0; lint exit 0; doctor exit 0; FULL bun test 1635 pass, 7 skip, 0 fail, exit 0; build exit 0; bun run check exit 1 only at its own doctor step (fresh generated_at timestamp); coverage action-inputs 100.00, action-report 100.00, action-github 100.00, action-run 95.19, entry.ts 68.65; mutations MU42 MU43 MU44 MU92 MU93 MU94 MU95 MU96 killed, 0 survivors
+    files_changed: docs/ci-cd.md; README.md; measure/generated/architecture.json; measure/tracks/ci_cd_integration_20260528/plan.md
+    plan_updates: measure/tracks/ci_cd_integration_20260528/plan.md — the Phase 4 Red task is [x] with c198b4ab4217ddf81a28f3051b7a4ab89c2143e8 — c198b4a; the Phase 4 Green task is [x] with 0b4fd816a5509f449c687224c3de4c1a23d1e5fd — 0b4fd81 and the evidence; Receipts, Install, and User Manual Verification stay [ ]
+    known_failures: none in the gate commands. `bun run check` exits 1 at its own generate-then-doctor timestamp step; the committed artifact is fresh and standalone doctor passes.
+    dispositions: none
+    handoff: Green is complete for Phase 4 docs. The Committed Red test graphing-tools/action-docs.test.ts is unchanged. docs/ci-cd.md holds the eight contract sections, the code-equal values, the later-gate paragraph, and no live claim. README.md holds exactly one pointer line. Receipts, Install, and the User Manual Verification task stay open for the Build session; the role gate reports those open tasks, which is the expected blocked state. R4 stays a later gate.
+    END_MEASURE_AGENT_RESULT

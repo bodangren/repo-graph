@@ -1,0 +1,80 @@
+Measure Review A report — CI/CD Integration — GitHub Action
+Track: ci_cd_integration_20260528
+Phase: Phase 4 — Docs, receipts, and gates
+Role: review-a (session Review A · P4 · ci_cd_integration; model kimi-code-plan-cn/kimi-for-coding)
+phase_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+role_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+audited_head_sha: 671a959e87f9110614127960e02416644a5ab24d
+
+## Verdict
+
+PASS. The guide matches the code and the YAML on every statement probed. All
+eight mutations die on the named tests. The receipts R1 to R3 reproduce. The
+installed binary equals the built binary. Two nonblocking Nits.
+
+## Findings
+
+- F1 [Nit] review-a: the guide never documents the six inputs. It never says
+  a consumer-set base-ref has no effect (the entry step sets INPUT_BASE-REF
+  from github.event.pull_request.base.sha, action.yml:72; spec C1 line 21
+  names the wiring), and it never mentions working-directory. Probe:
+  review-a-probe-docs-671a959.ts INFO lines (both mentioned: false).
+- F2 [Nit] review-a: the docs tests leave four weak spots. (a) DOC-4's
+  live-claim list is three patterns, so a paraphrased live claim passes.
+  (b) DOC-3 reads the first document-wide labeled line and never checks the
+  prose against the labeled value. (c) The DOC-1 section checks for Security
+  posture and Verification status pass on a blank-only body (my MU94 run left
+  a blank body and DOC-1 did not fail). (d) The six inputs and the three
+  outputs are unpinned, so an invented input or a wrong default passes.
+
+## Gate evidence (all through the heavy wrapper)
+
+- HEAD: git rev-parse HEAD = 671a959e87f9110614127960e02416644a5ab24d.
+- Targeted: bun test graphing-tools/action-docs.test.ts: 24 pass, 0 fail,
+  382 expect() calls, exit 0.
+- FULL with coverage: bun test --coverage: 1635 pass, 7 skip, 0 fail, 48158
+  expect() calls, 80 files, exit 0 (matches the plan claim; A5 verified).
+- bun run typecheck, bun run typecheck:compat: exit 0. bun run lint: exit 0
+  with the documented entry.ts ignored-file warning. bun run build: exit 0.
+- Mutations on a scratch copy of the real files: MU42a DOC-1,DOC-3; MU42b
+  DOC-2; MU43 DOC-3; MU44 DOC-4; MU92 DOC-1,DOC-5; MU93 DOC-1,DOC-6; MU94
+  DOC-4; MU95 DOC-5; MU96 DOC-4. 8 mutations, 0 survivors.
+- Doc-claim probe: 12 PASS lines (cache key form, comment cap 60000, memory
+  limit 4096, marker, bun version 1.3.14, comment list cap 10 pages of 100,
+  exit codes 0/1/2/4, save after scan on a miss, workflow template substance,
+  fork rule, 10-minute timeout). The guide holds no sample snippet; it points
+  at .github/workflows/repo-graph.yml, whose substance the probe confirms.
+- R1 reproduced: action-inputs 100.00, action-report 100.00, action-github
+  100.00, action-run 95.19 (uncovered lines exactly the verify-notes list);
+  entry.ts 68.65 outside the receipt list.
+- R2 reproduced: 5000 files, 15000 nodes, 19948 edges, exit 0.
+- R3 reproduced: build exit 0; --version 0.1.0; small scan exit 0; small diff
+  exit 0 with JSON totals.
+- Installed binary: sha256 equals the built bin/repo-graph
+  (3fa60f8ddd35ab67e4350bcab6e0d2365b4739ae1a71efdd929123a6eccbd2c2) and
+  --version prints 0.1.0.
+- Unchanged: git diff 70d15b7..HEAD for the Phase 1 to 3 product files is
+  empty.
+- R4 stays an open later gate; the guide holds the later-gate paragraph and
+  no live claim.
+
+## Artifacts
+
+- Result JSON: measure/runs/ci_cd_integration_20260528/review-a-correctness-671a959.json
+- Mutation harness: measure/runs/ci_cd_integration_20260528/review-a-mutations-671a959.py
+- Doc probe: measure/runs/ci_cd_integration_20260528/review-a-probe-docs-671a959.ts
+- R3 probe: measure/runs/ci_cd_integration_20260528/review-a-probe-r3-671a959.ts
+- Scratch root: /home/daniebo/.cache/repo-graph-scratch/review-a-p3
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 4 — Docs, receipts, and gates
+commits: none
+tests_run: targeted 24 pass 0 fail exit 0; FULL with coverage 1635 pass 7 skip 0 fail exit 0; typecheck, typecheck:compat, lint, build pass; mutations MU42-MU44 and MU92-MU96: 8 killed, 0 survivors; doc-claim probe 12 PASS; R1 coverage 100.00/100.00/100.00/95.19; R2 scan 5000 files exit 0; R3 build, --version 0.1.0, small scan, small diff with JSON; installed binary sha256 equals the built binary
+files_changed: measure/runs/ci_cd_integration_20260528/review-a-correctness-671a959.json; measure/runs/ci_cd_integration_20260528/review-a-correctness-671a959.log; measure/runs/ci_cd_integration_20260528/review-a-mutations-671a959.py; measure/runs/ci_cd_integration_20260528/review-a-probe-docs-671a959.ts; measure/runs/ci_cd_integration_20260528/review-a-probe-r3-671a959.ts
+plan_updates: none
+known_failures: none
+handoff: verdict PASS. Two nonblocking Nits: F1 (the guide never documents the six inputs; a consumer-set base-ref has no effect and the guide never says so; working-directory is never mentioned) and F2 (four docs-test weak spots: a finite live-claim pattern list, prose never checked against the labeled values, two near-vacuous section checks, and the inputs and outputs unpinned). Result JSON at measure/runs/ci_cd_integration_20260528/review-a-correctness-671a959.json.
+END_MEASURE_AGENT_RESULT

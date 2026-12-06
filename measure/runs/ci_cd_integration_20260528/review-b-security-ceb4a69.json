@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 2 — Comment upsert and run logic",
+  "phase_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "role_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "baseline_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "audited_head_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "security_applicability": "applicable",
+  "status": "pass",
+  "summary": "Pass. F1 to F4 are fixed and withdrawn: the scan target is `.` (real CLI probe: apps/x exit 0, 2 base nodes, diff finds src/a.ts), only `user.type === \"Bot\"` comments match (human id 11 skipped, bot id 12 updated), the fork summary write cannot reject, and an id-less comment row is skipped. F5 remains deferred to tech-debt. New nonblocking items: the Bot-only identity leaves a PAT duplicate and a third-party-bot residual (F6), the SHA check trims but the checkout uses the raw value (F7), thrown and API error text is not escaped or cut (F8), workingDirectory is not resolved or contained (F9, fails closed), and the diff ref can be the base branch while the base DB is the base SHA (F10, a race). SHA validation rejects --orphan, HEAD;rm, main, 6-hex, 41-hex, and dash-led values with zero CLI calls; stderr is escaped and cut at 2000 with no token leak; the fork summary renders inert under pandoc (1 marker comment, 0 script, 0 link); a failed restore exits 4 and never reports success.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "The real-CLI probe shows apps/x exit 0 with 2 base nodes and a diff that finds src/a.ts (review-b-probe-realgit-ceb4a69.ts: APPS_X_EXIT 0, APPS_X_BASE_NODES 2); the base-ref race (F10) and the PAT duplicate (F6) are the remaining edges."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "RUN-12 to RUN-17 and GH-7 to GH-8 are real tests with mutations MU26 to MU35; the real-git probe and the 56-test run confirm the fixed behavior."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "`git diff 6c6cc8e..8710f4d --stat` changes only action-github.ts, action-run.ts, the two test files, and measure files; no unrelated production file changed."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Each withdrawal and each new finding cites a probe with a quoted result (review-b-probe-sha-ceb4a69.ts, review-b-probe-failures-ceb4a69.ts, review-b-probe-realgit-ceb4a69.ts) or a named test."
+    }
+  ],
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F6 [Major] review-b: the identity fix pins `user.type === \"Bot\"` (action-github.ts:28) but not the login, so a third-party bot or GitHub App comment whose body starts with the marker is still matched, and a PAT passed as `github-token` posts as `type: \"User\"` and never matches its own comment, so each run creates a duplicate. Evidence: GH-7 'creates when only a human marker comment exists' is the PAT shape; review-b-probe-identity-ea416ab.ts gives `A_UPDATED_ID 12` (the bot is updated, the human id 11 is not) and `E_UPDATED_ID undefined`. Rationale: nonblocking because the spec default is the workflow token (spec.md:23) and the duplicate is cosmetic, not a wrong report. Fix direction: document 'use the workflow token', or have the entrypoint pass the authenticated login and match `type === \"Bot\" || login === <login>`; the Phase 3 client must return `user: { login, type }`.",
+    "F7 [Nit] review-b: the SHA check trims the value (action-run.ts:134,141) but the checkout uses the raw value (action-run.ts:154,178), so a padded SHA passes validation and reaches git with spaces; review-b-probe-sha-ceb4a69.ts gives `padded EXIT 0 CLI 4 FIRST [\"git\",\"checkout\",\"--detach\",\"  <sha>  \"]`, and the checkout then fails closed. Fix: validate and pass the same trimmed value.",
+    "F8 [Nit] review-b: `failureDetail` escapes and cuts stderr (action-run.ts:52-61), but a thrown runner error and an API error message bypass it: review-b-probe-failures-ceb4a69.ts gives `THROWN_MSG \"Scan failed: boom\\n::error::pwned\"` and `API_MSG \"GitHub API failure: HttpError: 403\\n::error::pwned\"`. Rationale: `core.setFailed` escapes CR and LF, so no command injection when the Phase 3 entrypoint uses it, but the message length is unbounded; pass these through `failureDetail`.",
+    "F9 [Nit] review-b: `workingDirectory` is not validated or resolved (action-run.ts:149), and the checkout, scan, and diff run at that cwd; review-b-probe-realgit-ceb4a69.ts gives `PARENT_EXIT 4` (a `..` target fails closed) and `LINK_EXIT 4` (a symlink out of the workspace fails closed at the git checkout), while an absolute subdirectory gives `ABS_EXIT 0`. Rationale: the input is consumer-trusted and the report holds paths, not contents; the Phase 3 note at test-strategy.md:309 already asks the entrypoint to resolve the working directory against the repo root, so add a containment check there.",
+    "F10 [Nit] review-b: the base checkout and scan use `event.baseSha` (action-run.ts:154,171) but the diff uses `baseRef`, which defaults to the `GITHUB_BASE_REF` branch name (action-run.ts:130,206,63-69); RUN-4's fallback case pins `main` in the diff argv while the checkout uses the base SHA. If the base branch moves during the job, the diff ref and the base DB differ and the report can list base-branch drift. Spec C3 step 6 says `<base-sha>`. Fix: prefer `event.baseSha` for the diff, or pass the base SHA from the Phase 3 workflow."
+  ],
+  "evidence": [
+    "Provenance: `git rev-parse HEAD` = ceb4a692e754d1538877c15238aae7c1e68b2f38 = audited_head_sha at the start and after every probe; phase_base_sha = role_base_sha = baseline_sha = 89c14e91372211ed1664def903e481b4e6d7c68f. `git status --porcelain` shows no tracked change; every untracked path is a prior or current role artifact under measure/runs/ci_cd_integration_20260528/.",
+    "security_applicability = applicable. test-strategy.md:223 keeps Phase 2 security applicable (token use, fork guard, comment body escaping, no network in tests, no secret in the body), and section 9.1 adds the SHA, checkout, restore, identity, summary, and stderr rules. The fix diff 6c6cc8e..8710f4d changes action-github.ts, action-run.ts, and their tests.",
+    "Focused run through heavy-run: `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` -> 56 pass, 0 fail, 286 expect() calls, 2 files.",
+    "EXISTING_SET through heavy-run: 372 pass, 0 fail, 10663 expect() calls, 15 files. `bun run typecheck` and `bun run lint` -> exit 0.",
+    "F1 withdrawn: the scan target is `.` (action-run.ts:171) with the working directory as the cwd. review-b-probe-realgit-ceb4a69.ts (real git plus the real CLI) gives `APPS_X_EXIT 0`, `APPS_X_HEAD_AFTER true`, `APPS_X_BASE_NODES 2`, `APPS_X_CREATED 1`, `APPS_X_BODY_LEN 731`; the diff call carries the base SHA and cwd `apps/x`; RUN-12 pins `[binary, \"scan\", \".\", db]`. The absolute `apps/x` path also exits 0 with 2 nodes.",
+    "F2 withdrawn: only a `user.type === \"Bot\"` comment matches (action-github.ts:21-29), and GH-7 is green. review-b-probe-identity-ea416ab.ts (the prior probe, run against the new module) gives `A_RESULT updated`, `A_UPDATED_ID 12` (the bot comment, not the human id 11), `A_AUTHOR_CHECK_ABSENT false`, `D_UPDATED_ID 12`; the human-only and human-leading-whitespace cases create (`E_UPDATED_ID undefined`), and the userless row creates.",
+    "F3 withdrawn: the fork `writeSummary` sits in a try/catch that never rethrows (action-run.ts:256-260), and RUN-17 is green with `result.summary` still set.",
+    "F4 withdrawn: `isBotMarkerComment` requires a finite numeric `id` and a string `body` (action-github.ts:22-25), and GH-8 is green. review-b-probe-identity-ea416ab.ts gives `C_RESULT created`, `C_UPDATE_ID undefined` (no `updateComment(undefined, body)`).",
+    "F5 remains deferred, not a finding: measure/tech-debt.md:48 records 'The setFailed message carries a raw diff path, and a file name can hold a newline (B-F5): the Phase 3 entrypoint must use core-style escaping'. review-b-probe-failures-ceb4a69.ts confirms `CRITICAL_MSG \"repo-graph: critical impact in 1 path(s): src/evil\\n::error::pwned.ts\"`, `CRITICAL_RAW_NL true`.",
+    "F6 probe (review-b-probe-identity-ea416ab.ts and GH-7): the human comment id 11 is skipped and the bot id 12 is updated; a `type: \"User\"` comment is never matched, so a PAT run creates on every pass. The real client must return `user: { login, type }` (action-github.ts:5,21-28).",
+    "F7 probe (review-b-probe-sha-ceb4a69.ts): `dash-orphan`, `semicolon` (`HEAD;rm -rf /`), `ref-name` (`main`), `six-hex`, `forty-one-hex`, `dash-led-hex`, `empty`, `whitespace-only`, and `head-invalid` all give `EXIT 2 CLI 0`; `seven-hex` gives `EXIT 0 CLI 4 FIRST [\"git\",\"checkout\",\"--detach\",\"abcdef1\"]`; `eight-hex-ref` gives `FIRST [\"git\",\"checkout\",\"--detach\",\"deadbeef\"]`; `upper-forty` passes; `padded` gives `EXIT 0` with the raw padded argv. No value reaches git as an option.",
+    "F8 probe (review-b-probe-failures-ceb4a69.ts): `STDERR_ESCAPED_NL true`, `STDERR_ESCAPED_NUL true`, `STDERR_ESCAPED_ESC true`, `STDERR_RAW_NL false`, `CUT_LEN 2025`, `CUT_AT_2000 true`, `CUT_TAIL_ABSENT true`, `FALLBACK_MSG \"Scan failed with exit 4: scan failed\"`; `THROWN_RAW_NL true`, `API_RAW_NL true`.",
+    "No secret leak (review-b-probe-failures-ceb4a69.ts): scan, diff, unparsable JSON, and API failures all print `LEAK false`, and `ANY_LEAK false`; the probe sets `INPUT_GITHUB-TOKEN`, `GITHUB_TOKEN`, and `ACTIONS_RUNTIME_TOKEN` to marked values. The action modules hold no `console`, `process.env`, `fetch`, `http`, `net`, `child_process`, `spawn`, `exec`, `eval`, `new Function`, or `require` (grep exit 1).",
+    "F9 probe (review-b-probe-realgit-ceb4a69.ts): `PARENT_EXIT 4 FAILED true` with the head restored (`PARENT_HEAD_AFTER true`); `LINK_EXIT 4` with `LINK_FAILED [\"Checkout failed with exit 128: fatal: not a git repository ...\"]`; `ABS_EXIT 0` with `ABS_BASE_NODES 2`.",
+    "F10: the base checkout and scan carry `event.baseSha` (real probe `APPS_X_CALL [\"git\",\"checkout\",\"--detach\",\"<base>\"]`, `[\"bun\",\"scan\",\".\",...]`), while RUN-4's fallback case sets `GITHUB_BASE_REF: \"main\"` and asserts `main` in the diff argv; resolveBaseRef (action-run.ts:63-69) prefers the input and `GITHUB_BASE_REF` over `event.baseSha`.",
+    "Restore: `BASE_CHECKOUT_FAIL_EXIT 4 CALLS 1`; `RESTORE_FAIL_EXIT 4 FAILED true` with `RESTORE_FAIL_MSG \"Checkout failed with exit 1: restore failed\"` and `RESTORE_FAIL_SUCCESS false`; `RESTORE_THROW_EXIT 4`; `SCAN_THROW_EXIT 4 ORDER [checkout:<base>, scan, checkout:<head>]`; `SCAN_FAIL_RESTORE_EXIT 4 ORDER [checkout:<base>, scan, checkout:<head>]`. A failed restore cannot report success.",
+    "Fork summary neutralisation (review-b-probe-failures-ceb4a69.ts and pandoc): `FORK_EXIT 0`, `FORK_SUMMARY_EQUALS_REPORT true`, `FORK_CLIENT_CALLS none`; the hostile paths (`@evil/ping.ts`, `a|b.ts`, `<!--x.md`, `[l](u).md`) plus the hostile warning render as 1 HTML comment (the marker), 0 `<script`, 0 `<a `, 5 `<code>`, 2 escaped `&lt;!--x.md`. The summary uses the same `buildImpactReport` body as the comment.",
+    "A2 (consent-blind publish): not applicable. No test flips a draft to published; the comment holds no named subject. `grep -rn -iE 'consent|publish|draft'` finds only test-strategy.md:396 with `n/a`.",
+    "A6 (registry overstatement): no overstated security claim. `resolved` appears only at measure/tracks.md:33 (an unrelated track) and test-strategy.md:84 (`## 6. Resolved ambiguities`) and :309 (the Phase 3 brief note). verify-notes.md Phase 2 fix round records the real CLI, identity, fork summary, and restore results honestly; measure/tech-debt.md:48 records the deferred F5 and cap items.",
+    "Scope: `git diff 89c14e9..ceb4a69 --name-only` lists action-github.ts, action-run.ts, their tests, measure/generated/architecture.json, measure/tech-debt.md, plan.md, spec.md, test-strategy.md, and verify-notes.md. `git diff 6c6cc8e..8710f4d --stat` changes only the two production modules, the two tests, and measure files; no unrelated production file changed.",
+    "Rule notes: every bun run and the real-CLI probe ran through /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh with HEAVY_MEMORY_MAX=4G, CI=true, and TMPDIR=/home/daniebo/.cache/repo-graph-scratch. Probe scripts and the scratch git projects sit under measure/runs/ci_cd_integration_20260528/ and /home/daniebo/.cache/repo-graph-scratch/. No product, test, plan, or registry file was edited and no commit was made."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git log --oneline -8",
+    "git diff 89c14e91372211ed1664def903e481b4e6d7c68f..ceb4a692e754d1538877c15238aae7c1e68b2f38 --name-only; git diff 6c6cc8e..8710f4d --stat",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-docs.test.ts graphing-tools/contract.test.ts graphing-tools/cli.test.ts graphing-tools/repo-graph.test.ts graphing-tools/benchmark-cli.test.ts graphing-tools/verify.test.ts graphing-tools/verify-remediation.test.ts graphing-tools/verify-type-coverage.test.ts graphing-tools/include.test.ts graphing-tools/paths.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run typecheck && bun run lint\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 60 bun measure/runs/ci_cd_integration_20260528/review-b-probe-sha-ceb4a69.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 90 bun measure/runs/ci_cd_integration_20260528/review-b-probe-failures-ceb4a69.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 240 bun measure/runs/ci_cd_integration_20260528/review-b-probe-realgit-ceb4a69.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 60 bun measure/runs/ci_cd_integration_20260528/review-b-probe-identity-ea416ab.ts\"",
+    "pandoc -f gfm -t html /home/daniebo/.cache/repo-graph-scratch/rg-review-b-ceb-VbwXiF/summary.md -o /home/daniebo/.cache/repo-graph-scratch/review-b-ceb/summary.html",
+    "grep -nE \"child_process|spawn|exec\\(|require\\(|fetch\\(|http|net\\.|process\\.env|console\\.|eval\\(|new Function\" graphing-tools/action-github.ts graphing-tools/action-run.ts",
+    "grep -rn -iE 'consent|publish|draft' measure/tracks/ci_cd_integration_20260528/*.md measure/tracks.md; grep -n -i 'resolved' measure/tracks.md measure/tracks/ci_cd_integration_20260528/*.md",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-b-security --file measure/runs/ci_cd_integration_20260528/review-b-security-ceb4a69.json"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-b-security-ceb4a69.json",
+    "measure/runs/ci_cd_integration_20260528/review-b-security-ceb4a69.log",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-sha-ceb4a69.ts",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-failures-ceb4a69.ts",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-realgit-ceb4a69.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": []
+}

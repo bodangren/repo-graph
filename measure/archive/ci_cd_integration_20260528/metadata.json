@@ -1,0 +1,15 @@
+{
+  "track_id": "ci_cd_integration_20260528",
+  "type": "feature",
+  "status": "done",
+  "lane": "light",
+  "created_at": "2026-05-28T00:00:00Z",
+  "updated_at": "2026-12-07",
+  "description": "CI/CD Integration — GitHub Action that reuses the shipped repo-graph diff against the base ref and comments a dependency impact report on PRs",
+  "estimated_tasks": 15,
+  "actual_tasks": 32,
+  "deviation_notes": "PM light lane: one Red/Green pass per phase, one review pass per phase, at most one fix round, then phase and final acceptance; heavy commands in heavy-run.sh. Spec review round 1 failed with 5 blockers and the edits were applied (Option A: reuse the shipped diff verb; Path A: build on the runner). Closeout 2026-12-07: final acceptance passed at 94dd53d. Phase acceptance passed at 89c14e9, ceb4a69, 70d15b7, and 17d257d. The light lane ran no adversarial round. R4 stays open as deferred:public in plan.md. The RUN-12 safe child working directory stays open in measure/tech-debt.md.",
+  "completed": "2026-12-07",
+  "completed_at": "2026-12-07",
+  "closure": "Closed 2026-12-07 with status done. All 32 non-deferred plan tasks carry commit SHA evidence. R4 remains open as a deferred:public human-gated task. The RUN-12 debt remains open in measure/tech-debt.md. Neither open item reads as done."
+}

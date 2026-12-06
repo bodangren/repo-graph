@@ -1,0 +1,119 @@
+# Mid Red fix round — CI/CD Integration, Phase 4 (docs, receipts, and gates)
+
+Role: mid-red fix round (r2). Track: ci_cd_integration_20260528. Phase: `Phase 4 — Docs, receipts, and gates`.
+
+## Shas
+
+- role_base_sha (HEAD at the start of the role): 671a959e87f9110614127960e02416644a5ab24d
+- phase_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+- test commit: fecbb88b033be37fd42a4248c8a9537e5fb00ab4 (fecbb88) — `test(action): pin the true token residual, the render-safe values and the input reference`
+- plan commit: f8cabab62de422fb25d113d476d667f7b230bca2 (f8cabab) — `measure(plan): record CI/CD Phase 4 fix round Red evidence`
+- head_sha after the last commit: f8cabab62de422fb25d113d476d667f7b230bca2
+
+## Why this round exists
+
+Review B FAILED at 671a959 with blocker F9: `docs/ci-cd.md:88` claims no token is reachable because `runProcess` drops `/TOKEN/i` variables, but a probe through the real `runProcess` recovers the token from `/proc/$PPID/environ`. Review C FAILED with blocker F1: three labeled values render invisible in GFM because raw `<sha>`, `<os>`, `<base-sha>`, and `<!-- ... -->` text is parsed as tags and a comment. Review A passed with nits F1 (inputs and outputs unpinned) and F2 (weak spots). This round rewrites two assertions and adds three tests. It changes no docs and no production code.
+
+## What the role wrote
+
+`graphing-tools/action-docs.test.ts` now holds 27 tests: DOC-1 (10), DOC-2 (1), DOC-3 (6), DOC-4 (2), DOC-5 (4), DOC-6 (2), DOC-7 (1), DOC-8 (1), DOC-9 (1). Two assertion rewrites, each permitted and each named here: DOC-5 no longer pins the `no token` fact (Review B F9 proves the claim overstated), and DOC-3 reads the Marker and the Cache key from inside a code span through the new `firstCodeSpan` helper (Review C F1 proves raw angle brackets render invisible). The equality with the code is not weakened: the span text must equal the constant.
+
+New helpers: `OVERSTATED_TOKEN_CLAIMS`, `ALL_LABELS`, `visibleProse` (strips fenced blocks and inline code spans), `firstCodeSpan`, and `actionSectionIds` (parses the input and output ids from `action.yml`, never hard-coded).
+
+`test-strategy.md` changes: the section 11 DOC-5 row now states the true wording, and a new section 11.1 (`Phase 4 fix round`) pins DOC-7 to DOC-9 with mutations MU97 to MU103. MU97 is the next free id after MU96. `spec.md` needs no change: C3 line 98 states that the runner drops token variables from the child environment, which is accurate; the overstatement was docs-only.
+
+## Command evidence
+
+Red command:
+
+    TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-docs.test.ts
+    21 pass, 6 fail, 385 expect() calls, 27 tests, 1 file, exit 1.
+
+The 6 failures are the 3 rewritten assertions (DOC-3 Marker, DOC-3 Cache key, DOC-5 residual) and the 3 new tests (DOC-7, DOC-8, DOC-9). Each names its cause: `Expected: "<!-- repo-graph-impact -->", Received: null`; `Expected: "repo-graph-<os>-<base-sha>", Received: null`; `not /no token is reachable/i`; the missing backtick on the raw Action reference; the missing `` `base-ref` ``; the missing repair verb.
+
+Typecheck:
+
+    TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun run typecheck"
+    tsc --noEmit, exit 0.
+
+EXISTING_SET (test-strategy.md section 2, 15 files) through heavy-run: 372 pass, 0 fail, 10663 expect() calls, exit 0.
+
+FULL `bun test` through heavy-run: 1632 pass, 7 skip, 6 fail, 48161 expect() calls, 1645 tests, 80 files, exit 1. Every failure sits in `graphing-tools/action-docs.test.ts`. The baseline at 671a959 was 1635 pass, 7 skip, 0 fail; 1635 minus the 24 old tests plus the 21 passing tests is 1632, so no other test broke and the skip count stays 7.
+
+The file changes no exit code: the reference copy below gives 27 pass, 0 fail, exit 0.
+
+## Reference copies
+
+The reference copy of the committed tree sits at `/home/daniebo/.cache/repo-graph-scratch/p4r2-ref` (node_modules symlinked). It holds a reference `docs/ci-cd.md` fix with the Green wording below. All 27 tests pass there with exit 0.
+
+The committed copy sits at `/home/daniebo/.cache/repo-graph-scratch/p4r2-code`. It holds the committed docs without the fix. The 6 new and rewritten tests fail there with the named assertions, and the other 21 pass.
+
+The mutation script sits at `/home/daniebo/.cache/repo-graph-scratch/p4r2-mutations.py`.
+
+## Contract for Green
+
+Green edits `docs/ci-cd.md` only. The test file stays unchanged.
+
+### Token residual (DOC-5)
+
+- The guide holds no banned claim anywhere: `no token is reachable`, `credential-less` (or `credential less`), `token is safe from`, `token is isolated from`, `no token can reach`.
+- The `Pull-request .env residual` labeled line states all ten facts: `.env`, `GIT_CONFIG_GLOBAL`, `core.fsmonitor`, `runProcess`, `/proc`, `parent`, `Linux`, `same-repo`, `not isolated`, `no token variable`.
+- The reference wording is: the child environment holds no token variable because `runProcess` drops every variable whose name matches `/TOKEN/i`, but injected child code can read the parent process environment through `/proc` on Linux, so the token is not isolated from a same-repo pull request; a committed config can set `core.fsmonitor`, which git then runs as a hook.
+- The `Later fix` labeled line keeps `safe child working directory`.
+
+### Render safety (DOC-7)
+
+- Every labeled value that holds `<` or `>` sits inside a backtick code span. This covers the `Action reference` value (the `@<sha>` trailer), the `Cache key` value, and the `Marker` value. The reference form wraps the whole value: `` `bodangren/repo-graph/.github/actions/repo-graph-action@<sha>` ``, `` `repo-graph-<os>-<base-sha>` ``, `` `<!-- repo-graph-impact -->` ``.
+- The visible guide (fenced blocks and code spans removed) holds no `<` followed by a letter, slash, or bang.
+- The DOC-3 equality is not weakened: the text inside the code span must equal the `MARKER` constant and the cache key form exactly.
+
+### Inputs and outputs (DOC-8)
+
+- The guide names all six input ids and all three output ids, each inside a code span: `` `base-ref` ``, `` `working-directory` ``, `` `github-token` ``, `` `comment-on-pr` ``, `` `fail-on-impact` ``, `` `critical-paths` ``, `` `nodes-changed` ``, `` `edges-changed` ``, `` `impact-report` ``.
+- One line holds both `base-ref` and `no effect`. The reference sentence is: "A consumer-set `base-ref` has no effect, because the entry step sets it from the pull-request base sha."
+- The reference layout adds `Inputs:` and `Outputs:` labeled lines under `## Add the action`; Green may place the ids elsewhere as long as each id sits in a code span.
+
+### Repair clauses (DOC-9)
+
+- The `Memory stop` labeled line names `REPO_GRAPH_MAX_RSS_MB` and a repair verb (`raise` or `narrow`). The reference clause is: "raise the limit in the job env or narrow the scan scope."
+- The `Failed base checkout` labeled line names `base sha`, `before the scan`, and `fetch-depth: 0`. The reference clause is: "keep fetch-depth: 0 so the base commit is present."
+
+### Everything else stays
+
+All DOC-1, DOC-2, DOC-4, DOC-6, and remaining DOC-3 and DOC-5 pins stay as the mid-red log `mid-red-c1ffab2.log` states. Green must not reintroduce the overstated sentence. ASD-STE100 line splits, DOC-4 tightening, and the blank-body weak spots go to tech-debt, not to Green.
+
+## Mutation receipts
+
+Each mutation runs on the reference copy, then the copy is rebuilt. Every mutation dies on a named test. No survivor.
+
+- MU97 restores the overstated `no token is reachable` sentence. Killed: DOC-5 residual.
+- MU98 drops the `core.fsmonitor` mention. Killed: DOC-5 residual.
+- MU99 unwraps the cache key code span into raw angle brackets. Killed: DOC-3 Cache key, DOC-7 render.
+- MU100 drops the `` `working-directory` `` id. Killed: DOC-8 inputs and outputs.
+- MU101 removes the consumer-set `base-ref` sentence. Killed: DOC-8 inputs and outputs.
+- MU102 removes the memory-stop repair verb. Killed: DOC-9 repair clauses.
+- MU103 removes `fetch-depth: 0` from the failed-base-checkout entry. Killed: DOC-9 repair clauses.
+
+## Remaining failures
+
+The 6 Red failures are the expected fix-round Red state. Green fixes the guide prose. Green leaves the test file unchanged. Green must reach 27 pass, 0 fail on the Red command, keep EXISTING_SET at 372 pass, keep FULL at 7 skip with 0 fail, and keep typecheck green.
+
+The live runner receipt (R4) stays a later gate. Nothing in this log claims a live run.
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: ci_cd_integration_20260528
+phase: Phase 4 — Docs, receipts, and gates
+baseline_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+role_base_sha: 671a959e87f9110614127960e02416644a5ab24d
+head_sha: f8cabab62de422fb25d113d476d667f7b230bca2
+route: opencode-go/muse-spark-1.3-contributor#high
+commits: fecbb88b033be37fd42a4248c8a9537e5fb00ab4 test(action): pin the true token residual, the render-safe values and the input reference; f8cabab62de422fb25d113d476d667f7b230bca2 measure(plan): record CI/CD Phase 4 fix round Red evidence
+tests_run: bun test graphing-tools/action-docs.test.ts — 21 pass, 6 fail, exit 1; bun run typecheck — exit 0; EXISTING_SET — 372 pass, 0 fail; FULL bun test — 1632 pass, 7 skip, 6 fail, every failure in graphing-tools/action-docs.test.ts; reference scratch — 27 pass, 0 fail, exit 0; mutations MU97 to MU103 — 7 killed, 0 survived
+files_changed: graphing-tools/action-docs.test.ts; measure/tracks/ci_cd_integration_20260528/plan.md; measure/tracks/ci_cd_integration_20260528/test-strategy.md
+plan_updates: measure/tracks/ci_cd_integration_20260528/plan.md — the Phase 4 fix round Red task stays [~] with the test commit fecbb88b033be37fd42a4248c8a9537e5fb00ab4 — fecbb88 and the Red evidence; test-strategy.md — the section 11 DOC-5 row amended to the true wording and a new section 11.1 with DOC-7 to DOC-9 and MU97 to MU103
+known_failures: 6 expected fix-round Red failures — rewritten DOC-3 Marker, rewritten DOC-3 Cache key, rewritten DOC-5 residual, new DOC-7 render, new DOC-8 inputs and outputs, new DOC-9 repair clauses
+dispositions: none
+handoff: Green edits docs/ci-cd.md only. The residual line states the ten facts (.env, GIT_CONFIG_GLOBAL, core.fsmonitor, runProcess, /proc, parent, Linux, same-repo, not isolated, no token variable) and the guide holds no banned claim (no token is reachable, credential-less, token is safe from, token is isolated from, no token can reach). Every labeled value with angle brackets sits in a code span (Action reference, Cache key, Marker) and the visible guide holds no raw tag. The guide names all six input ids and three output ids in code spans, with one line holding base-ref and no effect. The memory-stop entry names a repair verb (raise or narrow) and the failed-base-checkout entry names fetch-depth: 0. The reference at /home/daniebo/.cache/repo-graph-scratch/p4r2-ref is a working spec-conformant guide. Green must make all 27 action-docs tests pass, keep EXISTING_SET at 372 pass, keep FULL at 7 skip with 0 fail, and keep typecheck green. Do not change the test file.
+END_MEASURE_AGENT_RESULT

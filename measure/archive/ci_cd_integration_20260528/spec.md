@@ -127,9 +127,9 @@ A docs contract test modeled on `diff-docs.test.ts` pins the guide.
 - [ ] Referenced action runs on a PR (live runner receipt — a documented later gate that needs a GitHub remote; not claimed done).
 - [ ] A real comment posts, and a re-push on synchronize updates it (live runner receipt — same gate).
 - [ ] Windows and macOS runs (live runner receipt — same gate).
-- [ ] Offline: the report body, input parsing, marker upsert, critical-path rule, fork detection, and the cache-miss path pass in `bun test` with a fake client and injected env.
-- [ ] `fail-on-impact: true` calls `setFailed` with the matched paths when a changed file or dependent file matches `critical-paths`.
-- [ ] `bun test` reports 0 failures.
+- [x] Offline: the report body, input parsing, marker upsert, critical-path rule, fork detection, and the cache-miss path pass in `bun test` with a fake client and injected env.
+- [x] `fail-on-impact: true` calls `setFailed` with the matched paths when a changed file or dependent file matches `critical-paths`.
+- [x] `bun test` reports 0 failures.
 
 ---
 

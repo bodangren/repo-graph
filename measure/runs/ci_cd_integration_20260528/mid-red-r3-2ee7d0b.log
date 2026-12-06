@@ -1,0 +1,49 @@
+Measure Mid Red note — CI/CD Integration — GitHub Action
+Track: ci_cd_integration_20260528
+Phase: Phase 3 — Packaging: action, workflow, and wiring
+Role: mid-red (r3 test-defect fix)
+Route used: opencode/deepseek-v4.1-flash#high
+role_base_sha: 6b2c8c915be5f0508a42c073065fa3dbd83b66b5
+head_sha: 2ee7d0b2f86e7d503086fdceaf53f2f9cfe6844d
+
+## Defect
+
+EN-14 saved `process.exitCode` (undefined in a test run) and restored it as undefined in `finally`. The real `core.setFailed` sets the code to 1. Bun keeps 1, so the file and FULL exited 1 although all tests passed. HEAD and the scratch reference both reproduced it: 36 pass, 0 fail, exit 1.
+
+## Fix
+
+EN-14 now restores `previousExitCode ?? 0`, so the process exit code is 0 when all tests pass. No assertion changed. EN-14 is the only test that touches `process.exitCode`.
+
+## Evidence
+
+- HEAD before the fix: 36 pass, 0 fail, exit 1.
+- Reference before the fix: 36 pass, 0 fail, exit 1.
+- HEAD after the fix: 36 pass, 0 fail, exit 0; `bun run typecheck` exit 0.
+- Reference after the fix: 36 pass, 0 fail, exit 0.
+- Mutations MU81 to MU91 on the fixed reference: 11 killed, 0 survived. MU88 (double escape) still kills EN-7 and EN-14. MU87 kills EN-12; MU89 kills EN-13; MU90 kills AC-19; MU91 kills EN-10 (and EN-11 fires).
+- EXISTING_SET (15 files): 372 pass, 0 fail, exit 0.
+- FULL: 1,611 pass, 7 skip, 0 fail, 47,776 expect() calls, 79 files, exit 0.
+
+## Commits
+
+- 2ee7d0b2f86e7d503086fdceaf53f2f9cfe6844d — test(action): restore the process exit code in the entrypoint failure test
+
+Range 6b2c8c915be5f0508a42c073065fa3dbd83b66b5..2ee7d0b2f86e7d503086fdceaf53f2f9cfe6844d changed one path: `graphing-tools/action-contract.test.ts`. `plan.md` is unchanged.
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: ci_cd_integration_20260528
+phase: Phase 3 — Packaging: action, workflow, and wiring
+baseline_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+role_base_sha: 6b2c8c915be5f0508a42c073065fa3dbd83b66b5
+head_sha: 2ee7d0b2f86e7d503086fdceaf53f2f9cfe6844d
+route: opencode/deepseek-v4.1-flash#high
+commits: 2ee7d0b2f86e7d503086fdceaf53f2f9cfe6844d test(action): restore the process exit code in the entrypoint failure test
+tests_run: bun test graphing-tools/action-contract.test.ts — 36 pass, 0 fail, exit 0; bun run typecheck — exit 0; EXISTING_SET — 372 pass, 0 fail, exit 0; FULL — 1611 pass, 7 skip, 0 fail, exit 0; reference — 36 pass, 0 fail, exit 0; mutations MU81 to MU91 — 11 killed, 0 survived
+files_changed: graphing-tools/action-contract.test.ts
+plan_updates: none; plan.md is unchanged
+known_failures: none
+dispositions: the EN-14 exit-code restore defect is fixed; the test defect was real and is corrected without a weakened assertion
+handoff: the test file exits 0. Green's implementation at 0a3f3b6 satisfies all 36 action-contract tests. Phase 3 fix-round verification is the next step.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "role": "final-acceptance",
+  "track": "ci_cd_integration_20260528",
+  "phase": "track",
+  "status": "pass",
+  "summary": "Final acceptance passes at 94dd53dc1f172a21c34488380f564be1871120a3 for track ci_cd_integration_20260528 on baseline c2fbb6fdd788c3e94ba320eaff7a56097a59d617. Exactly one passing phase-acceptance result exists per phase (P1 89c14e9, P2 ceb4a69, P3 70d15b7, P4 17d257d), each baseline is an ancestor of its audited HEAD, and every audited HEAD is an ancestor of the current HEAD. All 32 plan tasks are [x] with a 7-character sha that resolves. The three configured gates pass at this HEAD through heavy-run: lint exit 0, typecheck plus compat plus build plus doctor all exit 0, bun test 1638 pass, 7 skip, 0 fail across 80 files, matching plan.md line 94. A5, A6, and A9 pass. R4 and the RUN-12 safe-child-cwd debt stay open and nothing claims them done. The two later commits after the last audited HEAD (4b1b6e8, 94dd53d) are record-only (plan wording, two tech-debt rows, generated artifact) and were audited at file level under the PM brief's written disclosure; this coverage basis is recorded as nonblocking FA1 for the closeout registry note.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "FA1 [Nit] final-acceptance: the path-diff between the latest audited HEAD 17d257d and current HEAD 94dd53d lists two track paths that are not plan or evidence files: measure/tech-debt.md and measure/generated/architecture.json. The two later commits are record-only and were audited at file level here (4b1b6e8: plan.md line 85 'generate step' to 'doctor step' plus two tech-debt rows; 94dd53d: generated artifact refresh only), under the PM brief's written disclosure (run_id 8595). Rationale: the strict coverage rule lists only plan and evidence files, so the closeout registry note must state this coverage basis, as the git_diff_mode_20260716 precedent did at measure/tracks.md:84.",
+    "FA2 [Nit] final-acceptance: spec.md acceptance boxes for the three met criteria (offline fake-client tests, fail-on-impact setFailed, bun test 0 failures) stay unchecked although the work proves them; only the three live-runner boxes are open by design. Rationale: under-claiming, not over-claiming; the closeout should tick the three met boxes or state their state in the registry note.",
+    "FA3 [Nit] final-acceptance: R4 has no [b] deferred-owner line in plan.md (Phase 4 acceptance F5); it lives in the Receipts task text, verify-notes.md, the three open spec boxes, and the guide's later-gate paragraph. Rationale: the closeout step should add the [b] line with an owner when it updates the plan and registry."
+  ],
+  "evidence": [
+    "git rev-parse HEAD gives 94dd53dc1f172a21c34488380f564be1871120a3; git status --porcelain shows only untracked measure/runs/ artifacts, and the tracked tree is clean before and after every gate.",
+    "Baseline: git log --follow -- measure/tracks/ci_cd_integration_20260528/plan.md shows c2fbb6f 'measure(plan): record CI/CD strategy evidence' as the first track-work commit (3cbb2fa created the folder); the brief pins c2fbb6f minus nothing else. Baseline used: c2fbb6fdd788c3e94ba320eaff7a56097a59d617.",
+    "Ancestry: git merge-base --is-ancestor passes for c2fbb6f->89c14e9, c2fbb6f->ceb4a69, c2fbb6f->70d15b7, c2fbb6f->17d257d, c2fbb6f->HEAD, 89c14e9->ceb4a69, 89c14e9->70d15b7, 89c14e9->17d257d, ceb4a69->70d15b7, ceb4a69->17d257d, 70d15b7->17d257d, 17d257d->HEAD.",
+    "Phase results: phase-acceptance-p1-89c14e9.json (pass, baseline c2fbb6f, audited 89c14e9), phase-acceptance-p2-ceb4a69.json (pass, baseline 89c14e9, audited ceb4a69), phase-acceptance-p3-70d15b7.json (pass, baseline ceb4a69, audited 70d15b7), phase-acceptance-p4-17d257d.json (pass, baseline 70d15b7, audited 17d257d). Each has empty blocking_findings and empty violation arrays.",
+    "Path-diff command: git diff --name-only 17d257d53bac5e03534925a530f8899fad0b5e3a HEAD; output: measure/generated/architecture.json, measure/tech-debt.md, measure/tracks/ci_cd_integration_20260528/plan.md. plan.md is a plan file. Track-path sorting: git log c2fbb6f..94dd53d --format='%H|%s|%b' piped to grep -ci track_id gives 0, so every one of the 108 commits belongs to this track and tech-debt.md plus the generated artifact are track paths changed by track commits.",
+    "Path-diff command: git show --stat --oneline 4b1b6e8; output: measure/tech-debt.md (4 lines changed) and measure/tracks/ci_cd_integration_20260528/plan.md (2 lines changed). git show 4b1b6e8 content: plan.md line 85 changes 'generate step' to 'doctor step'; the two tech-debt rows add the N11 not-covered note and the DOC-4 later-gate-paragraph note. Path-diff command: git show --stat --oneline 94dd53d; output: measure/generated/architecture.json only (63 insertions, 3 deletions: fresh generated_at, file sizes, new run-file entries). No product, test, or spec path changes after 17d257d.",
+    "Plan tasks: awk over plan.md task lines gives 32 '[x] Task:' lines and 0 others; every line's last token is a 7-character sha; git rev-parse over the 32 short shas returns 32 full 40-hex commits and 0 non-sha lines.",
+    "Scope: git diff --stat c2fbb6f..HEAD -- graphing-tools/ .github/ package.json tsconfig.json bun.lock docs/ README.md lists exactly the 18 planned product paths (four action modules plus tests, action-contract.test.ts, action-docs.test.ts, action.yml, entry.ts, repo-graph.yml, README pointer, bun.lock, docs/ci-cd.md, package.json, tsconfig.json). git diff --stat c2fbb6f..HEAD -- graphing-tools/diff.ts graphing-tools/verify.ts graphing-tools/contract.ts graphing-tools/include.ts is empty: the protected modules are unchanged across the whole track.",
+    "PROJECT_LINT through heavy-run: bun run lint exits 0 with one warning, 'File ignored because no matching configuration was supplied' for .github/actions/repo-graph-action/entry.ts, the documented residual covered by tsc --noEmit.",
+    "PROJECT_CHECKS through heavy-run: bun run typecheck, bun run typecheck:compat, bun run build, and bun run doctor all exit 0; doctor prints '=== Doctor passed ===' including the generated docs freshness check, which validates the refreshed measure/generated/architecture.json of commit 94dd53d.",
+    "PROJECT_TESTS through heavy-run: bun test gives 1638 pass, 7 skip, 0 fail, 48216 expect() calls, 1645 tests across 80 files in 186.06 s, exit 0. This equals plan.md:94 and the Phase 4 acceptance receipt at 17d257d, so the later record commits changed no test outcome.",
+    "A5: grep -nE 'PASS=[0-9]+.*FAIL=0|all checks pass|all tests pass' plan.md finds no hit. The current-HEAD claims at plan.md:94 (docs test 27 pass; EXISTING_SET 372 pass; FULL 1638 pass, 7 skip, 0 fail; gates exit 0; doctor exit 0) match my fresh runs. plan.md:85 now says 'bun run check exits 1 only at its own doctor step', matching the Phase 4 acceptance receipt and the brief's known-artifact note; the historical counts on lines 82, 85, and 91 bind to named earlier commits.",
+    "A6: measure/tracks.md line 104-105 holds only the track description with the [~] marker and no adversarial or resolved claim; the archived-track notes at lines 84, 89, and 94 describe their own light-lane history and match their recorded state.",
+    "A9: no tests/ directory exists in the repository; grep -rn 'measure/archive' over graphing-tools/ and .github/ gives no hit.",
+    "R4 not claimed: docs/ci-cd.md:106 reads 'Later gate: The live runner receipt stays a later gate. This guide reports no live run.'; verify-notes.md section R4 reads 'R4 is not claimed.'; the plan Receipts task reads 'R4 stays an open later gate.'; spec acceptance boxes 1 to 3 say 'not claimed done'.",
+    "RUN-12 not claimed: the measure/tech-debt.md row of 2026-12-06 holds the safe-child-working-directory item OPEN with 'the fix must land before anyone outside our repositories uses the Action'; docs/ci-cd.md Security posture states the residual (no token variable in the child, /proc readable by injected child code on Linux, token not isolated from a same-repo pull request) and names the safe child working directory as the later fix. No document claims the fix done.",
+    "Whole track works together: the 1638 passing tests include the contract test that pins action.yml, the workflow template, and the entry wiring (36 tests), the four action-module test files (119 tests), and the docs contract test that pins docs/ci-cd.md and the README pointer (27 tests); bun run build compiles the binary with --no-compile-autoload-bunfig and doctor passes, so the four modules, action.yml, entry.ts, the workflow, docs/ci-cd.md, and the README pointer are consistent at this HEAD.",
+    "Spec acceptance criteria: the offline criterion is met by the action tests with a fake client and injected env inside the 1638; fail-on-impact setFailed is pinned by RUN-6 and RUN-7; bun test reports 0 failures. The three live-runner criteria are explicitly later-gated by design and are not claimed.",
+    "Closeout readiness: no non-deferred plan tasks remain (32/32 [x]); completed tasks carry resolving sha evidence; plan text honest (A5); bash measure/doctor.sh exits 0 via bun run doctor; the configured project gates pass.",
+    "bun run check was not run by this role: it is not a gate, and its generate step dirties the tracked measure/generated/architecture.json by design. Its corrected claim on plan.md:85 rests on the Phase 4 acceptance receipt and the brief.",
+    "Write scope: this role wrote only measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.json and final-acceptance-94dd53d.log. No implementation, test, plan, registry, metadata, or archive file was edited and no commit was made."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git log --oneline -8",
+    "git log --oneline --follow -- measure/tracks/ci_cd_integration_20260528/plan.md | tail -5; git log --oneline --reverse -- measure/tracks/ci_cd_integration_20260528/ | head -3",
+    "git merge-base --is-ancestor checks across c2fbb6f, 89c14e9, ceb4a69, 70d15b7, 17d257d, and HEAD (13 checks, all OK); git rev-parse 17d257d",
+    "git diff --name-only 17d257d53bac5e03534925a530f8899fad0b5e3a HEAD",
+    "git show --stat --oneline 4b1b6e8; git show 4b1b6e8; git show --stat --oneline 94dd53d; git show 94dd53d | head -100",
+    "git log c2fbb6fdd788c3e94ba320eaff7a56097a59d617..94dd53dc1f172a21c34488380f564be1871120a3 --format='%H|%s|%b' | grep -ci track_id; git log --oneline c2fbb6fdd788c3e94ba320eaff7a56097a59d617..94dd53dc1f172a21c34488380f564be1871120a3 | wc -l",
+    "git rev-parse 120bdbc a0a9400 c898468 fda7a5d 4b96724 d12dec6 1582f31 0e82428 164e600 7ecec28 c44af52 26a2a4b 6c6cc8e 8710f4d 799badb bcdd9b3 04fa8a8 81acaf8 10837e4 0a3f3b6 2ee7d0b e0e5b76 62c3d25 c198b4a 0b4fd81 375b61f 1345961 fecbb88 66a5924 bcb2e9d a979aef fc76b22 | wc -l and the non-sha line count (0)",
+    "awk '/^- \\[.\\] Task:/{print NR\": [\"$NF\"]\"}' measure/tracks/ci_cd_integration_20260528/plan.md (32 lines, each ending in a 7-char sha); grep -oE '\\- \\[[x~b ]\\] Task:' | sort | uniq -c (32 [x], 0 others)",
+    "git diff --stat c2fbb6fdd788c3e94ba320eaff7a56097a59d617..HEAD -- graphing-tools/diff.ts graphing-tools/verify.ts graphing-tools/contract.ts graphing-tools/include.ts (empty); git diff --stat c2fbb6fdd788c3e94ba320eaff7a56097a59d617..HEAD -- graphing-tools/ .github/ package.json tsconfig.json bun.lock docs/ README.md",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run lint\" (exit 0, 1 documented warning)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run typecheck && bun run typecheck:compat && bun run build && bun run doctor\" (all exit 0, Doctor passed)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\" (1638 pass, 7 skip, 0 fail, 48216 expect calls, 1645 tests, 80 files, exit 0)",
+    "git status --porcelain --untracked-files=no after every gate (empty both times)",
+    "grep -nE 'PASS=[0-9]+.*FAIL=0|all checks pass|all tests pass' measure/tracks/ci_cd_integration_20260528/plan.md (no hit); grep -nE 'all (checks |tests )?pass|resolved|completely fixed|fully solved|adversarial' measure/tracks.md (hits only in archived-track closure notes that match their own records); grep -rn 'measure/archive' graphing-tools/ .github/ (no hit); ls tests/ (no such directory)",
+    "grep -n 'later gate|live run|not claimed' docs/ci-cd.md (line 106 later-gate paragraph); sed -n '125,133p' measure/tracks/ci_cd_integration_20260528/spec.md (three live-runner boxes open by design)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role final-acceptance --track ci_cd_integration_20260528 --phase track --baseline c2fbb6fdd788c3e94ba320eaff7a56097a59d617 --result-file measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.json --log-file measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.log",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role final-acceptance --file measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.json"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.json",
+    "measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "adversarial_testing": "not_applicable: PM light lane (metadata.json lane=light); no adversarial round exists and none is claimed; the registry holds no adversarial claim for this track",
+  "ux_browser_review": "not_applicable: PM light lane; the deliverable is a Markdown guide, a YAML workflow, and CLI modules with no UI route",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "volcengine-agent-plan/glm-5.3-flash",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "The offline paths the spec defines (input parsing, report body, marker upsert, fork guard, cache-miss order, exit codes 0/1/2/4) are implemented and pinned by 119 action tests plus the 36-test contract test inside my 1638-pass run; the live-runner receipt stays open by design and the RUN-12 safe-child-cwd residual is recorded honestly rather than claimed."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "bun test gives 1638 pass, 7 skip, 0 fail at this HEAD and plan.md:94 matches it exactly; the mutation kills were re-run by the Phase 4 acceptance and Reviews A and C but not by me, and the DOC-4 later-gate-paragraph weakness is recorded as debt rather than fixed."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --stat c2fbb6f..HEAD on graphing-tools/, .github/, package.json, tsconfig.json, bun.lock, docs/, README.md lists exactly the 18 planned paths, and diff.ts, verify.ts, contract.ts, and include.ts are unchanged across the whole track."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every gate was re-run at this HEAD through heavy-run (lint exit 0; typecheck, compat, build, doctor exit 0; bun test 1638/7/0), the 32 task shas resolve, and the path-diff commands and outputs sit in the evidence list."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "kimi-code-plan-cn/kimi-for-coding",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its pass verdict and its counts (24 docs tests, 1635 FULL, R1 coverage 100/100/100/95.19) match the records I re-ran, but it binds to 671a959 and missed the later-gate-paragraph test exemption, which the Phase 4 acceptance closed with its own 22-claim probe and 13 mutations at 17d257d."
+    },
+    {
+      "reviewer_role": "review-b",
+      "reviewer_route": "opencode-go/glm-5.3#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its sentence-by-sentence residual verification matches the guide text, the tech-debt rows, and the DOC-5 ban list that I read at this HEAD; I did not re-run its /proc canary or core.fsmonitor probes."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "opencode-go/mimo-v2.6-flash",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its four withdrawn findings match the guide state at this HEAD and the 27 docs tests pass inside my FULL run; I did not re-run its pandoc render or sentence counts."
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 2 — Comment upsert and run logic",
+  "baseline_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "phase_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "role_base_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "audited_head_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "contract_applicability": {
+    "applies": true,
+    "reason": "The Phase 2 fix round changes the GitHub Action run contract: the comment identity rule, the base checkout and head restore, the scan target, the failure text, and the fork job summary. The phase diff 89c14e9..ceb4a69 adds graphing-tools/action-github.ts, action-github.test.ts, action-run.ts and action-run.test.ts plus measure records; no HTTP route or UI route exists, so route parity does not apply and I file no route finding. No browser review is needed; the user-facing surfaces are Markdown and CI messages, which this audit reads statically and renders with pandoc where the brief asks.",
+    "path_evidence": [
+      "graphing-tools/action-github.ts:1-29 the GhComment user field, the marker, and the bot match rule; :31-60 the upsert and pagination",
+      "graphing-tools/action-run.ts:5-37 the RunEvent, RunDeps and ActionResult shapes with stderr; :40-61 the SHA pattern and failureDetail; :122-202 the base checkout, scan, restore and cache-hit rule; :204-278 the diff, fork summary, comment and critical rule",
+      "measure/tracks/ci_cd_integration_20260528/spec.md:17-40 the input and output tables and the exit codes; :80-96 the workflow, the fetch-depth rule, the memory message and the fork guard; :123-130 the acceptance rows",
+      "measure/tracks/ci_cd_integration_20260528/test-strategy.md:221-250 section 9; :252-272 section 9.1 the fix-round rows GH-7, GH-8, RUN-12 to RUN-17 and MU26 to MU35",
+      "measure/tracks/ci_cd_integration_20260528/plan.md:41-50 Phase 2 and the fix round"
+    ]
+  },
+  "status": "pass",
+  "summary": "PASS at ceb4a69. The fix round closes C1, C2, and C3. The cache-miss probe scans `.` in `apps/x`, the base DB holds 26 nodes, and the head SHA is restored. The fork summary holds the notice and the full report; pandoc renders the notice paragraph, then the h2 report heading, the table, and the h3 affected list. The real memory-limit failure carries `memory budget exceeded` in the setFailed text. C4 stays as the declined Nit. Three new nonblocking items: C5 a failure writes no job summary text, C6 a failed base checkout does not name `fetch-depth: 0`, and C7 the 2000-character cut has no truncation marker. The bad-SHA usage text and the dirty-tree text are clear. The audit-result gate and the role gate pass.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "ux_applicability": "not_applicable",
+  "webbridge_status": "not_run",
+  "webbridge_evidence": {
+    "screenshots": [],
+    "accessibility_snapshots": [],
+    "interactions": []
+  },
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "C4 [Nit] review-c: The comment marker is defined twice. graphing-tools/action-github.ts:15 exports `MARKER`, and graphing-tools/action-report.ts:26 keeps a private `MARKER` with the same text. graphing-tools/action-run.ts:1 imports the first for the upsert and :238 calls `buildImpactReport`, which uses the second. A later edit to one copy makes the next run miss its own comment and create a duplicate, which breaks the idempotency rule at spec.md:115. Rationale: one constant should have one owner. The owner declined this Nit; it stays nonblocking.",
+    "C5 [Major] review-c: A failure writes no job summary text. `failure()` at graphing-tools/action-run.ts:43-46 calls `setFailed` and returns no `summary`; it never calls `writeSummary`. The real memory-limit probe returns exit 4, a 206-character setFailed text with `memory budget exceeded ...`, and `summaries` length 0. spec.md:83 requires the memory message in the job summary, and the Phase 3 entrypoint writes the summary. Rationale: the setFailed text is visible, but a job summary built from `result.summary` stays empty. Fix: call `writeSummary` with the failure text in `failure()`, or have the Phase 3 entrypoint write the setFailed message to the summary and pin it in the contract test.",
+    "C6 [Major] review-c: A failed base checkout does not name the `fetch-depth: 0` fix. `runAction` at graphing-tools/action-run.ts:151-166 returns `Checkout failed with exit <code>: <stderr>`. The probe with a missing base SHA prints `Checkout failed with exit 128: fatal: unable to read tree (deadbeef...)`, and the text does not contain `fetch-depth`. spec.md:87 requires the workflow checkout with `fetch-depth: 0`. A consumer with a shallow clone reads a raw git error and no cause. Rationale: the action is reusable and the base checkout is new in this round. Fix: append a `fetch-depth: 0` hint when the base checkout fails, or pin the hint in docs/ci-cd.md troubleshooting.",
+    "C7 [Nit] review-c: The 2000-character failure cut has no truncation marker. `failureDetail` at graphing-tools/action-run.ts:58-61 slices the escaped text at 2000 characters. A probe with a 2500-character stderr gives a 2025-character message that ends in the middle of the text with no `...` or `truncated` sign. The cause stays at the start, so the text is useful. Rationale: a user cannot tell the message is incomplete. Fix: add a short marker after the cut."
+  ],
+  "evidence": [
+    "E1 Provenance: `git rev-parse HEAD` = ceb4a692e754d1538877c15238aae7c1e68b2f38 = audited_head_sha and role_base_sha. phase_base_sha = baseline_sha = 89c14e91372211ed1664def903e481b4e6d7c68f. `git diff 89c14e9..ceb4a69 --name-status -- graphing-tools/ .github/` adds the two action modules and their tests; no .github file exists yet. The fix-round commits are 6c6cc8e (Red tests), 8710f4d (Green), and 799badb (verification).",
+    "C1 withdrawn: the cache-miss probe runs the real `runAction` with `INPUT_WORKING-DIRECTORY=apps/x`. The call order is `git checkout --detach <base>`, `[binary, \"scan\", \".\", <db>]`, `git checkout --detach <head>`, `[binary, \"diff\", <db>, <base>, \"--json\"]`; every cwd is the resolved `apps/x`; the base DB holds 26 nodes; `git rev-parse HEAD` equals the head; exit 0; one comment. RUN-12 at graphing-tools/action-run.test.ts:698-720 pins the single `.` target.",
+    "C2 withdrawn: the fork probe prints one summary whose first line is `Fork PR: my-fork/ci-cd is not owner/repo; skipping the PR comment and writing the impact report to the job summary.`, and the summary holds `repo-graph Impact Report` and equals `result.summary`. `pandoc -f gfm -t html` on the written file renders `<p>Fork PR: ...</p>`, then the hidden marker, then `<h2>📊 repo-graph Impact Report</h2>`, the metric table, and `<h3>🔥 Affected Entry Points</h3>`. The notice comes first and the headings are sane.",
+    "C3 withdrawn: the memory probe sets `REPO_GRAPH_MAX_RSS_MB=1` on the real CLI. The run exits 4 with a 206-character setFailed text: `Scan failed with exit 4: Stage project_discovery: 0ms; RSS 133 MiB\\u000amemory budget exceeded at scan-batch: RSS 259 MiB > limit 1 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`. The memory message is present and the control characters are escaped. The missing job summary text is C5.",
+    "E5 C4 kept: the marker is still duplicated at graphing-tools/action-github.ts:15 and graphing-tools/action-report.ts:26; the owner declined the Nit.",
+    "E6 C5: the memory probe records `summary count 0` and `summary undefined` on the exit 4 run. `failure()` at action-run.ts:43-46 never calls `writeSummary` and returns no `summary`. No test covers a failure summary; RUN-16 checks only the setFailed text.",
+    "E7 C6 and the new messages: a missing base SHA gives `Checkout failed with exit 128: fatal: unable to read tree (deadbeef...)` and does not name `fetch-depth`. A bad base SHA gives `Usage: base sha is missing or not a 7 to 40 character hex string: \"zzz-not-hex\".` with zero CLI calls; the text names the rule and the value. A dirty tree gives `Checkout failed with exit 1: error: Your local changes ... Please commit your changes or stash them before you switch branches.\\u000aAborting`; the text tells the user what to do.",
+    "E8 C7: the 2000-cut probe returns a 2025-character message whose tail is 60 `A` characters and whose text holds no `...` or `truncated` marker. The cause stays at the start.",
+    "E9 Tests: TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts\" gives 56 pass, 0 fail, 286 expect() calls, 2 files. `bun run typecheck` exits 0. The Green fix-round log records FULL 1575 pass, 7 skip, 0 fail.",
+    "E10 Gate: `python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-ceb4a69.json` prints `PASS: audit result is valid`. The role gate with the phase and baseline prints `PASS: review-c gate passed`.",
+    "E11 Scratch and tooling: S=/home/daniebo/.cache/repo-graph-scratch/rv-c-p2x. The probe ran through heavy-run with HEAVY_MEMORY_MAX=4G, CI=true and TMPDIR set. I used no shell redirection or tee, never ran opencode or openchamber, ran repo-graph only on the scratch repo, and wrote no repo file outside measure/runs/ci_cd_integration_20260528/."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git diff 89c14e9..ceb4a69 --name-status -- graphing-tools/ .github/; git diff 89c14e9..ceb4a69 --stat",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run typecheck\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-probe-p2x.ts\"",
+    "pandoc -f gfm -t html /home/daniebo/.cache/repo-graph-scratch/rv-c-p2x/fork-summary.md",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-ceb4a69.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --role review-c-ux-api --track ci_cd_integration_20260528 --phase \"Phase 2 — Comment upsert and run logic\" --baseline 89c14e91372211ed1664def903e481b4e6d7c68f --result-file measure/runs/ci_cd_integration_20260528/review-c-ux-api-ceb4a69.json --log-file measure/runs/ci_cd_integration_20260528/review-c-ux-api-ceb4a69.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-ceb4a69.json",
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-ceb4a69.log",
+    "measure/runs/ci_cd_integration_20260528/review-c-probe-p2x.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "The cache-miss probe scans `.` in apps/x with 26 base nodes and restores the head; the fork summary renders the report; the memory setFailed text carries the cause. C5 leaves the failure summary empty and C6 leaves the shallow-clone cause unexplained."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "The 56 fix-round tests cover the scan target, checkout order, author match, SHA validation, fork summary, and stderr text; no test covers a failure job summary or the fetch-depth hint."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff 89c14e9..ceb4a69 adds only the two action modules and their tests plus measure records; the Phase 1 modules and diff.ts stay unchanged."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim has a file:line or a command result: the probe call order and 26-node base DB, the pandoc render, the 206-character memory setFailed text, the 2025-character cut, the 56-test run, and both gate results."
+    }
+  ]
+}

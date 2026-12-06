@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 4 — Docs, receipts, and gates",
+  "baseline_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "phase_base_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "role_base_sha": "17d257d53bac5e03534925a530f8899fad0b5e3a",
+  "audited_head_sha": "17d257d53bac5e03534925a530f8899fad0b5e3a",
+  "contract_applicability": {
+    "applies": true,
+    "reason": "Re-review of the Phase 4 fix round on docs/ci-cd.md and graphing-tools/action-docs.test.ts, the UX surfaces of this role (test-strategy.md section 11 and 11.1). No HTTP route or UI route exists, so route parity does not apply and I file no route finding. No browser review is needed; the guide is rendered locally with pandoc -f gfm and the visible text is checked against the source.",
+    "path_evidence": [
+      "docs/ci-cd.md:11, :44, :58 the three repaired code-span values; :19, :21, :23 the inputs and outputs reference; :84, :90 the repair clauses",
+      "graphing-tools/action-docs.test.ts DOC-7 render safety, DOC-8 ids parsed from action.yml, DOC-9 repair clauses",
+      "measure/tracks/ci_cd_integration_20260528/test-strategy.md section 11.1 the fix-round rows and MU97 to MU103",
+      "measure/tracks/ci_cd_integration_20260528/verify-notes.md the Phase 4 fix round section",
+      "README.md:5 the unchanged pointer line"
+    ]
+  },
+  "status": "pass",
+  "summary": "PASS at 17d257d. All four findings are withdrawn with probes: the render keeps every angle-bracket value in a code span with no raw tag outside code spans (DOC-7); the Inputs and Outputs lines name all six input ids and all three output ids in code spans plus the base-ref no-effect sentence (DOC-8); no sentence exceeds 25 words after the five lines were split; and the memory-stop and failed-base-checkout entries carry repair clauses (DOC-9). Four physical lines still exceed 25 words (54, 84, 88, 96) but each holds only short sentences, so the ASD-STE100 sentence rule holds. The README pointer, the eight headings, the later-gate paragraph, and the no-overclaim posture are intact; the docs test gives 27 pass and the full suite gives 1638 pass, 7 skip, 0 fail.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "F1 withdrawn: pandoc -f gfm render plus a tag-stripped visible-text pass shows Action reference: bodangren/repo-graph/.github/actions/repo-graph-action@<sha>, Cache key: repo-graph-<os>-<base-sha>, and Marker: <!-- repo-graph-impact -->; each value sits in a code span (docs/ci-cd.md:11, :44, :58, PROBE4 start and end with a backtick); outside code spans the HTML holds only structural h1, h2, and p tags and no raw angle-bracket tag or comment; DOC-7 pins both rules and 27 tests pass.",
+    "F2 withdrawn: the Inputs line (docs/ci-cd.md:19) names base-ref, working-directory, github-token, comment-on-pr, fail-on-impact, and critical-paths, each in a code span; the Outputs line (:21) names nodes-changed, edges-changed, and impact-report, each in a code span; both lists parse from action.yml and every id appears (PROBE5); the base-ref no-effect sentence sits at :23; DOC-8 pins it.",
+    "F3 withdrawn: the probe counts 0 sentences over 25 words across the guide, and the five original lines are split (docs/ci-cd.md:15, :17, :35, :54, :88); the only remaining semicolon is the Exit codes list at :80, not a prose splice. Reported per brief: four physical lines still exceed 25 words — :54 (27 words), :84 (26), :88 (29), :96 (82) — and each holds only sentences of 25 words or fewer, so no ASD-STE100 sentence violation remains; the file keeps label lines on one line by convention.",
+    "F4 withdrawn: the Memory stop entry (:84) ends with the repair clauses Raise the limit in the job env and Narrow the scan scope instead; the Failed base checkout entry (:90) ends with Keep `fetch-depth: 0` so the base commit is present; DOC-9 pins both verbs.",
+    "HEAD verified: git rev-parse HEAD prints 17d257d53bac5e03534925a530f8899fad0b5e3a, the audited HEAD.",
+    "First-time read of the fixed guide: the eight pinned headings render with stable anchors; the order is Add the action, Install and build, Cache and forks, Report and marker, fail-on-impact, Troubleshooting, Security posture, Verification status; the Inputs and Outputs lines sit with the Token line in Add the action; the later-gate paragraph at :106 stays and reads This guide reports no live run; grep finds no live claim outside it.",
+    "README unchanged by the fix round: README.md:5 holds exactly one pointer line that starts with docs/ci-cd.md (DOC-2); the fix-round diff touches no README line.",
+    "The changed security residual (:96) de-escalates an overstated claim (Review B F9): the child holds no token variable but injected child code reads the parent environment through /proc on Linux, so the token is not isolated from a same-repo pull request; the statement is accurate and conservative, and DOC-5 no longer pins no token with a documented permitted rewrite.",
+    "Fix-round test record: Red fecbb88 gives 21 pass, 6 fail with every failure a named new or rewritten assertion; mutations MU97 to MU103 each die on a named test with no survivor (plan.md Phase 4 fix round; strategy section 11.1).",
+    "Tests at the audited HEAD: bun test graphing-tools/action-docs.test.ts gives 27 pass, 0 fail; FULL bun test gives 1638 pass, 7 skip, 0 fail, 48216 expect calls, 80 files."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "git diff --stat 671a959e87f9110614127960e02416644a5ab24d..HEAD",
+    "pandoc -f gfm -t html docs/ci-cd.md -o /home/daniebo/.cache/repo-graph-scratch/review-c-p4r2-guide.html, then a python3 visible-text and code-span check (all three values kept; no raw tag outside code spans)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-probe-p4r2.ts\" (line and sentence counts, code-span checks, id coverage, repair clauses)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-docs.test.ts\" (27 pass, 0 fail)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\" (1638 pass, 7 skip, 0 fail)",
+    "grep -c docs/ci-cd.md README.md and grep -i live-claim patterns in docs/ci-cd.md (one pointer line; no live claim)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-17d257d.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role review-c-ux-api --track ci_cd_integration_20260528 --phase \"Phase 4 — Docs, receipts, and gates\" --baseline 70d15b71b28bc544efe1f054f9c7e72516e79a4b --result-file measure/runs/ci_cd_integration_20260528/review-c-ux-api-17d257d.json --log-file measure/runs/ci_cd_integration_20260528/review-c-ux-api-17d257d.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-17d257d.json",
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-17d257d.log",
+    "measure/runs/ci_cd_integration_20260528/review-c-probe-p4r2.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode-go/mimo-v2.6-flash",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "Every routed finding is fixed: the three values render inside code spans (pandoc probe, docs/ci-cd.md:11, :44, :58), the id lists match action.yml (PROBE5), no sentence exceeds 25 words (PROBE2), and both repair clauses are present (:84, :90)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "DOC-7 to DOC-9 pin render safety, ids parsed from action.yml, and the repair verbs; they failed first at Red with 6 named failures and mutations MU97 to MU103 each die (plan.md Phase 4 fix round)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "The fix round changed only docs/ci-cd.md and graphing-tools/action-docs.test.ts in product files, plus measure records (git diff --stat since 671a959)."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "verify-notes.md records the render, claim, and id checks with the pandoc tool version, and this review reproduced every check with its own render, probe, and test run."
+    }
+  ]
+}

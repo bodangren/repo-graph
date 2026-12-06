@@ -1,0 +1,123 @@
+Measure Review B (security) re-review — CI/CD Integration — GitHub Action
+Track: ci_cd_integration_20260528
+Phase: Phase 3 — Packaging: action, workflow, and wiring
+Role: review-b-security (session Review B · P3 · ci_cd_integration; model kimi-code-plan-cn/kimi-for-coding, run_id 8314)
+phase_base_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+role_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+audited_head_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b (verified with git rev-parse HEAD)
+Fix round: Red 10837e4, Red r2 2ee7d0b, Green 0a3f3b6, verify e0e5b76
+Result JSON: measure/runs/ci_cd_integration_20260528/review-b-security-70d15b7.json (audit-result check: PASS)
+
+## Verdict: PASS — the F1 blocker is fixed and probe-verified; one new nonblocking residual (F8)
+
+## F1 (Blocker, FIX) — verified fixed
+
+Four independent probes against the rebuilt binary and the real entrypoint (probe tree:
+measure/runs/ci_cd_integration_20260528/probe-bunfig/r2/, all bun and repo-graph runs through heavy-run):
+
+1. Entry process. action.yml:70 sets `working-directory: ${{ github.action_path }}` (AC-14 pins it). The real
+   entry.ts run from the action path with GITHUB_WORKSPACE pointing at a hostile tree (bunfig.toml with
+   `preload = ["./preload.ts"]`) wrote no marker and exited 2 for the missing event file. The same run from the
+   hostile cwd wrote the marker with `token present: true`. The cwd change is the protection; bun script-mode
+   autoload is otherwise unchanged.
+2. Compiled binary. package.json build holds `--no-compile-autoload-bunfig` (AC-19 pins it). The rebuilt
+   bin/repo-graph ran no preload from the hostile cwd (0 marker lines). My own control build without the flag
+   ran the preload from the same cwd (1 marker line). Clean A/B, independent of the Green receipt.
+3. Token scrub. entry.ts:223-230 drops undefined values and every key matching /TOKEN/i. Through the real
+   runProcess: INPUT_GITHUB-TOKEN, GITHUB_TOKEN, GH_TOKEN, ACTIONS_RUNTIME_TOKEN,
+   ACTIONS_ID_TOKEN_REQUEST_TOKEN, and a lowercase token key never reach the child;
+   ACTIONS_ID_TOKEN_REQUEST_URL is dropped too (over-drop, safe direction); PATH, HOME, and
+   REPO_GRAPH_MAX_RSS_MB arrive. The scan and diff children keep what they need. EN-11 pins the same with a
+   real child.
+4. Credentials and failure path. The workflow holds `persist-credentials: false` (repo-graph.yml:28; AC-15;
+   spec C3 step 1). `git checkout --detach` of a locally present sha needs no network: fetch-depth 0 fetches
+   all refs without a partial-clone filter, and the fix-round runner probe ran both checkouts in a
+   credential-less scratch repo (verify-notes.md Phase 3 fix round). main() catches every throw
+   (entry.ts:296-321): a missing event file exits 2 with a clean ::error:: line; an event path holding a
+   newline prints `%0A` exactly once and never `%250A` (the raw message goes to core.setFailed, which escapes
+   once; the summary gets the escapeCoreText form). Messages name paths and input values only, never the token
+   or the environment.
+
+Git-child residual after the fix: hooks live in .git/hooks, which actions/checkout creates and a pull request
+cannot write; .git/config is checkout-written and now holds no token; the checkout children spawn from the
+entry process with the scrubbed env, so no pull-request config reaches them. The one open channel is F8 below.
+
+## F2 (Nit, FIX) — verified fixed
+
+The cache save step runs after the entrypoint step with `if: steps.cache.outputs.cache-hit != 'true'`
+(action.yml:81-86; rewritten AC-4 and AC-13 pin the order and the condition). The key is unchanged
+(runner.os plus the base sha; no token, no pull-request free text). The miss-only save can now populate the
+cache. The first-review poisoning analysis stands: GitHub scopes a pull_request-run cache to the pull-request
+ref, this workflow never runs on the default branch, and the key holds no attacker-chosen free text.
+
+## F5, F6 (Nits, FIX) — verified fixed
+
+- F5: the top-level catch is in place and probe-tested (above); EN-12 spawns the real entrypoint for the
+  unset, missing, corrupt, and escaping cases.
+- F6: the build step echoes bin/repo-graph.exe when runner.os is Windows (action.yml:54-58; AC-16 pins it).
+
+## F3, F4, F7 (Nits, owner-declined) — declines accepted
+
+- F3 (floating @v2/@v4 tags): unchanged; spec.md C1 sanctions the @v2 form; recorded in measure/tech-debt.md
+  (B-F3) with the sha-pin recommendation for the Phase 4 docs.
+- F4 (failure text in the job summary not markdown-neutralised): unchanged; recorded in measure/tech-debt.md
+  (B-F4).
+- F7 (@<sha> placeholder): the workflow comment block now tells the consumer to replace <sha>, keep the
+  default token, and expect the fork note (repo-graph.yml:1-7; AC-17 pins the comments); the placeholder
+  failure stays fail-closed.
+
+## New finding (round 2, nonblocking)
+
+- F8 [Major] review-b: the compiled scan and diff children run with cwd inside the pull-request tree
+  (graphing-tools/action-run.ts:171 and :206, unchanged by the fix round) and bun autoloads .env from the cwd
+  in every mode, with or without --no-compile-autoload-bunfig (probe: the flag-built printenv binary prints
+  DOTENV=from-dotenv). A pull-request .env can set GIT_CONFIG_GLOBAL to a committed config whose
+  core.fsmonitor hook git then executes (probe: the hook ran on git status and wrote fsmon-marker.txt), set
+  GIT_CONFIG_COUNT/GIT_CONFIG_KEY_0/GIT_CONFIG_VALUE_0 or GIT_DIR/GIT_WORK_TREE to redirect the diff git
+  reads, or raise REPO_GRAPH_MAX_RSS_MB. The children hold no token (the scrub is probe-verified), so this is
+  credential-less code execution, the baseline pull_request posture, but it breaks the design goal that
+  pull-request content stays data, and the new spec.md C3 paragraph covers only bunfig. Existing environment
+  variables win over .env (probe: DOTENV=preexisting beat the .env value), so pinning GIT_CONFIG_GLOBAL in
+  childEnvironment closes that one variable but not the COUNT/KEY/VALUE channel; the robust fixes are a safe
+  cwd for the children or an accepted, documented residual. Recommend a tech-debt row and a Phase 4 docs note.
+  This finding is not a defect in the remediation lines: the changed lines do exactly what they claim, and the
+  channel runs through the unchanged action-run.ts cwd choice and bun's .env autoload.
+
+## Checked and clean
+
+- A2 (consent-blind publish gate): not applicable. No draft-to-published flip and no named subject; the only
+  write is a Bot-gated comment upsert.
+- A6 (registry overstatement): the fix round did not touch measure/tracks.md; verify-notes.md Phase 3 fix
+  round disclaims the live-runner items; no resolved security claim exists.
+- The 2ee7d0b test repair changes one line (the process.exitCode restore) and keeps the EN-14 assertion.
+
+## Commands and gates
+
+- bun test graphing-tools/action-contract.test.ts graphing-tools/action-run.test.ts
+  graphing-tools/action-github.test.ts graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts
+  through heavy-run at 70d15b7: 119 pass, 0 fail, 758 expect() calls, 5 files (matches the verify-notes
+  receipt).
+- Probes 1 to 4 and the F8 probes as above; probe files under
+  measure/runs/ci_cd_integration_20260528/probe-bunfig/r2/ and builds under
+  /home/daniebo/.cache/repo-graph-scratch/review-b-r2/.
+- python3 measure_interphase_checks.py audit-result --role review-b-security --file
+  measure/runs/ci_cd_integration_20260528/review-b-security-70d15b7.json → PASS: audit result is valid. (exit 0)
+- python3 measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role
+  review-b-security --track ci_cd_integration_20260528 --phase "Phase 3 — Packaging: action, workflow, and
+  wiring" --baseline ceb4a692e754d1538877c15238aae7c1e68b2f38 --result-file
+  measure/runs/ci_cd_integration_20260528/review-b-security-70d15b7.json --log-file
+  measure/runs/ci_cd_integration_20260528/review-b-security-70d15b7.log → PASS: review-b gate passed (exit 0).
+
+MEASURE_AGENT_RESULT
+role: review-b-security
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 3 — Packaging: action, workflow, and wiring
+commits: none
+tests_run: bun test graphing-tools/action-contract.test.ts graphing-tools/action-run.test.ts graphing-tools/action-github.test.ts graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts through heavy-run — 119 pass, 0 fail; fix-verification probes 1 to 4 (entry cwd, rebuilt-binary bunfig A/B, token scrub, failure path) through heavy-run — all pass; F8 residual probes (.env autoload, fsmonitor execution, env precedence) — channel confirmed without credentials; audit-result check — PASS; role-gate — PASS: review-b gate passed (exit 0)
+files_changed: measure/runs/ci_cd_integration_20260528/review-b-security-70d15b7.json; measure/runs/ci_cd_integration_20260528/review-b-security-70d15b7.log; measure/runs/ci_cd_integration_20260528/probe-bunfig/r2/ (probe scripts, hostile fixtures, and markers)
+plan_updates: none (audit-only role)
+known_failures: none blocking; F8 [Major] nonblocking residual — the compiled scan and diff children autoload a pull-request .env (GIT_CONFIG_GLOBAL to a core.fsmonitor hook is probe-proven) with no token reachable
+handoff: F1, F2, F5, F6 are fixed and probe-verified; F3, F4, F7 stand as owner-declined with tech-debt records and a workflow comment. Route F8 to tech-debt with a Phase 4 docs note (pull-request .env autoload in the compiled children; credential-less; robust fix is a safe child cwd or an accepted documented residual). The phase is clear from the security seat.
+dispositions: none
+END_MEASURE_AGENT_RESULT

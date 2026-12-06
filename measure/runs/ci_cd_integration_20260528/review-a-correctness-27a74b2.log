@@ -1,0 +1,30 @@
+Review A (correctness, architecture, test meaning) — ci_cd_integration_20260528, Phase 1 — Action core: inputs and report.
+
+HEAD 27a74b2acb287ae671d17ffb5bbbb212fbf02694 = role_base_sha = audited_head_sha. phase_base_sha c2fbb6fdd788c3e94ba320eaff7a56097a59d617. The tracked tree is clean. The untracked files are role artifacts under measure/runs/ only.
+Route actually used: opencode/deepseek-v4.1-flash#high. No route parity item is filed.
+
+Checks run:
+- Read spec.md, test-strategy.md, plan.md, verify-notes.md, both new modules, both Red tests, diff.ts, verify.ts:667-683 and git.ts:resolveGitRef.
+- Focused run: 18 pass, 0 fail, 106 expect() calls. EXISTING_SET: 372 pass, 0 fail. FULL: 1510 pass, 7 skip, 0 fail, 47116 expect() calls, 76 files. typecheck, typecheck:compat, lint and doctor exit 0.
+- Real diff probe: 15-file scratch git project; base scan 23 nodes and 26 edges; diff gives 4 files and totals 3/1/1/2/1; rows equal totals; outputs 5/3; file order; warnings; affected list 9 source and 1 test, source first; marker first; idempotent.
+- Null probe: second scan of the modified tree gives three scan-current rows; all render n/a, add nothing to the totals, and the warning appears.
+- Cap probe: 59999 and 60000 return the full body; 60001 truncates to 59975 with the notice, marker first, heading and table; the multi-byte crossing row is dropped whole with no lone surrogate; a 70000-character row is dropped with a notice.
+- Glob table: 44 cases; four differences from verify.ts, all from the optional `**/` directory rule plus the spec-required path normalisation.
+- Mutation run: 19 mutants in a scratch copy. Killed 16. Survived: MU9 (cell pipe escape unreachable), M13 (cap arithmetic masked by the final clamp), M19 (exact 60000 boundary).
+- Architecture: no imports, fs, net or process.env in the two modules; JSDoc on all four exports; the local DiffReportJson is a hand-copied subset; doctor passes.
+
+Blocker routed to Green: B1 — RP-9 pins a single-backtick code-span escape that CommonMark ignores; a path with a backtick does not render as one code span. The lone CR case is part of the same fix. This overlaps review-b F2 and F3; merge them in the fix round.
+Nonblocking: N1 cap-arithmetic mutant, N2 exact 60000 boundary untested, N3 glob engine duplication and divergence, N4 hand-copied DiffReportJson, N5 duplicated marker and normalizePath, N6 plan evidence wording, N7 unreachable cell pipe escape, N8 duplicate affected entries.
+
+MEASURE_AGENT_RESULT
+role: measure-review-a-correctness
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+commits: none
+tests_run: TMPDIR=/home/daniebo/.cache/repo-graph-scratch/review-a-27a74b2 HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c "bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts" -> 18 pass, 0 fail, 106 expect() calls, 2 files; EXISTING_SET -> 372 pass, 0 fail; FULL -> 1510 pass, 7 skip, 0 fail, 47116 expect() calls, 76 files; typecheck, typecheck:compat, lint and doctor exit 0
+files_changed: measure/runs/ci_cd_integration_20260528/review-a-correctness-27a74b2.json and .log only; probes and the mutant copy live under /home/daniebo/.cache/repo-graph-scratch/review-a-27a74b2/
+plan_updates: none
+known_failures: B1 Blocker RP-9 pins the ineffective single-backtick code-span escape (a path with a backtick is not one code span; a lone CR splits the row); N1 to N8 nonblocking (cap-arithmetic mutant, exact 60000 boundary, glob duplication, local DiffReportJson, duplicated marker and normalizePath, plan wording, unreachable cell escape, duplicate affected entries)
+handoff: Merge B1 with review-b F1 to F3 into one fix round. In action-report.ts use a backtick delimiter run longer than the path's longest run, normalise a lone CR, and neutralise warnings; amend spec.md:145 (it repeats the false backtick rule) and change RP-9 with the code. Keep N1 to N8 for the later phase: RP-7 should assert at least one detail row and the exact 60000/60001 boundary; document the `**/` rule in Phase 4 or share one matcher; export one marker; add a type-level link to diff.ts. No user decision is needed for the nonblocking items. See the provenance-bound JSON for the probe output and the mutation table.
+END_MEASURE_AGENT_RESULT

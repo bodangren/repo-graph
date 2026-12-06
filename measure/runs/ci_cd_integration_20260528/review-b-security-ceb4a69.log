@@ -1,0 +1,152 @@
+# Review B (security, validation, data) — Phase 2 fix-round re-review
+
+Role: Review B · P2 · ci_cd_integration. Track `ci_cd_integration_20260528`.
+Repo: /home/daniebo/Desktop/repo-graph (master).
+Phase: `Phase 2 — Comment upsert and run logic`.
+Audited HEAD: `ceb4a692e754d1538877c15238aae7c1e68b2f38` (short ceb4a69).
+phase_base_sha: `89c14e91372211ed1664def903e481b4e6d7c68f`.
+role_base_sha: `89c14e91372211ed1664def903e481b4e6d7c68f`.
+Fix round: Red 6c6cc8e, Green 8710f4d, verification 799badb.
+
+Verdict: PASS. No blocker. F1 to F4 are fixed and withdrawn. F5 stays deferred. Five new nonblocking items (F6 to F10).
+
+## Withdrawn findings
+
+- **F1 withdrawn** (working directory): the scan target is now `.` with the working directory as the cwd (action-run.ts:171). Real git plus the real CLI: apps/x exits 0, the base DB holds 2 nodes, the diff finds `src/a.ts`, HEAD returns to the head commit. RUN-12 pins `[binary, "scan", ".", db]`.
+- **F2 withdrawn** (author identity): only a `user.type === "Bot"` comment matches (action-github.ts:21-29). The human comment id 11 is skipped; the bot comment id 12 is updated. GH-7 is green.
+- **F3 withdrawn** (summary write): the fork `writeSummary` sits in a try/catch that never rethrows (action-run.ts:256-260). RUN-17 is green.
+- **F4 withdrawn** (comment id): `isBotMarkerComment` requires a finite numeric id and a string body (action-github.ts:22-25). An id-less row is skipped, never passed to `updateComment`. GH-8 is green.
+
+**F5** is not a finding here. `measure/tech-debt.md:48` records it as deferred to the Phase 3 entrypoint: the critical-path `setFailed` message still carries a raw diff path. The probe confirms `CRITICAL_MSG "repo-graph: critical impact in 1 path(s): src/evil\n::error::pwned.ts"`.
+
+## New nonblocking findings
+
+- **F6 [Major]** Bot-only identity residual. The fix pins `type === "Bot"`, not the login. A third-party bot or app with the marker is still matched. A PAT passed as `github-token` posts as `type: "User"`, never matches its own comment, and creates a duplicate on every run. GH-7's human-only case is the PAT shape. Nonblocking: the spec default is the workflow token, and the duplicate is cosmetic. Fix: document "use the workflow token", or pass the authenticated login and match `type === "Bot" || login === <login>`.
+- **F7 [Nit]** The SHA check trims (action-run.ts:134,141) but the checkout uses the raw value (action-run.ts:154,178). A padded SHA passes and reaches git with spaces; the checkout then fails closed.
+- **F8 [Nit]** `failureDetail` escapes and cuts stderr, but a thrown runner error and an API error message bypass it. `THROWN_MSG "Scan failed: boom\n::error::pwned"`; `API_MSG "GitHub API failure: HttpError: 403\n::error::pwned"`. `core.setFailed` escapes CR and LF, so no command injection; the length is unbounded. Pass both through `failureDetail`.
+- **F9 [Nit]** `workingDirectory` is not validated or resolved (action-run.ts:149). A `..` target and a symlink out of the workspace fail closed at the git checkout; an absolute subdirectory works. The input is consumer-trusted; add a containment check in the Phase 3 entrypoint (test-strategy.md:309).
+- **F10 [Nit]** The base checkout and scan use `event.baseSha`, but the diff uses `baseRef` (the `GITHUB_BASE_REF` branch name). If the base branch moves during the job, the diff ref and the base DB differ. Spec C3 step 6 says `<base-sha>`. Prefer `event.baseSha` for the diff, or pass the base SHA from the workflow.
+
+## Evidence
+
+### Tests and gates
+
+- Targeted run through heavy-run: `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` -> 56 pass, 0 fail, 286 expect() calls.
+- `EXISTING_SET` through heavy-run -> 372 pass, 0 fail, 10663 expect() calls, 15 files.
+- `bun run typecheck` -> exit 0. `bun run lint` -> exit 0.
+- Audit schema: `audit-result --role review-b-security --file ...` -> `PASS: audit result is valid`.
+
+### SHA validation (review-b-probe-sha-ceb4a69.ts)
+
+```
+dash-orphan EXIT 2 CLI 0 FIRST undefined
+semicolon EXIT 2 CLI 0 FIRST undefined
+ref-name EXIT 2 CLI 0 FIRST undefined
+six-hex EXIT 2 CLI 0 FIRST undefined
+forty-one-hex EXIT 2 CLI 0 FIRST undefined
+dash-led-hex EXIT 2 CLI 0 FIRST undefined
+empty EXIT 2 CLI 0 FIRST undefined
+whitespace-only EXIT 2 CLI 0 FIRST undefined
+head-invalid EXIT 2 CLI 0 FIRST undefined
+seven-hex EXIT 0 CLI 4 FIRST ["git","checkout","--detach","abcdef1"]
+eight-hex-ref EXIT 0 CLI 4 FIRST ["git","checkout","--detach","deadbeef"]
+upper-forty EXIT 0 CLI 4 FIRST ["git","checkout","--detach","0123456789ABCDEF0123456789ABCDEF01234567"]
+padded EXIT 0 CLI 4 FIRST ["git","checkout","--detach","  0123456789abcdef0123456789abcdef01234567  "]
+dash-base-ref EXIT 2 CLI 0
+```
+
+No value reaches git as an option. `--orphan`, `HEAD;rm`, `main`, a 6-hex value, a 41-hex value, and a dash-led value stop before the CLI. An abbreviated 7-hex value and an 8-hex ref name reach git as one argv element; the event SHA is 40 hex in production.
+
+### Failure text and secret leak (review-b-probe-failures-ceb4a69.ts)
+
+```
+STDERR_MSG "Scan failed with exit 4: memory\\u000a\\u0000\\u001b::warning::pwned"
+STDERR_ESCAPED_NL true
+STDERR_ESCAPED_NUL true
+STDERR_ESCAPED_ESC true
+STDERR_RAW_NL false
+STDERR_LEAK false
+CUT_LEN 2025
+CUT_TAIL_ABSENT true
+CUT_AT_2000 true
+FALLBACK_MSG "Scan failed with exit 4: scan failed"
+LEAK_SCAN_EXIT 4 LEAK false
+LEAK_DIFF_EXIT 4 LEAK false
+LEAK_JSON_EXIT 4 LEAK false
+LEAK_API_EXIT 4 LEAK false
+ANY_LEAK false
+THROWN_MSG "Scan failed: boom\n::error::pwned"
+THROWN_RAW_NL true
+API_MSG "GitHub API failure: HttpError: 403\n::error::pwned"
+API_RAW_NL true
+```
+
+Stderr is trimmed, control-escaped, and cut at 2000 with a stdout fallback. No token or runtime secret appears in any message.
+
+### Checkout and restore (review-b-probe-failures-ceb4a69.ts)
+
+```
+BASE_CHECKOUT_FAIL_EXIT 4 CALLS 1
+RESTORE_FAIL_EXIT 4 FAILED true
+RESTORE_FAIL_MSG "Checkout failed with exit 1: restore failed"
+RESTORE_FAIL_SUCCESS false
+RESTORE_THROW_EXIT 4
+SCAN_THROW_EXIT 4 ORDER ["checkout:<base>","scan","checkout:<head>"]
+SCAN_FAIL_RESTORE_EXIT 4 ORDER ["checkout:<base>","scan","checkout:<head>"]
+```
+
+A failed or throwing restore exits 4. It cannot report success. The head restore runs after a scan throw or a scan nonzero exit.
+
+### Real git and the real CLI (review-b-probe-realgit-ceb4a69.ts)
+
+```
+APPS_X_EXIT 0
+APPS_X_HEAD_AFTER true
+APPS_X_BASE_NODES 2
+APPS_X_CREATED 1
+APPS_X_BODY_LEN 731
+APPS_X_CALL ["git","checkout","--detach","<base>"] CWD apps/x CODE 0
+APPS_X_CALL ["bun","scan",".",".../apps-x.db"] CWD apps/x CODE 0
+APPS_X_CALL ["git","checkout","--detach","<head>"] CWD apps/x CODE 0
+APPS_X_CALL ["bun","diff",".../apps-x.db","<base>","--json"] CWD apps/x CODE 0
+ABS_EXIT 0
+PARENT_EXIT 4 FAILED true
+LINK_EXIT 4
+LINK_FAILED ["Checkout failed with exit 128: fatal: not a git repository ..."]
+```
+
+The `apps/x` subdirectory works with the real tools. A `..` target and a symlink outside the workspace fail closed.
+
+### Fork summary neutralisation
+
+`FORK_EXIT 0`, `FORK_SUMMARY_EQUALS_REPORT true`, `FORK_CLIENT_CALLS none`. Pandoc `-f gfm` of the summary gives 1 HTML comment (the marker), 0 `<script`, 0 `<a `, 5 `<code>`, and 2 escaped `&lt;!--x.md`. The job summary uses the same `buildImpactReport` body as the comment, so the neutralisation is identical.
+
+### A2 and A6
+
+- **A2 (consent-blind publish):** not applicable. No test flips a draft to published; the comment holds no named subject. The only match is `test-strategy.md:396` with `n/a`.
+- **A6 (registry overstatement):** no overstated security claim. `resolved` appears only in an unrelated track and in section headings. `verify-notes.md` records the real CLI, identity, summary, and restore results. `measure/tech-debt.md:48` records the deferred items.
+
+## Route and method
+
+- Route: opencode/deepseek-v4.1-flash#high.
+- Every bun run and the real-CLI probe went through heavy-run with `HEAVY_MEMORY_MAX=4G`, `CI=true`, and `TMPDIR=/home/daniebo/.cache/repo-graph-scratch`.
+- Scratch only under `/home/daniebo/.cache/repo-graph-scratch/`. No `/tmp` write by this role.
+- No product, test, plan, or registry file was edited. No commit was made.
+- This is the last pass of the phase. F1 to F4 are round-1 findings and are withdrawn; F6 to F10 are new, nonblocking, and outside the wrong-result exception.
+
+## Handoff
+
+Verdict PASS. Phase 2 can close. F1 to F4 are fixed. F6 to F10 are nonblocking: F6 to tech-debt or Phase 3 (document the workflow token or pass the authenticated login; the client must return `user`), F7 and F8 to the Phase 3 entrypoint, F9 to the Phase 3 working-directory resolution, and F10 to the Phase 3 workflow (pass the base SHA to the diff). F5 stays deferred in tech-debt.
+
+MEASURE_AGENT_RESULT
+role: review-b
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 2 — Comment upsert and run logic
+commits: none
+tests_run: bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts -> 56 pass, 0 fail; EXISTING_SET -> 372 pass, 0 fail; bun run typecheck -> 0; bun run lint -> 0
+files_changed: measure/runs/ci_cd_integration_20260528/review-b-security-ceb4a69.json; measure/runs/ci_cd_integration_20260528/review-b-security-ceb4a69.log; measure/runs/ci_cd_integration_20260528/review-b-probe-sha-ceb4a69.ts; measure/runs/ci_cd_integration_20260528/review-b-probe-failures-ceb4a69.ts; measure/runs/ci_cd_integration_20260528/review-b-probe-realgit-ceb4a69.ts
+plan_updates: none
+known_failures: none blocking; F1 to F4 fixed; F5 deferred in tech-debt; F6 [Major], F7 to F10 [Nit] are nonblocking
+handoff: verdict PASS; Phase 2 can close; route F6 to tech-debt or Phase 3, F7 to F9 to the Phase 3 entrypoint, F10 to the Phase 3 workflow; no user decision needed
+END_MEASURE_AGENT_RESULT

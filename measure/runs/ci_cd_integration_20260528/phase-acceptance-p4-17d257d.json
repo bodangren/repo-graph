@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "role": "phase-acceptance",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 4 — Docs, receipts, and gates",
+  "baseline_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "phase_base_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "role_base_sha": "17d257d53bac5e03534925a530f8899fad0b5e3a",
+  "audited_head_sha": "17d257d53bac5e03534925a530f8899fad0b5e3a",
+  "summary": "Phase 4 passes acceptance at 17d257d with five nonblocking findings. All nine Phase 4 tasks are [x] with resolving SHAs. The docs test gives 27 pass. FULL gives 1638 pass, 7 skip, 0 fail, exit 0. Typecheck, compatibility typecheck, lint, build, and doctor exit 0. A probe of 22 guide claims against the code and YAML passes. Thirteen mutations of the guide each fail a named DOC test. The action modules, action.yml, entry.ts, the workflow, and package.json are unchanged since 70d15b7. R4 stays an open later gate and nothing claims it. Review A binds to 671a959, not to this HEAD (F1); Reviews B and C bind to this HEAD.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Major] phase-acceptance: Review A binds to 671a959, not to 17d257d. The commits between them change docs/ci-cd.md (66a5924) and the docs test (fecbb88), so the test-only exception does not apply. Reviews B and C re-ran on 17d257d. Rationale: this acceptance re-ran the guide-versus-code probe, 13 mutations, the gates, and R2 on 17d257d, which covers the Review A lane for the changed lines. A Review A re-run would add only measure/runs files and would not invalidate this result.",
+    "F2 [Nit] phase-acceptance: plan.md:85 says bun run check exits 1 only at its own generate step. Generate exits 0 and doctor exits 1 in the run at this HEAD. plan.md:94, verify-notes.md:392, and verify-notes.md:473 name doctor. Rationale: the line makes no pass claim, so A5 does not apply; late finding, route to tech-debt, and the one-word fix can ride the closeout plan edit.",
+    "F3 [Nit] phase-acceptance: the DOC-4 test skips the whole later-gate paragraph (action-docs.test.ts:464). Probe X1 appended 'Verified on Windows and macOS.' inside that paragraph and the test still gave 27 pass. Probe X2, a paraphrased live claim, also passed. Rationale: no live claim exists in the guide now (independent sweep), so no real hit is dropped; late finding, route to tech-debt with the Review A F2 test-tightness row.",
+    "F4 [Nit] phase-acceptance: the tech-debt row of 2026-12-05 (Glob matcher and input bounds) names Phase 4 docs as owner of the **/ reconciliation (N11). The guide says nothing about glob semantics. Rationale: spec C4 does not require it and the row stays Open; late finding, route to tech-debt and update the owner.",
+    "F5 [Nit] phase-acceptance: R4, the live runner receipt, has no [b] line with a deferred owner in plan.md. It lives in the Receipts task text, verify-notes.md:297-305, the three open spec acceptance boxes, and the guide's Later gate paragraph. Rationale: the guide and every record state R4 is not claimed; the closeout deferred-task check cannot see R4, so the closeout step should add the [b] line."
+  ],
+  "evidence": [
+    "Provenance: git rev-parse HEAD gives 17d257d53bac5e03534925a530f8899fad0b5e3a at the start. It equals role_base_sha and audited_head_sha. phase_base_sha 70d15b7 is the Phase 3 HEAD.",
+    "Plan tasks: all nine Phase 4 tasks are [x] and no [ ], [~], or [b] marker exists in plan.md. The last token of each task line is a 7-character SHA: c198b4a, 0b4fd81, 375b61f, 1345961, fecbb88, 66a5924, bcb2e9d, a979aef, fc76b22. Each short SHA and each full SHA in the plan resolves with git rev-parse --verify, and the full SHA starts with the short SHA.",
+    "Commit content: c198b4a and fecbb88 change only graphing-tools/action-docs.test.ts. 0b4fd81 adds docs/ci-cd.md and two README lines. 66a5924 changes only docs/ci-cd.md. 375b61f, 1345961, bcb2e9d, a979aef, and fc76b22 change only verify-notes.md. 5ef8456 changes only measure/generated/architecture.json.",
+    "Scope: git diff --stat 70d15b7..HEAD -- graphing-tools/ .github/ package.json tsconfig.json bun.lock lists one path, graphing-tools/action-docs.test.ts (+584). The four action modules, action.yml, entry.ts, repo-graph.yml, package.json, and bun.lock are unchanged.",
+    "Docs gate: bun test graphing-tools/action-docs.test.ts through heavy-run gives 27 pass, 0 fail, 440 expect() calls, exit 0. This matches plan.md:94.",
+    "FULL gate: bun test through heavy-run gives 1638 pass, 7 skip, 0 fail, 48216 expect() calls, 1645 tests across 80 files, 174.55 s, exit 0. This matches plan.md:94 and verify-notes.md:406.",
+    "Static gates: bun run typecheck exit 0; bun run typecheck:compat exit 0; bun run lint exit 0 with the one documented warning that ESLint ignores entry.ts; bun run build exit 0 and bin/repo-graph sha256 equals 3fa60f8ddd35ab67e4350bcab6e0d2365b4739ae1a71efdd929123a6eccbd2c2; bin/repo-graph --version prints 0.1.0.",
+    "Doctor and check: bun run doctor exits 0 on a clean tree. bun run check runs typecheck, typecheck:compat, lint, build, and generate with exit 0, then exits 1 at its own doctor step with 'Generated docs are stale' because generate wrote a fresh generated_at (2026-12-05T23:29:58.362Z to 2026-12-06T23:19:08.775Z) and listed new run files. This is the known artifact. The generate run left measure/generated/architecture.json modified, and the cleanup git checkout was denied by the harness permission rules, so the file stays modified for the orchestrator to restore.",
+    "A5: the pattern PASS=N.*FAIL=0 or 'all checks pass' has no hit in plan.md. The current-HEAD claims at plan.md:94 (27 pass; 372 existing; 1638 pass, 7 skip, 0 fail; gates exit 0; doctor exit 0) match the runs above. Line 85 and line 82 hold counts bound to named earlier commits (24 pass, 1635 pass), which stay historical receipts. Line 85 misnames the failing step of bun run check (F2).",
+    "A3: the docs test has no digit-only count assertion. DOC-3 compares the leading integer of a labeled value with a code constant, and the exit-code check reads integers of the labeled Exit codes line.",
+    "A4: the diff holds no markers-consistent check. DOC-1 to DOC-9 each fail on a removed or changed line; 13 mutations show it. DOC-8 asserts six inputs and three outputs before it compares.",
+    "A6: measure/tracks.md is not in the exact phase diff. Its CI/CD entry at line 105 is a description under In Progress with the [~] marker and holds no resolved or all-pass claim.",
+    "A7: the Phase 4 diff adds banned-term lists in the docs test. The only exclusion is the later-gate paragraph at action-docs.test.ts:464. Probe X1 shows a live claim inside that paragraph passes (F3). The guide holds no live claim now: the sweep in phase-acceptance-probe-p4-17d257d.ts lists only the bin/repo-graph.exe line and the later-gate paragraph.",
+    "Docs versus code: phase-acceptance-probe-p4-17d257d.ts gives 22 PASS lines and exit 0. It checks the cache key in a code span against both action.yml keys, the comment cap 60000, the memory limit 4096, the marker, Bun 1.3.14, the 10 pages of 100 comment list cap, the four exit codes, the save step after the entry on a miss, the six input ids and three output ids, the base-ref no-effect rule (action.yml:71 sets INPUT_BASE-REF from the PR base sha and never reads inputs.base-ref), the workflow template, the fork rule, the Bot-only comment match, the build flag, install and build, the token scrub, the failed-base-checkout text, the memory stop exit 4, the critical-path matching, and the marker update rule.",
+    "Mutations on a scratch copy (phase-acceptance-mutations-p4-17d257d.py, run through heavy-run): the control gives 27 pass. MU43, MU101, MU97, MU99, MU103, MU42a, MU42b, MU44, MU92, MU93, MU94, MU95, and MU96 each fail a named DOC test (DOC-3; DOC-8; DOC-5; DOC-3 and DOC-7; DOC-9; DOC-1, DOC-3, and DOC-7; DOC-2; DOC-4; DOC-1 and DOC-5; DOC-1 and DOC-6; DOC-4; DOC-5; DOC-4). Probes X1 and X2 survive (F3).",
+    "Prose: phase-acceptance-sentences-p4-17d257d.py finds 0 of 86 sentences in docs/ci-cd.md over 25 words.",
+    "R1 rerun: bun test --coverage through heavy-run gives 1638 pass, 7 skip, 0 fail, 48216 expect() calls, 218.03 s, exit 0. Line coverage is action-inputs.ts 100.00, action-report.ts 100.00, action-github.ts 100.00, action-run.ts 95.19 (uncovered lines 157, 181, 188, 191, 197, 200, 209, 223), and entry.ts 68.65 outside the receipt list. All four action modules sit above the 80 percent advisory and equal plan.md:85 and verify-notes.md:259-265.",
+    "R2 rerun: bin/repo-graph scan on the 5,000-file synthetic fixture under the scratch directory with REPO_GRAPH_MAX_RSS_MB=4096 exits 0 with 15000 nodes and 19948 edges, 6.50 s wall, and 1008380 KB (984.7 MiB) peak RSS. The record says 5.14 s and 892.5 MiB; the difference is host load, and both runs sit under 2 minutes.",
+    "Honest limits: the guide reports no live run. The Later gate paragraph at docs/ci-cd.md:106 says the live runner receipt stays a later gate. Verify-notes.md:297-305 lists R4 as not claimed. Tests use fake clients and injected env; the entrypoint and binary smoke ran against a stub API and scratch repositories.",
+    "Accepted debt checked: measure/tech-debt.md:48 holds the open safe child working directory item with the condition that it must land before anyone outside our repositories uses the Action, and the missing pull_request_target line in the guide. The guide's Security posture states the true residual: no token variable in the child, /proc readable by injected child code on Linux, token not isolated from a same-repo pull request. No claim in the guide contradicts the debt row.",
+    "Prerequisites: review-a-correctness-671a959.json (pass, audited_head_sha 671a959e87f9110614127960e02416644a5ab24d, not this HEAD); review-b-security-17d257d.json (pass, audited_head_sha 17d257d); review-c-ux-api-17d257d.json (pass, audited_head_sha 17d257d). The lane is light, so no adversarial result and no UX browser review exist; metadata.json holds lane light.",
+    "Write scope: this role wrote only files under measure/runs/ci_cd_integration_20260528/ (the result JSON, the log, one probe, one mutation script, one sentence script). It edited no implementation, test, plan, or registry file and made no commit."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "git diff --stat 70d15b71b28bc544efe1f054f9c7e72516e79a4b..HEAD -- graphing-tools/ .github/ package.json tsconfig.json bun.lock",
+    "git rev-parse --verify <short and full SHA of each Phase 4 task>^{commit}; git show --stat --format='%h %an %s' for the ten Phase 4 commits",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-docs.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run typecheck\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run typecheck:compat\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run lint\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run build\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run doctor\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run check\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/phase-acceptance-probe-p4-17d257d.ts\"",
+    "python3 measure/runs/ci_cd_integration_20260528/phase-acceptance-mutations-p4-17d257d.py",
+    "python3 -I measure/runs/ci_cd_integration_20260528/phase-acceptance-sentences-p4-17d257d.py docs/ci-cd.md",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/.cache/repo-graph-scratch && REPO_GRAPH_MAX_RSS_MB=4096 /usr/bin/time -v -o p4-accept-r2.time /home/daniebo/Desktop/repo-graph/bin/repo-graph scan p4-r2-fixture p4-accept-r2.db\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test --coverage\"",
+    "grep -nE 'PASS=[0-9]+.*FAIL=0|all checks pass' measure/tracks/ci_cd_integration_20260528/plan.md; grep -nE 'all (checks |tests )?pass|resolved|completely fixed|fully solved' measure/tracks.md",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track ci_cd_integration_20260528 --phase 'Phase 4 — Docs, receipts, and gates' --baseline 70d15b71b28bc544efe1f054f9c7e72516e79a4b --result-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p4-17d257d.json --log-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p4-17d257d.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-p4-17d257d.json",
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-p4-17d257d.log",
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-probe-p4-17d257d.ts",
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-mutations-p4-17d257d.py",
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-sentences-p4-17d257d.py"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "adversarial_testing": "not_applicable: PM light lane; metadata.json lane=light",
+  "ux_browser_review": "not_applicable: PM light lane; the deliverable is a Markdown guide, and no UI or route exists",
+  "prerequisite_results": [
+    {
+      "role": "review-a-correctness",
+      "path": "measure/runs/ci_cd_integration_20260528/review-a-correctness-671a959.json",
+      "status": "pass",
+      "audited_head_sha": "671a959e87f9110614127960e02416644a5ab24d"
+    },
+    {
+      "role": "review-b-security",
+      "path": "measure/runs/ci_cd_integration_20260528/review-b-security-17d257d.json",
+      "status": "pass",
+      "audited_head_sha": "17d257d53bac5e03534925a530f8899fad0b5e3a"
+    },
+    {
+      "role": "review-c-ux-api",
+      "path": "measure/runs/ci_cd_integration_20260528/review-c-ux-api-17d257d.json",
+      "status": "pass",
+      "audited_head_sha": "17d257d53bac5e03534925a530f8899fad0b5e3a"
+    }
+  ],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "phase-acceptance-probe-p4-17d257d.ts gives 22 PASS lines and the gates exit 0; the guide omits the ** glob semantics that tech-debt hands to Phase 4 docs (F4)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "13 of 13 guide mutations fail a named DOC test, but probe X1 (a live claim inside the later-gate paragraph) passes 27 of 27 at action-docs.test.ts:464."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --stat 70d15b7..HEAD on graphing-tools, .github, and package.json lists only action-docs.test.ts; docs, README, and Measure records are the rest."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "Every current-HEAD plan claim at plan.md:94 matches a fresh heavy-run result; plan.md:85 misnames the failing step of bun run check (F2)."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "kimi-code-plan-cn/kimi-for-coding",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its pass and its 12 guide claims hold on my 22-claim probe at 17d257d, but it binds to 671a959 and missed the later-gate paragraph exemption (probe X1)."
+    },
+    {
+      "reviewer_role": "review-b",
+      "reviewer_route": "opencode-go/glm-5.3#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its pass matches action-github.ts, entry.ts, and package.json:12 plus the guide's Security posture lines; I did not rerun its /proc or fsmonitor probes."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "opencode-go/mimo-v2.6-flash",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its pass matches MU99 (DOC-3 and DOC-7 fail), the DOC-8 id check, and 0 of 86 sentences over 25 words; I did not rerun its pandoc render."
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T23:29:23.562Z",
+  "generated_at": "2026-12-06T23:56:15.301Z",
   "project_root": ".",
   "measure_zone": "graphing-tools",
   "directories": {
@@ -984,6 +984,54 @@
           },
           {
             "type": "directory",
+            "path": "archive/ci_cd_integration_20260528",
+            "children": [
+              {
+                "type": "file",
+                "path": "archive/ci_cd_integration_20260528/spec.md",
+                "extension": "md",
+                "size": 12762
+              },
+              {
+                "type": "file",
+                "path": "archive/ci_cd_integration_20260528/spec-review.md",
+                "extension": "md",
+                "size": 7050
+              },
+              {
+                "type": "file",
+                "path": "archive/ci_cd_integration_20260528/test-strategy.md",
+                "extension": "md",
+                "size": 69955
+              },
+              {
+                "type": "file",
+                "path": "archive/ci_cd_integration_20260528/plan.md",
+                "extension": "md",
+                "size": 22495
+              },
+              {
+                "type": "file",
+                "path": "archive/ci_cd_integration_20260528/automation-supervisor-closeout-manifest.json",
+                "extension": "json",
+                "size": 6175
+              },
+              {
+                "type": "file",
+                "path": "archive/ci_cd_integration_20260528/metadata.json",
+                "extension": "json",
+                "size": 1311
+              },
+              {
+                "type": "file",
+                "path": "archive/ci_cd_integration_20260528/verify-notes.md",
+                "extension": "md",
+                "size": 48151
+              }
+            ]
+          },
+          {
+            "type": "directory",
             "path": "archive/audit_20260529",
             "children": [
               {
@@ -1708,55 +1756,12 @@
         "type": "file",
         "path": "tracks.md",
         "extension": "md",
-        "size": 10191
+        "size": 10830
       },
       {
         "type": "directory",
         "path": "tracks",
-        "children": [
-          {
-            "type": "directory",
-            "path": "tracks/ci_cd_integration_20260528",
-            "children": [
-              {
-                "type": "file",
-                "path": "tracks/ci_cd_integration_20260528/spec.md",
-                "extension": "md",
-                "size": 12762
-              },
-              {
-                "type": "file",
-                "path": "tracks/ci_cd_integration_20260528/spec-review.md",
-                "extension": "md",
-                "size": 7050
-              },
-              {
-                "type": "file",
-                "path": "tracks/ci_cd_integration_20260528/test-strategy.md",
-                "extension": "md",
-                "size": 69955
-              },
-              {
-                "type": "file",
-                "path": "tracks/ci_cd_integration_20260528/plan.md",
-                "extension": "md",
-                "size": 22334
-              },
-              {
-                "type": "file",
-                "path": "tracks/ci_cd_integration_20260528/metadata.json",
-                "extension": "json",
-                "size": 721
-              },
-              {
-                "type": "file",
-                "path": "tracks/ci_cd_integration_20260528/verify-notes.md",
-                "extension": "md",
-                "size": 48151
-              }
-            ]
-          }
-        ]
+        "children": []
       },
       {
         "type": "file",
@@ -2482,6 +2487,12 @@
               },
               {
                 "type": "file",
+                "path": "runs/ci_cd_integration_20260528/final-acceptance-94dd53d.json",
+                "extension": "json",
+                "size": 16862
+              },
+              {
+                "type": "file",
                 "path": "runs/ci_cd_integration_20260528/review-a-correctness-ea416ab.json",
                 "extension": "json",
                 "size": 14893
@@ -3007,6 +3018,12 @@
                 "path": "runs/ci_cd_integration_20260528/review-a-correctness-671a959.log",
                 "extension": "log",
                 "size": 5250
+              },
+              {
+                "type": "file",
+                "path": "runs/ci_cd_integration_20260528/final-acceptance-94dd53d.log",
+                "extension": "log",
+                "size": 5832
               },
               {
                 "type": "file",
@@ -6524,7 +6541,7 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 228568
+            "size": 231461
           }
         ]
       },

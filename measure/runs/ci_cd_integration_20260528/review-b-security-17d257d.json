@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "role": "review-b-security",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 4 — Docs, receipts, and gates",
+  "phase_base_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "role_base_sha": "17d257d53bac5e03534925a530f8899fad0b5e3a",
+  "baseline_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "audited_head_sha": "17d257d53bac5e03534925a530f8899fad0b5e3a",
+  "security_applicability": "applies_in_part",
+  "route": "opencode-go/glm-5.3#high",
+  "status": "pass",
+  "summary": "Re-review of the Phase 4 fix round at 17d257d. The F9 blocker is fixed: the Security posture section now states the true residual sentence by sentence — the child environment holds no token variable, injected child code reads the parent environment through /proc on Linux, and the token is not isolated from a same-repo pull request — with GIT_CONFIG_GLOBAL, core.fsmonitor, and the safe-child-working-directory later fix all named. My own probes confirm every sentence, the banned overstated claims are gone, DOC-5 pins the corrected facts plus a ban list, and the tech-debt row now carries the corrected OPEN item. No new overstatement, no new public claim, no secret in the new text or logs, and the product wiring is unchanged since 70d15b7.",
+  "blocking_findings": [],
+  "nonblocking_findings": [],
+  "evidence": [
+    "HEAD verified: git rev-parse HEAD = 17d257d53bac5e03534925a530f8899fad0b5e3a; baseline 70d15b71b28bc544efe1f054f9c7e72516e79a4b is an ancestor; the fix round is Red fecbb88, Green docs 66a5924, verification bcb2e9d, debt 7cc25ca, 9315f61, f5202e7.",
+    "Changed-lines scope: git diff 671a959..HEAD touches only docs/ci-cd.md, graphing-tools/action-docs.test.ts, and record files; git diff 70d15b7..HEAD -- graphing-tools/action-*.ts .github package.json is empty, so the action modules, the workflow, action.yml, entry.ts, and package.json are unchanged and all earlier probe results bind.",
+    "F9 fix verified, sentence by sentence against my probes: (a) the child environment holds no token variable — the r2 scrub-probe through the real runProcess dropped INPUT_GITHUB-TOKEN, GITHUB_TOKEN, GH_TOKEN, ACTIONS_RUNTIME_TOKEN, ACTIONS_ID_TOKEN_REQUEST_TOKEN, and a lowercase token key; (b) injected child code reads the parent process environment through /proc on Linux — proc-probe re-run at this HEAD prints 1 canary match; (c) a committed config can set core.fsmonitor and git runs that value as a hook — the r2 fsmon probe executed the hook on git status; (d) the token is therefore not isolated from a same-repo pull request — the conclusion follows from the chain.",
+    "F9 fix verified, naming: the rewritten Pull-request .env residual line names GIT_CONFIG_GLOBAL, GIT_DIR, GIT_WORK_TREE, REPO_GRAPH_MAX_RSS_MB, core.fsmonitor, runProcess, /TOKEN/i, /proc, Linux, and same-repo; the Later fix line names the safe child working directory outside the pull-request tree (docs/ci-cd.md Security posture section).",
+    "Banned claims absent: grep over the guide for 'no token is reachable', 'credential-less', 'token is safe from', 'token is isolated from', 'no token can reach' gives no hit; the guide's own sentence 'The token is therefore not isolated' is the true negation; DOC-5 enforces the ban list (OVERSTATED_TOKEN_CLAIMS, graphing-tools/action-docs.test.ts:121-127) and pins the corrected facts (core.fsmonitor, /proc, parent, Linux, same-repo, not isolated, no token variable).",
+    "No new overstatement in the changed lines: the Inputs line names the six action.yml inputs; the Outputs line names the three outputs; 'A consumer-set base-ref has no effect' is true because the entry step sets INPUT_BASE-REF from github.event.pull_request.base.sha (action.yml:71-72) and never reads inputs.base-ref; the Memory stop repair clause and the fetch-depth: 0 line in Failed base checkout are accurate; persist-credentials: false, the bunfig flag, the fork rule, the default-token rule, and the sha-pin advice are unchanged and verified.",
+    "No new public claim: the only live-behaviour grep hit is the later-gate paragraph itself ('The live runner receipt stays a later gate. This guide reports no live run.'); the 10-minute timeout and the Windows binary name remain the only minutes and Windows statements; DOC-4 with MU44 and MU96 still pins this.",
+    "Secrets sweep repeated: no ghp_/gho_/ghu_/ghs_/ghr_/github_pat_/glpat-/AKIA/private-key/Bearer/canary string in docs/ci-cd.md, README.md, verify-notes.md (including the Phase 4 fix-round section), mid-red-f8cabab.log, or jr-green-f8cabab.log; no /home/ or /Users/ path in the guide or the README.",
+    "Accepted debt confirmed recorded, per the brief: the guide still has no line that forbids pull_request_target with a checkout of the pull-request code (tech-debt row from f5202e7: add the line and its docs test pin in a later docs pass), and the safe child working directory fix stays OPEN with the outside-use condition (tech-debt row from 7cc25ca and 9315f61: the fix must land before anyone outside our repositories uses the Action; it touches action-run.ts and RUN-12). Both sit in measure/tech-debt.md with evidence links.",
+    "Tech-debt correction verified: the 2026-12-06 row no longer says credential-less; it states the child environment holds no token variable but injected child code reads the parent environment through /proc on Linux, so the token is not isolated from a same-repo pull request.",
+    "Known weakness noted as debt, not a new finding: the OVERSTATED_TOKEN_CLAIMS ban list and the DOC-4 live-claim list hold finite patterns, so a paraphrased overstated or live claim could pass; this is the same test-tightness item that Review A recorded for the docs tests (review-a-correctness-671a959.json) and it stays with that owner.",
+    "Receipt: bun test graphing-tools/action-docs.test.ts through heavy-run at 17d257d: 27 pass, 0 fail, 440 expect() calls, matching the verify-notes fix-round receipt.",
+    "A2 consent-blind publish gate: not applicable. No draft-to-published flip and no named subject; the only write is a Bot-gated comment upsert.",
+    "A6 registry overstatement: the fix round does not touch measure/tracks.md; the guide reports no live run; R4 stays an open later gate."
+  ],
+  "commands": [
+    "git rev-parse HEAD && git merge-base --is-ancestor 70d15b71b28bc544efe1f054f9c7e72516e79a4b HEAD && git log --oneline -10 && git diff --stat 70d15b71b28bc544efe1f054f9c7e72516e79a4b..HEAD -- graphing-tools/action-inputs.ts graphing-tools/action-report.ts graphing-tools/action-github.ts graphing-tools/action-run.ts .github package.json",
+    "git diff 671a959e87f9110614127960e02416644a5ab24d..HEAD -- docs/ci-cd.md graphing-tools/action-docs.test.ts",
+    "git diff 671a959e87f9110614127960e02416644a5ab24d..HEAD -- measure/tech-debt.md",
+    "grep -nEi \"no token is reachable|credential-?less|token is safe from|token is isolated from|no token can reach\" docs/ci-cd.md",
+    "grep -niE \"verified|tested on|posted|live run\" docs/ci-cd.md",
+    "grep -nEi \"ghp_[A-Za-z0-9]|gho_[A-Za-z0-9]|ghu_[A-Za-z0-9]|ghs_[A-Za-z0-9]|ghr_[A-Za-z0-9]|github_pat_[A-Za-z0-9]|glpat-|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|Bearer [A-Za-z0-9._-]{20,}|proc-canary|probe-token|secret-[0-9]\" docs/ci-cd.md README.md measure/tracks/ci_cd_integration_20260528/verify-notes.md measure/runs/ci_cd_integration_20260528/mid-red-f8cabab.log measure/runs/ci_cd_integration_20260528/jr-green-f8cabab.log",
+    "env \"INPUT_GITHUB-TOKEN=proc-canary-123\" TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph/measure/runs/ci_cd_integration_20260528/probe-bunfig/r2 && bun proc-probe.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-docs.test.ts 2>&1 | tail -5\"",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-b-security --file measure/runs/ci_cd_integration_20260528/review-b-security-17d257d.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role review-b-security --track ci_cd_integration_20260528 --phase \"Phase 4 — Docs, receipts, and gates\" --baseline 70d15b71b28bc544efe1f054f9c7e72516e79a4b --result-file measure/runs/ci_cd_integration_20260528/review-b-security-17d257d.json --log-file measure/runs/ci_cd_integration_20260528/review-b-security-17d257d.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-b-security-17d257d.json",
+    "measure/runs/ci_cd_integration_20260528/review-b-security-17d257d.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "Every changed sentence matches the code and the probes: the posture section states the scrubbed child env, the /proc parent read, the fsmonitor hook, and the not-isolated conclusion, all probe-proven at this HEAD."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "DOC-5 now pins the corrected facts and bans the five overstated claims, and DOC-7 to DOC-9 add render, inputs/outputs, and repair pins, but the ban lists hold finite patterns, the test-tightness item Review A recorded stays in debt."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff 70d15b7..HEAD on the action modules, .github, and package.json is empty; the fix round changed only docs/ci-cd.md, the docs test, and records."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "verify-notes.md Phase 4 fix round quotes the posture verbatim, records the pandoc render check, the banned-claims grep, and every gate; my /proc probe re-run at this HEAD matches the recorded behaviour."
+    }
+  ]
+}

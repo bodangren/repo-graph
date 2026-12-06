@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 1 — Action core: inputs and report",
+  "baseline_sha": "537113358d36bd7e38ec649e8d34628f92a42261",
+  "role_base_sha": "537113358d36bd7e38ec649e8d34628f92a42261",
+  "phase_base_sha": "c2fbb6fdd788c3e94ba320eaff7a56097a59d617",
+  "audited_head_sha": "537113358d36bd7e38ec649e8d34628f92a42261",
+  "contract_applicability": {
+    "applies": true,
+    "reason": "Phase 1 ships the Action input contract (six inputs, defaults, boolean forms, the critical-path matcher) and the Markdown PR-comment body that a reviewer reads on GitHub. The phase diff c2fbb6f..5371133 adds only graphing-tools/action-inputs.ts and graphing-tools/action-report.ts plus their tests. No HTTP route exists, so route parity does not apply and I file no route finding.",
+    "path_evidence": [
+      "graphing-tools/action-inputs.ts:11-18 the six hyphenated INPUT_ keys; :20-26 the usage error text; :53-82 the fix-round matcher rewrite; :94-121 the input parse and the critical-path match",
+      "graphing-tools/action-report.ts:26-29 marker, headings, cap; :43-69 the neutralising helpers; :86-95 the file and warning rows; :113-159 the affected list, the details block and the notice; :214-245 the outputs and the body",
+      "measure/tracks/ci_cd_integration_20260528/spec.md:17-40 the input and output tables; :42-71 the report format and the neutralising rules; :123-130 the acceptance rows",
+      "measure/tracks/ci_cd_integration_20260528/test-strategy.md:130 the matcher semantics; :177-183 the Phase 1 rows IN-1 to IN-7 and RP-1 to RP-11"
+    ]
+  },
+  "status": "fail",
+  "summary": "FAIL at 5371133 after the one fix round. The round landed the three routed items: the details block now renders as a table, an all-null PR reports unknown counts, and the affected list holds no duplicate. One blocker sits in the fix-round matcher rewrite: a glob that starts with `*` never matches, so `critical-paths: \"*.ts\"` no longer matches a root-level file and the fail-on-impact gate stays silent. Review A reports the same matcher defect as its N3 blocker. Two nonblocking report defects stay: a warning that holds a pipe becomes a row of the details table, and the truncation notice joins the last warning bullet. The focused run gives 24 pass and 0 fail; the full run gives 1516 pass, 7 skip, 0 fail; typecheck and lint exit 0. The gate command `audit-result --role review-c-ux-api --file review-c-ux-api-5371133.json` prints `PASS: audit result is valid`.",
+  "retry_recommendation": "escalate_human",
+  "confidence": "high",
+  "route": "minimax-cn-coding-plan/MiniMax-M3.1-Flash",
+  "blocking_findings": [
+    "C1 [Blocker] review-c: A glob that starts with `*` never matches. The fix-round matcher in graphing-tools/action-inputs.ts:58-82 copies `previous[0]` into `current[0]` for the two globstar tokens only (line 60). The `star` branch (lines 68-70) does not copy it, so a `*` token at the start of a pattern cannot match the empty string at position 0 and never begins a match. `matchesCriticalPath(\"a.ts\", [\"*.ts\"])` returns false; the same call on the pre-fix file at 27a74b2 returns true. `**/*.ts` and `*` fail the same way for every root-level file. Rationale: spec.md:26 requires the critical-path match to apply `*` through `globToRegexSource`, verify.ts:675 maps `*` to `[^/]*`, and test-strategy.md:130 states that `*` holds any text except `/`. A user who sets `fail-on-impact: true` with `critical-paths: \"*.ts\"` or `\"**/*.ts\"` gets no `setFailed` call for a root-level file that matches, so the configured gate stays silent. Fix direction: copy `previous[0]` into `current[0]` for the `star` token as well, and add a test for `*.ts` against `a.ts`."
+  ],
+  "nonblocking_findings": [
+    "C2 [Major] review-c: A warning that holds a pipe breaks the details table. `warningRow` at graphing-tools/action-report.ts:91-95 leaves `|` raw, and the fix round put the warnings inside the table block that starts at line 147. GFM splits a table row on every raw pipe, so the warning line becomes a table row. Rationale: the diff warning for a stale file holds the path (diff.ts:457, :464, :469), so a file named `a|b.ts` gives a row whose text splits across the File, Status, Nodes, and Edges columns. The rendered table then holds a row that is not a file, and the warning list is gone. Fix direction: escape `|` in the warning text, or put the warnings after a blank line.",
+    "C3 [Nit] review-c: The truncation notice joins the last warning bullet. `assembleBody` at graphing-tools/action-report.ts:155-159 joins the rows with a newline and appends the notice without a blank line. Rationale: in a truncated body that keeps a warning, GFM reads the notice as a lazy continuation of that bullet, so the run-log link appears inside the warning item. Fix direction: put a blank line before the notice."
+  ],
+  "evidence": [
+    "E1 Provenance: `git rev-parse HEAD` = 537113358d36bd7e38ec649e8d34628f92a42261 = role_base_sha = audited_head_sha at the start and at the end. phase_base_sha is c2fbb6fdd788c3e94ba320eaff7a56097a59d617. `git status --porcelain` lists only untracked files under measure/runs/. `git diff c2fbb6f..5371133 --name-status` adds graphing-tools/action-inputs.ts, action-inputs.test.ts, action-report.ts, action-report.test.ts and measure files; graphing-tools/diff.ts and verify.ts are unchanged.",
+    "E2 N1 withdrawn: the details block now holds a blank line after `</summary>`, a `| File | Status | Nodes | Edges |` header row, and a delimiter row (action-report.ts:146-148). `pandoc -f gfm -t html` renders the block as a real `<table>` in the modified, clean, all-null, and truncated cases (probe1 out/modified.md, clean.md, allnull.md, trunc-1200.md).",
+    "E3 N2 withdrawn: an all-null PR gives `n/a` in the five metric rows, the line `Counts are unknown for all changed files.`, and `summarizeChanges` gives `{\"nodesChanged\":\"unknown\",\"edgesChanged\":\"unknown\"}` (probe1 out/allnull.md; RP-15 passes).",
+    "E4 N3 withdrawn: the affected list holds one bullet per path. RP-16 passes and probe1 out/modified.md shows `src/api/router.ts` once (action-report.ts:113-124).",
+    "E5 C1 blocker, matcher: probe6 extracts graphing-tools/action-inputs.ts from commit 27a74b2 with `git show` and compares it with the HEAD module. `*.ts` against `a.ts` gives old=true and new=false; `*.ts` against `index.ts` old=true new=false; `**/*.ts` against `a.ts` old=true new=false; `*` against `a.ts`, `index.ts`, `a.md` and `README.md` old=true new=false; `*.md` against `a.md` and `README.md` old=true new=false. Every other pair in the 54-case table agrees, and every difference loses a match. probe4 compares the pre-fix matcher with the HEAD matcher over 432 pairs: 8 differences, all with a glob that starts with `*`.",
+    "E6 C1 blocker, cause: action-inputs.ts:60 copies `previous[0]` into `current[0]` only for the `globstar` and `globstar-directory` tokens. The `star` branch at lines 68-70 uses `current[index-1]`, which stays 0 at index 1, so the star never starts a match at position 0.",
+    "E7 C1 blocker, cross-check: Review A reports the same defect as its N3 blocker in measure/runs/ci_cd_integration_20260528/review-a-correctness-5371133.json, and names the same line 60. Two roles found it on their own.",
+    "E8 C2 major: probe7 builds the body with the warning text that diff.ts emits for a stale file whose path holds a pipe. `pandoc -f gfm -t html` renders a fourth table row whose cells read `- \\`Diff stale file a`, `b.ts; counts: nodes added null, ...`, an empty cell and an empty cell. The warning list is gone.",
+    "E9 C3 nit: probe3 writes the truncated bodies at maxLength 1200 and 5000. `pandoc -f gfm -t html` on trunc-1200.md renders the notice inside the last warning item: `<li><code>Diff stale file src/m-0000.ts; counts are null.</code> <em>Report truncated; see the run log: ...</em></li>`. On trunc-5000.md the notice follows the last table row and renders as its own paragraph.",
+    "E10 Report render: probe1 writes four bodies. Pandoc renders the metric table, the affected list, the details table and the warning list as separate blocks. The marker stays the first line and renders as one hidden HTML comment. The clean body holds an empty details table; the earlier N4 and the second part of N5 stay open and are not re-filed.",
+    "E11 Cap and outputs: probe2 gives body lengths 91 at maxLength 200 and 300, 387 at 400, 471 at 500, 775 at 800, 1175 at 1200, 1983 at 2000 and 4975 at 5000. The marker stays first, the notice appears, and the body never exceeds maxLength. A single 69900-character path gives a 387-character body with the notice and the heading. probe1 gives outputs 5/7 for the modified case, 0/0 for the clean case, and unknown/unknown for the all-null case.",
+    "E12 Inputs: IN-1 to IN-7 pass. The six hyphenated keys map, the defaults match the spec, `INPUT_BASE_REF` alone gives an empty baseRef, `GITHUB_BASE_REF` fills baseRef, `yes` and `1` throw `Usage: comment-on-pr must be true or false.`, and `TRUE ` and ` False` parse. The glob matcher agrees with the pre-fix matcher on 54 of 54 pairs except the leading-`*` pairs in E5.",
+    "E13 Tests: TMPDIR=<scratch>/tmp through heavy-run.sh, `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts` gives 24 pass, 0 fail, 245 expect() calls, 2 files. `bun test` gives 1516 pass, 7 skip, 0 fail, 47249 expect() calls, 76 files. `bun run typecheck` and `bun run lint` exit 0. No test covers a glob that starts with `*` against a root-level path.",
+    "E14 Gate: `python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-5371133.json` prints `PASS: audit result is valid` and exits 0.",
+    "E15 Scratch and tooling: S=/home/daniebo/.cache/repo-graph-scratch/review-c-p1-5371133 with TMPDIR=$S/tmp. Every bun run went through heavy-run.sh with HEAVY_MEMORY_MAX=4G and CI=true. I used no shell redirection and no tee, never ran opencode or openchamber, ran no repo-graph scan, and wrote no repo file outside measure/runs/ci_cd_integration_20260528/."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git diff c2fbb6f..5371133 --name-status; git diff 27a74b2..5371133 --stat -- graphing-tools/",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe1.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe2.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe3.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe4.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe5.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe6.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe7.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run typecheck && bun run lint\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\"",
+    "pandoc -f gfm -t html $S/out/modified.md $S/out/clean.md $S/out/allnull.md $S/out/trunc-400.md $S/out/trunc-1200.md $S/out/trunc-5000.md $S/out/trunc-huge.md $S/out/hostile.md $S/out/pipe-warning.md",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-5371133.json"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-5371133.json",
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-5371133.log",
+    "measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe1.ts",
+    "measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe2.ts",
+    "measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe3.ts",
+    "measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe4.ts",
+    "measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe5.ts",
+    "measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe6.ts",
+    "measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe7.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 3,
+      "evidence": "The report body, the metric table, the affected list, the n/a rows, the unknown outputs and the cap are right on the probe cases, but the fix-round matcher loses every match for a glob that starts with `*` (C1) and a warning with a pipe breaks the details table (C2)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "The 24 focused tests and the 1516-test full run pass, and RP-14 to RP-17 prove the details block, the unknown outputs, the dedup and the cap, but no test covers a glob that starts with `*` against a root-level path, so the matcher regression passes the suite."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff c2fbb6f..5371133 --name-status lists only graphing-tools/action-inputs.ts, action-inputs.test.ts, action-report.ts, action-report.test.ts and measure files; graphing-tools/diff.ts and verify.ts stay unchanged."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim has a command result or a file line: the git show comparison against the pre-fix matcher (probe6), the 432-pair table (probe4), the pandoc renders under $S/out, and the 24-test and 1516-test runs."
+    }
+  ]
+}

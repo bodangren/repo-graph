@@ -1,0 +1,77 @@
+# Green fix round 2 — Phase 1
+
+Track: `ci_cd_integration_20260528`.
+Phase: `Phase 1 — Action core: inputs and report`.
+`phase_base_sha`: `c2fbb6fdd788c3e94ba320eaff7a56097a59d617`.
+`role_base_sha`: `44d97156166f4b93b05f7e40a859f8b934afe1b5`.
+Final Green HEAD: `013e09eff4800a03a78fe776f93700e3644102ef`.
+
+## Commits
+
+- Start-plan commit: `f5021719948d3c95e367b8571a99560822aa07da`.
+- Implementation commit: `1582f317e680e814512fcb1972de5dc4949c9e05`.
+- Active-task plan commit: `261daea71becc09edbd3a3b194e4bd1a95db050c`.
+- Plan and generated-facts commit: `013e09eff4800a03a78fe776f93700e3644102ef`.
+- The committed Red tests remain unchanged.
+- New file from this role: this log. No production file was added.
+
+## Gates
+
+- Red command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts`
+- Output: 27 pass, 0 fail, 275 expect() calls, 2 files.
+- `EXISTING_SET`: 372 pass, 0 fail, 10659 expect() calls, 15 files.
+- `bun run typecheck`: pass.
+- `bun run typecheck:compat`: pass.
+- `bun run lint`: pass.
+- `bun run generate`: pass.
+- `bun run doctor`: pass.
+- `bun test`: 1519 pass, 7 skip, 0 fail, 47285 expect() calls, 76 files.
+- Role-gate output: `FAIL: current phase still has 1 non-deferred incomplete tasks`.
+- The role-gate fails because the fix-round-2 manual-verification task remains open for Build.
+
+## Mutation and performance checks
+
+All mutations used scratch copies under `/home/daniebo/.cache/repo-graph-scratch/`.
+
+- Removing the position-zero star seed failed IN-8.
+- Letting `*` match `/` failed IN-5 and IN-8.
+- Removing warning pipe escaping failed RP-18.
+- Removing the blank line before the notice failed RP-19.
+- F4 adversarial glob (`**a` repeated 20 times; 50,000-character path): 18.6 ms, result `false`.
+
+## Plan state
+
+- The Red fix-round-2 task is `[x]` with test commit `d12dec6`.
+- The Green fix-round-2 task is `[x]` with implementation commit `1582f31`.
+- The fix-round-2 manual-verification task stays open for Build.
+
+MEASURE_AGENT_RESULT
+status: done
+role: jr-green
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+phase_base_sha: c2fbb6fdd788c3e94ba320eaff7a56097a59d617
+role_base_sha: 44d97156166f4b93b05f7e40a859f8b934afe1b5
+baseline_sha: 44d97156166f4b93b05f7e40a859f8b934afe1b5
+head_sha: 013e09eff4800a03a78fe776f93700e3644102ef
+red_test_commit_sha: d12dec65e0fd3b5c0a7b88dc58ef06c754aa516d
+implementation_commit_sha: 1582f317e680e814512fcb1972de5dc4949c9e05
+plan_commit_sha: 013e09eff4800a03a78fe776f93700e3644102ef
+tasks_completed: Green Phase 1 fix round 2 — leading-star matcher, warning pipe, notice separation [x] — 1582f31
+deferred_tasks: Measure - User Manual Verification Phase 1 fix round 2 [ ]; owner Build session
+targeted_red_command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts
+targeted_red_output: 27 pass, 0 fail, 275 expect() calls, 2 files
+existing_set: 372 pass, 0 fail, 10659 expect() calls, 15 files
+typecheck: pass
+typecheck_compat: pass
+lint: pass
+generate: pass
+doctor: pass
+full: 1519 pass, 7 skip, 0 fail, 47285 expect() calls, 76 files
+mutations: star-seed-removal=IN-8; star-matches-slash=IN-5,IN-8; pipe-escape-drop=RP-18; blank-line-drop=RP-19; survivors=none
+F4: adversarial glob completed in 18.6 ms, result false
+new_files: measure/runs/ci_cd_integration_20260528/jr-green-44d9715.log
+gate_command: GREEN_TEST_COMMAND="TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts" python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role jr-green --track ci_cd_integration_20260528 --phase "Phase 1 — Action core: inputs and report" --baseline 44d97156166f4b93b05f7e40a859f8b934afe1b5 --log-file measure/runs/ci_cd_integration_20260528/jr-green-44d9715.log
+dispositions: N3=FIX; F11=FIX; C1=FIX; C2=FIX; C3=FIX
+role_gate: fail; current phase still has 1 non-deferred incomplete tasks; manual verification remains open for Build
+END_MEASURE_AGENT_RESULT

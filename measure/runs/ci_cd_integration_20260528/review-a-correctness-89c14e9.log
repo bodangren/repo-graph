@@ -1,0 +1,104 @@
+# Review A (correctness, architecture, callers, test meaning) — Phase 1 re-review r3
+
+Track: ci_cd_integration_20260528
+Phase: Phase 1 — Action core: inputs and report
+Audited HEAD: 89c14e91372211ed1664def903e481b4e6d7c68f (89c14e9)
+Baseline: c2fbb6fdd788c3e94ba320eaff7a56097a59d617
+Route: opencode/deepseek-v4.1-flash#high
+Run: re-review after the second fix round (implementation 1582f31).
+
+## Provenance
+
+- `git rev-parse HEAD` gives `89c14e91372211ed1664def903e481b4e6d7c68f`, equal to `role_base_sha` and `audited_head_sha`.
+- `git status --short` lists only untracked files under `measure/runs/`.
+- `git diff --stat c2fbb6f..89c14e9` touches `graphing-tools/action-inputs.ts` (+123), `action-inputs.test.ts` (+291), `action-report.ts` (+245), `action-report.test.ts` (+624), and the measure artifacts.
+- `git diff --stat c2fbb6f..89c14e9 -- graphing-tools/diff.ts graphing-tools/verify.ts graphing-tools/contract.ts graphing-tools/include.ts` is empty. `diff.ts` is untouched.
+
+## N3 re-check (leading-star matcher)
+
+The prior blocker N3 was the missing star seed at position zero. The current module at `graphing-tools/action-inputs.ts:60` seeds `current[0]` for `star`, `globstar`, and `globstar-directory`.
+
+My own differential probe: `measure/runs/ci_cd_integration_20260528/review-a-diff-check-89c14e9.ts`.
+- Independent naive recursive reference, written for this review, over patterns and paths of length 1 to 4 on a small alphabet plus curated realistic forms.
+- Result: `compared=122850 mismatches=0`.
+- Leading-star positives now pass: `*.ts` vs `a.ts`, `*.tsx` vs `App.tsx`, `*/router.ts` vs `src/router.ts`, `**/*.ts` vs `a.ts`, `src/**` vs `src/a.ts`.
+- Star-seed removal mutation fails IN-8; MU5 fails IN-5 and IN-8.
+
+## Mutation re-run on the REAL module
+
+The old preload `review-a-mutant-preload.ts` targets the stale scratch copy under `review-a-5371133` and is inert for the current tree (MU45 survived with 19 pass). I wrote `review-a-mutant-preload-89c14e9.ts`, which resolves the real test imports to the real repository modules and serves one mutated copy in memory. No file on disk changed.
+
+Killed with named tests:
+
+| Mutation | Failing tests |
+|---|---|
+| MU45 print warnings raw | RP-12, RP-18 |
+| MU46 leave CR/C0/C1 raw | RP-9, RP-13 |
+| MU47 drop blank line after summary | RP-14 |
+| MU47b drop header and delimiter row | RP-14, RP-18 |
+| MU48 unknown metric rows as 0 | RP-15 |
+| MU48b unknown outputs as 0 | RP-15 |
+| MU49 skip affected dedup | RP-16 |
+| MU50 `<=` to `<` | RP-17 |
+| M19 `<=` to `<` | RP-17 |
+| MU51 full maxLength as row budget | RP-3, RP-7, RP-17, RP-19 |
+| M13 reserve no notice room | RP-3, RP-19 |
+| MU52 single-backtick delimiter | RP-9 |
+| MU9 drop code-span pipe escape | RP-9, RP-18 |
+| MU-PIPE-PLAIN drop plain pipe escape | RP-18 |
+| MU-NOTICE-BLANK drop blank line before notice | RP-19 |
+| MU-STAR-SEED-REMOVAL remove star seed | IN-8 |
+| MU5 star matches slash | IN-5, IN-8 |
+| MU1 all-unknown check off | RP-15 |
+| MU2 drop warnings | RP-6, RP-12, RP-18, RP-19 |
+| MU2b test as source | RP-5, RP-16 |
+| MU3 heading before marker | RP-1, RP-3, RP-7, RP-12, RP-13, RP-17, RP-19 |
+| MU4 skip cap | RP-3, RP-7, RP-17, RP-19 |
+| MU6 read INPUT_BASE_REF | IN-1, IN-2, IN-6 |
+| MU7 split commas only | IN-4 |
+| MU8 bad boolean default | IN-2, IN-3, IN-7 |
+| MU10 skip backslash normalization | IN-5, IN-8 |
+| MU11 raw backslash path | RP-8 |
+| MU12 add timestamp | RP-18 |
+
+## Gates
+
+| Command | Result |
+|---|---|
+| focused `bun test action-inputs.test.ts action-report.test.ts` | 27 pass, 0 fail, 275 expect, 2 files |
+| `EXISTING_SET` (15 files) | 372 pass, 0 fail, 10659 expect |
+| `FULL bun test` | 1519 pass, 7 skip, 0 fail, 47285 expect, 76 files |
+| `bun run typecheck` / `typecheck:compat` / `lint` / `doctor` | all exit 0 |
+| no new `it.skip` | confirmed |
+
+## Real `diff --json` probe
+
+`measure/runs/ci_cd_integration_20260528/review-a-diff-probe-89c14e9.ts` builds a scratch git project under `/home/daniebo/.cache/repo-graph-scratch/review-a-89c14e9/probe`, commits base `c66dc6f`, scans `base.db`, edits `src/base.ts` and `src/cli.ts`, deletes `src/mod/m5.ts`, and adds `src/newfile.ts`.
+
+`bun repo-graph.ts diff ./base.db c66dc6f --json` exits 0. Results:
+- report rows: Nodes 0/2/0 and Edges 1/4, equal to the JSON totals;
+- `summarizeChanges`: nodesChanged 2, edgesChanged 5, equal to the labeled sums;
+- marker first; file rows follow `files[]` order.
+- `result=PASS checks=9 failed=0`.
+
+## Findings
+
+- Blocking: none. N3 is fixed.
+- Nonblocking: N4, N5, N6, N7, N9, N10 (unchanged from the prior review, still nonblocking), plus N11 (the `**/` behavior differs from `verify.ts globToRegexSource`, pinned by IN-5 and IN-8; reconcile in the Phase 4 guide and spec line 28).
+
+## Verdict
+
+PASS. The work satisfies the phase test contract and the spec body for inputs and report. The one spec-wording gap (`**/` vs `globToRegexSource`) is recorded as N11.
+
+MEASURE_AGENT_RESULT
+role: review-a-correctness
+status: pass
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+commits: audited 89c14e91372211ed1664def903e481b4e6d7c68f; fix 1582f317e680e814512fcb1972de5dc4949c9e05
+tests_run: focused 27 pass; EXISTING_SET 372 pass; FULL 1519 pass, 7 skip, 0 fail; differential 122850 cases 0 mismatches; 29 mutations killed; real diff probe 9/9
+files_changed: measure/runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.json; measure/runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.log; measure/runs/ci_cd_integration_20260528/review-a-mutant-preload-89c14e9.ts; measure/runs/ci_cd_integration_20260528/review-a-diff-check-89c14e9.ts; measure/runs/ci_cd_integration_20260528/review-a-diff-probe-89c14e9.ts
+plan_updates: none; plan.md and verify-notes.md claims match the measured numbers
+known_failures: none blocking; nonblocking N4,N5,N6,N7,N9,N10,N11
+handoff: Phase 1 passes Review A; proceed to Phase 2 or the Phase 4 docs note for N11
+END_MEASURE_AGENT_RESULT

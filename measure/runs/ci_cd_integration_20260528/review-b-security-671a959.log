@@ -1,0 +1,99 @@
+Measure Review B (security) report — CI/CD Integration — GitHub Action
+Track: ci_cd_integration_20260528
+Phase: Phase 4 — Docs, receipts, and gates
+Role: review-b-security (session Review B · P4 · ci_cd_integration; model kimi-code-plan-cn/kimi-for-coding, run_id 8361)
+phase_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+role_base_sha: 671a959e87f9110614127960e02416644a5ab24d
+audited_head_sha: 671a959e87f9110614127960e02416644a5ab24d (verified with git rev-parse HEAD; baseline is an ancestor)
+Result JSON: measure/runs/ci_cd_integration_20260528/review-b-security-671a959.json (audit-result check: PASS)
+
+## Verdict: FAIL — one blocking finding (an overstated security claim in the guide)
+
+security_applicability: applies in part. The guide is the only user path; the phase risk is wrong or
+overstated security text or an unsafe copy-paste snippet (test-strategy.md section 11).
+
+### F9 [Blocker] review-b: the guide overstates the token isolation
+
+docs/ci-cd.md:88 says: "no token is reachable because runProcess drops every variable whose name matches
+/TOKEN/i". The claim is overstated.
+
+Probe (measure/runs/ci_cd_integration_20260528/probe-bunfig/r2/proc-probe.ts, through heavy-run): the probe
+sets INPUT_GITHUB-TOKEN=proc-canary-123 in the parent process, spawns sh through the real runProcess with a
+scrubbed env, and the child reads /proc/$PPID/environ. Result: `parent-environ canary matches: 1`. The child
+env holds no token (the scrub works), but the parent environment is readable by any same-user process on
+Linux, and the GitHub ubuntu runner sets no hidepid restriction for same-user reads.
+
+The full chain is probe-proven. A pull-request .env sets GIT_CONFIG_GLOBAL to a committed config, and git
+runs the committed core.fsmonitor hook in the scan or diff child (Phase 3 re-review, r2/fsmon-marker.txt).
+The hook then reads /proc/<entry-pid>/environ and recovers the write-capable token. So a same-repo pull
+request reaches the token despite the scrub. The scrub cleans the child env; it does not isolate the token.
+
+Two records repeat the overstated claim and must move with the fix: the DOC-5 test pins the fact `no token`
+(graphing-tools/action-docs.test.ts:410), and the 2026-12-06 tech-debt row calls the residual `credential-less
+code execution` (that wording came from the Phase 3 re-review and is incomplete).
+
+Fix direction for Green: rewrite the residual line to state that the child env holds no token but injected
+child code can read the parent process environment via /proc on Linux, so the token is not isolated until the
+children run in a safe working directory; name the core.fsmonitor hook mechanism; move the DOC-5 fact list
+with the new wording. The orchestrator corrects the tech-debt row. The robust code fix stays the safe child
+working directory; unsetting the variable in the entrypoint does not reliably clear /proc/<pid>/environ,
+because the runner sets the variable before exec.
+
+## Checked and clean
+
+- Guide claims verified against the code: bun-version 1.3.14; the marker; the 60000 cap; the 4096 memory
+  limit; the cache key form; save after the scan and only on a miss; a cache hit skips the base checkout and
+  the base scan; the fork rule; the personal-token duplicate rule (the match needs user.type Bot);
+  persist-credentials: false; --no-compile-autoload-bunfig; the binary comes from the action source, not the
+  pull-request tree; exit codes 0/1/2/4; the 10-page comment cap. The Trusted posture line is conservative,
+  not overstated: the guide never says pull-request code cannot execute.
+- Failed-checkout claim probed: `git checkout --detach eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee` fails with
+  `fatal: unable to read tree (eeee...)`, exit 128, HEAD unchanged, so the checkout error names the base sha
+  as the guide says.
+- Copy-paste safety: the guide holds no fenced code block, no run: snippet, no curl, no pull_request_target,
+  no secrets. reference, and no write-all. It tells the reader to pin the action by commit sha because a
+  floating tag can move. Nothing tells a user to add a secret to the workflow.
+- Secrets sweep: no ghp_/gho_/ghu_/ghs_/ghr_/github_pat_/glpat-/AKIA/private-key/Bearer/canary string in
+  docs/ci-cd.md, README.md, verify-notes.md, or the Phase 4 logs. No /home/ or /Users/ path in the guide or
+  the README.
+- Installed binary: /home/daniebo/.local/bin/repo-graph sha256 equals the built bin/repo-graph
+  (3fa60f8ddd35ab67e4350bcab6e0d2365b4739ae1a71efdd929123a6eccbd2c2); the backup repo-graph.prev exists with
+  the old hash 14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf; the notes record no other
+  change outside the repo.
+- No live claim: the Verification status section holds the later-gate paragraph; the only grep hits for
+  verified/windows/minutes/posted are the 10-minute timeout and the Windows binary name, both true and not
+  live claims. R4 stays an open later gate.
+- Receipts: R1 coverage 100.00/100.00/100.00/95.19 for the four action modules; R2 5,000 files in 5.14 s
+  wall and 892.5 MiB peak RSS, exit 0; R3 build exit 0 with the binary sha256 recorded. The guide holds no
+  2-minute claim.
+- A2: not applicable (no publish gate, no named subject). A6: the phase diff does not touch
+  measure/tracks.md, and the guide reports no live run.
+
+## Commands and gates
+
+- bun test graphing-tools/action-docs.test.ts through heavy-run at 671a959: 24 pass, 0 fail, 382 expect()
+  calls.
+- The /proc probe, the failed-checkout probe, the sha256 checks, and the secrets sweep as above.
+- python3 measure_interphase_checks.py audit-result --role review-b-security --file
+  measure/runs/ci_cd_integration_20260528/review-b-security-671a959.json → PASS: audit result is valid. (exit 0)
+- python3 measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role
+  review-b-security --track ci_cd_integration_20260528 --phase "Phase 4 — Docs, receipts, and gates"
+  --baseline 70d15b71b28bc544efe1f054f9c7e72516e79a4b --result-file
+  measure/runs/ci_cd_integration_20260528/review-b-security-671a959.json --log-file
+  measure/runs/ci_cd_integration_20260528/review-b-security-671a959.log → exit 1:
+  `FAIL: audit status must be pass, got 'fail'; F9 [Blocker] review-b: ...` (the gate echoes finding F9). The
+  phase-count check found no incomplete Phase 4 task; the only failure is the blocking audit finding.
+
+MEASURE_AGENT_RESULT
+role: review-b-security
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 4 — Docs, receipts, and gates
+commits: none
+tests_run: bun test graphing-tools/action-docs.test.ts through heavy-run — 24 pass, 0 fail; the /proc parent-environ probe through heavy-run — canary recovered (1 match); the failed-checkout probe — error names the sha, HEAD unchanged; sha256 install check — installed equals built, backup present; secrets sweep — no hit; audit-result check — PASS; role-gate — FAIL on audit status fail (one blocking finding)
+files_changed: measure/runs/ci_cd_integration_20260528/review-b-security-671a959.json; measure/runs/ci_cd_integration_20260528/review-b-security-671a959.log; measure/runs/ci_cd_integration_20260528/probe-bunfig/r2/proc-probe.ts
+plan_updates: none (audit-only role)
+known_failures: F9 [Blocker] docs/ci-cd.md:88 overstates the token isolation: a scrubbed child recovers INPUT_GITHUB-TOKEN from /proc/$PPID/environ (probe-proven), so the .env-to-fsmonitor channel reaches the write token; DOC-5 pins the overstated fact and the tech-debt row repeats it; audit verdict fail
+handoff: Route F9 to Green (retry_implementation): rewrite the docs/ci-cd.md:88 residual line (child env holds no token, but injected child code reads the parent environment via /proc on Linux; the token is not isolated until the safe child working directory lands; name the core.fsmonitor mechanism), move the DOC-5 fact list (action-docs.test.ts:410), and correct the 2026-12-06 tech-debt row. All other checked claims, the snippets, the secrets sweep, the install, and the receipts are clean.
+dispositions: none
+END_MEASURE_AGENT_RESULT

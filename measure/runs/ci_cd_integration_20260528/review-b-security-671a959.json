@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "role": "review-b-security",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 4 — Docs, receipts, and gates",
+  "phase_base_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "role_base_sha": "671a959e87f9110614127960e02416644a5ab24d",
+  "baseline_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "audited_head_sha": "671a959e87f9110614127960e02416644a5ab24d",
+  "security_applicability": "applies_in_part",
+  "route": "kimi-code-plan-cn/kimi-for-coding",
+  "status": "fail",
+  "summary": "The guide is accurate on every checked claim except one: the Security posture section says no token is reachable because runProcess drops /TOKEN/i variables, but a probe through the real runProcess shows a scrubbed child reads the parent environment via /proc/<ppid>/environ and recovers INPUT_GITHUB-TOKEN. Combined with the probe-proven .env-to-core.fsmonitor channel from the Phase 3 re-review, a same-repo pull request can reach the write token, so the claim is overstated and the DOC-5 test pins it. Everything else checks out: no unsafe copy-paste snippet, no secret in the guide or the logs, the installed binary hash equals the built hash with the backup present, and no live claim anywhere.",
+  "blocking_findings": [
+    "F9 [Blocker] review-b: docs/ci-cd.md:88 says `no token is reachable because runProcess drops every variable whose name matches /TOKEN/i`. The claim is overstated. Probe: a child spawned through the real runProcess with a scrubbed env read /proc/$PPID/environ and recovered the canary INPUT_GITHUB-TOKEN (1 match; measure/runs/ci_cd_integration_20260528/probe-bunfig/r2/proc-probe.ts). On Linux a same-user process can read another same-user process environment, and the GitHub ubuntu runner sets no hidepid restriction for same-user reads. The chain is probe-proven end to end: a pull-request .env sets GIT_CONFIG_GLOBAL, git runs the committed core.fsmonitor hook in the scan or diff child (r2/fsmon-marker.txt), and the hook reads /proc/<entry-pid>/environ, so a same-repo pull request reaches the write-capable token despite the scrub. The scrub cleans the child env only; it does not isolate the token. The DOC-5 test pins the overstated fact (graphing-tools/action-docs.test.ts:410 pins `no token`), and the 2026-12-06 tech-debt row repeats the incomplete `credential-less` assessment from the Phase 3 re-review. Fix direction for Green: rewrite the residual line to state that the child env holds no token but injected child code can read the parent process environment via /proc on Linux, so the token is not isolated until the children run in a safe working directory; name the core.fsmonitor hook mechanism; move the DOC-5 fact list with the new wording; the orchestrator corrects the tech-debt row."
+  ],
+  "nonblocking_findings": [],
+  "evidence": [
+    "HEAD verified: git rev-parse HEAD = 671a959e87f9110614127960e02416644a5ab24d; baseline 70d15b71b28bc544efe1f054f9c7e72516e79a4b is an ancestor; the phase work is Red c198b4a, Green 0b4fd81, receipts 375b61f, install 1345961, verification a979aef.",
+    "security_applicability: applies in part. The guide is the only user path; the risk is wrong or overstated security text or an unsafe copy-paste snippet (test-strategy.md section 11).",
+    "F9 probe: env INPUT_GITHUB-TOKEN=proc-canary-123 bun proc-probe.ts through heavy-run; the probe spawns sh through the real runProcess with a scrubbed env; the child runs tr and grep over /proc/$PPID/environ and prints 1 canary match. The parent process holds INPUT_GITHUB-TOKEN and OPENCHAMBER_AGENT_TOOL_TOKEN; the child env holds neither.",
+    "F9 chain, first link (from the Phase 3 re-review, r2): the flag-built compiled binary autoloads a pull-request .env (DOTENV=from-dotenv), and GIT_CONFIG_GLOBAL pointing at a committed config made git execute the core.fsmonitor hook on git status (fsmon-marker.txt written).",
+    "Guide claims verified against the code: bun-version 1.3.14 (action.yml:44); marker (action-github.ts:16); cap 60000 (action-report.ts); memory 4096 (repo-graph.yml:21); cache key repo-graph-<os>-<base-sha> (action.yml:66 and :86); save after the scan and only on a miss (action.yml:81-86); cache hit skips the base checkout and the base scan (action-run.ts:151); fork gets the summary and no comment (action-run.ts:251-263); a personal token never matches its own comment because the match needs user.type Bot (action-github.ts:21-29); persist-credentials: false (repo-graph.yml:28); --no-compile-autoload-bunfig (package.json build); the binary comes from the action source, not the pull-request tree (action.yml:45,48,55,59); exit codes 0/1/2/4 (action-run.ts:30); the 10-page comment cap (action-github.ts:18-19).",
+    "Failed-checkout claim probed: git checkout --detach eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee fails with `fatal: unable to read tree (eeee...)` and exit 128, HEAD unchanged at 671a959, so the checkout error names the base sha as the guide says (docs/ci-cd.md:82).",
+    "Copy-paste safety: the guide holds no fenced code block, no run: snippet, no curl, no pull_request_target, no secrets. reference, and no write-all; it tells the reader to pin the action by commit sha because a floating tag can move (docs/ci-cd.md:15); nothing tells a user to add a secret to the workflow.",
+    "Secrets sweep: grep for ghp_/gho_/ghu_/ghs_/ghr_/github_pat_/glpat-/AKIA/private-key/Bearer/canary patterns over docs/ci-cd.md, README.md, verify-notes.md, mid-red-c1ffab2.log, and jr-green-c1ffab2.log gives no hit; no /home/ or /Users/ path sits in the guide or the README.",
+    "Installed binary: sha256 of /home/daniebo/.local/bin/repo-graph equals bin/repo-graph (3fa60f8ddd35ab67e4350bcab6e0d2365b4739ae1a71efdd929123a6eccbd2c2); the backup /home/daniebo/.cache/repo-graph-scratch/p4-install/repo-graph.prev exists with the old hash 14e314245bfd1fb86dbdd9f93e93f00974fcbb7ab73dea006cb41d410aad80cf; the verify-notes record no other change outside the repo.",
+    "No live claim: the guide's Verification status section holds the later-gate paragraph (docs/ci-cd.md:96-98); the only grep hits for verified/windows/minutes/posted are the 10-minute timeout and the Windows binary name, both true and not live claims; DOC-4 with MU44 and MU96 pins this.",
+    "Receipts: R1 coverage 100.00/100.00/100.00/95.19 for the four action modules (above the 80% advisory); R2 5,000 files in 5.14 s wall and 892.5 MiB peak RSS, exit 0; R3 build exit 0 with the binary sha256 recorded; the guide holds no 2-minute claim.",
+    "Receipt: bun test graphing-tools/action-docs.test.ts through heavy-run at 671a959: 24 pass, 0 fail, 382 expect() calls.",
+    "A2 consent-blind publish gate: not applicable. No draft-to-published flip and no named subject; the only write is a Bot-gated comment upsert.",
+    "A6 registry overstatement: the phase diff does not touch measure/tracks.md; the guide reports no live run; R4 stays an open later gate in plan.md and verify-notes.md."
+  ],
+  "commands": [
+    "git rev-parse HEAD && git merge-base --is-ancestor 70d15b71b28bc544efe1f054f9c7e72516e79a4b HEAD && git log --oneline -14 && git diff --stat 70d15b71b28bc544efe1f054f9c7e72516e79a4b..HEAD",
+    "env \"INPUT_GITHUB-TOKEN=proc-canary-123\" TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph/measure/runs/ci_cd_integration_20260528/probe-bunfig/r2 && bun proc-probe.ts\"",
+    "git -C /home/daniebo/Desktop/repo-graph checkout --detach eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee; echo \"checkout exit=$?\"; git -C /home/daniebo/Desktop/repo-graph rev-parse HEAD",
+    "sha256sum /home/daniebo/.local/bin/repo-graph /home/daniebo/Desktop/repo-graph/bin/repo-graph /home/daniebo/.cache/repo-graph-scratch/p4-install/repo-graph.prev",
+    "grep -nEi \"ghp_[A-Za-z0-9]|gho_[A-Za-z0-9]|ghu_[A-Za-z0-9]|ghs_[A-Za-z0-9]|ghr_[A-Za-z0-9]|github_pat_[A-Za-z0-9]|glpat-|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|Bearer [A-Za-z0-9._-]{20,}|proc-canary|probe-token|secret-[0-9]\" docs/ci-cd.md README.md measure/tracks/ci_cd_integration_20260528/verify-notes.md measure/runs/ci_cd_integration_20260528/mid-red-c1ffab2.log measure/runs/ci_cd_integration_20260528/jr-green-c1ffab2.log",
+    "grep -n \"/home/\\|/Users/\" docs/ci-cd.md README.md",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-docs.test.ts 2>&1 | tail -5\"",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-b-security --file measure/runs/ci_cd_integration_20260528/review-b-security-671a959.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role review-b-security --track ci_cd_integration_20260528 --phase \"Phase 4 — Docs, receipts, and gates\" --baseline 70d15b71b28bc544efe1f054f9c7e72516e79a4b --result-file measure/runs/ci_cd_integration_20260528/review-b-security-671a959.json --log-file measure/runs/ci_cd_integration_20260528/review-b-security-671a959.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-b-security-671a959.json",
+    "measure/runs/ci_cd_integration_20260528/review-b-security-671a959.log",
+    "measure/runs/ci_cd_integration_20260528/probe-bunfig/r2/proc-probe.ts"
+  ],
+  "test_strategy_violations": [
+    "DOC-5 in graphing-tools/action-docs.test.ts:410 pins the fact `no token` for the Pull-request .env residual line, so the contract test enshrines the overstated claim; the test must move with the docs fix."
+  ],
+  "live_contract_violations": [
+    "docs/ci-cd.md:88 claims no token is reachable; the probe through the real runProcess recovers INPUT_GITHUB-TOKEN from /proc/$PPID/environ, so the guide's security posture overstates the token isolation."
+  ],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 3,
+      "evidence": "Every checked guide claim matches the code except the Security posture line docs/ci-cd.md:88, which the /proc probe refutes (parent-environ canary matches: 1)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "DOC-1 to DOC-6 pin structure and code-equal values with 8 killed mutations, but DOC-5 pins the overstated `no token` fact (action-docs.test.ts:410), so the suite enshrines the error it should catch."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff --stat 70d15b7..671a959 touches only docs/ci-cd.md, the README pointer, the docs test, and records."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "The receipts carry commands and numbers (R1 coverage, R2 5.14 s and 892.5 MiB, R3 sha256, install hashes), but the one wrong claim rests on the Phase 3 tech-debt wording rather than a probe."
+    }
+  ]
+}

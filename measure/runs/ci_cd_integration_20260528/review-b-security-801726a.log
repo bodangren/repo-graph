@@ -1,0 +1,136 @@
+Measure Review B (security) report — CI/CD Integration — GitHub Action
+Track: ci_cd_integration_20260528
+Phase: Phase 3 — Packaging: action, workflow, and wiring
+Role: review-b-security (session Review B · P3 · ci_cd_integration; model kimi-code-plan-cn/kimi-for-coding, run_id 8295)
+phase_base_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+role_base_sha: 801726a694be4c492aed03bd48e660f883956160
+audited_head_sha: 801726a694be4c492aed03bd48e660f883956160 (verified with git rev-parse HEAD; baseline is an ancestor)
+Result JSON: measure/runs/ci_cd_integration_20260528/review-b-security-801726a.json (audit-result check: PASS)
+
+## Scope and applicability
+
+security_applicability: applicable. test-strategy.md section 10 marks Security as applies for Phase 3, and the diff
+ceb4a692..801726a adds .github/actions/repo-graph-action/action.yml, .github/actions/repo-graph-action/entry.ts,
+.github/workflows/repo-graph.yml, and the tsconfig, package.json, and bun.lock wiring. I read spec.md (C1, C3),
+test-strategy.md section 10 with the Phase 3 Red brief notes, plan.md, graphing-tools/action-contract.test.ts,
+verify-notes.md (Phase 3), mid-red-ac866ee.log, jr-green-ac866ee.log, and the five product and run modules
+(action.yml, entry.ts, repo-graph.yml, action-run.ts, action-github.ts, git.ts).
+
+## Verdict: FAIL — one blocking finding
+
+### F1 [Blocker] review-b: PR-controlled bunfig.toml preload runs code in the token-holding process
+
+Bun reads bunfig.toml from the process working directory and honors the top-level preload key. Three wiring facts
+open the path:
+
+1. The composite entry step runs `bun "${{ github.action_path }}/entry.ts"` with no working-directory
+   (.github/actions/repo-graph-action/action.yml:67-69), so the cwd is the pull-request checkout
+   ($GITHUB_WORKSPACE).
+2. The entrypoint spawns the scan and diff children with cwd inside the pull-request tree
+   (graphing-tools/action-run.ts:171 and :206, via the resolved working directory).
+3. runProcess passes the full parent environment to every child (entry.ts:215 `env: process.env`), so
+   INPUT_GITHUB-TOKEN reaches the scan and diff children.
+
+A pull request that commits `bunfig.toml` with `preload = ["./x.ts"]` and a module x.ts runs x.ts inside each of
+those processes. Probes on the pinned bun 1.3.14 (bun --version = 1.3.14), run through heavy-run from
+measure/runs/ci_cd_integration_20260528/probe-bunfig/:
+
+- Probe 1: cwd = workspace holding the hostile bunfig.toml; `bun <abs actiondir>/main.ts` (the entry file outside
+  the cwd, exactly the runner shape). Output: `PRELOAD RAN; token present: true`, marker.txt written with
+  `preload executed; token present: true`. The preload runs inside the token-holding process.
+- Probe 2: the compiled bin/repo-graph (106,981,504 bytes, built from this tree) run from the same cwd printed
+  `PRELOAD RAN; token present: true` before `0.1.0`. The compiled binary honors the cwd bunfig too.
+- Probe 3 (scope): bun reads bunfig.toml from the cwd only; a bunfig in the parent directory with the cwd in a
+  subdirectory did not fire. The attack needs the bunfig at the exact cwd, which the pull request controls for
+  both the entry step (repository root) and the default working-directory (`.`).
+- Probe 4 (fix constraint): the compiled binary rejects `--config` (`Unknown subcommand: --config`, exit 4) and
+  still preloads. `repo-graph scan <project-dir> <output.db>` takes the project dir as an argument, so the scan
+  child can run from a safe cwd with an absolute target; the diff child has no such argument.
+
+Impact. A same-repo pull request runs attacker code with the job token, which holds pull-requests:write (comment
+and review writes, including approvals). A fork pull request runs attacker code on the runner with a read-only
+token; the fork guard (action-run.ts:251-263) skips only the comment and does not cover this path. The workflow
+checkout also keeps the token in .git/config because it sets no persist-credentials: false
+(.github/workflows/repo-graph.yml:16-20). This breaks the design invariant in test-strategy.md section 12 that
+pull-request content stays data.
+
+Fix direction for Green (route: retry_implementation): set `working-directory: ${{ github.action_path }}` on the
+entry step (the entrypoint reads GITHUB_WORKSPACE and passes explicit cwds, so nothing else moves); scrub the
+token variables from the child env in runProcess; set `persist-credentials: false` on the checkout (later git
+calls are local); run the scan child with an absolute project-dir argument from a safe cwd; decide the diff-child
+residual (GIT_DIR/GIT_WORK_TREE from a safe cwd, or a documented acceptance for the scrubbed no-token case).
+
+## Nonblocking findings (Nits)
+
+- F2: the cache save step runs before the entrypoint step that creates base.db (action.yml:62-66 before :67-79),
+  so the cache never holds a database. Spec C3 step 4 says save after the scan. Fail-safe for security: nothing is
+  ever cached, so this action cannot poison a cache. Cross-pull-request poisoning is otherwise bounded by GitHub
+  cache ref-scoping, the missing default-branch run, and the runner.os plus base.sha key. AC-4 pins the wrong
+  order, so the contract test must move with the fix. Add a doc note in docs/ci-cd.md (Phase 4).
+- F3: floating major tags on oven-sh/setup-bun@v2, actions/cache/restore@v4, actions/cache/save@v4, and
+  actions/checkout@v4. spec.md C1 sanctions the @v2 form. Recommend full-length sha pins, at minimum for
+  oven-sh/setup-bun.
+- F4: the setFailed text is control-escaped but not markdown-neutralised before GITHUB_STEP_SUMMARY
+  (entry.ts:187-191, action-run.ts:247). A hostile critical path can render a link or an image in the job
+  summary. Low impact.
+- F5: main() has no top-level catch (entry.ts:237-254); a working-directory escape throw or malformed event JSON
+  exits 1 with no ::error:: line instead of the pinned usage exit 2. Consumer-misconfiguration path only.
+- F6: the build step writes binary-path without .exe (action.yml:54) and REPO_GRAPH_BINARY overrides the
+  win32-aware default (entry.ts:76-79 and :206), so Windows runs spawn a missing file. The template targets
+  ubuntu-latest; Windows is a later gate.
+- F7: the workflow references the action as @<sha> (repo-graph.yml:22); GitHub cannot resolve the placeholder, so
+  this repository's own pull requests fail at job setup. Fail-closed. Consumers must substitute a sha; the
+  Phase 4 guide must say so.
+
+## Checked and clean (evidence in the result JSON)
+
+- Permissions exactly contents:read and pull-requests:write; pull_request trigger with [opened, synchronize] only;
+  no pull_request_target; no secrets. reference; timeout-minutes 10; REPO_GRAPH_MAX_RSS_MB 4096.
+- No run: script interpolates ${{ inputs.* }} or ${{ github.event.* }}; inputs reach the entrypoint as INPUT_*
+  env; only runner-controlled ${{ github.action_path }} appears in run scripts.
+- Token read once (entry.ts:197), never logged, never in an error text or the cache key; API errors carry only
+  the status. Fetch has no explicit timeout (bounded by the 10-minute job timeout); undici strips the
+  authorization header on a cross-origin redirect; the URL joins runner-set GITHUB_API_URL and GITHUB_REPOSITORY;
+  pagination bounded at 10 pages of 100.
+- Git refs pass as execFileSync argv with --end-of-options and a leading-dash rejection (git.ts:27-34); event
+  shas must match /^[0-9a-f]{7,40}$/i (action-run.ts:40,134-147).
+- escapeCoreText handles CR, LF, and :: (entry.ts:61-63); EN-2 and EN-7 pass; @actions/core double-escapes the
+  percent for the workflow command (verify-notes.md Phase 3).
+- The action builds at ${{ github.action_path }}/../../.., so pull-request package.json scripts never run with
+  the token (action.yml:45,48,55). The referenced-action form keeps github.action_path outside the pull-request
+  checkout; a consumer that copies the template to a ./ local path would build pull-request code and must not do
+  so — the Phase 4 guide should state this.
+- A2 (consent-blind publish gate): not applicable. No draft-to-published flip and no named subject; the only
+  write is a Bot-gated comment upsert.
+- A6 (registry overstatement): measure/tracks.md holds a neutral [~] in-progress line; verify-notes.md Phase 3
+  disclaims the live-runner items; no resolved security claim exists.
+
+## Commands and gates
+
+- bun test graphing-tools/action-contract.test.ts graphing-tools/action-run.test.ts
+  graphing-tools/action-github.test.ts graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts
+  through heavy-run at 801726a: 107 pass, 0 fail, 699 expect() calls, 5 files.
+- Probes 1 to 4 as above; every bun and repo-graph execution ran through heavy-run (the `bun --help` flag read ran
+  as a plain read). Probe files live under measure/runs/ci_cd_integration_20260528/probe-bunfig/.
+- python3 measure_interphase_checks.py audit-result --role review-b-security --file
+  measure/runs/ci_cd_integration_20260528/review-b-security-801726a.json → PASS: audit result is valid. (exit 0)
+- python3 measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role review-b-security
+  --track ci_cd_integration_20260528 --phase "Phase 3 — Packaging: action, workflow, and wiring" --baseline
+  ceb4a692e754d1538877c15238aae7c1e68b2f38 --result-file measure/runs/ci_cd_integration_20260528/review-b-security-801726a.json
+  --log-file measure/runs/ci_cd_integration_20260528/review-b-security-801726a.log → exit 1:
+  `FAIL: audit status must be pass, got 'fail'; F1 [Blocker] review-b: ...` (the gate echoes finding F1). The
+  phase-count check found no incomplete Phase 3 task; the only failure is the blocking audit finding.
+
+MEASURE_AGENT_RESULT
+role: review-b-security
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 3 — Packaging: action, workflow, and wiring
+commits: none
+tests_run: bun test graphing-tools/action-contract.test.ts graphing-tools/action-run.test.ts graphing-tools/action-github.test.ts graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts through heavy-run — 107 pass, 0 fail; probes 1 to 4 (bunfig preload on bun 1.3.14 and the compiled binary) through heavy-run — preload confirmed with the token visible; audit-result check — PASS; role-gate — FAIL on audit status fail (one blocking finding)
+files_changed: measure/runs/ci_cd_integration_20260528/review-b-security-801726a.json; measure/runs/ci_cd_integration_20260528/review-b-security-801726a.log; measure/runs/ci_cd_integration_20260528/probe-bunfig/ (probe scripts and markers)
+plan_updates: none (audit-only role)
+known_failures: F1 [Blocker] PR-controlled bunfig.toml preload executes code in the token-holding entrypoint and in the scan and diff children (probe-proven on bun 1.3.14 and the compiled bin/repo-graph); audit verdict fail; role-gate FAIL on the audit status
+handoff: Route F1 to Green (retry_implementation): entry step working-directory ${{ github.action_path }}, scrub the token from the child env in runProcess, persist-credentials: false on the checkout, scan child with an absolute project-dir argument from a safe cwd, and a decision on the diff-child residual (GIT_DIR/GIT_WORK_TREE or documented acceptance). Nonblocking F2 to F7: cache save runs before the scan so the cache never populates (AC-4 pins the wrong order and must move), floating action tags, summary markdown, missing top-level catch, Windows binary name, @<sha> placeholder. All other security lanes are clean; A2 not applicable; A6 clean.
+dispositions: none
+END_MEASURE_AGENT_RESULT

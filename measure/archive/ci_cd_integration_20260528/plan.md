@@ -98,3 +98,4 @@ Memory rule: every build or scan on a large input goes through TMPDIR=/home/dani
     - Evidence: verify-notes.md; mechanical, no human sign-off.
 - [x] Task: Phase 4 binary smoke — installed binary memory guard on the 10-file update and the 2,000-file limit-1 scan — fc76b225d0e322b29b1e836267dc015e69d7c175 — fc76b22
     - Evidence: verify-notes.md; update exit 0 at 144.9 MiB peak RSS and 0.27 s; the 2,000-file scan with `REPO_GRAPH_MAX_RSS_MB=1` exits 4 with `memory budget exceeded at scan-batch`.
+- [b] Task: R4 live runner receipt — referenced action, real comment, update on synchronize, Windows and macOS; needs a pushed GitHub remote (deferred:public)

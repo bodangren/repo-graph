@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 1 — Action core: inputs and report",
+  "phase_base_sha": "c2fbb6fdd788c3e94ba320eaff7a56097a59d617",
+  "role_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "baseline_sha": "c2fbb6fdd788c3e94ba320eaff7a56097a59d617",
+  "audited_head_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "security_applicability": "applicable",
+  "status": "pass",
+  "summary": "Fix round 2 resolves F11. The DP matcher now seeds position zero for the star token (graphing-tools/action-inputs.ts:60-62). A 50,000-trial differential fuzz against the old regex matcher finds 0 differences and 0 leading-star false negatives; an exhaustive 10,080-combination short pattern/path sweep finds 0 differences; an exhaustive star-versus-slash sweep finds 0 violations. Matcher time stays bounded and linear. The warning-pipe fix and the notice separation do not reopen F1-F3: under pandoc -f gfm the 28 hostile paths and 12 hostile warnings render inert (1 HTML comment, 1 <details>, 0 <img>, 0 <a>, 0 <b>). F5, F7 and F10 stay as unchanged nits.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F5 [Nit] review-b: Zero-width and bidi controls still pass through `escapeControls` and `neutralise` (graphing-tools/action-report.ts:43-47 and :59-69), and U+2028/U+2029 and a lone surrogate pass through too. Probe review-b-probe-hostile-r3.ts gives `zeroWidth true`, `bidi true`; review-b-probe-cap-r2.ts gives `SEP_U2028 true`, `SEP_U2029 true`, `SURROGATE_IN_BODY true`; pandoc keeps each raw inside `<code>`. Rationale: a path can spoof its display (Trojan Source style) or visually split a name, but no content is injected and no table structure breaks. Unchanged by fix round 2. Fix direction: replace U+200B-200F, U+202A-202E, U+2066-2069, U+2028, U+2029 and lone surrogates with a visible escape.",
+    "F7 [Nit] review-b: The cap counts UTF-16 code units through `body.length` (graphing-tools/action-report.ts:243), and the default 60000 stays under the 65536-character limit. An all-astral body is at most 120000 UTF-8 bytes, so a server that counts bytes could reject it. Probe review-b-probe-cap-r2.ts: an exact 60000-unit body is untouched (`EXACT_NOTICE false`), and a 60001-unit body is untouched at maxLength 60001. Rationale: confirm the counting rule at the R4 live gate. Unchanged by fix round 2. Fix direction: count code points or bytes if GitHub counts bytes.",
+    "F10 [Nit] review-b: `parseActionInputs` still does not bound `baseRef` or `workingDirectory` and passes NUL, LF and ESC through; probe review-b-probe-inputs-r2.ts round-trips a 2097152-character baseRef and a working directory holding NUL, LF and ESC, with no prototype pollution and a fixed usage-error text. A trusted glob of 200 KB takes about 3.4 s (k100000) and 2.2 s (k20000) on a 4019-character path, linear in the product of glob and path length; a 20000-entry critical-paths list is 65 ms. Rationale: production env values are strings and no secret leaks, but Phase 2 and Phase 3 must not log or shell-interpolate these values, and a huge trusted glob is a slow path. Unchanged by fix round 2. Fix direction: cap input lengths and glob size."
+  ],
+  "evidence": [
+    "Provenance: `git rev-parse HEAD` = 89c14e91372211ed1664def903e481b4e6d7c68f = role_base_sha = audited_head_sha at the start and after the tests; phase_base_sha = baseline_sha = c2fbb6fdd788c3e94ba320eaff7a56097a59d617. `git status --porcelain` shows no tracked change; every untracked path is a role artifact under measure/runs/ci_cd_integration_20260528/.",
+    "security_applicability = applicable. test-strategy.md:173 says security applies in part (report escaping of scanned file paths; no shell, no token) and section 8.2 records fix round 2. The diff c2fbb6f..89c14e9 adds action-report.ts and action-inputs.ts, which build a public PR comment and gate `setFailed`, so hostile paths, warnings and critical-path matching are in scope.",
+    "Focused run through heavy-run: `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts` -> 27 pass, 0 fail, 275 expect() calls, 2 files, 105.00 ms. `bun run typecheck` and `bun run lint` -> exit 0.",
+    "F11 withdrawn: the star token now seeds zero (graphing-tools/action-inputs.ts:60-62). review-b-probe-glob-r3.ts: the 7 F11 spot cases give 0 still-false-negatives; a 50000-trial differential fuzz against the old regex matcher gives `DIFFS 0`, `LEADING_STAR_FALSE_NEGATIVES 0`, `NEW_TRUE_OLD_FALSE 0`, `OLD_TRUE_NEW_FALSE_NONSTAR 0`; an exhaustive 10080-combination sweep (patterns length 1-3 over a,*,?,/ vs paths length 1-4 over a,b,/) gives `EXHAUSTIVE_DIFFS 0`; an exhaustive star-versus-slash sweep over 120 paths gives `STAR_SLASH_VIOLATIONS 0`.",
+    "F11 timing (review-b-probe-glob-r3.ts): prior `**a` x 20 case 0.7 ms on a 4019-character path and 6.8 ms on a 50022-character path; `**/` x 100 against 100000 slashes 27.5 ms; `**/` x 500 against 4000 characters 11.3 ms; 4000 `**` tokens against 4000 characters 50.8 ms; 1000 normal globs 1.3 ms; `**a` x 20000 (40000 tokens) against 4019 characters 395 ms. The matcher is bounded and linear in tokens times path length.",
+    "F1, F2, F3, F4, F6, F8 and F9 stay withdrawn (no reopen from the pipe and notice fixes): pandoc -f gfm of the review-b-probe-hostile-r3 body (28 hostile paths, 12 hostile warnings, including pipes in paths and warnings) gives exactly 1 real HTML comment (the marker), 1 `<details>`, 1 `</details>`, 0 `<img>`, 0 `<a >`, 0 `<b>` elements, and 7 escaped `&lt;!--` runs inside `<code>`; every hostile value sits in `<code>` or escaped text.",
+    "Warning-pipe fix: RP-18 is green. review-b-probe-hostile-r3.ts gives `tableRowBad 0` and `rawPipeWarningLines 0`; the body shows `| `a\\|b.ts` |` in a code span, `Diff stale file a\\|b.ts; counts are exact.` escaped outside a span, and the details file row renders 4 `<td>` (same as the header). A pipe warning cannot become a table row.",
+    "Notice separation: RP-19 is green. The rows-capped and warnings-only-capped renders put `_Report truncated..._` in its own `<p>` after `</table>` or `</ul>` and before `</details>`; the run-log URL is the only `<a>` in the rows-capped body.",
+    "F5 probe (review-b-probe-hostile-r3.ts and review-b-probe-cap-r2.ts): `zeroWidth true`, `bidi true`, `SEP_U2028 true`, `SEP_U2029 true`, `SURROGATE_IN_BODY true`; pandoc keeps each raw inside `<code>`.",
+    "F7 probe (review-b-probe-cap-r2.ts): `EXACT_LEN 60000`, `EXACT_NOTICE false`; `CAPPED_LEN 60001`, `CAPPED_NOTICE false` at maxLength 60001; `HUGE_LEN 343`, `HUGE_NOTICE true`, `HUGE_LONE_SURROGATE false`.",
+    "F10 probe (review-b-probe-inputs-r2.ts): `BIG_BASE_REF_LEN 2097152`; control chars in the working directory; `POLLUTION undefined`; the usage error is `Usage: comment-on-pr must be true or false.` with no value echo; `GIANT_GLOB_k100000 3402.5 ms`, `GIANT_GLOB_k20000 2228.3 ms`; `CRITICAL_LIST_20000 64.8 ms`.",
+    "A2 (consent-blind publish gate): not applicable. `grep -rn -iE 'consent|publish|draft'` over the track files and tracks.md finds only test-strategy.md:359 `| A2 consent-blind publish | n/a | n/a | n/a | n/a |`. No test flips a draft to published and no named subject is published.",
+    "A6 (registry overstatement): no overstated claim. `grep -n -i 'resolved'` finds only measure/tracks.md:33 (an unrelated scanner track) and test-strategy.md:84 (`## 6. Resolved ambiguities`). measure/tracks.md:105 holds this track's goal; no `resolved` security claim names this track. test-strategy.md section 8.2 describes the fix round as added tests, and verify-notes.md lines 98-123 match the code and the pandoc render.",
+    "Scope: `git diff c2fbb6f..89c14e9 --name-only` lists action-inputs.ts, action-report.ts, their two tests, measure/generated/architecture.json, measure/tracks.md and the track documents. The fix diff 5371133..89c14e9 adds only the four graphing-tools files plus measure artifacts; no existing assertion changed. The two modules hold no import, require, eval, Function, process.env, fetch, http, fs or net reference (grep exit 1).",
+    "Rule notes: every test and probe ran through /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh with HEAVY_MEMORY_MAX=4G, CI=true and TMPDIR=/home/daniebo/.cache/repo-graph-scratch. Probe scripts and render files sit under measure/runs/ci_cd_integration_20260528/ and /home/daniebo/.cache/repo-graph-scratch/review-b-p1-r3/. No product, test, plan or registry file was edited and no commit was made."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git log --oneline -8",
+    "git diff c2fbb6fdd788c3e94ba320eaff7a56097a59d617..89c14e9 --name-only",
+    "git diff 537113358d36bd7e38ec649e8d34628f92a42261..89c14e9 -- graphing-tools/action-inputs.ts graphing-tools/action-report.ts graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run typecheck && bun run lint\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 120 bun measure/runs/ci_cd_integration_20260528/review-b-probe-glob-r3.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 60 bun measure/runs/ci_cd_integration_20260528/review-b-probe-hostile-r3.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 90 bun measure/runs/ci_cd_integration_20260528/review-b-probe-hostile-r2.ts && timeout 90 bun measure/runs/ci_cd_integration_20260528/review-b-probe-cap-r2.ts && timeout 120 bun measure/runs/ci_cd_integration_20260528/review-b-probe-inputs-r2.ts\"",
+    "pandoc -f gfm -t html /home/daniebo/.cache/repo-graph-scratch/review-b-p1-r3/body.md -o /home/daniebo/.cache/repo-graph-scratch/review-b-p1-r3/body.html",
+    "pandoc -f gfm -t html /home/daniebo/.cache/repo-graph-scratch/review-b-p1-r3/body-rows-capped.md -o /home/daniebo/.cache/repo-graph-scratch/review-b-p1-r3/body-rows-capped.html",
+    "pandoc -f gfm -t html /home/daniebo/.cache/repo-graph-scratch/review-b-p1-r3/body-warn-capped.md -o /home/daniebo/.cache/repo-graph-scratch/review-b-p1-r3/body-warn-capped.html",
+    "grep -nE \"import |require\\(|eval\\(|new Function|process\\.env|fetch\\(|http|fs|net\" graphing-tools/action-inputs.ts graphing-tools/action-report.ts",
+    "grep -rn -iE 'consent|publish|draft' measure/tracks/ci_cd_integration_20260528/*.md measure/tracks.md; grep -n -i 'resolved' measure/tracks.md measure/tracks/ci_cd_integration_20260528/*.md"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-b-security-89c14e9.json",
+    "measure/runs/ci_cd_integration_20260528/review-b-security-89c14e9.log",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-glob-r3.ts",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-hostile-r3.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "review-b-probe-glob-r3.ts: 50000-trial fuzz and 10080-combination sweep both give 0 differences against the old matcher; pandoc render is inert; 27 pass, 0 fail."},
+    {"axis": "test_meaning", "score": 5, "evidence": "IN-8 pins the leading-star pairs plus a differential property; RP-18 and RP-19 pin the pipe escape and the notice paragraph; verify-notes.md:98-123 records the reference and mutation proofs."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff 5371133..89c14e9 --name-only adds only action-inputs.ts, action-report.ts, their two tests and measure artifacts; no existing assertion changed."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "Every claim has a probe or command result, including the 50000-trial fuzz, the exhaustive sweep, the pandoc tag counts and the F5/F7/F10 probe lines."}
+  ]
+}

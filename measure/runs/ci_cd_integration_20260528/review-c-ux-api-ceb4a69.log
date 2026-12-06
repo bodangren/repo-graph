@@ -1,0 +1,118 @@
+# Review C — UX and API — Phase 2 fix round (re-review)
+
+Session: Review C · P2 · ci_cd_integration. Route: opencode/deepseek-v4.1-flash#high.
+Date: 2026-12-05. Repo: /home/daniebo/Desktop/repo-graph (master). Audit only.
+
+## Provenance
+
+- `phase_base_sha`: `89c14e91372211ed1664def903e481b4e6d7c68f` (the brief baseline).
+- `role_base_sha`: `ceb4a692e754d1538877c15238aae7c1e68b2f38`.
+- `audited_head_sha`: `ceb4a692e754d1538877c15238aae7c1e68b2f38`.
+- `git rev-parse HEAD` gives `ceb4a692e754d1538877c15238aae7c1e68b2f38`, so the audited HEAD is current.
+- Fix round: Red tests `6c6cc8e`, Green implementation `8710f4d`, verification `799badb`.
+- `git diff 89c14e9..ceb4a69 --name-status -- graphing-tools/ .github/` adds `graphing-tools/action-github.ts`, `action-github.test.ts`, `action-run.ts` and `action-run.test.ts`. No `.github/` file exists yet.
+- `git status --porcelain` lists only untracked files under `measure/runs/ci_cd_integration_20260528/`.
+
+## What changed in the fix round
+
+- The base scan now runs `[binary, "scan", ".", db]` with `cwd` equal to the working directory. `runAction` also checks out the base SHA and restores the head SHA on a cache miss.
+- The fork summary is now the notice plus `"\n\n"` plus the full report. A throwing `writeSummary` no longer rejects the run.
+- `runCli` returns `{ code, stdout, stderr }`. The scan and diff failure text uses the trimmed stderr, escapes C0 and C1 control characters, falls back to stdout, and cuts at 2000 characters.
+- The event base and head SHAs must match `/^[0-9a-f]{7,40}$/i`; a bad value is a usage error with no CLI call.
+- `upsertComment` matches only a comment whose trimmed body starts with the marker and whose `user.type` is `"Bot"`.
+- `spec.md:96` now records the split: `runAction` owns steps 2, 4, 5, 6, 7 and 8; the YAML owns step 1, the cache, the build and the entrypoint call.
+
+## Prior findings
+
+### C1 withdrawn: the base scan now reads the project once
+
+I ran the real `runAction` with `INPUT_WORKING-DIRECTORY=apps/x` against the scratch git project at `/home/daniebo/.cache/repo-graph-scratch/ci-p2x/repo` (base `e18667d`, head `255e7d6`). The call order is:
+
+1. `git checkout --detach <base>` with cwd `apps/x`
+2. `[binary, "scan", ".", <db>]` with cwd `apps/x`
+3. `git checkout --detach <head>` with cwd `apps/x`
+4. `[binary, "diff", <db>, <base>, "--json"]` with cwd `apps/x`
+
+Every cwd resolves to `apps/x`. The base DB holds 26 nodes. `git rev-parse HEAD` equals the head SHA after the run. The run exits 0 and creates one comment. The old defect read `apps/x/apps/x` and gave 0 nodes; the new target is `.`.
+
+RUN-12 at `graphing-tools/action-run.test.ts:698-720` pins the single target and asserts that no argv element holds `apps/x`.
+
+### C2 withdrawn: the fork summary holds the report
+
+The fork probe prints one summary. Its first line is:
+
+`Fork PR: my-fork/ci-cd is not owner/repo; skipping the PR comment and writing the impact report to the job summary.`
+
+The summary holds `repo-graph Impact Report` and equals `result.summary`. `pandoc -f gfm -t html` on the written file renders the notice paragraph first, then the hidden marker, then `<h2>📊 repo-graph Impact Report</h2>`, the metric table, and `<h3>🔥 Affected Entry Points</h3>`. The headings are sane and the report follows the notice.
+
+### C3 withdrawn: the failure text carries the memory message
+
+The memory probe sets `REPO_GRAPH_MAX_RSS_MB=1` on the real CLI. The run exits 4 with a 206-character setFailed text:
+
+`Scan failed with exit 4: Stage project_discovery: 0ms; RSS 133 MiB\u000amemory budget exceeded at scan-batch: RSS 259 MiB > limit 1 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`
+
+The memory message is present and the control characters are escaped. The remaining summary gap is C5 below.
+
+### C4 kept (declined): the marker is still defined twice
+
+`graphing-tools/action-github.ts:15` exports `MARKER`; `graphing-tools/action-report.ts:26` keeps a private `MARKER` with the same text. `action-run.ts:1` imports the first and `:238` calls `buildImpactReport`, which uses the second. The owner declined this Nit; it stays nonblocking.
+
+## New nonblocking findings
+
+### C5 [Major] A failure writes no job summary text
+
+`failure()` at `graphing-tools/action-run.ts:43-46` calls `setFailed` and returns no `summary`. It never calls `writeSummary`. The memory probe records `summary count 0` and `summary undefined` on the exit 4 run.
+
+`spec.md:83` requires the memory message in the job summary. The Phase 3 entrypoint writes the job summary, and it can write the setFailed text. A job summary built from `result.summary` stays empty.
+
+Fix: call `writeSummary` with the failure text in `failure()`, or have the Phase 3 entrypoint write the setFailed text to the summary and pin it in the contract test. No test covers the failure summary; RUN-16 checks only the setFailed text.
+
+### C6 [Major] A failed base checkout does not name `fetch-depth: 0`
+
+The probe with a missing base SHA prints:
+
+`Checkout failed with exit 128: fatal: unable to read tree (deadbeefdeadbeefdeadbeefdeadbeefdeadbeef)`
+
+The text does not contain `fetch-depth`. `spec.md:87` requires the workflow checkout with `fetch-depth: 0`. A consumer with a shallow clone reads a raw git error and no cause.
+
+Fix: append a `fetch-depth: 0` hint when the base checkout fails, or pin the hint in `docs/ci-cd.md` troubleshooting.
+
+Related new messages:
+
+- Bad base SHA: `Usage: base sha is missing or not a 7 to 40 character hex string: "zzz-not-hex".` The run exits 2 with zero CLI calls. The text names the rule and the value; it reads well.
+- Dirty tree: `Checkout failed with exit 1: error: Your local changes ... Please commit your changes or stash them before you switch branches.\u000aAborting`. The text tells the user what to do; no finding.
+
+### C7 [Nit] The 2000-character cut has no truncation marker
+
+`failureDetail` at `graphing-tools/action-run.ts:58-61` slices the escaped text at 2000 characters. A probe with a 2500-character stderr gives a 2025-character message whose tail is 60 `A` characters and whose text holds no `...` or `truncated` marker. The cause stays at the start, so the text is useful. A marker would tell the user the text is incomplete.
+
+## Tests and render
+
+- Focused: `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` through heavy-run gives 56 pass, 0 fail, 286 expect() calls, 2 files.
+- Typecheck: `bun run typecheck` through heavy-run exits 0.
+- The Green fix-round log records `FULL` 1575 pass, 7 skip, 0 fail.
+- The probe ran through heavy-run with `HEAVY_MEMORY_MAX=4G`, `CI=true`, and `TMPDIR` in the scratch root.
+- The pandoc render is from `/home/daniebo/.cache/repo-graph-scratch/rv-c-p2x/fork-summary.md`.
+- No file went to `/tmp`. No repo file changed outside `measure/runs/ci_cd_integration_20260528/`. repo-graph ran only on the scratch project.
+
+## Gate
+
+- `audit-result --role review-c-ux-api --file ...review-c-ux-api-ceb4a69.json` prints `PASS: audit result is valid` and exits 0.
+- `role-gate --track ci_cd_integration_20260528 --phase "Phase 2 — Comment upsert and run logic" --baseline 89c14e9... --result-file ... --log-file ...` prints `PASS: review-c gate passed` and exits 0.
+
+## Verdict
+
+PASS at ceb4a69. C1, C2, and C3 are withdrawn with probes. C4 stays as the declined Nit. C5, C6, and C7 are new nonblocking items. The main same-repo flow, the fork summary, the failure text, the bad-SHA usage text, and the dirty-tree text read well. Route parity does not apply. No browser review was needed.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 2 — Comment upsert and run logic
+commits: none (audit only; audited HEAD ceb4a69; fix round 6c6cc8e, 8710f4d, 799badb)
+tests_run: focused bun test action-github.test.ts action-run.test.ts = 56 pass, 0 fail; bun run typecheck = exit 0; real cache-miss probe = base DB 26 nodes, head restored, one comment; fork summary probe + pandoc render = notice then report; memory-limit probe = exit 4, 206-character setFailed with the memory message, summary count 0; audit-result gate = PASS; role gate = PASS
+files_changed: measure/runs/ci_cd_integration_20260528/review-c-ux-api-ceb4a69.json, measure/runs/ci_cd_integration_20260528/review-c-ux-api-ceb4a69.log, measure/runs/ci_cd_integration_20260528/review-c-probe-p2x.ts
+plan_updates: none (audit only)
+known_failures: none blocking; C4 kept (declined Nit, marker defined twice); C5 major (a failure writes no job summary text); C6 major (a failed base checkout does not name fetch-depth: 0); C7 nit (the 2000-character cut has no truncation marker)
+handoff: PASS at ceb4a69. C1 is withdrawn: the scan target is `.` with cwd apps/x, the base DB holds 26 nodes, and the head SHA is restored. C2 is withdrawn: the fork summary is the notice plus the full report; pandoc renders the notice, then the h2 heading, the table, and the h3 affected list. C3 is withdrawn: the memory setFailed text carries the cause. C4 stays as the declined Nit at action-github.ts:15 and action-report.ts:26. C5: failure() at action-run.ts:43-46 writes no summary (probe summary count 0), so the Phase 3 entrypoint must write the setFailed text to the summary or runAction must call writeSummary. C6: a missing base SHA reads `Checkout failed with exit 128: fatal: unable to read tree (...)` and does not name fetch-depth: 0 (spec.md:87). C7: the 2000-character cut has no marker. The bad-SHA usage text and the dirty-tree text are clear. Route parity does not apply.
+END_MEASURE_AGENT_RESULT

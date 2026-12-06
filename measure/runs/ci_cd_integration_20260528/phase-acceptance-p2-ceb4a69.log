@@ -1,0 +1,88 @@
+# Phase acceptance — Phase 2 — ci_cd_integration_20260528
+
+Role: phase-acceptance. Track: ci_cd_integration_20260528. Phase: Phase 2 — Comment upsert and run logic.
+Audited HEAD: ceb4a692e754d1538877c15238aae7c1e68b2f38 (short ceb4a69). phase_base_sha: 89c14e91372211ed1664def903e481b4e6d7c68f.
+Route: claude-agent/sonnet#xhigh. Provisional verdict: PASS. Final verdict: PASS. Blocking findings: none.
+
+## Provenance and scope
+
+- `git rev-parse HEAD` gives ceb4a692e754d1538877c15238aae7c1e68b2f38 at the start and at the end of the run. It equals role_base_sha and audited_head_sha of all three prerequisite reviews.
+- phase_base_sha 89c14e9 is an ancestor of HEAD. `git status` shows only untracked files under measure/runs/ci_cd_integration_20260528/.
+- `git diff 89c14e9..HEAD --name-status` lists graphing-tools/action-github.ts, action-github.test.ts, action-run.ts and action-run.test.ts (added), and modified measure/generated/architecture.json, measure/tech-debt.md and the track plan.md, spec.md, test-strategy.md and verify-notes.md. measure/tracks.md is unchanged. No tracked file outside the track scope changed.
+- `git diff 89c14e9..HEAD --stat -- graphing-tools/diff.ts action-inputs.ts action-report.ts action-inputs.test.ts action-report.test.ts verify.ts contract.ts include.ts` is empty. The graphing-tools diff holds only the four Phase 2 files (1654 insertions).
+- `git log 89c14e9..HEAD` on the two test files lists only 6c6cc8e and c44af52, both Red commits. `git diff 6c6cc8e..HEAD --stat` on the two test files is empty. Green commits 26a2a4b and 8710f4d touch only action-github.ts and action-run.ts. Green did not edit a Red test.
+
+## Plan tasks
+
+All 8 Phase 2 tasks are `[x]`, each with a full sha and a 7-character sha. Each pair names one commit:
+c44af52 (Red), 26a2a4b (Green), 6c6cc8e (Red fix round), 8710f4d (Green fix round), 799badb (fix round verification), bcdd9b3 (phase verification).
+The plan evidence commits 44e923a, 3fc063a, 29994a7, 1a27015 and dee94c1 resolve. The 7-character markers came with 1a27015, so the Phase 1 record nit PA1 does not recur.
+
+## Prerequisites
+
+- review-a-correctness-ceb4a69.json: status pass, blocking_findings empty, audited_head_sha ceb4a69, phase_base_sha 89c14e9.
+- review-b-security-ceb4a69.json: status pass, same identity.
+- review-c-ux-api-ceb4a69.json: status pass, same identity.
+- No commit lies between the review HEAD and the audited HEAD, so no test-only commit exception applies.
+- The reviews at ea416ab failed and are superseded. One fix round (6c6cc8e to 29994a7) answered them; the re-review passed.
+- PM light lane (metadata.json lane=light; test-strategy.md section 9): adversarial testing and the UX browser review are not applicable. No human-gated task exists in Phase 2.
+
+## Tests and gates (all through heavy-run.sh, TMPDIR under /home/daniebo/.cache/repo-graph-scratch, HEAVY_MEMORY_MAX=4G, CI=true)
+
+| Check | Result |
+|---|---|
+| `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` | 56 pass, 0 fail, 286 expect() calls, 2 files |
+| `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts` (Phase 1) | 27 pass, 0 fail, 275 expect() calls, 2 files |
+| EXISTING_SET (15 files from test-strategy.md section 2) | 372 pass, 0 fail, 10663 expect() calls |
+| `bun test` (FULL) | 1575 pass, 7 skip, 0 fail, 47579 expect() calls, 78 files |
+| `bun run typecheck` | tsc --noEmit, exit 0 |
+| `bun run typecheck:compat` | tsc6 --noEmit, exit 0 |
+| `bun run lint` | eslint graphing-tools/, exit 0 |
+| `bun run doctor` | Doctor passed (includes generated docs freshness) |
+
+`bun run generate` was not re-run because it rewrites a tracked artifact outside the acceptance write scope; doctor freshness covers the generated state.
+These numbers equal the plan and verify-notes claims. FULL 1556 at 26a2a4b equals 1519 plus the 37 Red tests. FULL 1575 equals 1556 plus the 19 fix-round tests (56 minus 37).
+One check not re-run: the c44af52 Red state (0 pass, 37 fail). The shell denied the `git archive` extraction into scratch. That claim rests on Review A (it reproduced the 6c6cc8e state as 36 pass and 20 fail) and on the arithmetic above.
+
+## Acceptance checks
+
+- A3: grep for `[0-9]+` and `\d+` in the two Phase 2 test files finds nothing. OUT-1 and OUT-2 compare exact decimal strings.
+- A4: the phase diff adds no "markers consistent" check. Each test loads its module through a non-literal dynamic import that throws `missing module: ...` (action-github.test.ts:56-60, action-run.test.ts:166-180), so an absent module fails every test. Review A measured 0 pass and 56 fail on an absent-module copy. The test files hold no skip, todo or only marker; the skip count stays 7.
+- A5: every count and pass claim in plan.md and verify-notes.md for the current Green (56, 372, 1575, 7 skip, 0 fail) matches a command run here. No claim overstates a test exit.
+- A6 and A7: not applicable. The phase diff changes no contract test file, no banned-term filter and no tracks registry claim.
+- Offline rule: a grep of the four Phase 2 files finds no fetch call, no node:http or node:net import and no network client. The two `https://` hits are runUrl string fixtures (action-run.test.ts:1017, :1021).
+- Spec acceptance items for Phase 2: marker upsert (GH-1 to GH-8), critical-path rule and `setFailed` with the matched paths (RUN-6, RUN-7, RA-14), fork detection (RUN-2, RUN-15, RUN-17), the cache-miss path (RUN-4, RUN-13) and `bun test` with 0 failures are met. The three live runner items stay unchecked in spec.md by design and close in later phases.
+- Spec C1 and C3 and strategy sections 9 and 9.1: exit codes 0, 1, 2 and 4, the never-strict rule, the base checkout then scan then head restore then diff order, the working directory (scan `.` with the CLI cwd), the Bot-only comment match and the SHA validation match action-run.ts:122-278 and action-github.ts:21-60.
+
+## Base ref versus base sha (Review A F4)
+
+- runAction passes `baseRef` as the diff positional (action-run.ts:206). `baseRef` is `INPUT_BASE-REF`, else `GITHUB_BASE_REF`, else `event.baseSha` (action-run.ts:63-69). The base DB is scanned at `event.baseSha`.
+- Spec.md C2 line 44 and C3 step 6 line 92 name `<base-sha>`. The code deviates from those two lines only when the input or `GITHUB_BASE_REF` holds a branch name.
+- The spec does not require otherwise. Spec.md C1 line 21 calls the `base-ref` input the base ref for the diff. Spec.md line 40 requires the `GITHUB_BASE_REF` fallback. Strategy RA-1 and RUN-13 pin that chain, and action-run.test.ts:438-447 tests it. `runDiff` resolves any ref to a sha (diff.ts:414-417), so a base sha input works.
+- Phase 3 can close it with no change to runAction. The action.yml entrypoint step sets env `INPUT_BASE-REF` from `github.event.pull_request.base.sha` (or the workflow passes `base-ref` with that value). The diff positional then equals the checkout sha, the scan sha and the cache-key sha. Keep the action.yml input default literal `${{ github.base_ref }}` (AC-2).
+- Record: nonblocking PA2, routed to the Phase 3 Red brief.
+
+## Nonblocking items
+
+- PA2 [Nit]: base ref versus base sha, as above.
+- PA3 [Nit]: plan.md:62 (Red Phase 3 task) says "build before the base scan ... diff positional are the same base.db". Spec.md C3 line 96 and AC-4 to AC-6 put the base checkout, scan and diff inside the entrypoint. The wording is loosely consistent but names no entrypoint step (Review A F6). Word the Red task as build before the entrypoint call and pin the workflow checkout to the PR head.
+- PA4 [Nit]: items A-F3 to A-F8, B-F5 to B-F10 and C4 to C7 are routed by the orchestrator. tech-debt.md:48 holds A-F3, B-F5 and C4. test-strategy.md:309 holds the working-directory and setFailed Red brief notes only. A-F5 (Bot-only identity), A-F7 (RunDeps obligations) and PA2 still need a line in the Phase 3 Red brief or tech-debt before Phase 3 Red starts.
+
+## Files written
+
+measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.json and this log. No product, test, plan or registry file was edited. No commit was made.
+
+Role gate: `measure_interphase_checks.py audit-result --role phase-acceptance --file measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.json` prints `PASS: audit result is valid` and exits 0. `measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track ci_cd_integration_20260528 --phase "Phase 2 — Comment upsert and run logic" --baseline 89c14e91372211ed1664def903e481b4e6d7c68f --result-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.json --log-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.log` prints `PASS: phase-acceptance gate passed` and exits 0. `git rev-parse HEAD` gives ceb4a692e754d1538877c15238aae7c1e68b2f38 after the gate run.
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 2 — Comment upsert and run logic
+commits: none
+tests_run: focused 56 pass 0 fail; Phase 1 files 27 pass 0 fail; EXISTING_SET 372 pass 0 fail; FULL 1575 pass 7 skip 0 fail; typecheck, typecheck:compat, lint and doctor exit 0
+files_changed: measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.json, measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.log
+plan_updates: none
+known_failures: none
+handoff: Phase 2 accepted at ceb4a69. Phase 3 Red is next. Nonblocking PA2: the diff ref follows baseRef; the spec does not require otherwise; Phase 3 closes it by setting INPUT_BASE-REF to the base sha in the entrypoint step env. PA3 and PA4: reword the Phase 3 Red task at plan.md:62, and add A-F5, A-F7 and PA2 to the Phase 3 Red brief. The light lane waives adversarial and UX browser review.
+END_MEASURE_AGENT_RESULT

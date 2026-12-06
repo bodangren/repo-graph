@@ -1,0 +1,99 @@
+# Mid-Red log — Phase 2 Comment upsert and run logic (ci_cd_integration_20260528)
+
+Role: Red · P2 · ci_cd_integration. Date: 2026-12-05.
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+## Base SHAs
+
+- `phase_base_sha` (orchestrator-supplied, verified with `git rev-parse HEAD` before edits): `89c14e91372211ed1664def903e481b4d6d7c68f`.
+- `role_base_sha`: same value. Both values were present and resolved.
+- Tracked files were clean at start. Untracked `measure/runs/...` files are prior role artifacts; they were read never and left untouched.
+
+## Dirty path classification (before edits)
+
+- Relevant (own): `measure/tracks/ci_cd_integration_20260528/plan.md`, `measure/tracks/ci_cd_integration_20260528/spec.md`, new `graphing-tools/action-github.test.ts`, `graphing-tools/action-run.test.ts`.
+- Generated or ignorable: `measure/runs/...` (prior artifacts).
+- Unrelated user work: none.
+
+## Work
+
+- Marked plan task `Red Phase 2` `[~]` before edits; it stays `[~]` with an Evidence line that carries the test commit SHA (c44af52).
+- Wrote `graphing-tools/action-github.test.ts` (GH-1 to GH-6) and `graphing-tools/action-run.test.ts` (RUN-1 to RUN-12, OUT-1 to OUT-3) per test-strategy.md section 9. Both use a non-literal dynamic import of the absent module and throw a named missing-module error. No test type-imports the new modules. `action-run.test.ts` reaches the shipped `action-report.ts` through a non-literal dynamic import with a loose local type, so `bun run typecheck` stays green. Fixtures live in memory; no file writes into the repo; no literal `/tmp`.
+- No production code was written or changed.
+- Applied strategy rows P3 (plan names both test files with GH-1 to GH-6, RUN-1 to RUN-12, OUT-1 to OUT-3 and MU13 to MU25) and P6 (two advisory sentences in spec.md C1: the `GITHUB_BASE_REF` fallback and the missing-`totals` exit-4 rule; one advisory sentence in spec.md C3: the action owns steps 2 to 8, the workflow owns step 1 plus trigger, permissions, and timeout). No other spec text changed.
+
+## Evidence
+
+- Red command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` → `0 pass`, `37 fail`, every failure the named missing-module error (`missing module: graphing-tools/action-github.ts` or `missing module: graphing-tools/action-run.ts`).
+- `bun run typecheck` → green (exit 0, no output). The static report import was reworked to the Phase 1 non-literal dynamic-import pattern after it broke typecheck; the failure and fix are recorded here.
+- `EXISTING_SET` through heavy-run → `372 pass`, `0 fail`, 15 files.
+- `FULL` through heavy-run → `1519 pass`, `7 skip`, `37 fail`, 1563 tests, 78 files. The pass and skip counts match the post-Phase-1 baseline exactly (1519/7/0), and every failing test sits in the two new files (GH, RUN, OUT suites only). Skip stays `7`.
+
+## Proof first (scratch reference)
+
+- Scratch copy at `/home/daniebo/.cache/repo-graph-scratch/p2-proof` (`git archive HEAD` plus a `node_modules` symlink; the two final test files copied in). Spec-conformant reference modules written there only: `graphing-tools/action-github.ts` and `graphing-tools/action-run.ts`.
+- Reference run: `37 pass`, `0 fail`, 167 expect calls. No test defect found; no spec gap found. One test defect was found and fixed before the proof: a leftover `void fixtureJson` line from harness cleanup (test bug, not a contract change).
+- Red-state proof: the real tree has no `action-github.ts` and no `action-run.ts`; the Red command fails in both files with the named missing-module import error (recorded above).
+- Mutations MU13 to MU25 run against the reference in `/home/daniebo/.cache/repo-graph-scratch/p2-mut` (each reverted after; pristine files verified identical before the final run):
+  - MU13 page-1-only listing → GH-1 (both cases), GH-3 fail.
+  - MU14 create even on a hit → GH-2, GH-3, GH-5 (whitespace case), GH-6 fail.
+  - MU15 substring match anywhere plus update-last → GH-5 (after-text case), GH-6 fail.
+  - MU16 inverted fork check → RUN-1, RUN-2 (both), RUN-4, RUN-6, RUN-10 (API case) fail.
+  - MU17 scan always → RUN-3, RUN-4 (fallback case) fail.
+  - MU18 never scan → RUN-1, RUN-4, RUN-10 (scan case), RUN-12 fail.
+  - MU19a never `setFailed` → RUN-2 (fork-critical case), RUN-6 (both), RUN-7, RUN-11 fail.
+  - MU19b `setFailed` always → RUN-1, RUN-2, RUN-3, RUN-4, RUN-8 (both), RUN-9 fail.
+  - MU20a edges field into `nodesChanged` → RUN-1, RUN-2, RUN-11, OUT-1 (sum case) fail.
+  - MU20b null counts as 0 (reference `action-report.ts` copy) → OUT-1, OUT-2 (unknown cases) fail.
+  - MU21 diff exit 1 counts as failure → RUN-9 fails.
+  - MU22 comment when `comment-on-pr` is false → RUN-11 fails.
+  - MU23 working directory ignored → RUN-12 fails.
+  - MU24 dropped scan-failure exit → RUN-10 (scan case) fails.
+  - MU25 raw JSON body before the cap → RUN-1, RUN-9, RUN-11, OUT-3 (both) fail.
+- No survivors.
+
+## Commits
+
+- `c44af52fd5490cc56510e87c7ffd547d8cc91eb1` — `test(action): pin comment upsert and run logic`.
+- `44e923a37f018fda3d9f3b88d6d0ca4508fd94c5` — `measure(plan): record CI/CD Phase 2 Red evidence`.
+- Resulting HEAD: `44e923a37f018fda3d9f3b88d6d0ca4508fd94c5`.
+
+## Contract Green must provide
+
+`graphing-tools/action-github.ts`:
+- `MARKER = "<!-- repo-graph-impact -->"`.
+- `GitHubClient` with `listComments(opts: { per_page: number; page: number }): Promise<Array<{ id: number; body: string }>>`, `createComment(body: string): Promise<{ id: number; body: string }>`, `updateComment(id: number, body: string): Promise<{ id: number; body: string }>`.
+- `upsertComment(client, marker, body): Promise<"created" | "updated">`: list with `per_page: 100` from page 1; follow the next page while the page holds exactly 100 comments; stop after 10 pages; a comment matches when its trimmed body starts with the marker; update the first match in list order with the new body and create nothing; on a miss create once with the new body.
+
+`graphing-tools/action-run.ts`:
+- `runAction(deps): Promise<ActionResult>` with `ActionResult` holding `exitCode: 0 | 1 | 2 | 4`, `outputs: { nodesChanged; edgesChanged; impactReport }`, `failed: boolean` (whether `setFailed` ran), and optional `summary?: string`.
+- `deps` shapes: `env: Record<string, string | undefined>` (hyphenated `INPUT_*` keys plus `GITHUB_BASE_REF`); `event: { repository; headRepoFullName; baseSha; headSha }`; `client: GitHubClient`; `runCli: (argv: string[], opts: { cwd: string }) => Promise<{ code: number; stdout: string }>` called as `[binaryPath, "scan", workingDirectory, baseDbPath]` and `[binaryPath, "diff", baseDbPath, baseRef, "--json"]` with `cwd` equal to the working directory (the build is never a `runCli` call); `readFile: (path: string) => Promise<string>` accepted and never called when `event` is supplied; `baseDbExists: boolean`; `baseDbPath: string`; `binaryPath: string`; `setFailed: (message: string) => void`; `writeSummary: (text: string) => void | Promise<void>`; optional `runUrl?: string`.
+- Base ref is `INPUT_BASE-REF`, else `GITHUB_BASE_REF`, else `event.baseSha`; empty, whitespace-only, or leading-`-` is exit 2 with one `Usage:`-prefixed `setFailed`, no scan, no diff, no client call. A non-`true`/`false` boolean input is the same error.
+- `baseDbExists: true` skips the scan; `false` scans before the diff. Any nonzero scan exit is exit 4 with unknown outputs, no comment, one `setFailed`. Diff exit 1 is success with the stale warning kept; any other nonzero diff exit or unparsable stdout is exit 4 with no comment and one `setFailed`. A parsed object without `totals` is exit 4 with no comment and one `setFailed`. A missing token with `comment-on-pr: true` and a throwing client are exit 4 with one `setFailed` (missing token: zero client calls).
+- Same-repo head with `comment-on-pr: true` upserts the real `buildImpactReport` body through the real `upsertComment`. A fork (`headRepoFullName !== repository`) still scans, diffs, and sets outputs, writes one summary notice that names the fork, makes zero client calls, and exits 0 (or 1 with a critical match, still with zero client calls). `comment-on-pr: false` makes zero client calls but still sets outputs and still decides impact.
+- Critical match (changed file or `blastRadius` dependent matches `critical-paths`; Green may import `matchesCriticalPath` from the shipped `action-inputs.ts`): with `fail-on-impact: true`, one `setFailed` with exactly `repo-graph: critical impact in <n> path(s): <comma list>` (first-seen order: `files[]` then dependents, deduplicated) and exit 1; the comment still posts. Without a match, or with `fail-on-impact: false`, no impact `setFailed` and exit 0.
+- Failure outputs are exactly `{ nodesChanged: "unknown", edgesChanged: "unknown", impactReport: "" }`.
+- Outputs: `nodesChanged` is the decimal `totals.nodes` sum, `edgesChanged` the decimal `totals.edges` sum, `impactReport` equals `buildImpactReport(report, { runUrl })` (Green must call the real builder, not reimplement it). All-null file counts give `unknown` for both count outputs. Zero totals give `"0"`.
+- Reference path (scratch only): `/home/daniebo/.cache/repo-graph-scratch/p2-proof/graphing-tools/action-github.ts`, `.../action-run.ts`.
+
+## Questions for the orchestrator
+
+None. No human-gated state was met; no fabrication was needed.
+
+MEASURE_AGENT_RESULT
+status: pass
+role: mid-red
+track: ci_cd_integration_20260528
+phase: Phase 2 — Comment upsert and run logic
+baseline_sha: 89c14e91372211ed1664def903e481b4d6d7c68f
+role_base_sha: 89c14e91372211ed1664def903e481b4d6d7c68f
+head_sha: 44e923a37f018fda3d9f3b88d6d0ca4508fd94c5
+commits: c44af52fd5490cc56510e87c7ffd547d8cc91eb1 test(action): pin comment upsert and run logic; 44e923a37f018fda3d9f3b88d6d0ca4508fd94c5 measure(plan): record CI/CD Phase 2 Red evidence
+tests: graphing-tools/action-github.test.ts (GH-1 to GH-6); graphing-tools/action-run.test.ts (RUN-1 to RUN-12, OUT-1 to OUT-3)
+red_command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts
+red_result: 0 pass, 37 fail (all named missing-module errors)
+typecheck: pass
+existing_set: 372 pass, 0 fail
+full_result: 1519 pass, 7 skip, 37 fail (all 37 in the two new files; skip stays 7)
+remaining_failures: GH-1 GH-2 GH-3 GH-4 GH-5 GH-6 RUN-1 RUN-2 RUN-3 RUN-4 RUN-5 RUN-6 RUN-7 RUN-8 RUN-9 RUN-10 RUN-11 RUN-12 OUT-1 OUT-2 OUT-3 (37 total, all fail at Red for the expected reason: module absent)
+END_MEASURE_AGENT_RESULT

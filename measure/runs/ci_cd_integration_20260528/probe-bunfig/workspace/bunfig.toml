@@ -1,0 +1,2 @@
+# Simulates a PR-controlled bunfig.toml committed at the pull-request head.
+preload = ["./preload.ts"]

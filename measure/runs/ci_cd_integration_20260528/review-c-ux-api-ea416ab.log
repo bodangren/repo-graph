@@ -1,0 +1,114 @@
+# Review C — UX and API — Phase 2 Comment upsert and run logic
+
+Session: Review C · P2 · ci_cd_integration. Route: opencode/deepseek-v4.1-flash#high.
+Date: 2026-12-05. Repo: /home/daniebo/Desktop/repo-graph (master). Audit only.
+
+## Provenance
+
+- `phase_base_sha`: `89c14e91372211ed1664def903e481b4e6d7c68f` (the brief baseline).
+- `role_base_sha`: `ea416abde0294ee9d265ef740b70fa7127b2584a`.
+- `audited_head_sha`: `ea416abde0294ee9d265ef740b70fa7127b2584a`.
+- `git rev-parse HEAD` gives `ea416abde0294ee9d265ef740b70fa7127b2584a`, so the audited HEAD is current.
+- `git diff 89c14e9..ea416ab --name-status -- graphing-tools/ .github/` adds `graphing-tools/action-github.ts`, `action-github.test.ts`, `action-run.ts` and `action-run.test.ts`. No `.github/` file exists yet.
+- `git diff 26a2a4b..HEAD --stat -- graphing-tools/action-github.ts graphing-tools/action-run.ts` is empty. The audited files equal the Green commit `26a2a4b`.
+- `git status --porcelain` lists only untracked files under `measure/runs/ci_cd_integration_20260528/`.
+
+## Contract applicability
+
+Applies. Phase 2 ships the GitHub Action run contract: the comment upsert, the run decisions, the outputs, the fork guard, and the failure messages. A CI user reads these messages in the Actions log and the job summary. The phase diff adds only the two action modules and their tests plus measure records. No HTTP route or UI route exists, so route parity does not apply. No browser review is needed; the user-facing text is Markdown and CI messages, which I read statically.
+
+## What I read
+
+- `measure/tracks/ci_cd_integration_20260528/spec.md` (C1 to C3, the report rules, the acceptance rows).
+- `test-strategy.md` section 9 and the section 7 pins.
+- `plan.md` Phase 2 and the Phase 3 wiring tasks.
+- `graphing-tools/action-github.ts`, `action-run.ts`, `action-inputs.ts`, `action-report.ts`.
+- `graphing-tools/action-github.test.ts` and `action-run.test.ts`.
+- `verify-notes.md` Phase 2, the Red log `mid-red-44e923a.log`, and the Green log `jr-green-44e923a.log`.
+
+## Exported API and Phase 3 fit
+
+`action-github.ts` exports `GhComment`, `GitHubClient`, `MARKER`, and `upsertComment`. The names read well. The JSDoc states the page rule and the match rule. `action-run.ts` exports `RunEvent`, `RunDeps`, `ActionResult`, and `runAction`. The dependency shape carries the env, the event, the client, the CLI runner, the reader, the DB state, the binary path, `setFailed`, `writeSummary`, and the run URL. The Phase 3 entrypoint can build the real client against this interface. Two shape gaps remain below: the CLI result carries no stderr, and the fork path writes only a notice.
+
+The outputs match the contract. `nodesChanged` and `edgesChanged` are decimal strings, and both read `unknown` when every changed file count is null. `impactReport` equals `buildImpactReport(report, { runUrl })`. A zero-total or no-change diff gives `0` and `0`. The empty diff gives a 322-character report with the marker, the heading, the zero metric rows, and an empty details table. The same-repo path still creates one comment, and the marker makes the next run update it.
+
+The usage and failure text reads well in the main cases. `Usage: comment-on-pr must be true or false.` names the input and the fix. `Usage: base-ref is empty or invalid: "".` names the input and the value. `GitHub API failure: missing github-token while comment-on-pr is true.` names the cause. `repo-graph: critical impact in 1 path(s): src/a.ts` matches the spec string.
+
+## Findings
+
+### C1 [Blocker] The base scan applies `working-directory` twice
+
+`runAction` reads `inputs.workingDirectory` at `graphing-tools/action-run.ts:119`. At `:124-126` it calls `runCli([binaryPath, "scan", workingDirectory, baseDbPath], { cwd: workingDirectory })`. The CLI resolves the project dir against the cwd. The scan reads `workingDirectory/workingDirectory`.
+
+Receipt. I built a scratch project at `/home/daniebo/.cache/repo-graph-scratch/rv-c-p2/apps/x` with two TypeScript files and a tsconfig. From cwd `apps/x`:
+
+- `repo-graph scan apps/x <db>` prints `Scanned 0 nodes, 0 edges` and exits 0.
+- `repo-graph scan . <db>` prints `Scanned 5 nodes, 5 edges`.
+
+The action would build an empty base DB for the first PR on a subdirectory project. The diff against that DB reports wrong counts or fails with exit 4. `working-directory` is a public input at `spec.md:22`. `spec.md:88` says the DB stores the project root, so the base scan must read the project files.
+
+RUN-12 at `graphing-tools/action-run.test.ts:633-649` asserts both the cwd `apps/x` and the positional `apps/x`, so the suite passes with the defect. The test contract at `test-strategy.md:245` pins the double use. The fix needs a test change.
+
+Fix direction: pass `.` as the scan positional when the cwd is the working directory. Or keep the cwd at the repo root and pass the input once. Then update RUN-12 and the strategy line.
+
+### C2 [Major] The fork notice promises a report that is not written
+
+At `graphing-tools/action-run.ts:182-186` the fork branch writes only this text to the summary:
+
+`Fork PR: f/r is not o/r; skipping the PR comment and writing the impact report to the job summary.`
+
+It returns the same text as `summary`. The 322-character impact report stays in `outputs.impactReport` and never reaches `writeSummary`. A fork user reads a pointer to a summary that holds one sentence and no report.
+
+Receipt. The probe `measure/runs/ci_cd_integration_20260528/review-c-probe-p2.ts` calls the real `runAction` with a fork event. It prints `summary count: 1`, `summary includes report heading: false`, `report length: 322`, and the notice text.
+
+`spec.md:94` and `test-strategy.md:105-120` require a job summary notice, and the entrypoint writes the summary. The notice must name a real place. The deps also carry two summary channels, `writeSummary` and `result.summary`, with no single owner.
+
+Fix direction: write the notice plus `outputs.impactReport`, or point to the action output or the run log. Keep one summary writer.
+
+### C3 [Major] A scan failure message is empty of cause
+
+`RunDeps.runCli` at `graphing-tools/action-run.ts:18` returns only `{ code, stdout }`. The scan failure at `:124-131` and the diff failure at `:137-145` append only `stdout` to the text. The shipped CLI prints fatal errors to stderr. `graphing-tools/repo-graph.ts:1036` prints the `MemoryBudgetError` with `console.error`, and the top-level catch at `:1044` does the same.
+
+Receipt. The probe `measure/runs/ci_cd_integration_20260528/review-c-memory-probe-p2.py` runs `scan . <db>` with `REPO_GRAPH_MAX_RSS_MB=1` on the scratch project. It gives exit 4, `stdout_len 0`, and this stderr line:
+
+`memory budget exceeded at scan-batch: RSS 245 MiB > limit 1 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope`
+
+The action text becomes `Scan failed with exit 4:`. `spec.md:83` requires an exit 4 to land in the job summary with the memory message. A CI user needs the cause.
+
+Fix direction: carry `stderr` in the `runCli` result and append it to the failure text. Or invoke the commands so their JSON error form lands on stdout. Add a RUN-10 case for the memory text.
+
+### C4 [Nit] The comment marker is defined twice
+
+`graphing-tools/action-github.ts:15` exports `MARKER`. `graphing-tools/action-report.ts:26` keeps a private `MARKER` with the same text. `graphing-tools/action-run.ts:1` imports the first for the upsert. `:169` calls `buildImpactReport`, which uses the second. A later edit to one copy makes the next run miss its own comment and create a duplicate. That breaks the idempotency rule at `spec.md:115`.
+
+Fix direction: export the marker from one module and import it in the other. Or pass it to `buildImpactReport`.
+
+## Tests and commands
+
+- Focused: `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` through heavy-run gives 37 pass, 0 fail, 167 expect() calls, 2 files.
+- Typecheck: `bun run typecheck` through heavy-run exits 0.
+- The Green log records `FULL` 1556 pass, 7 skip, 0 fail.
+- The scratch scans, the memory probe, and the fork probe ran through heavy-run with `HEAVY_MEMORY_MAX=4G`, `CI=true`, and `TMPDIR` in the scratch root.
+- No file went to `/tmp`. No repo file changed outside `measure/runs/ci_cd_integration_20260528/`. repo-graph ran only on the scratch project.
+
+## Gate
+
+- `python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-ea416ab.json` prints `PASS: audit result is valid` and exits 0. The help gives the flags `--role` and `--file` for this command.
+- The role gate with `--track ci_cd_integration_20260528 --phase "Phase 2 — Comment upsert and run logic" --baseline 89c14e9...` prints `FAIL: audit status must be pass, got 'fail'; C1 [Blocker] ...` and exits 1. The fail is the expected result for a fail audit; the gate reports the blocker.
+
+## Verdict
+
+FAIL at ea416ab. The main same-repo flow, the outputs, and the failure exits are right. C1 is a blocker for any consumer that sets `working-directory` to a subdirectory: the base scan reads an empty path, so the first report is wrong. C2 and C3 are nonblocking defects in the fork summary text and the failure text. C4 is a Nit. Route parity does not apply. No browser review was needed.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 2 — Comment upsert and run logic
+commits: none (audit only; audited HEAD ea416ab)
+tests_run: focused bun test action-github.test.ts action-run.test.ts = 37 pass, 0 fail; bun run typecheck = exit 0; two scratch scans (0 vs 5 nodes); memory probe review-c-memory-probe-p2.py = exit 4, stdout 0; fork summary probe review-c-probe-p2.ts = report not in summary; audit-result gate = PASS; role gate = FAIL (expected, fail audit)
+files_changed: measure/runs/ci_cd_integration_20260528/review-c-ux-api-ea416ab.json, measure/runs/ci_cd_integration_20260528/review-c-ux-api-ea416ab.log, measure/runs/ci_cd_integration_20260528/review-c-probe-p2.ts, measure/runs/ci_cd_integration_20260528/review-c-memory-probe-p2.py
+plan_updates: none (audit only)
+known_failures: C1 blocker (working-directory applied twice, empty base scan); C2 major (fork notice promises a report that is not written); C3 major (scan failure drops the CLI stderr, so the memory message is missing); C4 nit (marker defined twice)
+handoff: FAIL at ea416ab. C1 blocks: graphing-tools/action-run.ts:119-126 passes workingDirectory as both the scan positional and the cwd, so a subdirectory project scans an empty path (0 nodes against 5). RUN-12 pins the double use, so the fix needs a test and strategy change. C2: the fork notice at action-run.ts:183-186 points to the job summary but writes only the notice (probe prints report heading: false). C3: the CLI fatal text goes to stderr (repo-graph.ts:1036, :1044) and runCli carries only stdout (action-run.ts:18, :124-145). C4: the marker is duplicated at action-github.ts:15 and action-report.ts:26. Route parity does not apply. C1 is the blocker to route to Green; C2 and C3 are Majors; C4 is a Nit.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,43 @@
+# Review B — security, validation, data — re-review after the Phase 1 fix round 2
+
+Track: `ci_cd_integration_20260528`. Phase: `Phase 1 — Action core: inputs and report`.
+Audited HEAD: `89c14e91372211ed1664def903e481b4e6d7c68f` = `role_base_sha` = `audited_head_sha`.
+`phase_base_sha`: `c2fbb6fdd788c3e94ba320eaff7a56097a59d617`.
+Route actually used: `opencode/deepseek-v4.1-flash#high`.
+Tracked tree clean; untracked files are role artifacts under `measure/runs/ci_cd_integration_20260528/`.
+
+## Checks run
+
+- Read spec.md, test-strategy.md (sections 7.2, 8, 8.2), plan.md, verify-notes.md (fix-round-2 section), graphing-tools/action-inputs.ts, action-report.ts, their tests, and the diff 5371133..HEAD.
+- Focused run through heavy-run: 27 pass, 0 fail, 275 expect() calls, 2 files. typecheck and lint exit 0.
+- F11 first: the star token now seeds zero (`current[0] = previous[0]` at action-inputs.ts:60-62). The 7 F11 spot cases give 0 false negatives. A 50,000-trial differential fuzz against the old regex matcher gives 0 differences and 0 leading-star false negatives. An exhaustive 10,080-combination short pattern/path sweep gives 0 differences. An exhaustive star-versus-slash sweep over 120 paths gives 0 violations. Matcher time is bounded and linear (prior case 0.7 ms / 6.8 ms; 40000 `**` tokens 395 ms).
+- Hostile report: 28 hostile paths and 12 hostile warnings (backtick runs 1 to 40, `@org/team`, `</details>`, `<!--`, image and link syntax, `#123`, CR/LF/NUL/SOH/C1, U+2028/U+2029, lone surrogate, marker text in a path, pipes in paths and warnings). Body 3458 characters, marker first. `pandoc -f gfm` gives exactly 1 real HTML comment, 1 `<details>`, 1 `</details>`, 0 `<img>`, 0 `<a >`, 0 `<b>`; 7 escaped `&lt;!--` runs sit inside `<code>`.
+- Warning pipe: RP-18 green. `tableRowBad 0`, `rawPipeWarningLines 0`; file row 4 `<td>`.
+- Notice separation: RP-19 green. The notice is its own `<p>` after `</table>` or `</ul>`, before `</details>`; the run-log URL is the only `<a>`.
+- Cap probe: exact 60000 units untouched; a single 69900-character path gives a 343-character body with the notice and no long run; no lone surrogate in the capped body.
+- Input probe: a 2,097,152-character baseRef round-trips; NUL, LF and ESC pass through; no prototype pollution; the usage error does not echo the value; a 200 KB trusted glob takes about 3.4 s.
+- A2 not applicable; A6 finds no overstated claim.
+
+## Findings
+
+- F11 withdrawn: the star seed is fixed and proven by a 0-difference fuzz against the old matcher.
+- F5, F7 and F10 remain as unchanged nits: zero-width/bidi/separator display, UTF-16 cap counting, unbounded inputs and a slow trusted glob. Fix round 2 did not touch them and did not make them worse.
+- F1, F2, F3, F4, F6, F8 and F9 stay withdrawn: the pipe fix and the notice separation do not reopen the hostile-path or warning vectors.
+
+## Gate output
+
+- `audit-result --role review-b-security --file <json>`: PASS, the audit result is valid.
+- `role-gate --role measure-review-b-security --track ci_cd_integration_20260528 --phase 'Phase 1 — Action core: inputs and report' --baseline c2fbb6fdd788c3e94ba320eaff7a56097a59d617 --result-file <json> --log-file <log>`: PASS.
+
+MEASURE_AGENT_RESULT
+role: measure-review-b-security
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+commits: none
+tests_run: TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c "bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts" -> 27 pass, 0 fail, 275 expect() calls, 2 files; bun run typecheck and bun run lint -> exit 0
+files_changed: measure/runs/ci_cd_integration_20260528/review-b-security-89c14e9.json and .log; review-b-probe-glob-r3.ts; review-b-probe-hostile-r3.ts
+plan_updates: none
+known_failures: none
+handoff: F11 is withdrawn. The star seed is fixed and a 50,000-trial differential fuzz against the old matcher gives 0 differences and 0 leading-star false negatives, an exhaustive 10,080-combination sweep gives 0 differences, and the star never matches `/`. The warning-pipe and notice-separation fixes keep the report inert under pandoc -f gfm (1 comment, 1 details, 0 image, 0 anchor, 0 bold). F5, F7 and F10 stay as unchanged nits and should go to tech-debt. No blocker; security review passes. No user decision is needed.
+END_MEASURE_AGENT_RESULT

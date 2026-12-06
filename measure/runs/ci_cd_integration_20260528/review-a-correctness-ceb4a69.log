@@ -1,0 +1,175 @@
+# Review A log — Phase 2 fix round (ci_cd_integration_20260528)
+
+Track: ci_cd_integration_20260528
+Phase: Phase 2 — Comment upsert and run logic
+Audited HEAD: ceb4a692e754d1538877c15238aae7c1e68b2f38 (ceb4a69)
+Baseline: 89c14e91372211ed1664def903e481b4e6d7c68f (89c14e9)
+Role base: 89c14e91372211ed1664def903e481b4e6d7c68f
+Route: opencode/deepseek-v4.1-flash#high
+Run: the last review pass of the phase, after the fix round (Red 6c6cc8e, Green 8710f4d, verification 799badb).
+
+## Provenance
+
+- `git rev-parse HEAD` gives `ceb4a692e754d1538877c15238aae7c1e68b2f38`, equal to `audited_head_sha`.
+- `phase_base_sha` and `role_base_sha` are `89c14e91372211ed1664def903e481b4e6d7c68f`.
+- `git diff --stat 89c14e9..ceb4a69` touches `graphing-tools/action-github.test.ts` (+290), `action-github.ts` (+60), `action-run.test.ts` (+1026), `action-run.ts` (+278), plus `measure/generated/architecture.json`, `measure/tech-debt.md`, `plan.md`, `spec.md`, `test-strategy.md` and `verify-notes.md`.
+- `git diff --stat 89c14e9..ceb4a69 -- graphing-tools/diff.ts graphing-tools/verify.ts graphing-tools/action-inputs.ts graphing-tools/action-report.ts` is empty. `diff.ts` and the Phase 1 modules are unchanged.
+- `git diff --stat 6c6cc8e..ceb4a69 -- graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` is empty. Green did not edit the Red tests.
+- Phase commits: `6c6cc8e` (Red fix round), `3fc063a` (Red plan), `8710f4d` (Green fix), `29994a7`, `b332776`, `1a27015`, `799badb`, `dee94c1`, `5be408b`, `f926e5f`, `8417d16` (plan, verify, debt and strategy renumber) and `ceb4a69` (generated refresh).
+
+## Prior findings
+
+### F1 withdrawn — the scan doubles the working directory
+
+The code now scans `.` with the working directory as the runner cwd (`graphing-tools/action-run.ts:171`). RUN-12 at `action-run.test.ts:700-722` asserts `[binary, "scan", ".", db]` with cwd `apps/x` and no argv element holding `apps/x`. My real-git probe in `apps/x` writes a 30-node base DB from the base commit, and the independent real `diff --json` against the base SHA exits 0 with 1 file. The old doubling defect is gone.
+
+### F2 withdrawn — the base scan runs at the head, not the base
+
+The code checks out the base SHA, scans `.`, restores the head SHA, then diffs (`action-run.ts:151-202`). The restore runs after the scan when the scan exits non-zero or throws. My real-git probe records the exact order and the state after the run:
+
+```json
+{"stage":"main","runExit":0,"callOrder":["git:881096d9d6be17ca5f44600c10c7e33ca9e494cb","scan","git:765d59ac11e8785be2934df454a0c2e8c936a25d","diff"],"headAfter":"765d59ac11e8785be2934df454a0c2e8c936a25d","branchAfter":"HEAD","statusAfter":"","dbNodes":30,"independentDiffExit":0,"diffFileCount":1,"postedBodyEqualsBuildImpactReport":true,"postedBodyEqualsOutput":true,"postedBodyLength":774}
+```
+
+HEAD returns to the head commit. The branch stays detached. The worktree is clean. The diff verb still works. The posted body equals `buildImpactReport` of the real `diff --json`. The new spec C3 line 96 and strategy AC-4 to AC-6 match this split.
+
+## Real-git failure cases
+
+| Case | Setup | Result |
+|---|---|---|
+| Dirty worktree | `apps/x/src/a.ts` modified and uncommitted (it differs between base and head) | Base checkout fails with exit 1; runAction exits 4 with one `setFailed` that carries the escaped git stderr; no scan; HEAD stays at 765d59a; the dirty status stays |
+| Shallow clone | `git clone --depth 1 file://...`; the base commit is absent | Base checkout fails with exit 128; runAction exits 4 with the escaped stderr; no scan; HEAD stays at the clone head; clean |
+| Detached HEAD | The copied repo starts detached at the head commit | The full run succeeds; `git rev-parse --abbrev-ref HEAD` stays `HEAD`; exit 0 |
+| Head restore fails | A valid 40-hex head SHA that is absent in the repo | Base checkout and scan succeed; the head restore fails with exit 128; runAction exits 4 and reports `Checkout failed`; HEAD stays at the base commit; the DB has 30 nodes; clean |
+
+The failure is reported in every case. The head is restored in the dirty and shallow cases because the failed base checkout never moved it. When the restore itself fails, the head stays at the base commit; an absent head SHA cannot be restored. The action fails closed with exit 4 and posts no comment. The workspace is ephemeral, so this is a residual note, not a blocking defect.
+
+## Gates
+
+| Command | Result |
+|---|---|
+| Targeted `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` | 56 pass, 0 fail, 286 expect calls |
+| `EXISTING_SET` (15 strategy files) | 372 pass, 0 fail, 10663 expect calls |
+| `FULL bun test` | 1575 pass, 7 skip, 0 fail, 47579 expect calls, 78 files |
+| `bun run typecheck` / `typecheck:compat` / `lint` / `doctor` | all exit 0 |
+| skip count | 7, unchanged |
+
+The plan claim at `plan.md` of 1575 pass, 7 skip and 0 fail matches. The skip count stays 7.
+
+## A4 missing-deliverable fixture
+
+A scratch copy with `graphing-tools/action-github.ts` and `graphing-tools/action-run.ts` removed runs the two Phase 2 files: **0 pass, 56 fail**, every failure the named missing-module error (GH-1 to GH-8, RUN-1 to RUN-17, OUT-1 to OUT-3). No test passes on a missing deliverable.
+
+## Mutations MU13 to MU35 on the real modules
+
+Scratch copy `.../review-a-ceb4a69/mut` from `git archive ceb4a69`. Harness: `measure/runs/ci_cd_integration_20260528/review-a-mutations-ceb4a69.py`. Each mutation is applied to a pristine copy of the real module; the two test files run; the pristine files are restored.
+
+| Mutation | Killed by |
+|---|---|
+| MU13 one page only | GH-1, GH-3 |
+| MU14 create always on a hit | GH-2, GH-3, GH-5, GH-6, GH-7, GH-8, RUN-1 |
+| MU15 marker anywhere plus update last | GH-5, GH-6, GH-7, GH-8 |
+| MU16 inverted fork check | RUN-1, RUN-2, RUN-3, RUN-4, RUN-6, RUN-10, RUN-12, RUN-15, RUN-17 |
+| MU17 scan always | RUN-3, RUN-4 |
+| MU18 never scan | RUN-1, RUN-4, RUN-10, RUN-12, RUN-13, RUN-15, RUN-16 |
+| MU19a never setFailed | RUN-2, RUN-6, RUN-7, RUN-11 |
+| MU19b setFailed always | RUN-1, RUN-2, RUN-3, RUN-4, RUN-8, RUN-9, RUN-12, RUN-14, RUN-15, RUN-17, OUT-1 |
+| MU20a edges into nodesChanged | RUN-1, RUN-2, RUN-11, RUN-15, RUN-17, OUT-1 |
+| MU20b null counts as 0 | OUT-1, OUT-2 |
+| MU21 diff exit 1 as failure | RUN-9 |
+| MU22 comment when comment-on-pr false | RUN-11 |
+| MU23 ignore working directory | RUN-12 |
+| MU24 drop scan failure | RUN-10, RUN-13, RUN-16 |
+| MU25 raw diff body | RUN-1, RUN-9, RUN-11, RUN-15, RUN-17, OUT-3 |
+| MU26 doubled scan target | RUN-12 |
+| MU27 missing base checkout | RUN-1, RUN-4, RUN-12, RUN-13, RUN-15 |
+| MU28 swapped checkout order | RUN-1, RUN-4, RUN-12, RUN-13, RUN-15 |
+| MU28b swapped restore target | RUN-1, RUN-4, RUN-12, RUN-13, RUN-15 |
+| MU29 restore only on success | RUN-13 |
+| MU30 no author check | GH-7 |
+| MU31 id-less row through | GH-8 |
+| MU32 summary without report | RUN-15, RUN-17 |
+| MU33 stdout-only failure text | RUN-16 |
+| MU34 writeSummary throw propagates | RUN-17 |
+| MU35 accept any SHA | RUN-14 |
+
+25 of 25 mutations applied and died by a named test. No survivor. The pristine scratch copy passes 56 of 56. This matches the plan claim.
+
+## Red state and A5
+
+A scratch copy with the `ea416ab` versions of `action-github.ts` and `action-run.ts` and the current tests gives **36 pass and 20 fail**, exactly the Red log claim. The 20 failures are GH-7 (3), GH-8 (4), RUN-1 (1), RUN-4 (1), RUN-12 (1), RUN-13 (3), RUN-14 (1), RUN-15 (2), RUN-16 (3) and RUN-17 (1).
+
+One evidence nit: the Green log labels MU29 `no head restore` with a five-ID kill set, while the strategy's MU29 is `restore only on success` and my harness kills it with RUN-13 only. The stronger `no head restore` mutation is also killed. The plan claim holds; the log label is imprecise.
+
+## New findings (nonblocking)
+
+### F4 — the diff ref can differ from the scanned base
+
+`runAction` resolves `baseRef` from `INPUT_BASE-REF`, then `GITHUB_BASE_REF`, then `event.baseSha` (`action-run.ts:130`), while the checkout and scan use `event.baseSha`. The diff uses `baseRef` (`action-run.ts:206`). In a real PR run `GITHUB_BASE_REF` is the base branch, not the base SHA.
+
+Probe stage `refmismatch` sets `GITHUB_BASE_REF` to the head commit. The diff ref is `765d59a`, the report has **0 file rows** and `nodesChanged` is `"0"`, although the base..head delta is 1 file (the main stage). Spec C2 line 44 and C3 step 6 line 92 name the base SHA. The base DB and the diff ref must be the same commit.
+
+Fix: pass `event.baseSha` to the diff, or check out and scan the resolved `base-ref`. Pin the choice in the workflow and C3.
+
+### F5 — the Bot-only comment identity is too broad and too narrow
+
+`isBotMarkerComment` matches only `user.type === "Bot"` (`action-github.ts:21-29`). A comment written with a personal `github-token` has type `User`, so it never matches. Spec C1 line 23 allows a personal token, and spec line 115 requires exactly one comment. Every run with a PAT creates another comment. GH-7 at `action-github.test.ts:229-237` pins the create-for-a-human path; the same shape is the PAT's own comment.
+
+The rule also admits any other bot, not only the action's own. Fix: match the authenticated login (or `github-actions[bot]`) in addition to the Bot type, or document that only a bot token is supported. State the rule in spec C2/C3.
+
+### F6 — the Phase 3 Red task is stale
+
+`plan.md:62` still pins `action.yml` with `build before the base scan ... cache path, scan output, and diff positional`. The fixed spec C3 line 96 and strategy AC-5/AC-6 (`test-strategy.md:285-286`) put the base checkout, scan and diff inside the entrypoint and say `no run: step scans or diffs`. Update the task before Phase 3 Red. Also pin the workflow `actions/checkout` to the PR head (`ref: ${{ github.event.pull_request.head.sha }}`): a cache hit makes no head checkout in `runAction`.
+
+### F7 — the Phase 3 Red brief notes omit the new RunDeps obligations
+
+`test-strategy.md:309` names the working-directory resolution and the setFailed escaping, but not these:
+- `runCli` must dispatch `["git", ...]` to the git binary and return `{ code, stdout, stderr }`.
+- The real client must map `user { login, type }`.
+- The entrypoint must pass the same `base.db` path as the cache step, plus the base and head SHAs from the event.
+
+Without these the base checkout or the author match fails in the action. The static AC tests do not catch it.
+
+### F8 — the strategy summary rows are stale
+
+`test-strategy.md:92` (RA-3) says a comment matches on the trimmed body only; `:411` lists GH-1 to GH-6 and RUN-1 to RUN-12; `:414` lists MU1 to MU44; `:386` (P3) names the old Red scope. Update to the Bot rule, GH-7 and GH-8, RUN-13 to RUN-17, and MU26 to MU35.
+
+### F3 kept — unused dependency and duplicated fallback
+
+The owner declined this Nit. `RunDeps` still requires `readFile`, which `runAction` never calls (`action-run.ts:19`), and `parseActionInputs` returns a `baseRef` that `runAction` discards and recomputes (`action-run.ts:130`). `event.headSha` is now used by the restore, so that part is fixed. The finding stays nonblocking.
+
+## Spec, strategy and Phase 3
+
+- Spec C3 line 96 matches the code: `runAction` owns steps 2, 4, 5, 6, 7, 8; the YAML owns step 1, the cache, the build and the entrypoint call.
+- Strategy section 9.1 GH-7, GH-8 and RUN-12 to RUN-17 match the tests and code. AC-4 to AC-6 match the entrypoint split.
+- Mismatches: F4 (base ref), F5 (identity), F6 (plan task and checkout ref), F7 (RunDeps notes), F8 (stale summary rows).
+- `.github/` is absent and `tsconfig.json` includes only `graphing-tools/**/*.ts` and `benchmark/**/*.ts`. No production caller of `runAction` or `upsertComment` exists yet.
+
+## Verdict
+
+PASS. F1 and F2 are fixed and proven with real git. F3 stays nonblocking because the owner declined it. F4 to F8 are new nonblocking items for Phase 3, the spec and the strategy. No blocker remains.
+
+Mechanical gate runs:
+
+```
+python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-a-correctness --file measure/runs/ci_cd_integration_20260528/review-a-correctness-ceb4a69.json
+PASS: audit result is valid
+```
+
+```
+python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role review-a-correctness --track ci_cd_integration_20260528 --phase "Phase 2 — Comment upsert and run logic" --baseline 89c14e91372211ed1664def903e481b4e6d7c68f --result-file measure/runs/ci_cd_integration_20260528/review-a-correctness-ceb4a69.json --log-file measure/runs/ci_cd_integration_20260528/review-a-correctness-ceb4a69.log
+PASS: review-a gate passed
+```
+
+MEASURE_AGENT_RESULT
+role: review-a-correctness
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 2 — Comment upsert and run logic
+commits: none (audit only; audited HEAD ceb4a692e754d1538877c15238aae7c1e68b2f38)
+tests_run: targeted 56 pass; EXISTING_SET 372 pass; FULL 1575 pass, 7 skip, 0 fail; typecheck, typecheck:compat, lint and doctor exit 0; A4 absent-module fixture 0 pass 56 fail; 25 of 25 mutations MU13-MU35 killed; Red state with the ea416ab modules 36 pass, 20 fail; real-git probe main exit 0, 30-node base DB, HEAD restored, clean worktree, body equals buildImpactReport; dirty, shallow and restore-failure cases exit 4 and report
+files_changed: measure/runs/ci_cd_integration_20260528/review-a-correctness-ceb4a69.json; measure/runs/ci_cd_integration_20260528/review-a-correctness-ceb4a69.log; measure/runs/ci_cd_integration_20260528/review-a-mutations-ceb4a69.py; measure/runs/ci_cd_integration_20260528/review-a-realdata-ceb4a69.ts
+plan_updates: none (audit only); the plan and verify-notes numbers match the measured gates
+known_failures: none blocking; nonblocking F3 (declined), F4 (base ref vs scanned SHA), F5 (Bot-only identity), F6 (stale Phase 3 Red task), F7 (Phase 3 RunDeps notes), F8 (stale strategy rows)
+handoff: F1 and F2 withdrawn with real-git proof; PASS on the Phase 2 fix round; route F4 and F5 to the Phase 3/spec owner, F6 to F8 to the plan and strategy owner before Phase 3 Red; F3 stays nonblocking because the owner declined it; no user decision needed
+END_MEASURE_AGENT_RESULT

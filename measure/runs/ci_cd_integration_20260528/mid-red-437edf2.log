@@ -1,0 +1,180 @@
+Measure Mid Red report — CI/CD Integration — GitHub Action
+Track: ci_cd_integration_20260528
+Phase: Phase 3 — Packaging: action, workflow, and wiring
+Role: mid-red
+Round: Phase 3 fix round (round 2 at 801726a)
+Route used: opencode/deepseek-v4.1-flash#high
+phase_base_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+role_base_sha: 801726a694be4c492aed03bd48e660f883956160
+head_sha: 437edf2c7988d4c3b738feb2283b8f070c05d9a0
+
+## Files the Red role owns
+
+- graphing-tools/action-contract.test.ts — the test file
+- measure/tracks/ci_cd_integration_20260528/plan.md — the Phase 3 fix-round lines and the Red evidence
+- measure/tracks/ci_cd_integration_20260528/spec.md — C1 base-ref row and C3 text
+- measure/tracks/ci_cd_integration_20260528/test-strategy.md — section 10.1
+
+No production source changed. The Red role added no dependency.
+
+## Existing assertions rewritten (the only permitted changes)
+
+- AC-4 rewritten. Old AC-4 pinned the save before the entrypoint call. Reviews A F1, B F2, and C F1 prove that order leaves the cache empty, against spec C3 step 4. New AC-4 pins setup-bun < install < build < restore < entry < save.
+- EN-7 rewritten. Old EN-7 pinned the pre-escaped text at the injected `setFailed` callback, which encodes the double escape (Review C F3). New EN-7 pins the raw message at the callback and the escaped text at the summary.
+- EN-2 is unchanged. It pins `escapeCoreText` alone and never pins the double escape.
+
+## New test ids
+
+- AC-13 cache-miss condition on the restore `cache-hit` output.
+- AC-14 entrypoint step `working-directory: ${{ github.action_path }}`.
+- AC-15 workflow checkout `persist-credentials: false`.
+- AC-16 Windows `.exe` binary path in the build step.
+- AC-17 workflow comment block: `<sha>`, default token, fork note.
+- AC-18 output descriptions name `unknown`; token description names the default workflow token and that a personal token never matches its own comment.
+- AC-19 the build script holds `--no-compile-autoload-bunfig`.
+- EN-10 `runProcess` returns the exit code, stdout, and stderr of a real child.
+- EN-11 `runProcess` drops every `TOKEN` variable and keeps `PATH`, `HOME`, and `REPO_GRAPH_MAX_RSS_MB`.
+- EN-12 `main` catches every throw, names the cause, exits 2 for usage and 4 for runtime, and prints no raw stack.
+- EN-13 a missing or non-numeric comment id stays non-finite and the run module skips it.
+- EN-14 the real `core.setFailed` holds `%0A` once and never `%250A`.
+
+## Green contract
+
+### `.github/actions/repo-graph-action/action.yml`
+
+Step order: `oven-sh/setup-bun` (`bun-version: 1.3.14`), `bun install --frozen-lockfile`, `bun run build`, `actions/cache/restore`, the entrypoint call, `actions/cache/save`.
+
+- The restore step holds a non-empty `id` (for example `cache`).
+- The save step holds `if: steps.<restore id>.outputs.cache-hit != 'true'` and comes after the entrypoint step.
+- The entrypoint step holds `working-directory: ${{ github.action_path }}`.
+- The build step writes `binary-path` with `repo-graph.exe` on Windows and `repo-graph` elsewhere. A `${{ runner.os }}` (or `RUNNER_OS`) condition is enough.
+- The `nodes-changed` and `edges-changed` descriptions hold `unknown`.
+- The `github-token` description holds `default`, `workflow token`, and `personal`.
+- Keep the six inputs with `required: false` and the literal defaults; keep the three outputs; keep the `INPUT_*` env names; keep `shell: bash`; keep no `secrets.`; keep no YAML scan or diff.
+
+### `.github/workflows/repo-graph.yml`
+
+- The `actions/checkout` step holds `persist-credentials: false`.
+- A comment line holds `replace` and `<sha>`. A comment line holds `fork`.
+- Keep `github-token: ${{ github.token }}`, `pull_request: [opened, synchronize]`, `permissions: { contents: read, pull-requests: write }`, `timeout-minutes: 10`, and `REPO_GRAPH_MAX_RSS_MB: "4096"`.
+
+### `.github/actions/repo-graph-action/entry.ts` exports
+
+- `escapeCoreText(text: string): string` (unchanged).
+- `createRunDeps(options: EntryOptions): RunDeps` (unchanged shape).
+- `export function runProcess(command: string, args: string[], options: ProcessOptions = {}): Promise<{ code: number; stdout: string; stderr: string }>`, with `export interface ProcessOptions { cwd?: string; env?: Record<string, string | undefined> }`.
+  - Build the child env from `options.env ?? process.env`.
+  - Drop every entry whose value is `undefined`.
+  - Drop every key that matches `/TOKEN/i`.
+  - Keep `PATH`, `HOME`, `REPO_GRAPH_MAX_RSS_MB`, and the other non-secret keys.
+  - Spawn with `spawn(command, args, { cwd: options.cwd, env: scrubbed })`.
+- `export async function main(): Promise<void>`.
+  - `createRunDeps` receives `exec: (argv, opts) => runProcess(argv[0] ?? "", argv.slice(1), { cwd: opts.cwd })`.
+  - `createRunDeps.setFailed` calls `options.setFailed(message)` with the raw message and `writeSummary(escapeCoreText(message))`.
+  - `mapComment` uses `id: Number(comment["id"])` with no `?? 0`. A missing or non-numeric id becomes `NaN`, and `upsertComment` skips it.
+  - `readEventPayload` throws `Usage: the event file is missing: <path>` when the read fails with `ENOENT`; it throws `Action failed: the event file could not be read: <path>` for another read error; it throws `Action failed: the event file is not valid JSON: <path>` for invalid JSON.
+  - `main` wraps the whole body in `try/catch`. The catch takes the error message, calls `core.setFailed(message)` with the raw message, appends `escapeCoreText(message)` to `GITHUB_STEP_SUMMARY` when that path is set, and sets `process.exitCode` to 2 when the message starts with `Usage:` and 4 otherwise. It rethrows nothing.
+
+Messages pinned by EN-12: event path unset gives the existing `Usage: base-ref is empty or invalid` at exit 2; a missing event file gives a message that holds `event` at exit 2; invalid JSON gives a message that holds `event` or `JSON` at exit 4; `working-directory: ../outside` gives a message that holds `working-directory` at exit 2.
+
+### `package.json`
+
+- The `build` script holds `--no-compile-autoload-bunfig`.
+
+## Bunfig mitigation proof (pinned bun 1.3.14)
+
+Scratch: `/home/daniebo/.cache/repo-graph-scratch/p3-fix-r2/bunfig-proof`.
+
+- `workspace/bunfig.toml` holds `preload = ["./preload.ts"]`; the preload appends `marker.txt`.
+- An interpreted `bun <abs>/main.ts` run with cwd in the pull-request tree writes 1 marker line. Run with a safe cwd it writes 0.
+- A compiled binary built with the plain `bun build --compile` writes 1 marker line from the pull-request cwd.
+- A compiled binary built with `--no-compile-autoload-bunfig` writes 0 marker lines from the pull-request cwd and from a safe cwd.
+
+Chosen mitigation: add `--no-compile-autoload-bunfig` to the `package.json` build script. AC-19 pins the flag by text. The repo `bin/repo-graph` at HEAD was built before the flag, so EN behaviour on the committed binary is not pinned. The probe above is the behaviour proof.
+
+Residual risk:
+
+- The git child runs in the pull-request tree. Git never reads `bunfig.toml`. `runProcess` drops every token from the child env, and `persist-credentials: false` keeps the token out of `.git/config`. A pull request cannot commit `.git`, so the residual is low.
+- The diff and scan child is the compiled binary. The flag stops the bunfig autoload. `--compile-autoload-dotenv` stays at its default true, so a pull-request `.env` can still load into that child. The child env holds no token after the scrub. A later `--no-compile-autoload-dotenv` can close this gap.
+- The entry `bun entry.ts` process runs with cwd `${{ github.action_path }}` (the action checkout, not the pull-request tree). A pull request cannot change that checkout at the pinned ref.
+
+## Proof
+
+### Reference copy — all tests pass
+
+Scratch: `/home/daniebo/.cache/repo-graph-scratch/p3-fix-r2/ref` (git archive of HEAD plus the reference action.yml, entry.ts, workflow, and package.json build script, plus this test file).
+
+    bun test graphing-tools/action-contract.test.ts
+    36 pass, 0 fail, 197 expect() calls, 1 file, 247.00 ms
+
+### Committed tree — the new and rewritten tests fail for named reasons
+
+Scratch: `/home/daniebo/.cache/repo-graph-scratch/p3-fix-r2/committed` (git archive of HEAD plus this test file).
+
+    22 pass, 14 fail.
+    Every failure is a named new-behaviour assertion:
+    AC-4 (order), AC-13 (no condition), AC-14 (no cwd), AC-15 (no persist-credentials),
+    AC-16 (no .exe), AC-17 (no comments), AC-18 (text), AC-19 (no flag),
+    EN-7 (raw expectation), EN-10/EN-11 (runProcess not exported),
+    EN-12 (main not exported), EN-13 (id is 0), EN-14 (raw line holds %250A).
+
+### Mutation receipts on the reference
+
+Each mutation ran on a fresh copy of the reference, then reverted. Each one dies on a named test. No survivor.
+
+- MU81 save before entry — AC-4 fails.
+- MU82 no cache-miss condition — AC-13 fails.
+- MU83 no entry cwd — AC-14 fails.
+- MU84 token kept in the child env — EN-11 fails.
+- MU85 `persist-credentials: true` — AC-15 fails.
+- MU86 no `.exe` path — AC-16 fails.
+- MU87 no top-level catch — EN-12 fails.
+- MU88 double escape — EN-7 and EN-14 fail.
+- MU89 id coerced to 0 — EN-13 fails.
+- MU90 the bunfig mitigation is removed — AC-19 fails.
+- MU91 `runProcess` drops stdout and stderr — EN-10 fails (and EN-11 fires).
+
+## Command evidence
+
+Red command (direct, per the brief):
+
+    TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-contract.test.ts
+    22 pass, 14 fail, 148 expect() calls, 36 tests, 1 file, exit 1.
+
+Typecheck:
+
+    TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun run typecheck"
+    tsc --noEmit, exit 0.
+
+EXISTING_SET (test-strategy.md section 2, 15 files) through heavy-run: 372 pass, 0 fail, 10663 expect() calls, exit 0.
+
+FULL `bun test` through heavy-run: 1597 pass, 7 skip, 14 fail, 1618 tests, 79 files. Every failure sits in `graphing-tools/action-contract.test.ts`. The pass count is 1599 minus the two rewritten tests (AC-4 and EN-7) that now fail at Red. No other test broke.
+
+## Commits
+
+- 10837e43b8af3c97b1cd600ab3e402b709610f23 — test(action): pin the cache order, the token isolation and the entrypoint failure paths
+- 437edf2c7988d4c3b738feb2283b8f070c05d9a0 — measure(plan): record CI/CD Phase 3 fix round Red evidence
+
+Range 801726a694be4c492aed03bd48e660f883956160..437edf2c7988d4c3b738feb2283b8f070c05d9a0 changed four paths: `graphing-tools/action-contract.test.ts`, `measure/tracks/ci_cd_integration_20260528/plan.md`, `measure/tracks/ci_cd_integration_20260528/spec.md`, and `measure/tracks/ci_cd_integration_20260528/test-strategy.md`.
+
+## Remaining failures
+
+The 14 Red failures are the expected Red state. Green must add the behaviours above to `action.yml`, `entry.ts`, the workflow, and `package.json`. Green must leave the test file unchanged.
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: ci_cd_integration_20260528
+phase: Phase 3 — Packaging: action, workflow, and wiring
+baseline_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+role_base_sha: 801726a694be4c492aed03bd48e660f883956160
+head_sha: 437edf2c7988d4c3b738feb2283b8f070c05d9a0
+route: opencode/deepseek-v4.1-flash#high
+commits: 10837e43b8af3c97b1cd600ab3e402b709610f23 test(action): pin the cache order, the token isolation and the entrypoint failure paths; 437edf2c7988d4c3b738feb2283b8f070c05d9a0 measure(plan): record CI/CD Phase 3 fix round Red evidence
+tests_run: bun test graphing-tools/action-contract.test.ts — 22 pass, 14 fail, exit 1; bun run typecheck — exit 0; EXISTING_SET — 372 pass, 0 fail; FULL bun test — 1597 pass, 7 skip, 14 fail, every failure in graphing-tools/action-contract.test.ts; reference scratch — 36 pass, 0 fail; mutations MU81 to MU91 — 11 killed, 0 survived
+files_changed: graphing-tools/action-contract.test.ts; measure/tracks/ci_cd_integration_20260528/plan.md; measure/tracks/ci_cd_integration_20260528/spec.md; measure/tracks/ci_cd_integration_20260528/test-strategy.md
+plan_updates: measure/tracks/ci_cd_integration_20260528/plan.md — the Phase 3 fix-round Red task stays [~] with the test commit 10837e43b8af3c97b1cd600ab3e402b709610f23 — 10837e4; Green fix-round and user-verification lines added [ ]
+known_failures: 14 expected Red failures — AC-4 (cache order), AC-13 (cache-miss condition), AC-14 (entry cwd), AC-15 (persist-credentials false), AC-16 (Windows .exe), AC-17 (workflow comments), AC-18 (action text), AC-19 (bunfig flag), EN-7 (raw failure text), EN-10 and EN-11 (runProcess), EN-12 (top-level catch), EN-13 (comment id), EN-14 (single escape)
+dispositions: none
+handoff: Green edits only .github/actions/repo-graph-action/action.yml, .github/actions/repo-graph-action/entry.ts, .github/workflows/repo-graph.yml, and package.json. Follow the Green contract above. The reference at /home/daniebo/.cache/repo-graph-scratch/p3-fix-r2/ref is a working spec-conformant fix. Green must make all 36 action-contract tests pass, keep EXISTING_SET at 372 pass, keep FULL at 7 skip with 0 fail, and keep typecheck green. Do not change the test file.
+END_MEASURE_AGENT_RESULT

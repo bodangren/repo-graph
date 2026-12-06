@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "summary": "Re-review after the Phase 3 fix round at 70d15b7. All six routed findings are fixed and verified: F1 cache order (restore id cache, entry, save after the entry on a miss only, action.yml:61-86, pinned by AC-4 and AC-13, killed by MU81 and MU82), F2 runProcess coverage (exported runProcess with real-child tests EN-10 and EN-11; MU78 and MU91 now die on EN-10 and EN-11), F3 Windows binary path (the build step writes repo-graph.exe on runner.os Windows, action.yml:54-58, AC-16), F4 top-level catch (main exits 2 for Usage and 4 for runtime with no stack; my probe gives exit 2 with a clean ::error:: line), F5 base-ref spec text (spec C1 row names the event-sha wiring), F6 mapComment id (Number(comment[\"id\"]) with no coercion; EN-13). F7 (symlink) was DECLINEd by the owner, valid for a Nit. Gates at the audited HEAD: targeted 36 pass 0 fail exit 0, FULL 1611 pass 7 skip 0 fail, typecheck, compat typecheck, lint (one documented warning), and build with --no-compile-autoload-bunfig all pass. Mutations MU60 to MU75, MU78, and MU81 to MU91 on a scratch copy of the real files: 28 killed, 0 survived. The bunfig probe confirms the flagged binary runs no pull-request preload (0 marker lines) while a no-flag control runs it (1 line). The EN-14 repair 2ee7d0b changed only the exit-code restore; MU88 still kills EN-7 and EN-14, so the test is not weakened. One new nonblocking Nit: the strategy 10.1 falsifier labels for AC-17 and AC-18 cite MU87 and MU88, which the receipts paragraph assigns to EN-12 and EN-7/EN-14.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F8 [Nit] review-a: test-strategy.md section 10.1 labels the AC-17 falsifier 'MU87 (text)' and the AC-18 falsifier 'MU88 (text)', but the receipts paragraph of the same section defines MU87 as the top-level-catch mutation (EN-12) and MU88 as the double-escape mutation (EN-7, EN-14). The two text tests have no named mutation in the receipts. My scratch runs prove both tests have teeth: removing the workflow comment block fails AC-17, and removing the unknown sentinel from the nodes-changed description fails AC-18. Rationale: the falsifier labels point at the wrong mutation ids (A5-adjacent record drift in the strategy text)."
+  ],
+  "evidence": [
+    "F1 withdrawn: action.yml:61-66 restore with id cache, 67-80 entry, 81-86 save with if: steps.cache.outputs.cache-hit != 'true' after the entry; AC-4 pins restore < entry < save and AC-13 pins the condition; MU81 (save before entry) fails AC-4 and MU82 (no condition) fails AC-13 in the scratch run. On a miss the save now runs after the entrypoint created base.db; on a hit it is skipped. Spec C3 step 4 updated to match.",
+    "F2 withdrawn: runProcess is exported (entry.ts:242) and EN-10/EN-11 run real children; MU78 (the first-round survivor, runProcess drops stdout and stderr) now fails EN-10 and EN-11, and MU91 (same behavior) fails EN-10 and EN-11.",
+    "F3 withdrawn: the build step branches on runner.os and writes bin/repo-graph.exe on Windows (action.yml:54-58); REPO_GRAPH_BINARY reads steps.build.outputs.binary-path (action.yml:78); AC-16 pins the branch and the .exe name; MU86 fails AC-16. Live Windows proof stays with the deferred R4 gate.",
+    "F4 withdrawn: main wraps the body in try/catch (entry.ts:296-321); the catch calls core.setFailed with the raw message, appends the escaped text to GITHUB_STEP_SUMMARY, and exits 2 for a Usage: message and 4 otherwise. Probe review-a-probe-exit-801726a.ts rerun at 70d15b7: INPUT_WORKING-DIRECTORY=../outside gives status 2, stdout ::error::Usage: working-directory leaves the repository root: ../outside, empty stderr, no stack. MU87 (rethrow) fails EN-12.",
+    "F5 withdrawn: spec.md C1 base-ref row now reads 'the action wiring sets INPUT_BASE-REF from github.event.pull_request.base.sha (the entrypoint reads that value)'.",
+    "F6 withdrawn: mapComment uses id: Number(comment[\"id\"]) with no ?? 0 (entry.ts:109); a missing or non-numeric id becomes NaN and isBotMarkerComment skips it; EN-13 pins the skip and the update of id 42; MU89 fails EN-13.",
+    "F7 withdrawn: the owner DECLINEd the symlink Nit (jr-green-437edf2.log dispositions A-F7=DECLINE, recorded for a later round); DECLINE is valid for a Nit. resolveWorkingDirectory stays lexical (entry.ts:66-73).",
+    "EN-14 not weakened: 2ee7d0b changes only the finally restore to previousExitCode ?? 0; the assertions (line holds ::error::first%0Asecond, never %250A) are unchanged; MU88 (double escape) still fails EN-7 and EN-14 in the scratch run.",
+    "Targeted gate: bun test graphing-tools/action-contract.test.ts through heavy-run: 36 pass, 0 fail, 197 expect() calls, exit 0 (the EN-14 exit-code repair holds).",
+    "FULL gate: bun test through heavy-run: 1611 pass, 7 skip, 0 fail, 47776 expect() calls, 79 files, 176.52 s (matches the plan and verify-notes claim; A5 verified).",
+    "bun run typecheck and bun run typecheck:compat: exit 0. bun run lint: exit 0 with the documented entry.ts ignored-file warning. bun run build through heavy-run: exit 0 with --no-compile-autoload-bunfig in the script.",
+    "Mutation rerun on a scratch copy of the real files (/home/daniebo/.cache/repo-graph-scratch/review-a-p3): MU60-MU75 each fail the named test (16 killed, 0 survived); MU78 fails EN-10 and EN-11; MU81 AC-4; MU82 AC-13; MU83 AC-14; MU84 EN-11; MU85 AC-15; MU86 AC-16; MU87 EN-12; MU88 EN-7 and EN-14; MU89 EN-13; MU90 AC-19; MU91 EN-10 and EN-11; MU-AC17 AC-17; MU-AC18 AC-18. 30 runs, 0 survivors.",
+    "Bunfig probe (review-a-probe-bunfig-70d15b7.ts): the repo binary built with --no-compile-autoload-bunfig runs 0 preload lines from a directory with a hostile bunfig.toml; a control build without the flag runs 1 line. The entry step working-directory ${{ github.action_path }} (action.yml:70) keeps bun on the action checkout; the repo bunfig.toml holds only test pathIgnorePatterns.",
+    "Entry step cwd does not break the input resolution: entry.ts:307 sets repoRoot to process.env.GITHUB_WORKSPACE (always set on a runner) and never to the step cwd; EN-12's escape case spawns with a different cwd and still resolves against GITHUB_WORKSPACE.",
+    "Referenced-action wiring: github.action_path/../../.. for setup-bun, install, and build (action.yml:45,48,59); bun entry.ts from github.action_path (action.yml:69-70); the binary path flows through steps.build.outputs.binary-path to REPO_GRAPH_BINARY (action.yml:78) with the .exe name on Windows.",
+    "Scope check: git diff --stat 801726a..70d15b7 holds the four product files, the test, spec, strategy, plan, generated, tech-debt, and verify records only; the five Phase 1 and 2 product files and diff.ts are unchanged in the range."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "git diff --stat 801726a694be4c492aed03bd48e660f883956160..70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-contract.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run typecheck && bun run typecheck:compat && bun run lint\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run build && bun measure/runs/ci_cd_integration_20260528/review-a-probe-bunfig-70d15b7.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-a-probe-exit-801726a.ts\"",
+    "python3 measure/runs/ci_cd_integration_20260528/review-a-mutations-70d15b7.py"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-a-correctness-70d15b7.json",
+    "measure/runs/ci_cd_integration_20260528/review-a-correctness-70d15b7.log",
+    "measure/runs/ci_cd_integration_20260528/review-a-mutations-70d15b7.py",
+    "measure/runs/ci_cd_integration_20260528/review-a-probe-bunfig-70d15b7.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "role": "review-a",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 3 — Packaging: action, workflow, and wiring",
+  "baseline_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "audited_head_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "route": "kimi-code-plan-cn/kimi-for-coding",
+  "ratings": [
+    {"axis": "correctness", "score": 5, "evidence": "F1 to F6 verified fixed with probes and mutations: the cache saves after the scan on a miss (action.yml:81-86), main exits 2 and 4 with no stack (probe status 2), the token scrub and the bunfig flag are probe-verified."},
+    {"axis": "test_meaning", "score": 5, "evidence": "AC-13 to AC-19 and EN-10 to EN-14 are failing-first tests; MU60-MU75, MU78, and MU81-MU91 all die on named tests; MU88 still kills EN-7 and EN-14 after the 2ee7d0b repair."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff --stat 801726a..70d15b7 holds exactly the four product files, the test, and the measure records; the Phase 1 and 2 modules and diff.ts are unchanged."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "Every fix claim has a command result or file:line from my own reruns; the one gap is the strategy 10.1 falsifier label slip for AC-17 and AC-18 (F8)."}
+  ]
+}

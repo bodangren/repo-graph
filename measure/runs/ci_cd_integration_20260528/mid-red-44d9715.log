@@ -1,0 +1,84 @@
+# Mid-Red log — Red Phase 1 fix round 2 (leading-star matcher, warning pipe, notice separation), track ci_cd_integration_20260528
+
+Session: Red · P1 · ci_cd_integration · r5. Repo: /home/daniebo/Desktop/repo-graph (master).
+Role: Red for the narrow second fix round of Phase 1. Tests only; no production code changed.
+
+## SHAs
+
+- phase_base_sha: c2fbb6fdd788c3e94ba320eaff7a56097a59d617 (orchestrator-supplied; resolves)
+- role_base_sha: 537113358d36bd7e38ec649e8d34628f92a42261 (HEAD at role start; tracked files clean)
+- test commit: d12dec65e0fd3b5c0a7b88dc58ef06c754aa516d ("test(action): pin the leading-star matcher, the warning pipe and the notice separation"; 2 files, 208 insertions, 0 deletions)
+- plan commit (HEAD): 44d97156166f4b93b05f7e40a859f8b934afe1b5 ("measure(plan): record CI/CD Phase 1 fix round 2 Red evidence")
+- role proof: git log 5371133..HEAD holds exactly the two commits above; the diff touches only the two test files, plan.md, and test-strategy.md.
+
+## Why (all three re-reviews at 5371133 fail, same root defect)
+
+- Review A N3 + Review B F11 + Review C C1 (blocker, all three agree): the DP matcher in action-inputs.ts:60 seeds `current[0]` for globstar tokens only, not for `star`, so a leading `*` never matches: `*.ts` vs `a.ts` false, `**/*.ts` vs `a.ts` false, `*/router.ts` vs `src/router.ts` false. The MU5 survivor and the star-seed control both survive.
+- Review C C2: `warningRow` leaves `|` raw, so a warning with a pipe becomes a details-table row.
+- Review C C3: the truncation notice joins the last warning bullet (no blank line before it).
+
+## What changed (tests only)
+
+1. graphing-tools/action-inputs.test.ts — added IN-8 (existing-assertion-free): 7 positive + 3 negative leading-star exact pairs from the brief, plus a differential property test with an independent naive recursive matcher written inside the test file (star holds any text except `/`, globstar holds any text, `?` holds one character except `/`, `**/` is an optional directory prefix; both sides normalized per spec: backslash to slash, one leading `./` removed). Fuzz: patterns of length 1-3 over {a, *, ?, /} plus curated longer forms, paths of length 1-3 over {a, b, /, .} plus curated realistic forms; thousands of combinations, deterministic order, hard 2 s bound.
+2. graphing-tools/action-report.test.ts — added RP-18 (warning with `|` keeps the details table at five columns: exact `\|` forms pinned for the code-span shape and the escape shape; every `|` line between the details header and `</details>` splits on unescaped pipes into exactly the header column count; no warning line holds a raw pipe) and RP-19 (truncation notice on its own paragraph: `/\n\n_Report truncated/` in a rows-at-cap body with run URL and in a warnings-only body; marker first; length capped).
+3. plan.md — three fix-round-2 task lines; Red task left [~] with Evidence carrying the test commit sha.
+4. test-strategy.md — new section 'Phase 1 fix round 2' with IN-8, RP-18, RP-19 and the mutation list.
+
+No existing assertion was weakened. No production file changed.
+
+## Proof first (reference implementation in scratch)
+
+- Reference: /home/daniebo/.cache/repo-graph-scratch/red-r5-ref/ (git archive HEAD, node_modules symlinked) with three minimal spec-conformant fixes: star seed added to the line-60 condition; warningRow passes tableCell: true in both shapes; assembleBody inserts a blank line before the notice.
+- Reference run (heavy-run): 27 pass, 0 fail, 275 expect() calls — all 24 old tests plus IN-8, RP-18, RP-19. No test defect found; no spec gap found. (Round 4 needed three test fixes because the tests were never run against a correct implementation; this round ran the proof before committing.)
+- Baseline run, scratch red-r5-base (committed code + fixed tests): 24 pass, 3 fail — exactly IN-8 (first positive `*.ts` vs `a.ts` false), RP-18 (raw pipes), RP-19 (notice directly after the last row). The differential property independently fires at baseline: `differential mismatch: pattern="*" path="a" naive=true shipped=false`.
+- Mutation kills on the reference (heavy-run, reference restored pristine after): star-seed removal fails IN-8; MU5 (star matches `/`) fails IN-5 (and IN-8 fires); pipe-escape drop fails RP-18; blank-line drop fails RP-19. No survivors. MU5 killing IN-5 confirms the unmasking relationship from Review A N3.
+
+## Gate evidence (real tree)
+
+- Red command (TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts): 24 pass, 3 fail, 249 expect() calls, 2 files. Failures: IN-8, RP-18, RP-19, each a named expect failure for the expected reason (leading star false, raw pipe, joined notice). All 24 old tests pass.
+- bun run typecheck (heavy-run): green.
+- EXISTING_SET (strategy section 2, heavy-run): 372 pass, 0 fail, 10659 expect() calls, 15 files.
+- FULL (bun test, heavy-run): 1516 pass, 7 skip, 3 fail, 47259 expect() calls, 1526 tests, 76 files. Every failure sits in graphing-tools/action-inputs.test.ts or graphing-tools/action-report.test.ts. Skip stays 7.
+
+## Exact contract for Green
+
+- action-inputs.ts line 60: seed `current[0] = previous[0]` for the `star` token too (`globstar`, `globstar-directory`, `star`). Nothing else in the matcher changes: `*` still never matches `/` (MU5 must keep failing IN-5), `?` still holds one character except `/`, `**/` stays the optional directory prefix, normalization stays backslash-to-slash plus one leading `./` stripped.
+- action-report.ts `warningRow`: escape `|` in the warning text in both shapes (pass `tableCell: true` in the code-span branch and the escape branch), so a warning never splits the details table.
+- `assembleBody`: put a blank line between the last row (or bullet) and the truncation notice (`[...rows, "", notice]`), so the notice renders as its own paragraph. The minimal fallback (`MARKER` plus notice) already stands alone.
+- All 27 tests (24 old + IN-8, RP-18, RP-19) must pass; typecheck, EXISTING_SET, and FULL (0 fail) must hold.
+
+## Pinned choices (spec leaves the exact form open; recorded here)
+
+- Pipe escaping: `\|` in both warning shapes (matches the file-row rule from RP-9).
+- Table structure check: unescaped-pipe split (`/(?<!\\)\|/`) of the header gives 6 parts; every `|` line after it gives 6; warning lines never start with `|` and hold no raw pipe.
+- Notice separation: exactly one blank line before `_Report truncated` (regex `/\n\n_Report truncated/`); applies to rows-at-cap and warnings-only truncated bodies.
+- Differential scope: only spec-pinned normalization (leading `./`, backslash) and spec-pinned tokens (`**`, `*`, `?`, literals) are fuzzed; negation is not tested because the spec does not pin it.
+- Fuzz bounds: patterns length 1-3 plus curated forms, paths length 1-3 plus curated realistic forms (thousands of combinations, deterministic order, 2 s bound).
+
+MEASURE_AGENT_RESULT
+status: done
+role: mid-red
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+phase_base_sha: c2fbb6fdd788c3e94ba320eaff7a56097a59d617
+role_base_sha: 537113358d36bd7e38ec649e8d34628f92a42261
+baseline_sha: c2fbb6fdd788c3e94ba320eaff7a56097a59d617
+head_sha: 44d97156166f4b93b05f7e40a859f8b934afe1b5
+test_commit_sha: d12dec65e0fd3b5c0a7b88dc58ef06c754aa516d
+plan_commit_sha: 44d97156166f4b93b05f7e40a859f8b934afe1b5
+tests: graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts
+test_files: graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts
+changed_files: graphing-tools/action-inputs.test.ts, graphing-tools/action-report.test.ts, measure/tracks/ci_cd_integration_20260528/plan.md, measure/tracks/ci_cd_integration_20260528/test-strategy.md
+red_command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts
+red_pass: 24
+red_fail: 3
+red_failing_ids: IN-8, RP-18, RP-19
+existing_set: 372 pass, 0 fail
+full: 1516 pass, 7 skip, 3 fail
+full_failing_files: graphing-tools/action-inputs.test.ts, graphing-tools/action-report.test.ts
+typecheck: pass
+gate_command: RED_TEST_COMMAND="TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts" python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role mid-red --track ci_cd_integration_20260528 --phase "Phase 1 — Action core: inputs and report" --baseline 537113358d36bd7e38ec649e8d34628f92a42261 --log-file measure/runs/ci_cd_integration_20260528/mid-red-44d9715.log
+reference_dir: /home/daniebo/.cache/repo-graph-scratch/red-r5-ref
+reference_tests: 27 pass, 0 fail
+mutations: star-seed-removed kills IN-8; MU5 kills IN-5; pipe-escape-drop kills RP-18; blank-line-drop kills RP-19; no survivors
+END_MEASURE_AGENT_RESULT

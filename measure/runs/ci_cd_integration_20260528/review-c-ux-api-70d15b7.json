@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 3 — Packaging: action, workflow, and wiring",
+  "baseline_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "phase_base_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "role_base_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "audited_head_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "contract_applicability": {
+    "applies": true,
+    "reason": "Re-review of the Phase 3 fix round. The fix round changes the GitHub Action cache order, the workflow template text, the entrypoint failure paths, and the failure-message escaping, which are the UX/API surfaces of this role (test-strategy.md section 10 and 10.1). No HTTP route or UI route exists, so route parity does not apply and I file no route finding. No browser review is needed; the user-facing surfaces are the action.yml and workflow text, the Actions log annotations, and the job summary, which this audit reads statically and probes locally.",
+    "path_evidence": [
+      ".github/actions/repo-graph-action/action.yml:61-86 the restore, entry, and save-on-miss order; :13, :30, :33 the fixed descriptions",
+      ".github/actions/repo-graph-action/entry.ts:187-190 the raw-callback setFailed; :223-230 the TOKEN-scrubbing child env; :270-287 the event-file errors; :296-320 the top-level catch",
+      ".github/workflows/repo-graph.yml:1-7 the template comment block; :28 persist-credentials false",
+      "graphing-tools/action-contract.test.ts AC-4 rewrite, AC-13 to AC-19, EN-7 rewrite, EN-10 to EN-14",
+      "measure/tracks/ci_cd_integration_20260528/spec.md:87-99 the corrected C3 cache and entrypoint text",
+      "measure/tracks/ci_cd_integration_20260528/verify-notes.md:207-247 the fix-round verification",
+      "measure/tech-debt.md the 2026-12-06 row that records the declined C-F5"
+    ]
+  },
+  "status": "pass",
+  "summary": "PASS at 70d15b7. All five routed findings are withdrawn with probes: the cache save now runs after the entrypoint and only on a cache miss; the workflow template carries a comment block that explains the sha placeholder, the default token, and the fork note; the failure path passes the raw message to core.setFailed and escapes only the summary, so the annotation holds %0A once; the output and token descriptions name the unknown sentinel and the default workflow token; and the top-level catch turns a missing event file, invalid JSON, and a working-directory escape into named exit-2 or exit-4 messages with no stack trace. The declined lint finding C-F5 is recorded in measure/tech-debt.md. One new nonblocking nit: an API failure message reads with a doubled GitHub API failure prefix. The 119 action tests and the full suite (1611 pass, 7 skip, 0 fail) pass at the audited HEAD.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F7 [Nit] review-c: an API failure message reads with a doubled prefix: GitHub API failure: GitHub API failure: the comment list returned 401. (probe review-c-probe-p3r2.ts PROBE2). The client throws at entry.ts:135, :147, and :158 already carry the prefix and runAction adds it again at graphing-tools/action-run.ts:272; both line sets are unchanged by the fix round. Rationale: the stutter is cosmetic but user-facing in the annotation and the summary; the smallest fix drops the prefix from the three client throws or from the runAction wrap."
+  ],
+  "evidence": [
+    "F1 withdrawn: action.yml:61-66 restores with id cache, :67-80 runs the entrypoint, and :81-86 saves with if: steps.cache.outputs.cache-hit != 'true', so the save runs after the scan and only on a miss; spec.md:90 now documents this order; AC-4 (rewritten) and AC-13 pin it; the verify-notes static read confirms the order.",
+    "F2 withdrawn: repo-graph.yml:1-7 holds a comment block that says to replace <sha> with a release commit sha, to keep github-token: ${{ github.token }} because a personal token never matches its own comment, and that a fork PR gets the report in the job summary; AC-17 pins the block.",
+    "F3 withdrawn: entry.ts:187-190 passes the raw message to the injected setFailed and writes escapeCoreText(message) only to the summary; probe PROBE1 shows the callback receiving the raw text and the summary receiving first%0Asecond%3A%3Ax; EN-7 is rewritten and EN-14 pins the real core.setFailed raw line holding %0A once and never %250A; the verify-notes runner probe confirms the raw ::error:: line holds one %0A.",
+    "F4 withdrawn: action.yml:30 and :33 name the unknown sentinel in the nodes-changed and edges-changed descriptions, and :13 names the default workflow token and that a personal token never matches its own Bot comment; AC-18 pins all three.",
+    "F6 withdrawn: entry.ts:270-287 and :296-320 catch every throw; probes through heavy-run show a missing event file exits 2 with ::error::Usage: the event file is missing: <path>, invalid JSON exits 4 with ::error::Action failed: the event file is not valid JSON: <path>, and probe PROBE3 shows the working-directory escape throwing Usage: working-directory leaves the repository root: ../outside; EN-12 pins all four cases with no raw stack.",
+    "C-F5 (lint noise) is declined and recorded in measure/tech-debt.md (2026-12-06 row: ESLint ignores entry.ts for lack of a TypeScript parser, and tsc plus AC-11 cover it); no finding is kept.",
+    "HEAD verified: git rev-parse HEAD prints 70d15b71b28bc544efe1f054f9c7e72516e79a4b, the audited HEAD.",
+    "The fix-round changed-lines review found no defect: the TOKEN-scrubbing child env (entry.ts:223-230) keeps PATH, HOME, and REPO_GRAPH_MAX_RSS_MB (EN-11); the save condition skips a re-save on a hit; the build step runner.os conditional names the .exe path (AC-16); persist-credentials: false is pinned (AC-15); mapComment leaves a missing id non-finite so the upsert skips it (EN-13).",
+    "The new messages read well: the working-directory escape names the input and the value; the missing-event and invalid-JSON messages name the event file and the cause; the job summary on a failure holds the escaped failure text (entry.ts:189 and :318).",
+    "Focused tests at the audited HEAD: bun test on the five action test files gives 119 pass, 0 fail, 758 expect calls; FULL bun test gives 1611 pass, 7 skip, 0 fail.",
+    "The doubled-prefix defect is outside the changed lines: git diff 801726a..HEAD shows no change to the client throws in entry.ts or to action-run.ts, so F7 is nonblocking under the re-review scope."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "git diff --stat 801726a..HEAD",
+    "git diff 801726a..HEAD -- graphing-tools/action-contract.test.ts measure/tracks/ci_cd_integration_20260528/spec.md measure/tracks/ci_cd_integration_20260528/test-strategy.md measure/tracks/ci_cd_integration_20260528/verify-notes.md measure/tech-debt.md package.json",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts graphing-tools/action-contract.test.ts\" (119 pass, 0 fail)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\" (1611 pass, 7 skip, 0 fail)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-probe-p3r2.ts\" (PROBE1 raw callback and escaped summary; PROBE2 doubled API-failure prefix; PROBE3 working-directory escape message)",
+    "heavy-run -c \"env GITHUB_EVENT_PATH=<missing> GITHUB_WORKSPACE=<scratch> GITHUB_REPOSITORY=o/r bun .github/actions/repo-graph-action/entry.ts\" (exit 2, ::error::Usage: the event file is missing, no stack)",
+    "heavy-run -c \"env GITHUB_EVENT_PATH=<corrupt> GITHUB_WORKSPACE=<scratch> GITHUB_REPOSITORY=o/r bun .github/actions/repo-graph-action/entry.ts\" (exit 4, ::error::Action failed: the event file is not valid JSON, no stack)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-70d15b7.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role review-c-ux-api --track ci_cd_integration_20260528 --phase \"Phase 3 — Packaging: action, workflow, and wiring\" --baseline ceb4a692e754d1538877c15238aae7c1e68b2f38 --result-file measure/runs/ci_cd_integration_20260528/review-c-ux-api-70d15b7.json --log-file measure/runs/ci_cd_integration_20260528/review-c-ux-api-70d15b7.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-70d15b7.json",
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-70d15b7.log",
+    "measure/runs/ci_cd_integration_20260528/review-c-probe-p3r2.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "kimi-code-plan-cn/kimi-for-coding",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "The delivered action now matches spec C1 and C3: the cache saves after the scan on a miss (action.yml:81-86), the failure paths name the cause with the right exit code (probed), and the annotation escapes once (EN-14, PROBE1)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "The fix round added 14 failing-first tests with two documented permitted rewrites (test-strategy.md section 10.1), mutations MU81 to MU91 all die, and EN-12 and EN-14 pin the failure UX end to end."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "The fix round diff 801726a..70d15b7 touches only the reviewed product files, the contract test, the build script flag, and measure records (git diff --stat)."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "verify-notes.md:207-247 records a receipt for every fix-round row, and this review reproduced the event-file exits, the escape behaviour, and the test counts through heavy-run."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+Review B (security, validation, robustness) — ci_cd_integration_20260528, Phase 1 — Action core: inputs and report.
+HEAD 27a74b2acb287ae671d17ffb5bbbb212fbf02694 = role_base_sha = audited_head_sha. phase_base_sha c2fbb6fdd788c3e94ba320eaff7a56097a59d617. Tracked tree clean; untracked files are role artifacts under measure/runs/ only.
+Route actually used: opencode/deepseek-v4.1-flash#high (the first route, opencode/mimo-v2.6-flash-free, hit its free usage limit before work started).
+
+Checks run:
+- git rev-parse HEAD / git status --porcelain / git diff --stat c2fbb6f..27a74b2 (production diff is action-inputs.ts +91 and action-report.ts +130 only).
+- Read spec.md, test-strategy.md, verify-notes.md, both modules, both tests, and the diff warning builders in diff.ts.
+- Focused tests through heavy-run: 18 pass, 0 fail, 106 expect() calls, 2 files.
+- Probe hostile fixture: warnings L30-L32 print raw (team mention, </details> breakout with image and link, marker text). Code-span backtick escape breaks the span in GFM (mention and HTML comment leak). Lone CR splits the table row. Details in review-b-security-27a74b2.json.
+- Probe cap: marker first, exact boundary behaves, forced cut 60000 with odd backtick count, surrogate split with 1 lone surrogate.
+- Probe regex: listed shapes 0.1 to 10.4 ms; repeated '**a' failure case 2577.7 ms at k=20 and over 10 s at 50022 chars. Invalid globs, metacharacters and NUL are safe.
+- Probe inputs: no pollution, no value echo in errors, no import/process.env/eval in the modules.
+- A2 not applicable; A6 finds no overstated claim.
+
+Blockers routed to Green: F1 (raw warnings), F2 (backtick escape in code spans; RP-9 expectation must change), F3 (lone CR splits the table). Nonblocking: F4 ReDoS hardening, F5 bidi/zero-width, F6 truncation cut edges, F7 cap counting, F8 list pipe display, F9 warnings dropped on truncation, F10 uncapped inputs.
+
+MEASURE_AGENT_RESULT
+role: measure-review-b-security
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+commits: none
+tests_run: TMPDIR=/home/daniebo/.cache/repo-graph-scratch/review-b-p1 HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c "bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts" -> 18 pass, 0 fail, 106 expect() calls, 2 files
+files_changed: measure/runs/ci_cd_integration_20260528/review-b-security-27a74b2.json and .log; eight probe scripts under measure/runs/ci_cd_integration_20260528/
+plan_updates: none
+known_failures: F1 Blocker raw warnings inject Markdown; F2 Blocker code-span backtick escape fails in GFM; F3 Blocker lone CR splits the table row; F4 to F10 nonblocking (ReDoS hardening, bidi, truncation edges, cap counting, list pipes, dropped warnings, uncapped inputs)
+handoff: Route F1 to F3 to Green. F1 neutralise warnings like paths. F2 use a delimiter run longer than the path's backtick run and update the RP-9 expectation. F3 escape every C0/C1 control character in codeSpan and cell. F4 is nonblocking hardening (bound glob repetition or use an iterative matcher). No user decision is needed. See the provenance-bound JSON for exact probe output.
+END_MEASURE_AGENT_RESULT

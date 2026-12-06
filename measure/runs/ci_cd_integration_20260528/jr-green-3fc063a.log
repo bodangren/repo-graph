@@ -1,0 +1,104 @@
+# Green log — Phase 2 fix round (ci_cd_integration_20260528)
+
+Role: Green · P2 · ci_cd_integration · r2. Date: 2026-12-05.
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+## Base SHAs
+
+- `phase_base_sha`: `89c14e91372211ed1664def903e481b4e6d7c68f`.
+- `role_base_sha`: `3fc063a5f0186a4314cc66e3e98d2186e1010161`.
+- HEAD at start: `3fc063a5f0186a4314cc66e3e98d2186e1010161`. Tracked files were clean.
+- The committed Red fix-round change at `6c6cc8ef92cb2ecae18e835db821cedf5b675543` sits inside `role_base_sha..HEAD` history at start and inside `phase_base_sha..HEAD`.
+- Untracked `measure/runs/...` files are prior role artifacts. This role left them untouched.
+
+## Work
+
+- The Green fix-round task was marked `[~]` in `plan.md` before any edit outside `measure/`.
+- The targeted Red command was rerun before the fix. It gave 36 pass and 20 fail. Every failure was a named new-behavior assertion.
+- `graphing-tools/action-github.ts`: a comment matches only when its trimmed body starts with the marker, its author type is `"Bot"`, and its id is a finite number. A missing or non-numeric id, a non-string body, and a missing user are skipped.
+- `graphing-tools/action-run.ts`: the scan target is now `"."` with the working directory as the runner cwd. On a cache miss the run checks out the base SHA, scans, and restores the head SHA. The restore runs also when the scan throws or exits non-zero.
+- Both event SHAs must match the 7 to 40 character hex rule. A bad SHA is exit 2 with no CLI call and no client call.
+- Scan, diff, and checkout failure text carries the trimmed stderr, escaped for control characters and cut at 2000 characters. Stdout is used when stderr is empty.
+- A fork summary now carries the notice and the full report body. A throwing `writeSummary` never rejects the run.
+- No other production file changed. Phase 1 modules and `diff.ts` stay untouched. No new dependency was added.
+- The committed Red tests were not edited. No test defect was found.
+- C-C4 is deferred. The marker cleanup needs a new export in the Phase 1 module `action-report.ts`. This round leaves Phase 1 modules untouched, and the marker stays defined in `action-github.ts`.
+- The Green fix-round task is now `[x]` with the full and short implementation SHA on the task line. The Red fix-round task is now `[x]` with its test SHA on the task line. The manual verification task for the fix round stays open for the Build session.
+
+## Evidence
+
+- Targeted Red command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` → 56 pass, 0 fail, 286 expect() calls.
+- `EXISTING_SET` through heavy-run → 372 pass, 0 fail, 15 files.
+- `bun run typecheck` → pass. `bun run typecheck:compat` → pass. `bun run lint` → pass.
+- `bun run generate` → wrote `measure/generated/architecture.json`. The generated facts were committed separately.
+- `bash measure/doctor.sh` → pass after the generated facts commit.
+- `FULL` through heavy-run → 1575 pass, 7 skip, 0 fail, 47579 expect() calls, 1582 tests, 78 files.
+- The knowledge graph was updated for the two changed modules. `graph.db` is ignored and is not committed.
+
+## Mutations on the fixed code (scratch copy)
+
+Scratch copy: `/home/daniebo/.cache/repo-graph-scratch/p2r2-green-mut/`. Each mutant was applied to pristine copies, the two Phase 2 test files were run through heavy-run, and the pristine copies were restored after the last run.
+
+- MU26 doubled scan target → RUN-12 fails.
+- MU27 missing base checkout → RUN-1, RUN-4, RUN-12, RUN-13, RUN-15 fail.
+- MU28 swapped checkout order → RUN-1, RUN-4, RUN-12, RUN-13, RUN-15 fail.
+- MU29 no head restore → RUN-1, RUN-4, RUN-12, RUN-13, RUN-15 fail.
+- MU30 no author check → GH-7 fails. MU31 id-less row through → GH-8 fails.
+- MU32 fork summary without report → RUN-15, RUN-17 fail.
+- MU33 stdout-only failure text → RUN-16 fails. MU34 summary throw propagates → RUN-17 fails. MU35 any SHA accepted → RUN-14 fails.
+- No survivors. The pristine scratch copy passes 56 tests with 0 fail.
+
+## Real-data probe
+
+Scratch git repo: `/home/daniebo/.cache/repo-graph-scratch/p2r2-probe/repo/` with a ten-file project in `apps/x` and two commits.
+Base commit: `881096d9d6be17ca5f44600c10c7e33ca9e494cb`. Head commit: `765d59ac11e8785be2934df454a0c2e8c936a25d`. HEAD starts at the head commit.
+Probe script: `/home/daniebo/.cache/repo-graph-scratch/p2r2-probe/probe.ts`, run through heavy-run with the real CLI runner inside `runAction` and a fake GitHub client.
+
+- One cache-miss run makes four CLI calls in order: base checkout, scan `.` in `apps/x`, head checkout, diff in `apps/x`.
+- Result: exit 0, nodes changed 3, edges changed 3. The base scan reads the base commit.
+- Git HEAD after the run equals the head commit.
+- The independent real `diff --json` gives totals nodes added 2, removed 0, changed 1 and edges added 3, removed 0.
+- The posted body, the output body, and `buildImpactReport(real diff)` are equal. Each body has 746 characters.
+- Probe verdict: PASS.
+
+## Commits
+
+- `8710f4d8686edba037d9635c0590b5f289dcba51` — `fix(action): scan the base at the right place and match only the bot comment`.
+- `29994a782c81088095954959c50c1ec4bd0712a9` — `measure(plan): record CI/CD Phase 2 fix round Green evidence`.
+- `b3327767c8da46d2590a31ab83ee9ace5782f104` — `measure(generated): refresh after CI/CD Phase 2 fix round Green`.
+- Final Green HEAD: `b3327767c8da46d2590a31ab83ee9ace5782f104`.
+
+## Gate note
+
+The role gate is expected to fail while the fix-round manual verification task stays open. That task belongs to the Build session. The gate output is reported in the final reply to the orchestrator.
+
+## Questions for the orchestrator
+
+None. No human-gated state was met. No fabrication was needed. No task was marked `[b]`.
+
+MEASURE_AGENT_RESULT
+status: pass
+role: jr-green
+track: ci_cd_integration_20260528
+phase: Phase 2 — Comment upsert and run logic
+baseline_sha: 3fc063a5f0186a4314cc66e3e98d2186e1010161
+role_base_sha: 3fc063a5f0186a4314cc66e3e98d2186e1010161
+phase_base_sha: 89c14e91372211ed1664def903e481b4e6d7c68f
+head_sha: b3327767c8da46d2590a31ab83ee9ace5782f104
+commits: 8710f4d8686edba037d9635c0590b5f289dcba51 fix(action): scan the base at the right place and match only the bot comment; 29994a782c81088095954959c50c1ec4bd0712a9 measure(plan): record CI/CD Phase 2 fix round Green evidence; b3327767c8da46d2590a31ab83ee9ace5782f104 measure(generated): refresh after CI/CD Phase 2 fix round Green
+tests: graphing-tools/action-github.test.ts (GH-1 to GH-8); graphing-tools/action-run.test.ts (RUN-1 to RUN-17, OUT-1 to OUT-3)
+red_command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts
+red_result: 56 pass, 0 fail, 286 expect() calls
+existing_set: 372 pass, 0 fail
+full_result: 1575 pass, 7 skip, 0 fail
+typecheck: pass
+typecheck_compat: pass
+lint: pass
+doctor: pass
+mutations: MU26 to MU35 all killed in scratch; no survivors
+probe: PASS; cache miss in apps/x; base scan reads base commit (nodes 3); HEAD restored to head commit; posted body equals buildImpactReport of the real diff --json (746 characters)
+changed_files: graphing-tools/action-github.ts; graphing-tools/action-run.ts
+deferred: none; the fix-round manual verification task stays open for the Build session; C-C4 marker cleanup deferred because it needs a new export in Phase 1 action-report.ts
+handoff: Green fix-round task flipped to [x] with implementation 8710f4d8686edba037d9635c0590b5f289dcba51 on the task line; Red fix-round task flipped to [x] with 6c6cc8ef92cb2ecae18e835db821cedf5b675543 on the task line; manual verification left open; final Green HEAD b3327767c8da46d2590a31ab83ee9ace5782f104 on phase_base_sha 89c14e91372211ed1664def903e481b4e6d7c68f
+dispositions: A-F1=FIX; A-F2=FIX; A-F3=DECLINE; B-F1=FIX; B-F2=FIX; B-F3=FIX; B-F4=FIX; B-F5=DECLINE; C-C1=FIX; C-C2=FIX; C-C3=FIX; C-C4=DECLINE
+END_MEASURE_AGENT_RESULT

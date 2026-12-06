@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 2 — Comment upsert and run logic",
+  "phase_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "role_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "baseline_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "audited_head_sha": "ea416abde0294ee9d265ef740b70fa7127b2584a",
+  "security_applicability": "applicable",
+  "status": "fail",
+  "summary": "One blocker. `runAction` passes `workingDirectory` as the scan target and the cwd, so the real CLI doubles the path for `working-directory: apps/x` (0 nodes, wrong project_root, diff exit 2, action exit 4); spec C3 shows `scan .`. The marker upsert has no author check, so a human comment planted first is updated (403 denial or a mutable report); this is nonblocking because the fork path never writes and a same-repo head needs write access. Failure messages carry no token (probe), malformed client data gives exit 4, base-ref shell text stays one argv element, and the fork guard makes zero client calls. F3 to F5 are low nits: a throwing summary write rejects, a missing comment id reaches the client, and a raw path reaches `setFailed` (Phase 3 must use `core.setFailed`).",
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 2,
+      "evidence": "The default `.` working directory works, but `working-directory: apps/x` scans 0 nodes and the diff exits 2 (review-b-probe-paths-ea416ab.ts: SCAN_REL_NODES 0, DIFF_REL_EXIT 2)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "GH-1 to GH-6 and RUN-1 to RUN-12 are real tests with mutations MU13 to MU25, but RUN-12 pins `apps/x` in argv and cannot catch the double resolution, and no test covers a human leading-marker comment."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "`git diff 89c14e9..ea416ab --name-only` lists only the two production modules, their two tests, and measure files; diff.ts and the Phase 1 modules are unchanged."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "Every finding cites a probe with a quoted result (review-b-probe-paths-ea416ab.ts, review-b-probe-identity-ea416ab.ts, review-b-probe-failures-ea416ab.ts); the core.setFailed escaping and the real client shape stay Phase 3 dependencies."
+    }
+  ],
+  "blocking_findings": [
+    "F1 [Blocker] review-b: `runAction` passes the same relative `workingDirectory` as the scan target and the cwd (graphing-tools/action-run.ts:124-126), so the real CLI resolves the target twice: with `INPUT_WORKING-DIRECTORY=apps/x`, `scan . <db>` from `apps/x` finds 3 nodes with project_root `.../apps/x`, but `scan apps/x <db>` from `apps/x` finds 0 nodes with project_root `.../apps/x/apps/x`, and the diff then exits 2 `not inside a git work tree` (review-b-probe-paths-ea416ab.ts: `SCAN_DOT_NODES 3`, `SCAN_DOT_ROOT .../apps/x`, `SCAN_REL_NODES 0`, `SCAN_REL_ROOT .../apps/x/apps/x`, `DIFF_DOT_FILES 1`, `DIFF_REL_EXIT 2`); spec.md C3 step 4 shows `repo-graph scan . ${{ runner.temp }}/repo-graph/base.db`, so the scan target must be `.` (the cwd is already the working directory) or an absolute path, and RUN-12 must pin that shape instead of `apps/x` in argv. Rationale: a documented input (`working-directory`, spec.md:22) makes the action scan nothing and exit 4 for every relative subdirectory, so the base DB and the report are wrong or absent."
+  ],
+  "nonblocking_findings": [
+    "F2 [Major] review-b: `upsertComment` matches a comment by trimmed body only (graphing-tools/action-github.ts:39) and `GhComment` holds no author (graphing-tools/action-github.ts:2-5), so a human comment whose body starts with the public marker is updated when it is first in list order: probe review-b-probe-identity-ea416ab.ts gives `A_UPDATED_ID 11`, `A_AUTHOR_CHECK_ABSENT true`, `A_UPDATED_AUTHOR mallory`; a token that cannot edit it returns 403 so the run exits 4 with no report (`B_EXIT 4`, `B_REPORT_DENIED true`). Rationale: not blocking because the fork path, the only path where an untrusted PR runs the action, never calls the client (RUN-2 and `F_EXIT 0`), and a same-repo PR head needs write access; but on a public repo any commenter can pre-plant the marker on a same-repo PR and either deny the report or own a comment the bot then writes into and the human can later edit. Fix direction: add `user: { login, type }` to `GhComment` and match `user?.type === \"Bot\"` by default (or the authenticated login for a PAT), and add a GH case with a human comment first.",
+    "F3 [Nit] review-b: a `writeSummary` that throws rejects `runAction` on the fork path instead of returning an exit code (graphing-tools/action-run.ts:186 is outside a try/catch): probe review-b-probe-failures-ea416ab.ts gives `S1_REJECTED true MESSAGE \"summary write failed\"`. Rationale: the entrypoint would crash on a summary failure; wrap the call and keep the fork run successful or map it to exit 4.",
+    "F4 [Nit] review-b: `upsertComment` trusts `comment.id`, so a malformed client row with no id reaches `updateComment(undefined, body)` (review-b-probe-identity-ea416ab.ts: `C_UPDATE_ID_UNDEFINED true`), and the 10-page cap (graphing-tools/action-github.ts:18) makes a bot comment past 1000 comments invisible so each run creates a duplicate. Rationale: the real Phase 3 client must validate `id` and `body`, and the cap should be documented; low impact for an advisory.",
+    "F5 [Nit] review-b: the `setFailed` message carries a raw diff path, and a file name can hold a newline and `::error::` (review-b-probe-failures-ea416ab.ts: `I3_SETFAILED \"repo-graph: critical impact in 1 path(s): src/evil\\n::error::pwned.ts\"`, `I3_RAW_NEWLINE true`). Rationale: spec.md C1 pins `core.setFailed`, whose `escapeData` turns `%`, CR, and LF into `%25`, `%0D`, and `%0A`, so the Phase 3 entrypoint must call `core.setFailed` and never echo a raw `::error::` prefix; a raw echo would let a file name inject a workflow command."
+  ],
+  "evidence": [
+    "Provenance: `git rev-parse HEAD` = ea416abde0294ee9d265ef740b70fa7127b2584a = audited_head_sha at the start and after every probe; phase_base_sha = role_base_sha = baseline_sha = 89c14e91372211ed1664def903e481b4e6d7c68f. `git status --porcelain` shows no tracked change; every untracked path is a prior or current role artifact under measure/runs/ci_cd_integration_20260528/.",
+    "security_applicability = applicable. test-strategy.md:223 says Phase 2 security applies (token use, fork guard, comment body escaping, no network in tests, no secret in the body) and section 9 pins GH-1 to GH-6, RUN-1 to RUN-12, OUT-1 to OUT-3. The diff 89c14e9..ea416ab adds action-github.ts and action-run.ts, which call a token-bearing client and gate setFailed, so they are in scope.",
+    "Focused run through heavy-run: `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` -> 37 pass, 0 fail, 167 expect() calls, 2 files.",
+    "EXISTING_SET through heavy-run: 372 pass, 0 fail, 10663 expect() calls, 15 files. `bun run typecheck` and `bun run lint` -> exit 0.",
+    "F1 probe (review-b-probe-paths-ea416ab.ts, real CLI): scratch git project with a nested `apps/x` package; `scan . <db>` from cwd `apps/x` gives `SCAN_DOT_EXIT 0`, `SCAN_DOT_NODES 3`, `SCAN_DOT_ROOT .../proj/apps/x`; `scan apps/x <db>` from cwd `apps/x` gives `SCAN_REL_EXIT 0`, `SCAN_REL_NODES 0`, `SCAN_REL_ROOT .../proj/apps/x/apps/x`; after one edit, `diff <dot.db> HEAD --json` gives `DIFF_DOT_EXIT 0`, `DIFF_DOT_FILES 1`, `DIFF_DOT_TOTALS {\"nodes\":{\"added\":0,\"removed\":0,\"changed\":1},\"edges\":{\"added\":0,\"removed\":0}}`, and `diff <rel.db> HEAD --json` gives `DIFF_REL_EXIT 2`, `DIFF_REL_ERR \"not inside a git work tree: .../proj/apps/x/apps/x\"`. `runAction` accepts only diff exit 0 or 1 (graphing-tools/action-run.ts:143), so exit 2 becomes exit 4.",
+    "F2 probe (review-b-probe-identity-ea416ab.ts): a fake page with a human leading-marker comment (id 11, user type User, login mallory) before the bot comment (id 12) gives `A_RESULT updated`, `A_UPDATED_ID 11`, `A_CREATED 0`, `A_AUTHOR_CHECK_ABSENT true`, `A_UPDATED_AUTHOR mallory`; an updateComment that throws 403 gives `B_EXIT 4`, `B_FAILED true`, `B_MESSAGE \"GitHub API failure: HttpError: Resource not accessible by integration (403)\"`, `B_REPORT_DENIED true`; the bot comment alone gives `D_RESULT updated`, `D_UPDATED_ID 12`; a leading-whitespace human comment gives `E_UPDATED_ID 13`, `E_LEADING_WHITESPACE_MATCH true`. `grep` shows `GhComment` has only `id` and `body`.",
+    "Fork guard: RUN-2 is green, and review-b-probe-failures-ea416ab.ts gives `F_EXIT 0` with the fork summary and zero client calls; `F_TOKEN_LEAK false`. `runAction` compares `deps.event.headRepoFullName !== deps.event.repository` before any client call (graphing-tools/action-run.ts:182-189).",
+    "F3 probe (review-b-probe-failures-ea416ab.ts): a throwing `writeSummary` on the fork path gives `S1_REJECTED true MESSAGE \"summary write failed\"`.",
+    "F4 probe (review-b-probe-identity-ea416ab.ts): a comment with no id gives `C_RESULT updated`, `C_UPDATE_ID undefined`, `C_UPDATE_ID_UNDEFINED true`.",
+    "No secret leak (review-b-probe-failures-ea416ab.ts): scan exit 4, diff exit 4, unparsable diff JSON, API throw, and a missing token each print `LEAK false`; the probe sets `INPUT_GITHUB-TOKEN`, `GITHUB_TOKEN`, and `ACTIONS_RUNTIME_TOKEN` to marked values and no message or summary holds them. The action modules hold no `console`, `process.env`, `fetch`, `http`, `net`, `child_process`, `spawn`, `exec`, `eval`, `new Function`, or `require` (grep exit 1).",
+    "Malformed client data (review-b-probe-failures-ea416ab.ts): `null`, `{}`, `[{id:5}]` (no body), `[null]`, and `[{id:5, body:123}]` each give `M_*_EXIT 4`, `FAILED true`, `SETFAILED 1`; the error is caught and reported, never escaping as a crash.",
+    "Injection shape (review-b-probe-failures-ea416ab.ts): `INPUT_BASE-REF=main; touch /tmp/pwned` reaches the runner as one argv element (`I1_ARGV [binary,\"diff\",db,\"main; touch /tmp/pwned\",\"--json\"]`, `I1_ONE_ELEMENT true`) and the runner signature is `argv: string[]` (graphing-tools/action-run.ts:18), so no shell splits it; `--upload-pack=/bin/sh` is rejected before any CLI call (`I2_EXIT 2`, `CLI_CALLS 0`).",
+    "F5 probe (review-b-probe-failures-ea416ab.ts): a changed file named `src/evil` + newline + `::error::pwned.ts` gives `I3_EXIT 1`, `I3_SETFAILED \"repo-graph: critical impact in 1 path(s): src/evil\\n::error::pwned.ts\"`, `I3_RAW_NEWLINE true`. The path is reachable through the git diff (a Linux file name may hold a newline).",
+    "A2 (consent-blind publish): not applicable. `grep -rn -iE 'consent|publish|draft'` over the track files and measure/tracks.md finds only test-strategy.md:359 `| A2 consent-blind publish | n/a | n/a | n/a | n/a |`. No test flips a draft to published and the comment holds no named subject.",
+    "A6 (registry overstatement): no overstated security claim. `grep -n -i 'resolved'` finds only measure/tracks.md:33 (an unrelated track) and test-strategy.md:84 (`## 6. Resolved ambiguities`). measure/tracks.md:104 holds this track's goal with no security state. verify-notes.md:143 records the hostile upsert honestly as `Pass` (updated comment id 11, another user's leading-marker text); it is a pinned-behavior receipt, not a security claim. The F1 path defect is a planning gap, not an overstatement.",
+    "Scope: `git diff 89c14e9..ea416ab --name-only` lists the two production modules, their two tests, measure/generated/architecture.json, measure/tech-debt.md, plan.md, spec.md, and verify-notes.md. No file outside graphing-tools/ and measure/ changed. `diff.ts` and the Phase 1 modules are unchanged in this range.",
+    "Rule notes: every bun run and the real-CLI probe ran through /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh with HEAVY_MEMORY_MAX=4G, CI=true, and TMPDIR=/home/daniebo/.cache/repo-graph-scratch. Probe scripts and the scratch project sit under measure/runs/ci_cd_integration_20260528/ and /home/daniebo/.cache/repo-graph-scratch/. No product, test, plan, or registry file was edited and no commit was made."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git log --oneline -8",
+    "git diff 89c14e91372211ed1664def903e481b4e6d7c68f..ea416abde0294ee9d265ef740b70fa7127b2584a --name-only; git diff 89c14e9..ea416ab --stat",
+    "git diff 89c14e91372211ed1664def903e481b4e6d7c68f..ea416abde0294ee9d265ef740b70fa7127b2584a -- graphing-tools/action-github.ts graphing-tools/action-run.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-docs.test.ts graphing-tools/contract.test.ts graphing-tools/cli.test.ts graphing-tools/repo-graph.test.ts graphing-tools/benchmark-cli.test.ts graphing-tools/verify.test.ts graphing-tools/verify-remediation.test.ts graphing-tools/verify-type-coverage.test.ts graphing-tools/include.test.ts graphing-tools/paths.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run typecheck && bun run lint\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 60 bun measure/runs/ci_cd_integration_20260528/review-b-probe-identity-ea416ab.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 60 bun measure/runs/ci_cd_integration_20260528/review-b-probe-failures-ea416ab.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 180 bun measure/runs/ci_cd_integration_20260528/review-b-probe-paths-ea416ab.ts\"",
+    "grep -nE \"child_process|spawn|exec|require\\(|fetch\\(|http|net\\.|process\\.env|console\\.|eval\\(|new Function\" graphing-tools/action-github.ts graphing-tools/action-run.ts",
+    "grep -rn -iE 'consent|publish|draft' measure/tracks/ci_cd_integration_20260528/*.md measure/tracks.md; grep -n -i 'resolved' measure/tracks.md measure/tracks/ci_cd_integration_20260528/*.md",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-b-security --file measure/runs/ci_cd_integration_20260528/review-b-security-ea416ab.json"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-b-security-ea416ab.json",
+    "measure/runs/ci_cd_integration_20260528/review-b-security-ea416ab.log",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-identity-ea416ab.ts",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-failures-ea416ab.ts",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-paths-ea416ab.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": []
+}

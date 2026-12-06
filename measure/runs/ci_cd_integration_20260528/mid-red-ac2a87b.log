@@ -1,0 +1,64 @@
+# Mid-Red log — Phase 1 Action core (ci_cd_integration_20260528)
+
+Role: Red · P1 · ci_cd_integration. Date: 2026-12-05.
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+## Base SHAs
+
+- `phase_base_sha` (orchestrator-supplied, verified with `git rev-parse HEAD` before edits): `c2fbb6fdd788c3e94ba320eaff7a56097a59d617`.
+- `role_base_sha`: same value. Both values were present and resolved.
+- Tracked files were clean at start. Untracked `measure/runs/ci_cd_integration_20260528/spec-review-*.json|log` files are prior role artifacts; they were read never and left untouched.
+
+## Dirty path classification (before edits)
+
+- Relevant (own): `measure/tracks/ci_cd_integration_20260528/plan.md`, `measure/tracks.md`, new `graphing-tools/action-inputs.test.ts`, `graphing-tools/action-report.test.ts`.
+- Generated or ignorable: `measure/runs/.../spec-review-*` (prior artifacts).
+- Unrelated user work: none.
+
+## Work
+
+- Marked plan task `Red Phase 1` `[~]` before edits; it stays `[~]` with an Evidence line that carries the test commit SHA.
+- Marked the track `[~]` in `measure/tracks.md` (measure-guard needs it); left uncommitted for the orchestrator.
+- Wrote `graphing-tools/action-inputs.test.ts` (IN-1 to IN-7) and `graphing-tools/action-report.test.ts` (RP-1 to RP-11) per test-strategy.md sections 1, 2, 3, 5. Both use a non-literal dynamic import of the absent module and throw a named missing-module error. No test type-imports the new modules. Fixtures live in memory; no file writes into the repo; no literal `/tmp`.
+- No production code was written or changed.
+
+## Evidence
+
+- Red command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts` → `0 pass`, `18 fail`, every failure is the named missing-module error (`missing module: graphing-tools/action-inputs.ts` or `missing module: graphing-tools/action-report.ts`). No syntax or typecheck error.
+- `bun run typecheck` → green (exit 0, no output).
+- `EXISTING_SET` through heavy-run → `372 pass`, `0 fail`, 15 files.
+- `FULL` through heavy-run → `1492 pass`, `7 skip`, `18 fail`, 1517 tests, 76 files. Baseline at strategy time was `1492 pass`, `7 skip`, `0 fail`; the pass and skip counts match exactly and the two new files hold exactly 18 tests with 0 passes, so every failing test sits in the two new files. Skip stays `7`.
+
+## Commits
+
+- `a0a94008f1e00d0014aac0f8d268bccefea06704` — `test(action): pin the action input parsing and the impact report`.
+- `ac2a87bde0409ea460f964af02a72fea5d96147e` — `measure(plan): record CI/CD Phase 1 Red evidence`.
+- Resulting HEAD: `ac2a87bde0409ea460f964af02a72fea5d96147e`.
+
+## Contract Green must provide
+
+- `graphing-tools/action-inputs.ts`: `parseActionInputs(env: Record<string, string | undefined>): ActionInputs` with `baseRef`, `workingDirectory`, `githubToken`, `commentOnPr`, `failOnImpact`, `criticalPaths`. Hyphenated keys `INPUT_BASE-REF`, `INPUT_WORKING-DIRECTORY`, `INPUT_GITHUB-TOKEN`, `INPUT_COMMENT-ON-PR`, `INPUT_FAIL-ON-IMPACT`, `INPUT_CRITICAL-PATHS`; `INPUT_BASE_REF` is never read. Defaults: `baseRef` `""` then `GITHUB_BASE_REF` fallback (explicit empty `INPUT_BASE-REF` also falls back; explicit value wins), `workingDirectory` `"."`, `githubToken` `""`, `commentOnPr` `true`, `failOnImpact` `false`, `criticalPaths` `[]`. Booleans parse trimmed and case-insensitive; empty string and absent keys use the default; any other non-empty boolean value throws `Error` with a message that starts with `Usage:`. `critical-paths` splits on commas and newlines, trims each entry, drops empties, preserves order. `matchesCriticalPath(path: string, globs: string[]): boolean` normalizes `\` to `/`, strips one leading `./`, then applies anchored `globToRegexSource` semantics (`**` any text, `*` any text but `/`, `?` one char but `/`, rest literal). Green may add the additive `globToRegexSource` export to `verify.ts` and import it; `verify.ts` keeps one implementation.
+- `graphing-tools/action-report.ts`: `buildImpactReport(report: DiffReportJson, options?: { runUrl?: string; maxLength?: number }): string` with a local `DiffReportJson` type; `diff.ts` stays unchanged. `summarizeChanges(report): { nodesChanged: string; edgesChanged: string }` gives decimal strings; null file counts are skipped. First line is exactly `<!-- repo-graph-impact -->`, then `## 📊 repo-graph Impact Report`, then the header `| Metric | Count |` and the five rows `Nodes added`, `Nodes removed`, `Nodes changed`, `Edges added`, `Edges removed` in order with integer values from `totals`. `### 🔥 Affected Entry Points` lists each `blastRadius[].dependents` path as `- \`path\``, source group before test group; absent when `blastRadius` is absent or empty. Details block holds `<details>`, `<summary>Full diff</summary>`, one row per changed file in `files[]` order shaped `| \`path\` | status | <n> added, <n> removed, <n> changed | <n> added, <n> removed |` (`| \`path\` | status | n/a | n/a |` for null counts), then the `warnings` lines in order, then `</details>`. Escapes: `|` → `\|`, backtick → `` \` `` inside code spans, newline → space, `<` and `>` stay literal. `maxLength` defaults to 60000; above it detail rows are cut and `_Report truncated; see the run log: <url>._` (or `_Report truncated._` without `runUrl`) is appended; marker stays first with heading and metric table kept. No `totals` throws an `Error` that names `totals`. Body is deterministic across calls.
+- Ambiguity resolved from the spec: the details row shape, the warning placement as raw lines, and the exact truncation notice wording are Red choices; they fit spec C2 and strategy RA-7 and the PM can reverse them.
+
+## Questions for the orchestrator
+
+None. No human-gated state was met; no fabrication was needed.
+
+MEASURE_AGENT_RESULT
+status: pass
+role: mid-red
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+baseline_sha: c2fbb6fdd788c3e94ba320eaff7a56097a59d617
+role_base_sha: c2fbb6fdd788c3e94ba320eaff7a56097a59d617
+head_sha: ac2a87bde0409ea460f964af02a72fea5d96147e
+commits: a0a94008f1e00d0014aac0f8d268bccefea06704 test(action): pin the action input parsing and the impact report; ac2a87bde0409ea460f964af02a72fea5d96147e measure(plan): record CI/CD Phase 1 Red evidence
+tests: graphing-tools/action-inputs.test.ts (IN-1 to IN-7); graphing-tools/action-report.test.ts (RP-1 to RP-11)
+red_command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts
+red_result: 0 pass, 18 fail (all named missing-module errors)
+typecheck: pass
+existing_set: 372 pass, 0 fail
+full_result: 1492 pass, 7 skip, 18 fail (all 18 in the two new files; skip stays 7)
+remaining_failures: IN-1 IN-2 IN-3 IN-4 IN-5 IN-6 IN-7 RP-1 RP-2 RP-3 RP-4 RP-5 RP-6 RP-7 RP-8 RP-9 RP-10 RP-11 (18 total, all fail at Red for the expected reason: module absent)
+END_MEASURE_AGENT_RESULT

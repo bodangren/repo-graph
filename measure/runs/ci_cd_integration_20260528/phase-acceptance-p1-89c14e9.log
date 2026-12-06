@@ -1,0 +1,70 @@
+# Phase acceptance — Phase 1 — ci_cd_integration_20260528
+
+Role: phase-acceptance. Track: ci_cd_integration_20260528. Phase: Phase 1 — Action core: inputs and report.
+Audited HEAD: 89c14e91372211ed1664def903e481b4e6d7c68f (short 89c14e9). phase_base_sha: c2fbb6fdd788c3e94ba320eaff7a56097a59d617.
+Provisional verdict: PASS. Final verdict: PASS. Blocking findings: none.
+
+## Provenance and scope
+
+- `git rev-parse HEAD` gives 89c14e91372211ed1664def903e481b4e6d7c68f at the start and at the end of the run. It equals role_base_sha and audited_head_sha of all three prerequisite reviews.
+- `git status --porcelain --untracked-files=no` is empty. Only untracked role artifacts sit under measure/runs/ci_cd_integration_20260528/.
+- `git diff c2fbb6f..HEAD --name-status` lists: graphing-tools/action-inputs.test.ts, graphing-tools/action-inputs.ts, graphing-tools/action-report.test.ts, graphing-tools/action-report.ts, measure/generated/architecture.json, measure/runs/ci_cd_integration_20260528/jr-green-ac2a87b.log, measure/tracks.md, and the track plan.md, spec.md, test-strategy.md, verify-notes.md. No tracked file outside the track scope changed.
+- `git diff c2fbb6f..HEAD --stat -- graphing-tools/diff.ts` is empty. verify.ts, contract.ts and include.ts are unchanged too.
+
+## Plan tasks
+
+All 10 Phase 1 tasks are `[x]`. Every cited commit resolves; each full sha and its 7-character form name the same commit:
+120bdbc (strategy), a0a9400, c898468, fda7a5d and 6b73412, 4b96724, d12dec6, 1582f31, 7ecec28, 164e600, 0e82428.
+Two lines name only the 7-character sha: plan.md:11 (strategy, 120bdbc) and plan.md:36 (first verification, 7ecec28). Nonblocking record nit PA1.
+
+## Prerequisites
+
+- measure/runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.json: status pass, blocking_findings empty, audited_head_sha 89c14e9, phase_base_sha c2fbb6f, role_base_sha 89c14e9.
+- measure/runs/ci_cd_integration_20260528/review-b-security-89c14e9.json: same identity and pass.
+- measure/runs/ci_cd_integration_20260528/review-c-ux-api-89c14e9.json: same identity and pass.
+- The reviews at 27a74b2 and 5371133 failed and are superseded.
+- PM light lane (metadata.json lane=light; test-strategy.md section 14): adversarial testing and the UX browser review are not applicable. No result exists for either and none is required.
+
+## Tests and gates (all through heavy-run.sh, TMPDIR under /home/daniebo/.cache/repo-graph-scratch, HEAVY_MEMORY_MAX=4G, CI=true)
+
+| Check | Result |
+|---|---|
+| `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts` | 27 pass, 0 fail, 275 expect() calls, 2 files |
+| EXISTING_SET (15 files from test-strategy.md section 2) | 372 pass, 0 fail, 10659 expect() calls |
+| `bun test` (FULL) | 1519 pass, 7 skip, 0 fail, 47285 expect() calls, 76 files |
+| `bun run typecheck` | tsc --noEmit, exit 0 |
+| `bun run typecheck:compat` | tsc6 --noEmit, exit 0 |
+| `bun run lint` | eslint graphing-tools/, exit 0 |
+| `bun run doctor` | Doctor passed (includes generated docs freshness) |
+
+These numbers equal the plan and verify-notes claims exactly. `bun run generate` was not re-run because it rewrites a tracked artifact outside the acceptance write scope; doctor freshness and the clean tracked diff cover the generated state.
+
+No `it.skip`, `test.skip` or `describe.skip` sits in the two new test files. The skip count stays 7.
+
+## Acceptance checks
+
+- A3: RP-2 reads each value from the labeled `| Metric | Count |` row (action-report.test.ts:64-66). No bare digit search.
+- A4: the Phase 1 diff adds no "markers consistent" check and no new skip. The control tests IN-2 and RP-1 exist.
+- A5: every count and pass claim in plan.md and verify-notes.md matches a command run here, including the 27 / 372 / 1519 / 7 / 0 counts.
+- A3, A4, A6 and A7 framework surfaces (contract tests, filters, tracks registry) did not change in this phase. measure/tracks.md changes only the track status marker from `[ ]` to `[~]`, so it makes no resolution claim.
+- Spec Phase 1 items: input parsing (IN-1 to IN-8) and the report body (RP-1 to RP-19) pass offline with injected env and local fixtures. A grep finds no fetch or http call in the two test files. The `setFailed` criterion belongs to Phase 2 and Phase 3 and is not claimed here.
+- Nonblocking items from the reviews stay routed to tech-debt: N4 to N7, N9 to N11, F5, F7, F10, C4. N11 records the spec wording `globToRegexSource` against the segment-aware matcher; IN-5 and IN-8 pin the shipped behavior, so acceptance does not re-raise it.
+
+## Files written
+
+measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.json and this log. No product, test, plan or registry file was edited. No commit was made.
+
+Role gate: `measure_interphase_checks.py audit-result --role phase-acceptance --file measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.json` prints `PASS: audit result is valid` and exits 0. `measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track ci_cd_integration_20260528 --phase "Phase 1 — Action core: inputs and report" --baseline c2fbb6fdd788c3e94ba320eaff7a56097a59d617 --result-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.json --log-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.log` prints `PASS: phase-acceptance gate passed` and exits 0.
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+commits: none
+tests_run: focused 27 pass 0 fail; EXISTING_SET 372 pass 0 fail; FULL 1519 pass 7 skip 0 fail; typecheck, typecheck:compat, lint and doctor exit 0
+files_changed: measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.json, measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.log
+plan_updates: none
+known_failures: none
+handoff: Phase 1 accepted at 89c14e9. Phase 2 Red is next. Nonblocking PA1 notes two Phase 1 task lines that name only a 7-character sha. The light lane waives adversarial and UX browser review. Routed nonblocking items N4-N7, N9-N11, F5, F7, F10 and C4 stay with tech-debt.
+END_MEASURE_AGENT_RESULT

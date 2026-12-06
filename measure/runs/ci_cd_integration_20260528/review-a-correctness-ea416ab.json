@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 2 — Comment upsert and run logic",
+  "baseline_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "role_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "phase_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "audited_head_sha": "ea416abde0294ee9d265ef740b70fa7127b2584a",
+  "status": "fail",
+  "summary": "One blocker. `runAction` passes the same relative `working-directory` as the scan project argument and the CLI cwd, so the real CLI resolves the path twice: with `INPUT_WORKING-DIRECTORY=apps/x` the base scan holds 0 nodes, the correct `scan .` holds 32, and the run exits 4 with no comment. The phase contract itself pins the doubled shape at RUN-12, so the test is shallow and encodes the defect; spec C3 pins `repo-graph scan . <db>` with the input as the step working-directory. Everything else checks out: the targeted suite is 37 pass, EXISTING_SET 372 pass, FULL 1556 pass with 7 skip and 0 fail, typecheck/typecheck:compat/lint/doctor exit 0, all 15 mutation runs MU13-MU25 die by a named test on the real modules, and the real-data probe posts exactly `buildImpactReport` of the real `diff --json` (695 characters, exit 0). The diff exit 1 rule, the missing-totals exit 4, the base-ref chain, the base-DB rule and the throwing-client exit 4 all behave as the spec says. The 10-page list cap silently creates a duplicate comment past 1,000 comments; GH-1's second test pins that behavior and Review B F4 already covers it. `diff.ts`, `verify.ts`, `action-inputs.ts` and `action-report.ts` are unchanged in the phase diff.",
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "blocking_findings": [
+    "F1 [Blocker] review-a: runAction passes the same relative working-directory as the scan project argument and the CLI cwd (graphing-tools/action-run.ts:119-126), so the real CLI resolves the path twice; my probe with INPUT_WORKING-DIRECTORY=apps/x records scan argv [binary, \"scan\", \"apps/x\", db] with cwd \"apps/x\", a 0-node base DB (the correct scan of \".\" holds 32 nodes), and exit 4 with no comment. Rationale: spec.md C3 step 4 pins `repo-graph scan . ${{ runner.temp }}/repo-graph/base.db` and C1 applies the working-directory input to the step, while action-run.test.ts RUN-12 at lines 633-650 asserts the doubled argv, so the test proves the call shape and not the scan target; the fix is to scan \".\" (or resolve workingDirectory to an absolute path) and update RUN-12 to assert the resolved target."
+  ],
+  "nonblocking_findings": [
+    "F2 [Major] review-a: runAction always runs the diff through deps.runCli after the optional scan (graphing-tools/action-run.ts:121-145), while the Phase 3 contract pins a separate shell scan and a separate shell diff in action.yml (test-strategy.md section 7.4 AC-5 and AC-6, plan.md Phase 3); the entrypoint that calls runAction repeats the diff, and RunDeps has no input for the shell step's diff JSON or base DB. Rationale: the same call also places the cache-miss scan after the head checkout, so if the entrypoint relies on it the base DB is the PR head and the diff is empty; Phase 3 must make the action.yml base-scan step the only base scan and pass baseDbExists true, or split runAction, before Phase 3 Green.",
+    "F3 [Nit] review-a: RunDeps requires readFile and event.headSha that runAction never reads, and parseActionInputs returns a baseRef that runAction discards and recomputes in resolveBaseRef (graphing-tools/action-run.ts:19-20, 49-55, 114). Rationale: an unused required dependency and a duplicated fallback add surface the Phase 3 entrypoint must satisfy and can drift; drop them or use the parsed value."
+  ],
+  "evidence": [
+    "Provenance: git rev-parse HEAD gives ea416abde0294ee9d265ef740b70fa7127b2584a, equal to audited_head_sha; phase_base_sha and role_base_sha are 89c14e91372211ed1664def903e481b4e6d7c68f. git diff --stat 89c14e9..ea416ab touches graphing-tools/action-github.test.ts +196, action-github.ts +48, action-run.test.ts +783, action-run.ts +204, measure/generated/architecture.json, measure/tech-debt.md, plan.md, spec.md and verify-notes.md. git diff --stat 89c14e9..ea416ab -- graphing-tools/diff.ts graphing-tools/verify.ts graphing-tools/action-inputs.ts graphing-tools/action-report.ts is empty. git diff --stat c44af52..ea416ab -- graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts is empty, so Green did not edit the Red tests.",
+    "Working-directory blocker F1 probe: measure/runs/ci_cd_integration_20260528/review-a-probe-ea416ab.ts stage 2 runs runAction with INPUT_WORKING-DIRECTORY=apps/x and the real `bun graphing-tools/repo-graph.ts` CLI from /home/daniebo/.cache/repo-graph-scratch/review-a-ea416ab/probe/wd. Recorded scan argv is [\"/action/bin/repo-graph\",\"scan\",\"apps/x\",\".../wd-base.db\"] with cwd \"apps/x\"; the DB node count is 0; a correct `scan .` from the same cwd writes 32 nodes; runAction returns exit 4, failed true, setFailed \"Diff failed with exit 2:\" and zero comment calls. Stage 1 with an absolute working directory returns exit 0, one create, and a 695-character body.",
+    "Real-data probe: measure/runs/ci_cd_integration_20260528/review-a-probe-ea416ab.ts stage 1 scans /home/daniebo/.cache/repo-graph-scratch/review-a-ea416ab/probe/proj with the real CLI, diffs the base DB against base sha 78d3a7bbc312b4084511820ce296917550353662, builds the report through the real buildImpactReport, and runs the real upsert path through a fake client. postedBodyEqualsBuildImpactReport is true, postedBodyEqualsOutput is true, independentDiffExit is 0, and diffFileCount is 1.",
+    "A4 missing-deliverable fixture: a scratch copy of the audited tree with graphing-tools/action-github.ts and graphing-tools/action-run.ts removed runs the two Phase 2 files and reports 0 pass, 37 fail, every failure the named missing-module error (GH-1 to GH-6, RUN-1 to RUN-12, OUT-1 to OUT-3). No test passes when the modules are absent.",
+    "Mutations MU13 to MU25 on the real modules in a scratch copy: 15 of 15 applied and killed by a named test. MU13 one page -> GH-1, GH-3; MU14 create always -> GH-2, GH-3, GH-5, GH-6; MU15 includes anywhere plus update last -> GH-5, GH-6; MU16 inverted fork check -> RUN-1, RUN-2, RUN-4, RUN-6, RUN-10; MU17 scan always -> RUN-3, RUN-4; MU18 never scan -> RUN-1, RUN-4, RUN-10, RUN-12; MU19a never setFailed -> RUN-2, RUN-6, RUN-7, RUN-11; MU19b setFailed always -> RUN-1, RUN-2, RUN-3, RUN-4, RUN-8, RUN-9, RUN-12, OUT-1; MU20a edges into nodesChanged -> RUN-1, RUN-2, RUN-11, OUT-1; MU20b null counts as 0 -> OUT-1, OUT-2; MU21 diff exit 1 as failure -> RUN-9; MU22 comment when comment-on-pr false -> RUN-11; MU23 ignore working directory -> RUN-12; MU24 drop scan failure -> RUN-10; MU25 raw diff body -> RUN-1, RUN-9, RUN-11, OUT-3. No survivors; the pristine scratch copy passes 37/37.",
+    "Spec behaviour checks: the base-ref chain is INPUT_BASE-REF, then GITHUB_BASE_REF, then event.baseSha (action-run.ts:49-55), and an empty or dash-led ref is exit 2 with one Usage: setFailed and zero CLI or client calls (RUN-5). The base DB existence rule skips the scan when baseDbExists is true (RUN-3) and scans before the diff when false (RUN-4). A diff exit 1 is success with the stale warning kept (RUN-9); any other nonzero diff exit, unparsable stdout, or missing totals is exit 4 with no comment (RUN-10). A throwing client is exit 4 with one setFailed (RUN-10). The 10-page cap at action-github.ts:37-47 silently creates a duplicate comment when a marker sits past page 10; GH-1's second test at lines 106-120 pins that behavior, and Review B F4 already records it. upsertComment also matches a human comment by body only; verify-notes.md records the hostile probe and Review B F2 covers it.",
+    "Gate numbers: targeted `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` gives 37 pass, 0 fail, 167 expect calls; EXISTING_SET gives 372 pass, 0 fail, 10663 expect calls across 15 files; FULL `bun test` gives 1556 pass, 7 skip, 0 fail, 47460 expect calls across 78 files; `bun run typecheck`, `bun run typecheck:compat`, `bun run lint` and `bun run doctor` each exit 0. The skip count stays 7.",
+    "Plan and verify-notes claims (A5): plan.md Phase 2 claims 37 targeted pass, EXISTING_SET 372, FULL 1556 pass with 7 skip and 0 fail, all scratch mutations killed, and a real-data probe where the posted body equals buildImpactReport of the real diff --json; every number matches a command run here. The Red log mid-red-44e923a.log claims 0 pass and 37 fail with named missing-module errors; the absent-module fixture reproduces exactly that. No plan or verify claim overstates a test exit.",
+    "Callers and scope: `repo-graph callers graph.db runAction` and `upsertComment` return no results, and grep finds only action-run.ts:196 calling upsertComment, so no production caller exists yet. The `.github/` directory is absent and tsconfig.json includes only graphing-tools/**/*.ts and benchmark/**/*.ts, so Phase 3 must add the entrypoint wiring. A3 holds because the output assertions compare exact decimal strings (\"5\", \"7\", \"0\", \"unknown\"); no bare-digit search is used. The only files this review wrote are under measure/runs/ci_cd_integration_20260528/; no production, test, plan or registry file was edited and no commit was made."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git log --oneline -10; git status --porcelain",
+    "git diff --stat 89c14e91372211ed1664def903e481b4e6d7c68f..ea416abde0294ee9d265ef740b70fa7127b2584a; git diff --stat 89c14e9..ea416ab -- graphing-tools/diff.ts graphing-tools/verify.ts graphing-tools/action-inputs.ts graphing-tools/action-report.ts; git diff --stat c44af52..ea416ab -- graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-docs.test.ts graphing-tools/contract.test.ts graphing-tools/cli.test.ts graphing-tools/repo-graph.test.ts graphing-tools/benchmark-cli.test.ts graphing-tools/verify.test.ts graphing-tools/verify-remediation.test.ts graphing-tools/verify-type-coverage.test.ts graphing-tools/include.test.ts graphing-tools/paths.test.ts && bun run typecheck && bun run typecheck:compat && bun run lint\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run doctor\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"python3 /home/daniebo/Desktop/repo-graph/measure/runs/ci_cd_integration_20260528/review-a-mutations-ea416ab.py\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"cd /home/daniebo/.cache/repo-graph-scratch/review-a-ea416ab/absent && bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun measure/runs/ci_cd_integration_20260528/review-a-probe-ea416ab.ts\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"cd /home/daniebo/.cache/repo-graph-scratch/review-a-ea416ab/proj/apps/x && bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts scan . dot.db && bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts stats dot.db\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"cd /home/daniebo/.cache/repo-graph-scratch/review-a-ea416ab/proj/apps/x && bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts scan apps/x doubled.db && bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts stats doubled.db\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun graphing-tools/repo-graph.ts callers graph.db runAction && bun graphing-tools/repo-graph.ts callers graph.db upsertComment\"",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-a-correctness --file measure/runs/ci_cd_integration_20260528/review-a-correctness-ea416ab.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role review-a-correctness --track ci_cd_integration_20260528 --phase \"Phase 2 — Comment upsert and run logic\" --baseline 89c14e91372211ed1664def903e481b4e6d7c68f --result-file measure/runs/ci_cd_integration_20260528/review-a-correctness-ea416ab.json --log-file measure/runs/ci_cd_integration_20260528/review-a-correctness-ea416ab.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-a-correctness-ea416ab.json",
+    "measure/runs/ci_cd_integration_20260528/review-a-correctness-ea416ab.log",
+    "measure/runs/ci_cd_integration_20260528/review-a-mutations-ea416ab.py",
+    "measure/runs/ci_cd_integration_20260528/review-a-probe-ea416ab.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 2,
+      "evidence": "The default working directory and the real-data report are correct, but a documented `working-directory: apps/x` gives a 0-node base scan and exit 4 (probe stage 2), against spec C3's `scan .` command."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "All 15 mutations die by a named test and the absent-module fixture fails 37/37, but RUN-12 asserts the doubled scan argv and so pins the defect instead of proving the scan target."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff 89c14e9..ea416ab touches only the two modules, their two test files and measure artifacts, with diff.ts, verify.ts, action-inputs.ts and action-report.ts unchanged."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 4,
+      "evidence": "Every claim has a command or probe result (37/372/1556 gates, 15 mutation kill lines, two-stage probe), but the Green probe lacked a relative working-directory case, which is where F1 lives."
+    }
+  ]
+}

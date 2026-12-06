@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "role": "phase-acceptance",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 1 — Action core: inputs and report",
+  "baseline_sha": "c2fbb6fdd788c3e94ba320eaff7a56097a59d617",
+  "phase_base_sha": "c2fbb6fdd788c3e94ba320eaff7a56097a59d617",
+  "role_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "audited_head_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "summary": "Phase 1 passes acceptance at 89c14e9. All 10 Phase 1 tasks are [x] and every cited full and short sha resolves to the same commit. The four new graphing-tools files are the only product changes; graphing-tools/diff.ts, verify.ts, contract.ts and include.ts are unchanged. Focused tests give 27 pass, EXISTING_SET 372 pass, FULL 1519 pass, 7 skip, 0 fail; typecheck, typecheck:compat, lint and doctor exit 0. The plan and verify-notes counts match these runs exactly. Reviews A, B and C pass on the same HEAD with the same phase base. The PM light lane waives adversarial testing and the UX browser review. One nonblocking record nit: two Phase 1 task lines name only the 7-character sha.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "PA1 [Nit] phase-acceptance: measure/tracks/ci_cd_integration_20260528/plan.md:11 and plan.md:36 name only the 7-character sha (120bdbc and 7ecec28) for the Test strategy task and the first User Manual Verification task. The other eight Phase 1 tasks name the full sha and the 7-character sha. The commits resolve, so the work is proven; the record is incomplete. Rationale: the phase acceptance brief asks for both forms, and a reader cannot confirm the full sha from the line alone."
+  ],
+  "evidence": [
+    "Provenance: git rev-parse HEAD gives 89c14e91372211ed1664def903e481b4e6d7c68f at the start and at the end of the run. It equals role_base_sha and audited_head_sha. git status --porcelain --untracked-files=no is empty. phase_base_sha c2fbb6f resolves and is an ancestor of HEAD.",
+    "Scope: git diff c2fbb6f..HEAD --name-status lists graphing-tools/action-inputs.ts, action-inputs.test.ts, action-report.ts, action-report.test.ts, measure/generated/architecture.json, measure/runs/ci_cd_integration_20260528/jr-green-ac2a87b.log, measure/tracks.md, and the track plan.md, spec.md, test-strategy.md and verify-notes.md. No tracked file outside the track scope changed.",
+    "diff.ts guard: git diff c2fbb6f..HEAD --stat -- graphing-tools/diff.ts is empty. git diff c2fbb6f..HEAD --stat -- graphing-tools/verify.ts graphing-tools/contract.ts graphing-tools/include.ts is empty too.",
+    "Plan tasks: all 10 Phase 1 tasks carry [x]. Every cited commit resolves, and each full sha and its 7-character form name the same commit: 120bdbc, a0a9400, c898468, fda7a5d/6b73412, 4b96724, d12dec6, 1582f31, 7ecec28, 164e600, 0e82428. PA1 records the two lines that omit the full sha.",
+    "Tests: focused bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts gives 27 pass, 0 fail, 275 expect() calls, 2 files. EXISTING_SET gives 372 pass, 0 fail, 10659 expect() calls, 15 files. FULL bun test gives 1519 pass, 7 skip, 0 fail, 47285 expect() calls, 76 files. The two new test files hold no it.skip, test.skip or describe.skip.",
+    "Static gates: bun run typecheck runs tsc --noEmit and exits 0; bun run typecheck:compat runs tsc6 --noEmit and exits 0; bun run lint runs eslint graphing-tools/ and exits 0; bun run doctor prints Doctor passed, including the generated docs freshness check. bun run generate was not re-run because it rewrites a tracked artifact outside the acceptance write scope; doctor freshness and the clean tracked diff cover the generated state.",
+    "A5 (false-claim text): plan.md and verify-notes.md claim 27 / 372 / 1519 pass with 7 skip and 0 fail, 47285 expect calls and 76 files; each number equals the command result measured here. No claim overstates a test exit. No human-gated task exists in Phase 1.",
+    "A3 (digit-only count): RP-2 parses each value from the labeled | Metric | Count | row through the rowValue helper at graphing-tools/action-report.test.ts:64-66. No bare digit search is used.",
+    "A4 (vacuous pass): the Phase 1 diff adds no 'markers consistent' check and no new skip. IN-2 and RP-1 are present as controls.",
+    "Framework surfaces: the exact phase diff changes no contract test, filter or tracks registry claim. measure/tracks.md changes only the track status marker from [ ] to [~]. A6 and A7 therefore do not apply.",
+    "Prerequisites: review-a-correctness-89c14e9.json, review-b-security-89c14e9.json and review-c-ux-api-89c14e9.json each hold status pass, empty blocking_findings, audited_head_sha 89c14e91372211ed1664def903e481b4e6d7c68f, phase_base_sha c2fbb6fdd788c3e94ba320eaff7a56097a59d617 and role_base_sha 89c14e91372211ed1664def903e481b4e6d7c68f. The reviews at 27a74b2 and 5371133 failed and are superseded.",
+    "Light lane: metadata.json holds lane light, and test-strategy.md section 14 waives adversarial testing and the browser review for Phase 1. No adversarial result and no UX browser result exist, and the PM decision records them not applicable.",
+    "Nonblocking review items N4 to N7, N9 to N11, F5, F7, F10 and C4 stay routed to measure/tech-debt.md. N11 notes the spec wording globToRegexSource against the segment-aware matcher; IN-5 and IN-8 pin the shipped behavior, so acceptance does not re-raise it.",
+    "Spec Phase 1 items: input parsing (IN-1 to IN-8) and the report body (RP-1 to RP-19) pass offline through injected env and local fixtures. A grep finds no fetch or http call in the two test files. The fail-on-impact setFailed criterion belongs to Phase 2 and Phase 3 and is not claimed here.",
+    "Write scope: the only files this role wrote are measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.json and phase-acceptance-p1-89c14e9.log. No product, test, plan or registry file was edited and no commit was made."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain --untracked-files=no; git log --oneline c2fbb6f..HEAD",
+    "git diff c2fbb6f..HEAD --stat; git diff c2fbb6f..HEAD --stat -- graphing-tools/diff.ts graphing-tools/verify.ts graphing-tools/contract.ts graphing-tools/include.ts; git diff c2fbb6f..HEAD --name-status",
+    "for each cited sha in plan.md: git rev-parse --verify --quiet <sha>^{commit}",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-docs.test.ts graphing-tools/contract.test.ts graphing-tools/cli.test.ts graphing-tools/repo-graph.test.ts graphing-tools/benchmark-cli.test.ts graphing-tools/verify.test.ts graphing-tools/verify-remediation.test.ts graphing-tools/verify-type-coverage.test.ts graphing-tools/include.test.ts graphing-tools/paths.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run typecheck && bun run typecheck:compat && bun run lint && bun run doctor\"",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role phase-acceptance --file measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track ci_cd_integration_20260528 --phase \"Phase 1 — Action core: inputs and report\" --baseline c2fbb6fdd788c3e94ba320eaff7a56097a59d617 --result-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.json --log-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.json",
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "adversarial_testing": "not_applicable: PM light lane decision (metadata.json lane=light; test-strategy.md section 14 waives adversarial testing for Phase 1)",
+  "ux_browser_review": "not_applicable: PM light lane decision (metadata.json lane=light; test-strategy.md section 14 waives the browser review for Phase 1)",
+  "prerequisite_results": [
+    {
+      "role": "review-a-correctness",
+      "path": "measure/runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.json",
+      "status": "pass",
+      "audited_head_sha": "89c14e91372211ed1664def903e481b4e6d7c68f"
+    },
+    {
+      "role": "review-b-security",
+      "path": "measure/runs/ci_cd_integration_20260528/review-b-security-89c14e9.json",
+      "status": "pass",
+      "audited_head_sha": "89c14e91372211ed1664def903e481b4e6d7c68f"
+    },
+    {
+      "role": "review-c-ux-api",
+      "path": "measure/runs/ci_cd_integration_20260528/review-c-ux-api-89c14e9.json",
+      "status": "pass",
+      "audited_head_sha": "89c14e91372211ed1664def903e481b4e6d7c68f"
+    }
+  ],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "graphing-tools/action-inputs.ts:96-123 parses the six inputs and matches globs; graphing-tools/action-report.ts:230-245 builds the report with the marker first and the 60000 cap; RP-1 to RP-19 pass, but N11 records the spec globToRegexSource wording against the segment-aware matcher."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "action-report.test.ts:64-66 parses labeled metric rows (A3) and RP-17 constructs an exact 60000-character body; the mutation receipts in the plan and the review result are credible but I did not re-run the mutants."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff c2fbb6f..HEAD --name-status shows only the four new graphing-tools action files plus measure artifacts; graphing-tools/diff.ts is unchanged."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every checked claim has a command behind it: focused 27 pass, EXISTING_SET 372 pass, FULL 1519 pass with 7 skip, and each static gate exits 0, matching plan.md and verify-notes.md exactly."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 5,
+      "evidence": "Its central claims re-checked: graphing-tools/action-inputs.ts:60-62 seeds the star token, the focused and FULL counts match, and diff.ts is unchanged."
+    },
+    {
+      "reviewer_role": "review-b",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its focused and FULL counts and the F11 star-seed fix match my runs; I did not re-run its pandoc render or its 50000-trial fuzz."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its C4 late nit matches graphing-tools/action-report.ts:91-95 (tableCell escape in a list item), and its 27/1519 counts match my runs."
+    }
+  ]
+}

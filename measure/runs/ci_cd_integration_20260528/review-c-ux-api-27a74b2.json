@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 1 — Action core: inputs and report",
+  "baseline_sha": "27a74b2acb287ae671d17ffb5bbbb212fbf02694",
+  "role_base_sha": "27a74b2acb287ae671d17ffb5bbbb212fbf02694",
+  "phase_base_sha": "c2fbb6fdd788c3e94ba320eaff7a56097a59d617",
+  "audited_head_sha": "27a74b2acb287ae671d17ffb5bbbb212fbf02694",
+  "contract_applicability": {
+    "applies": true,
+    "reason": "Phase 1 ships the Action input contract (six inputs, defaults, boolean forms, the critical-path matcher) and the Markdown PR-comment body that a reviewer reads on GitHub. The phase diff c2fbb6f..27a74b2 adds only graphing-tools/action-inputs.ts and graphing-tools/action-report.ts plus their tests. No HTTP route exists, so route parity does not apply and I file no route finding.",
+    "path_evidence": [
+      "graphing-tools/action-inputs.ts:11-18 the six hyphenated INPUT_ keys; :20-26 the boolean usage error; :61-76 parse and defaults; :85-91 matchesCriticalPath",
+      "graphing-tools/action-report.ts:21-24 marker, headings, 60000 default; :42-52 file row and n/a; :54-71 totals and summarizeChanges; :80-130 report body and truncation",
+      "measure/tracks/ci_cd_integration_20260528/spec.md:17-40 input and output tables; :42-69 report format and rules; :121-128 acceptance rows",
+      "measure/tracks/ci_cd_integration_20260528/test-strategy.md:170-197 Phase 1 rows IN-1 to IN-7 and RP-1 to RP-11"
+    ]
+  },
+  "status": "pass",
+  "summary": "PASS at 27a74b2 under the PM light gate. Zero blockers. I ran the real HEAD source on small scratch git projects and fed the shipped diff JSON to buildImpactReport for six cases: clean, one modified file with three dependents, deleted file with three dependents, added file, null-count file with warnings, and a 200-file PR. The marker, heading, five labeled rows and affected list are correct in every case, and the outputs equal the diff totals as decimal strings. The 200-file body is 59,955 characters with 167 of 200 rows and the run-log notice. The inputs contract matches the spec: hyphenated keys, the six defaults, true/false trimming, the usage error text, and the glob matcher. Main nonblocking items: N1 the details block is raw text on GitHub (no blank line after summary and no table header), N2 an all-null PR reports 0 changes with the n/a row and warning inside the collapsed details, N3 duplicate dependent bullets, N4 an empty details block on clean and docs-only PRs, N5 truncation drops all warnings and names no row count. Focused tests: 18 pass, 0 fail.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N1 [Major] review-c [Report render, details]: the details block shows raw text on GitHub. The body writes `<details>`, then `<summary>Full diff</summary>`, then the file rows with no blank line. CommonMark treats `<details>` as an HTML block of type 6, and type 6 ends only at a blank line, so GitHub does not parse the rows as Markdown. `pandoc -f gfm -t html` keeps the rows literal (html-modified.html:41-45 shows `| `src/core.ts` | modified | ...` verbatim, tables=1). The rows have no header row and no delimiter row, so they never become a table even with a blank line. A 200-file PR puts 167 rows into one collapsed text run (report-big200.md:13-181). Fix: add a blank line after `</summary>` and a `| File | Status | Nodes | Edges |` header plus a delimiter row. With both, pandoc renders a second table (probe2 FIXCHECK: tables=2, rawPipes=false). The spec example at spec.md:63-66 has the same gap. The primary sections (marker, heading, metric table, affected list) render fine, so this is not blocking under the light gate.",
+    "N2 [Minor] review-c [Null counts]: an all-null PR reports 0 changes. The nullcounts case gives totals 0/0 and outputs {\"nodesChanged\":\"0\",\"edgesChanged\":\"0\"}. The five metric rows show 0, and the `n/a` file row plus the 'counts are null' warning sit inside the collapsed details (report-nullcounts.md:6-20). The affected list still names 3 entry points, so the report is not empty. Spec C2 at spec.md:69 pins totals, which skip null files, so Green follows the contract. Risk: a reviewer reads 0 as no impact. Option: add a visible '1 file has unknown counts' line, or show `n/a` in a total when every contributing file count is null. PM decision.",
+    "N3 [Minor] review-c [Affected list]: the list does not remove duplicate paths. Two changed files that share the dependent `src/api/router.ts` give two identical bullets (dup probe: [\"- `src/api/router.ts`\",\"- `src/api/router.ts`\"]). Spec C2 reads 'the blastRadius[].dependents files', which suggests one bullet per file. The list also has no source/test label; only the order is pinned. Option: de-duplicate and keep the first group.",
+    "N4 [Minor] review-c [Empty diff and docs-only PR]: a clean PR shows five zero rows and an empty collapsed 'Full diff' section (report-clean.md, html-clean.html:35-38). A docs-only PR and a JSON-only PR give files=[] from the real diff verb, so they show the same 0/0 report with no file row (probe2 docs/json: files=0). Nothing says 'No changed code files'. Option: print that line when `files` is empty, and omit or fill the details block.",
+    "N5 [Minor] review-c [Truncation]: truncation drops every warning and the notice names no count. The 200-file case has 200 'Diff stale file' warnings and no warning line in the body (grep count 0), because the truncated branch appends only the notice. The notice says 'see the run log: <url>' and gives no 'showing 167 of 200' count; without runUrl it says '_Report truncated._' (probe2 trunc-no-url). The action must pass runUrl in Phase 2/3. Option: keep a one-line warning summary and add the row count.",
+    "N6 [Nit] review-c [Rename]: a rename shows `removed` + `added` rows and ignores `renamedFrom` (report-rename.md; the JSON holds src/one.ts removed and src/two.ts added with renamedFrom). Spec C2 pins status and counts only, so this is compliant. Option: append '(renamed from ...)'.",
+    "N7 [Nit] review-c [Escaping]: a backtick in a path breaks the code span. The escape `\\`` is not valid inside a GFM code span; with a blank line the render gives `<code>a\\</code>b.ts<code>| modified ...</code>` (probe4), so later text joins the code span. A path with a pipe keeps the escape backslash in the code span (`<code>a\\|b.ts</code>` in probe4). RP-9 asserts the raw string, so the test passes. File paths with a backtick are rare. Option: use double-backtick delimiters when the path holds a backtick."
+  ],
+  "evidence": [
+    "E1 Provenance: `git rev-parse HEAD` = 27a74b2acb287ae671d17ffb5bbbb212fbf02694 = role_base_sha = audited_head_sha at the start and the end. phase_base_sha is c2fbb6fdd788c3e94ba320eaff7a56097a59d617. `git status --porcelain` lists only untracked files under measure/runs/. `git diff c2fbb6f..27a74b2 --name-status` adds graphing-tools/action-inputs.ts, action-inputs.test.ts, action-report.ts, action-report.test.ts and measure files; graphing-tools/diff.ts and verify.ts are unchanged.",
+    "E2 Focused tests: TMPDIR=<scratch>/tmp through heavy-run.sh: `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts` gave 18 pass, 0 fail, 106 expect() calls, 2 files, 24.00 ms.",
+    "E3 Real scan cases (HEAD source, small git projects under the scratch dir): clean 0 files, body 254 chars, outputs 0/0. Modified src/core.ts 1 file, totals 1/0/1 nodes and 1/0 edges, outputs 2/1, affected list src/api/router.ts, src/util.ts (source) then src/core.test.ts (test). Deleted src/core.ts 3 nodes and 2 edges removed, 3 dependents named. Added src/added.ts 2 nodes and 1 edge added, no affected section. Null (scan-current after `repo-graph update`) totals 0, file row n/a, warning, outputs 0/0. 200 files: totals 200/0/200 nodes and 200/0 edges, body 59,955 chars, 167 rows, notice at line 181.",
+    "E4 Render: `pandoc -f gfm -t html` on each report. Metric table renders as `<table>` in every case. The details rows stay literal text (tables=1, rawPipes=true). A corrected copy with a blank line after summary and a header plus delimiter row renders tables=2 and rawPipes=false (probe2 FIXCHECK).",
+    "E5 Spec example: the specexample report matches spec.md:47-67 byte for byte in order and labels; only the real details row replaces the `...` placeholder. No emoji or label difference.",
+    "E6 Inputs probes: all six keys map; defaults are baseRef '', workingDirectory '.', githubToken '', commentOnPr true, failOnImpact false, criticalPaths []; INPUT_BASE_REF alone gives baseRef ''; GITHUB_BASE_REF fills baseRef; 'yes' and '1' throw 'Usage: comment-on-pr must be true or false.'; 'TRUE ' and ' False' parse; 13 matcher rows match the expected result; a missing totals throws 'Diff report is missing totals.'.",
+    "E7 Docs-only, JSON-only and test-only PRs: docs and json changes give files=0, body 254 (same as clean). A test-only change gives 1 file with 0/0 counts and no affected section.",
+    "E8 Rename: `git mv src/one.ts src/two.ts` gives one removed row and one added row; renamedFrom is present in the JSON and absent from the report.",
+    "E9 Scratch and tooling: S=/home/daniebo/.cache/repo-graph-scratch/review-c-p1-27a74b2 with TMPDIR=$S/tmp. Every scan and diff ran through heavy-run.sh (HEAVY_MEMORY_MAX=4G, CI=true). I used no shell redirection and no tee, never ran opencode or openchamber, and wrote no repo file outside measure/runs/."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git diff c2fbb6f..27a74b2 --stat; git diff c2fbb6f..27a74b2 --name-status",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-27a74b2-tools/run.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-27a74b2-tools/probe2.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-27a74b2-tools/probe3.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-27a74b2-tools/probe4.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts\"",
+    "bun /home/daniebo/Desktop/repo-graph/graphing-tools/repo-graph.ts scan . <db>; bun .../repo-graph.ts diff <db> HEAD --json; bun .../repo-graph.ts update <db> src/core.ts (inside the probe scripts, under heavy-run)",
+    "pandoc -f gfm -t html <report>.md (inside the probe scripts; tables, raw rows, corrected variant)"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-27a74b2.json",
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-27a74b2.log",
+    "measure/runs/ci_cd_integration_20260528/review-c-27a74b2-tools/run.ts",
+    "measure/runs/ci_cd_integration_20260528/review-c-27a74b2-tools/probe2.ts",
+    "measure/runs/ci_cd_integration_20260528/review-c-27a74b2-tools/probe3.ts",
+    "measure/runs/ci_cd_integration_20260528/review-c-27a74b2-tools/probe4.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "Six real diff cases give the right totals, affected entry points and outputs (modified core.ts 3 dependents, deleted core.ts 3 dependents, 200-file body 59,955 chars), but an all-null PR reports 0/0 (N2) and the details rows do not render as a table (N1)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "18 focused tests pass and pin the spec rows (IN-1 to IN-7, RP-1 to RP-11), but RP-9 asserts the raw escaped string and not the render (N7), and no test covers the dropped warnings on truncation (N5) or the details-block render (N1)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff c2fbb6f..27a74b2 --name-status lists only graphing-tools/action-inputs.ts, action-inputs.test.ts, action-report.ts, action-report.test.ts and measure files; graphing-tools/diff.ts and verify.ts are unchanged."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim has a command result or file:line: probe logs, pandoc table counts, 18-pass test run, and report files under /home/daniebo/.cache/repo-graph-scratch/review-c-p1-27a74b2."
+    }
+  ]
+}

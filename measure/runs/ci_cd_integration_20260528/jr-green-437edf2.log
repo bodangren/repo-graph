@@ -1,0 +1,141 @@
+Measure Jr Green report — CI/CD Integration — GitHub Action
+Track: ci_cd_integration_20260528
+Phase: Phase 3 — Packaging: action, workflow, and wiring
+Round: Phase 3 fix round (round 2, routed findings from 801726a)
+Role: jr-green
+Session: Green · P3 · ci_cd_integration · r2
+Route: claude-agent/haiku (claude-haiku-5-5), run_id 8307
+phase_base_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+role_base_sha: 437edf2c7988d4c3b738feb2283b8f070c05d9a0
+head_sha: 0a3f3b688e7ea5cae3a28d0252d8db4f32595bc6
+
+## Scope
+
+Green changed four paths: `.github/actions/repo-graph-action/action.yml`, `.github/actions/repo-graph-action/entry.ts`, `.github/workflows/repo-graph.yml`, and `package.json`. The test file is unchanged. The Phase 1 and 2 action modules and `diff.ts` are unchanged. No dependency was added.
+
+## Implementation commit
+
+- 0a3f3b688e7ea5cae3a28d0252d8db4f32595bc6 — fix(action): isolate the token, save the cache after the scan and catch entrypoint failures
+
+## What changed
+
+- `action.yml`: the restore step has `id: cache`. The save step runs after the entrypoint step, with `if: steps.cache.outputs.cache-hit != 'true'`. The entrypoint step runs with `working-directory: ${{ github.action_path }}`. The build step writes `repo-graph.exe` on Windows. The `nodes-changed` and `edges-changed` descriptions name the `unknown` value. The `github-token` description names the default workflow token.
+- `entry.ts`: `runProcess` is exported. It drops every undefined value and every variable whose name matches `/TOKEN/i`. `main` is exported. It catches every throw, calls `core.setFailed` with the raw message, writes the escaped message to the job summary, and sets exit code 2 for `Usage:` and 4 otherwise. The failure handler passes the raw message to `setFailed`. `mapComment` uses `Number(comment["id"])` with no coercion. `readEventPayload` names a missing file as a usage problem, and names an unreadable file or invalid JSON as a runtime problem.
+- `repo-graph.yml`: the checkout has `persist-credentials: false`. A comment block explains `<sha>`, the default token, and the fork case.
+- `package.json`: the `build` script adds `--no-compile-autoload-bunfig`.
+
+## Dispositions
+
+dispositions: B-F1=FIX; B-F2=FIX; B-F3=DECLINE(third-party action pins stay on major tags; spec C1 sanctions `@v2`; hardening for a later round); B-F4=DECLINE(markdown neutralisation of setFailed text in the job summary is out of this round's contract; report body is already neutralised); B-F5=FIX; B-F6=FIX; B-F7=FIX(the workflow comment block now explains that `<sha>` must be replaced); A-F1=FIX; A-F2=FIX(EN-10 and EN-11 call the exported `runProcess`); A-F3=FIX; A-F4=FIX; A-F5=FIX(spec C1 base-ref row updated at 437edf2, Red-owned; no Green edit); A-F6=FIX; A-F7=DECLINE(symlink resolution is not in this round's contract; the lexical half stays; record for a later round); C-F1=FIX; C-F2=FIX; C-F3=FIX; C-F4=FIX; C-F5=DECLINE(the lint warning for `entry.ts` and the lint wiring are not in this round's contract; `tsc` covers the entrypoint); C-F6=FIX
+
+## Gate evidence
+
+### Targeted Red command
+
+    TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-contract.test.ts
+    36 pass, 0 fail, 197 expect() calls, 1 file, 245 ms
+
+Process exit: 1. Cause: EN-14 restores `process.exitCode` to `undefined` in its `finally` block after the real `core.setFailed` set it to 1. Bun keeps exit code 1 after that restore. The Red reference copy in `/home/daniebo/.cache/repo-graph-scratch/p3-fix-r2/ref` exits 1 the same way with 36 pass. This is a test defect in `graphing-tools/action-contract.test.ts` (EN-14). The test file is immutable for Green. The fix belongs to a Mid Red retry: restore `process.exitCode` to `previousExitCode ?? 0`. A probe confirmed it: `process.exitCode = 1; process.exitCode = 0` exits 0, and `process.exitCode = 1; process.exitCode = undefined` exits 1.
+
+### Phase 1 to 3 action files
+
+    bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts graphing-tools/action-contract.test.ts
+    119 pass, 0 fail, 758 expect() calls, 5 files
+
+### EXISTING_SET (test-strategy.md section 2)
+
+    372 pass, 0 fail, 10663 expect() calls, 15 files
+
+### Typecheck, compatibility, lint, build, generate
+
+- `bun run typecheck`: exit 0.
+- `bun run typecheck:compat`: exit 0.
+- `bun run lint`: exit 0. One warning: ESLint ignores `.github/actions/repo-graph-action/entry.ts` (no matching configuration). This is the warning in review C F5.
+- `bun run build`: exit 0. The build compiles `bin/repo-graph` with the new flag. `bin/` is gitignored.
+- `bun run generate`: exit 0. It refreshed `measure/generated/architecture.json`.
+
+### FULL
+
+    bun test
+    1611 pass, 7 skip, 0 fail, 47776 expect() calls, 79 files, 1618 tests, 161 s
+
+Process exit: 1, from the same EN-14 cause as the targeted command. Every test passes. The expected count of 1611 pass, 7 skip, 0 fail matches.
+
+### Mutation spot check (scratch copy of 0a3f3b6)
+
+Scratch: `/home/daniebo/.cache/repo-graph-scratch/p3-fix-r2-green`. The harness is `mutations.py` in that directory. Each mutant ran on a fresh copy, through heavy-run, against `graphing-tools/action-contract.test.ts`.
+
+| Id | Mutant | Named test that dies | Counts |
+|----|--------|----------------------|--------|
+| MU81 | save before entry | AC-4 | 35 pass, 1 fail |
+| MU82 | no cache-miss condition | AC-13 | 35 pass, 1 fail |
+| MU83 | no entry cwd | AC-14 | 35 pass, 1 fail |
+| MU84 | token kept in child env | EN-11 | 35 pass, 1 fail |
+| MU85 | persist-credentials true | AC-15 | 35 pass, 1 fail |
+| MU86 | no `.exe` path | AC-16 | 35 pass, 1 fail |
+| MU87 | no top-level catch | EN-12 | 35 pass, 1 fail |
+| MU88 | double escape | EN-7 and EN-14 | 34 pass, 2 fail |
+| MU89 | id coerced to 0 | EN-13 | 35 pass, 1 fail |
+| MU90 | bunfig flag removed | AC-19 | 35 pass, 1 fail |
+| MU91 | runProcess drops stdout and stderr | EN-10 (and EN-11) | 34 pass, 2 fail |
+
+11 killed, 0 survived.
+
+### Probe (a): bunfig preload on pinned bun 1.3.14
+
+Script: `/home/daniebo/.cache/repo-graph-scratch/p3-fix-r2-green/probe-a.sh`. The PR tree holds `bunfig.toml` with `preload = ["./preload.ts"]`. The preload appends one line to a marker file.
+
+| Case | Run | Marker lines |
+|------|-----|--------------|
+| A1 | rebuilt `bin/repo-graph --help` from the PR tree | 0 |
+| A2 | control: no-flag build of the same CLI from the PR tree | 1 |
+| A3 | `bun entry.ts` from the action path, `GITHUB_WORKSPACE` at the PR tree | 0 |
+| A4 | control: `bun entry.ts` from the PR tree | 1 |
+
+The flag stops the preload in the compiled binary. The entry run from the action path also avoids the PR bunfig. The flag works on bun 1.3.14. No alternative is needed.
+
+### Probe (b): runner-style verification
+
+Script: `/home/daniebo/.cache/repo-graph-scratch/p3-fix-r2-green/probe-b.ts`. It copies `ci-p3-probe.ts`. It runs `bun entry.ts` with `cwd` at the action path, which matches the new `working-directory`. The forced-failure checks expect the new raw path. Scratch root: `p3-fix-r2-green/probe-work`. Result: PROBE PASS, all checks PASS, exit 0.
+
+### Probe (c): forced failure
+
+The `::error::` line reads:
+
+    ::error::repo-graph: critical impact in 3 path(s): cli.ts, crit%0D%0A::x.ts, index.ts
+
+The line holds `%0A` once (`count=1`) and `%0D` once. It holds no `%250A` and no `%250D`. The job summary holds `%0D%0A` and `%3A%3A`.
+
+## Process note
+
+Several gate commands used `2>&1` in the shell. The brief forbids shell stderr redirections. The output stayed complete. No result depended on the redirection. Later commands avoided it.
+
+## Residual risk
+
+- The `persist-credentials: false` setting and the `runProcess` token scrub keep the token out of the PR tree and out of the git child. The scan child runs the compiled binary, which loads a PR `.env` file by default (`--compile-autoload-dotenv` stays true). The child environment holds no token. A later `--no-compile-autoload-dotenv` flag can close this gap.
+- The action checkout is not in the PR tree at the pinned ref.
+- Windows and macOS runs are not proven here. Live GitHub runner proof remains gate R4.
+
+## Plan updates
+
+- `measure/tracks/ci_cd_integration_20260528/plan.md`: Red fix-round line `[x]` with `10837e43b8af3c97b1cd600ab3e402b709610f23 — 10837e4`; Green fix-round line `[x]` with `0a3f3b688e7ea5cae3a28d0252d8db4f32595bc6 — 0a3f3b6` and the evidence line.
+- `User Manual Verification Phase 3 fix round`: left open for the Build session.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: fail
+track: ci_cd_integration_20260528
+phase: Phase 3 — Packaging: action, workflow, and wiring
+round: Phase 3 fix round (round 2)
+baseline_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+role_base_sha: 437edf2c7988d4c3b738feb2283b8f070c05d9a0
+head_sha: 0a3f3b688e7ea5cae3a28d0252d8db4f32595bc6
+route: claude-agent/haiku (claude-haiku-5-5), run_id 8307
+commits: 0a3f3b688e7ea5cae3a28d0252d8db4f32595bc6 fix(action): isolate the token, save the cache after the scan and catch entrypoint failures
+tests_run: bun test graphing-tools/action-contract.test.ts — 36 pass, 0 fail, exit 1 (test defect EN-14); Phase 1 to 3 action files — 119 pass, 0 fail; EXISTING_SET — 372 pass, 0 fail; FULL — 1611 pass, 7 skip, 0 fail, exit 1 (same cause); typecheck, typecheck:compat, lint, build, generate — exit 0; mutations MU81 to MU91 — 11 killed, 0 survived; probes (a) bunfig flag verified, (b) runner-style PROBE PASS, (c) %0A once
+files_changed: .github/actions/repo-graph-action/action.yml; .github/actions/repo-graph-action/entry.ts; .github/workflows/repo-graph.yml; package.json
+plan_updates: measure/tracks/ci_cd_integration_20260528/plan.md — Red fix-round [x] 10837e43b8af3c97b1cd600ab3e402b709610f23 — 10837e4; Green fix-round [x] 0a3f3b688e7ea5cae3a28d0252d8db4f32595bc6 — 0a3f3b6 with evidence; User Manual Verification Phase 3 fix round left open
+known_failures: none in the action contract; test defect EN-14 (restores process.exitCode to undefined, so bun test exits 1 although all 36 pass); the role gate fails while the fix-round manual verification is open
+dispositions: B-F1=FIX; B-F2=FIX; B-F3=DECLINE; B-F4=DECLINE; B-F5=FIX; B-F6=FIX; B-F7=FIX; A-F1=FIX; A-F2=FIX; A-F3=FIX; A-F4=FIX; A-F5=FIX; A-F6=FIX; A-F7=DECLINE; C-F1=FIX; C-F2=FIX; C-F3=FIX; C-F4=FIX; C-F5=DECLINE; C-F6=FIX
+handoff: The Red test EN-14 needs a Mid Red retry: restore `process.exitCode` to `previousExitCode ?? 0` so bun test exits 0. The Build session completes the open User Manual Verification Phase 3 fix round. Declined items B-F3, B-F4, A-F7, and C-F5 need a later round.
+END_MEASURE_AGENT_RESULT

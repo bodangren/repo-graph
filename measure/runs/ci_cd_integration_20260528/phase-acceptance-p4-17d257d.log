@@ -1,0 +1,34 @@
+# Phase 4 acceptance at 17d257d (Phase 4 — Docs, receipts, and gates)
+
+Route: claude-agent/sonnet#xhigh. Light lane; no adversarial round; no UX browser review.
+
+Gates at 17d257d53bac5e03534925a530f8899fad0b5e3a (all through heavy-run):
+- bun test graphing-tools/action-docs.test.ts: 27 pass, 0 fail, 440 expect() calls, exit 0.
+- bun test: 1638 pass, 7 skip, 0 fail, 48216 expect() calls, 80 files, exit 0.
+- bun run typecheck, typecheck:compat, lint, build: exit 0 (lint has the one known entry.ts ignore warning).
+- bun run doctor: exit 0 on a clean tree.
+- bun run check: exits 1 only at its own doctor step (Generated docs are stale); generate wrote a fresh generated_at.
+- bun test --coverage: 1638 pass, 7 skip, 0 fail, exit 0; line coverage 100.00, 100.00, 100.00, 95.19 for action-inputs, action-report, action-github, action-run (entry.ts 68.65).
+- R2 rerun: 5,000-file scan exit 0, 15000 nodes, 19948 edges, 6.50 s wall, 984.7 MiB peak RSS.
+- Role gate and audit-result: both pass (see the command results in the orchestrator reply).
+
+Plan tasks: nine of nine Phase 4 tasks are [x] with a resolving 7-character SHA last token.
+Docs probe: 22 of 22 claims pass. Mutations: 13 of 13 killed on a named DOC test; probes X1 and X2 survive.
+Findings: F1 Review A binds to 671a959; F2 plan.md:85 names the generate step; F3 DOC-4 later-gate exemption;
+F4 the ** glob reconciliation owner; F5 R4 has no [b] line. All are nonblocking.
+
+Working tree note: bun run check dirtied measure/generated/architecture.json (tracked). The cleanup
+git checkout was denied by the harness permission rules. The file stays modified for the orchestrator.
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 4 — Docs, receipts, and gates
+commits: none
+tests_run: bun test graphing-tools/action-docs.test.ts 27 pass 0 fail exit 0; bun test 1638 pass 7 skip 0 fail exit 0; bun test --coverage 1638 pass 0 fail exit 0; typecheck, typecheck:compat, lint, build, doctor exit 0; bun run check exit 1 at doctor only (known artifact); docs probe 22 PASS; 13 of 13 mutations killed, X1 and X2 survive; R2 scan exit 0
+files_changed: measure/runs/ci_cd_integration_20260528/phase-acceptance-p4-17d257d.json, phase-acceptance-p4-17d257d.log, phase-acceptance-probe-p4-17d257d.ts, phase-acceptance-mutations-p4-17d257d.py, phase-acceptance-sentences-p4-17d257d.py
+plan_updates: none (gate-only role); routed late findings F2 to F5 for the orchestrator
+known_failures: none in the gates; measure/generated/architecture.json stays modified by bun run check because the git checkout cleanup was denied
+handoff: Pass with five nonblocking findings. F1 Review A binds to 671a959 and a Review A re-run adds only measure/runs files. F2 to F5 are late findings for tech-debt. Restore measure/generated/architecture.json with git checkout before the next commit. R4 stays an open later gate.
+END_MEASURE_AGENT_RESULT

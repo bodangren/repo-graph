@@ -1,0 +1,52 @@
+# Final acceptance — ci_cd_integration_20260528 (gate: track)
+
+Route: volcengine-agent-plan/glm-5.3-flash (run_id 8595). HEAD confirmed 94dd53dc1f172a21c34488380f564be1871120a3; tracked tree clean before and after every gate.
+
+## Provenance and coverage
+
+- Baseline (track base): c2fbb6fdd788c3e94ba320eaff7a56097a59d617. The first track-work commit in git log for measure/tracks/ci_cd_integration_20260528 is `c2fbb6f measure(plan): record CI/CD strategy evidence` (3cbb2fa only created the folder). Used minus nothing else.
+- Ancestry: c2fbb6f -> 89c14e9 -> ceb4a69 -> 70d15b7 -> 17d257d -> HEAD, all `git merge-base --is-ancestor` OK (13 checks).
+- Exactly one passing phase-acceptance per phase: p1-89c14e9 (baseline c2fbb6f), p2-ceb4a69 (baseline 89c14e9), p3-70d15b7 (baseline ceb4a69), p4-17d257d (baseline 70d15b7). All pass, all with empty blocking_findings.
+- Path-diff `git diff --name-only 17d257d..HEAD`: measure/generated/architecture.json, measure/tech-debt.md, measure/tracks/ci_cd_integration_20260528/plan.md. plan.md is a plan file. No commit in c2fbb6f..HEAD carries a track_id tag (grep count 0), so all 108 commits sort to this track; measure/tech-debt.md and measure/generated/architecture.json are track paths, not plan/evidence files.
+- The two later commits were audited at file level: 4b1b6e8 changes plan.md line 85 ('generate step' -> 'doctor step') plus two tech-debt rows (N11 owner note; DOC-4 later-gate note); 94dd53d refreshes only the generated artifact (generated_at, sizes, new run-file entries). Both record-only: no product, test, or spec path. Basis: the PM brief (run_id 8595) discloses both commits in writing; the changed lines are themselves audited here (plan line 85 matches the Phase 4 acceptance doctor-step receipt; the tech-debt rows record open items accurately; doctor validates the generated artifact freshness and passed). Precedent: git_diff_mode_20260716 passed final acceptance under a written coverage-rule waiver for record-only commits (measure/tracks.md:84). Recorded as nonblocking FA1.
+
+## Plan truthfulness and tasks
+
+- All 32 plan tasks are [x]; every task line's last token is a 7-character sha; all 32 resolve (`git rev-parse` gives 32 full shas, 0 non-sha lines).
+- A5: no 'PASS=N, FAIL=0' or 'all checks pass' pattern in plan.md. Current-HEAD claims at plan.md:94 (docs test 27 pass; EXISTING_SET 372; FULL 1638 pass, 7 skip, 0 fail; gates exit 0; doctor exit 0) match my fresh runs exactly. plan.md:85 corrected wording matches the Phase 4 acceptance receipt (bun run check fails at its doctor step, known generate artifact).
+- A6: the registry entry for this track holds only the description, no adversarial claim; archived entries state their own light-lane history honestly.
+- A9: no tests/ directory exists; grep for measure/archive over graphing-tools/ and .github/ gives no hit.
+
+## Gates (all through heavy-run, TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true)
+
+- PROJECT_LINT bun run lint: exit 0 (the one documented warning that ESLint ignores entry.ts; tsc covers it).
+- PROJECT_CHECKS bun run typecheck && bun run typecheck:compat && bun run build && bun run doctor: all exit 0; Doctor passed, including generated docs freshness; measure/doctor.sh ran inside doctor.
+- PROJECT_TESTS bun test: 1638 pass, 7 skip, 0 fail, 48216 expect() calls, 1645 tests across 80 files — equals plan.md:94.
+- Tracked tree clean after all gates. bun run check was not run (not a gate; it dirties the tracked generated artifact by design).
+
+## Open items, not blocking
+
+- R4 live runner receipt: open later gate, not claimed anywhere (docs/ci-cd.md:106 'Later gate: The live runner receipt stays a later gate. This guide reports no live run.'; verify-notes.md 'R4 is not claimed.'; plan Receipts task 'R4 stays an open later gate.'; spec boxes say 'not claimed done').
+- RUN-12 safe child cwd: OPEN debt in measure/tech-debt.md with the outside-use condition; the guide's Security posture states the token residual honestly and names the safe-child-working-directory as the later fix. Nothing claims it done.
+- Spec criteria: offline, fail-on-impact setFailed, and bun-test-0-failures are met by the work (action tests with fake client and injected env inside the 1638; RUN-6/RUN-7; FULL 0 fail). The three live-runner criteria are explicitly later-gated by design.
+
+## Anti-pattern audit
+
+- A5 pass, A6 pass, A9 pass (details above).
+
+## Closeout readiness
+
+- No non-deferred plan tasks remain (32/32 [x]); completed tasks carry sha evidence; plan text honest; bash measure/doctor.sh exits 0 (via bun run doctor); configured project gates pass.
+
+MEASURE_AGENT_RESULT
+role: final-acceptance
+status: complete
+track: ci_cd_integration_20260528
+phase: track
+commits: none
+tests_run: heavy-run "bun run lint" exit 0 (1 documented warning); heavy-run "bun run typecheck && bun run typecheck:compat && bun run build && bun run doctor" all exit 0, Doctor passed; heavy-run "bun test" 1638 pass, 7 skip, 0 fail, 48216 expect calls, 80 files; 32/32 plan task shas resolve; path-diff 17d257d..HEAD lists plan.md plus two record-only track paths audited at file level
+files_changed: measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.json; measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.log
+plan_updates: none (write scope is measure/runs only)
+known_failures: none
+handoff: PASS. Route to measure-closeout. Closeout must: state the coverage basis for the two record-only commits 4b1b6e8 and 94dd53d in the registry note (precedent tracks.md:84); tick the three met spec acceptance boxes or record their state; add the R4 deferred [b] line with an owner (P4 acceptance F5); keep R4 and the RUN-12 safe-child-cwd debt open with the outside-use condition. No document claims R4 or RUN-12 done.
+END_MEASURE_AGENT_RESULT

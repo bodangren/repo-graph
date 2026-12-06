@@ -1,0 +1,99 @@
+# Phase acceptance — Phase 3 — ci_cd_integration_20260528
+
+Role: phase-acceptance. Track: ci_cd_integration_20260528. Phase: Phase 3 — Packaging: action, workflow, and wiring.
+Audited HEAD: 70d15b71b28bc544efe1f054f9c7e72516e79a4b (short 70d15b7). phase_base_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38.
+Route: kimi-code-plan-cn/k3.1-pro#high. Provisional verdict: INCONCLUSIVE. Final verdict: PASS. Blocking findings: none.
+
+## Provenance and scope
+
+- `git rev-parse HEAD` gives 70d15b71b28bc544efe1f054f9c7e72516e79a4b at the start and end.
+- The value equals role_base_sha and audited_head_sha. phase_base_sha ceb4a69 is an ancestor of HEAD.
+- The phase diff adds action.yml, entry.ts, repo-graph.yml, and action-contract.test.ts.
+- The phase diff updates package.json, tsconfig.json, bun.lock, and Measure records.
+- action-github.ts, action-run.ts, action-inputs.ts, action-report.ts, and diff.ts are unchanged.
+- Only Red commits 04fa8a8, 10837e4, and 2ee7d0b touched action-contract.test.ts.
+- Green commits 81acaf8, f3fb4a1, and 0a3f3b6 touched no Red test.
+- Commit 2ee7d0b changes only `previousExitCode` to `previousExitCode ?? 0` in EN-14.
+- No EN-14 assertion changed. The focused test and FULL now exit 0.
+
+## Plan and prerequisites
+
+All seven Phase 3 tasks are `[x]`. Each task has a full SHA and a seven-character SHA. Every full SHA resolves. Every short form matches its full SHA.
+
+The implementation and verification commits are 04fa8a8, 81acaf8, f3fb4a1, 10837e4, 0a3f3b6, 2ee7d0b, e0e5b76, and 62c3d25.
+
+- review-a-correctness-70d15b7.json: pass, no blocker, audited HEAD 70d15b7, phase base ceb4a69.
+- review-b-security-70d15b7.json: pass, no blocker, same identity.
+- review-c-ux-api-70d15b7.json: pass, no blocker, same identity.
+- No commit follows the reviews. No test-only HEAD exception applies.
+- The failed 801726a reviews are superseded. One fix round answered their blockers.
+- The PM light lane makes adversarial testing and UX browser review not applicable.
+- No human-gated task exists in Phase 3. Live runner receipt R4 remains open and unclaimed.
+
+## Tests and gates
+
+All builds and tests used heavy-run.sh with the required TMPDIR, memory limit, and CI setting.
+
+| Check | Result |
+|---|---|
+| `bun test graphing-tools/action-contract.test.ts` | 36 pass, 0 fail, 197 expect calls, exit 0 |
+| Five action test files | 119 pass, 0 fail, 758 expect calls, exit 0 |
+| `bun test` | 1611 pass, 7 skip, 0 fail, 47782 expect calls, 79 files, exit 0 |
+| `bun run typecheck` | exit 0 |
+| `bun run typecheck:compat` | exit 0 |
+| `bun run lint` | exit 0; one documented entry.ts ignored-file warning |
+| `bun run doctor` | Doctor passed, including generated-doc freshness |
+
+The measured FULL values match verify-notes.md line 218. Plan line 70 discloses the historical exit-1 defect at 0a3f3b6. The 2ee7d0b repair resolves that defect.
+
+## Acceptance checks
+
+- A3: no count or baseline assertion uses a digit-only search. Exact sets, counts, labels, and step order are asserted.
+- A4: no markers-consistent check exists. Missing files and modules throw named errors. No new skip, todo, or only marker exists.
+- A5: the current 36, 119, and 1611 pass claims match fresh command results. Every current command exits 0.
+- A6: not applicable. The phase diff does not change measure/tracks.md.
+- A7: not applicable. The phase diff adds no banned-term filter.
+- C1: six inputs, three outputs, Bun 1.3.14, frozen installation, the build, and @actions/core wiring are present.
+- C3: cache restore precedes the entrypoint. Cache save follows it and runs only on a miss.
+- C3: the cache path and entrypoint base DB path are identical. The key contains the OS and base SHA.
+- C3: INPUT_BASE-REF receives the event base SHA. The workflow checks out the event head SHA.
+- C3: the entrypoint runs from github.action_path. The compiled binary disables bunfig autoload.
+- C3: child processes receive no TOKEN variable. Checkout persists no credentials.
+- The workflow has the pinned trigger, permissions, timeout, and memory limit.
+- No YAML scan, base checkout, or diff step exists. runAction owns those operations.
+- EN-10 and EN-11 use real child processes. EN-12 spawns the real entrypoint. EN-14 uses the real core.setFailed.
+- Static YAML checks do not claim live GitHub proof. R4 retains the live runner criteria.
+
+## Nonblocking findings and Phase 4 duties
+
+- A-F8 [Nit]: strategy section 10.1 mislabels the AC-17 and AC-18 falsifier mutation ids. Review A proved both text tests have teeth.
+- B-F8 [Major]: compiled children autoload a PR-controlled .env. Token scrubbing prevents token exposure. GIT_CONFIG variables still permit credential-less hook execution.
+- B-F3 [Nit]: third-party actions use floating major tags. Phase 4 docs should recommend SHA pins for stronger supply-chain control.
+- B-F4 [Nit]: summary failure text lacks Markdown neutralisation.
+- A-F7 [Nit]: working-directory containment does not resolve escaping symlinks.
+- C-F5 [Nit]: ESLint ignores entry.ts. Both typechecks cover it through tsconfig.
+- C-F7 [Nit]: an API failure can show a doubled prefix.
+
+Commit 70d15b7 records B-F3, B-F4, A-F7, and C-F5 in tech-debt.md. This result also routes A-F8, B-F8, and C-F7 to the debt and Phase 4 handoff.
+
+Phase 4 docs must not claim that pull-request code never executes. They must state that PR-controlled .env autoload remains. They must explain that child tokens and persisted checkout credentials are absent. They must describe the credential-less GIT_CONFIG hook risk and the trusted-PR posture.
+
+## Files written
+
+This role wrote only phase-acceptance-p3-70d15b7.json and this log under measure/runs/ci_cd_integration_20260528/. It edited no product, test, plan, or registry file. It made no commit.
+
+Role gate: `measure_interphase_checks.py audit-result --role phase-acceptance --file measure/runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.json` prints `PASS: audit result is valid` and exits 0.
+Role gate: `measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track ci_cd_integration_20260528 --phase "Phase 3 — Packaging: action, workflow, and wiring" --baseline ceb4a692e754d1538877c15238aae7c1e68b2f38 --result-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.json --log-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.log` prints `PASS: phase-acceptance gate passed` and exits 0.
+
+MEASURE_AGENT_RESULT
+role: phase-acceptance
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 3 — Packaging: action, workflow, and wiring
+commits: none
+tests_run: action-contract 36 pass 0 fail exit 0; five action files 119 pass 0 fail exit 0; FULL 1611 pass 7 skip 0 fail exit 0; typecheck, typecheck:compat, lint and doctor exit 0
+files_changed: measure/runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.json, measure/runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.log
+plan_updates: none
+known_failures: no blockers; nonblocking A-F8, B-F8, B-F3, B-F4, A-F7, C-F5 and C-F7 remain routed; live runner receipt R4 stays open
+handoff: Phase 3 accepted at 70d15b7. Phase 4 Red is next. Phase 4 docs must not claim PR code never executes. They must cover B-F8 .env autoload, absent child tokens, absent persisted credentials, the credential-less GIT_CONFIG hook risk, and the trusted-PR posture. Record A-F8, B-F8 and C-F7 with the existing debt items.
+END_MEASURE_AGENT_RESULT

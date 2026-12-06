@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 4 — Docs, receipts, and gates",
+  "baseline_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "phase_base_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "role_base_sha": "671a959e87f9110614127960e02416644a5ab24d",
+  "audited_head_sha": "671a959e87f9110614127960e02416644a5ab24d",
+  "contract_applicability": {
+    "applies": true,
+    "reason": "Phase 4 delivers the user guide docs/ci-cd.md, the README pointer, and the docs contract test. test-strategy.md section 11 marks UX/API as applying (the guide and the CLI-less Action interface). No HTTP route or UI route exists, so route parity does not apply and I file no route finding. No browser review is needed; the guide is rendered locally with pandoc -f gfm and the visible text is checked against the source.",
+    "path_evidence": [
+      "docs/ci-cd.md:1-98 the guide; :11, :38, :51 the three values that render broken; :76, :82 the troubleshooting entries",
+      "README.md:5 the one pointer line",
+      "graphing-tools/action-docs.test.ts:242-448 the DOC-1 to DOC-6 contract",
+      ".github/actions/repo-graph-action/action.yml:3-37 the six inputs and three outputs the guide is checked against",
+      "measure/tracks/ci_cd_integration_20260528/spec.md:98-108 C4",
+      "measure/tracks/ci_cd_integration_20260528/test-strategy.md section 11 and its Phase 4 Red brief notes",
+      "measure/tracks/ci_cd_integration_20260528/verify-notes.md the Phase 4 section"
+    ]
+  },
+  "status": "fail",
+  "summary": "FAIL at 671a959. One blocker: three labeled reference values render invisible or mangled in the GFM render of the guide — the Action reference loses its <sha> placeholder, the Cache key renders as repo-graph--, and the Marker renders as an empty value, because the values are raw angle-bracket and HTML-comment text; the DOC tests read the source and pass, so only the render check catches it. Three nits: the guide omits an inputs and outputs reference (base-ref, working-directory, comment-on-pr and the three output names never appear); five lines break the ASD-STE100 sentence rules; and the memory-stop and failed-base-checkout entries state the cause but not the repair. The guide's facts otherwise match the code, the README pointer is exactly one line, the later-gate paragraph makes no live claim, and the docs test (24 pass) and the full suite (1635 pass, 7 skip, 0 fail) pass at the audited HEAD.",
+  "blocking_findings": [
+    "F1 [Blocker] review-c: three labeled reference values of docs/ci-cd.md render invisible or mangled in the GFM render: the Action reference loses the <sha> placeholder (:11 renders as bodangren/repo-graph/.github/actions/repo-graph-action@), the Cache key renders as repo-graph-- (:38), and the Marker renders as an empty value (:51), because the raw <sha>, <os>, <base-sha>, and <!-- repo-graph-impact --> text is parsed as HTML tags and a comment; the pandoc -f gfm render and a tag-stripped visible-text check confirm all three. Rationale: the rendered guide is the form every reader sees, and these are the values a user copies or looks for; the DOC tests read the source (action-docs.test.ts:248-259, :343-365) so they pass while the render is broken; the smallest fix wraps the three values in backticks (the guide already does this at :9) and adjusts the two DOC-3 equality assertions (:346, :364) or the labeledValue helper to ignore the backticks."
+  ],
+  "nonblocking_findings": [
+    "F2 [Nit] review-c: the guide omits an inputs and outputs reference: base-ref, working-directory, and comment-on-pr never appear (grep count 0), the github-token input is named only as the Token label, and the output names nodes-changed, edges-changed, and impact-report never appear, so a monorepo user cannot learn working-directory and a workflow author cannot learn the output names from the guide. Rationale: spec C4 (spec.md:98-108) and the DOC-1 sections do not pin a reference table, so this is a completeness gap, not a contract break; the smallest fix adds a short inputs and outputs table with the action.yml names and defaults.",
+    "F3 [Nit] review-c: five lines break the ASD-STE100 sentence rules (over 25 words, semicolon splices, or noun clusters): :88 (about 45 words, semicolon splice, the cluster the compiled scan and diff children), :80 (about 29 words, semicolon splice), :47 (about 26 words), :29 (about 24 words, three clauses), and :17 (about 22 words, semicolon splice). Rationale: the project applies ASD-STE100 to new prose; the smallest fix splits each line into two sentences.",
+    "F4 [Nit] review-c: the troubleshooting entries state the cause but not the repair: the Memory stop entry (:76) does not say to raise REPO_GRAPH_MAX_RSS_MB in the job env or narrow the scan, and the Failed base checkout entry (:82) does not point back to the fetch-depth: 0 requirement stated at :13. Rationale: the runtime memory message itself carries the remedy (rerun with a higher limit or narrow the scope), so the gap is small; the smallest fix adds one repair clause to each entry."
+  ],
+  "evidence": [
+    "HEAD verified: git rev-parse HEAD prints 671a959e87f9110614127960e02416644a5ab24d, the audited HEAD.",
+    "Render probe: pandoc -f gfm -t html docs/ci-cd.md keeps the raw tags in the HTML source; a tag-and-comment-stripped visible-text pass shows Action reference: followed by bodangren/repo-graph/.github/actions/repo-graph-action@ (no <sha>), Cache key: repo-graph--, and Marker: with an empty value; the guide has no Markdown links or images, so no broken links; the eight pinned headings render; the guide holds no tables and no code fences.",
+    "The guide already escapes <sha> correctly at :9 (Replace the `<sha>` placeholder), so the render defect is three missed spots, not a missing convention.",
+    "Guide facts match the code: Bun version 1.3.14 (action.yml:44), Marker constant (action-github.ts:16), Comment cap 60000 (action-report.ts:29), Memory limit 4096 (repo-graph.yml:21), Cache key form (action.yml:66, :86), the five metric labels (action-report.ts), timeout 10 minutes, persist-credentials: false, and --no-compile-autoload-bunfig; DOC-3 passes.",
+    "Inputs and outputs coverage: grep counts in docs/ci-cd.md are 0 for base-ref, working-directory, github-token, comment-on-pr, nodes-changed, edges-changed, and impact-report; fail-on-impact and critical-paths appear twice each.",
+    "Troubleshooting check: the exit codes 0, 1, 2, 4 are listed; the fork notice, the 1,000-comment cap, and the personal-token duplicate rule are actionable and plain; the memory stop and the failed base checkout name the cause without the repair (F4).",
+    "README check: README.md:5 holds exactly one pointer line that starts with docs/ci-cd.md (DOC-2); it reads as a plain-text signpost next to the intro paragraph; the DOC-2 pin requires the line to start with the path, so the pointer is not a Markdown link.",
+    "Overclaim check: the later-gate paragraph (:98) reads Later gate: the live runner receipt stays a later gate; this guide reports no live run; grep finds no verified-on, runs-in-2-minutes, or posted-on-PR claim outside it; the paragraph states plainly that no live run is reported, and the verify-notes R4 section names the three unproven items.",
+    "Minor wording observation, not a finding: :61 says the affected entry points section lists the dependent files of every changed node; the blastRadius dependents belong to changed files, so changed files would be exact.",
+    "Tests at the audited HEAD: bun test graphing-tools/action-docs.test.ts gives 24 pass, 0 fail; FULL bun test gives 1635 pass, 7 skip, 0 fail, 48164 expect calls, 80 files."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "git diff --stat 70d15b71b28bc544efe1f054f9c7e72516e79a4b..HEAD",
+    "pandoc -f gfm -t html docs/ci-cd.md -o /home/daniebo/.cache/repo-graph-scratch/review-c-p4-guide.html, then a python3 tag-and-comment-stripped visible-text check (Action reference loses <sha>; Cache key renders repo-graph--; Marker renders empty)",
+    "grep -c for the six input names and the three output names in docs/ci-cd.md (0 for base-ref, working-directory, github-token, comment-on-pr, nodes-changed, edges-changed, impact-report)",
+    "grep -n '](\\|!\\[' docs/ci-cd.md (no links or images)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-docs.test.ts\" (24 pass, 0 fail)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\" (1635 pass, 7 skip, 0 fail)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-671a959.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role review-c-ux-api --track ci_cd_integration_20260528 --phase \"Phase 4 — Docs, receipts, and gates\" --baseline 70d15b71b28bc544efe1f054f9c7e72516e79a4b --result-file measure/runs/ci_cd_integration_20260528/review-c-ux-api-671a959.json --log-file measure/runs/ci_cd_integration_20260528/review-c-ux-api-671a959.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-671a959.json",
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-671a959.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "kimi-code-plan-cn/kimi-for-coding",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 3,
+      "evidence": "Every guide fact matches the code (DOC-3 passes and the values are verified against action.yml, action-github.ts, action-report.ts, and the workflow), but three key reference values render broken in the form every reader sees (docs/ci-cd.md:11, :38, :51)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "The 24 DOC tests fail first at Red with named causes and mutations MU42 to MU44 and MU92 to MU96 die (plan.md Phase 4 Red evidence), but no test renders the guide, so the render defect passed every gate."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "The phase diff 70d15b7..671a959 touches exactly docs/ci-cd.md, the README pointer, the docs test, and measure records (git diff --stat)."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "verify-notes.md records receipts for R1 to R3, the install, the smoke test, and the read-through, and this review reproduced the render, the coverage counts, and the test results."
+    }
+  ]
+}

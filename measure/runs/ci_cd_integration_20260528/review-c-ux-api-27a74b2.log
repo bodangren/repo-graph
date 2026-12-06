@@ -1,0 +1,54 @@
+Review C — user-facing contract — for track ci_cd_integration_20260528, phase "Phase 1 — Action core: inputs and report".
+Audited HEAD is 27a74b2acb287ae671d17ffb5bbbb212fbf02694 (role_base_sha = audited_head_sha). phase_base_sha is c2fbb6fdd788c3e94ba320eaff7a56097a59d617. Route: opencode/deepseek-v4.1-flash#high. HEAD was this sha at the start and at the end. The tracked tree was clean; the only untracked files were under measure/runs/. This is a report-only role. I changed no implementation, test, plan or registry file, and I made no commit.
+
+WHAT THE PHASE SHIPS
+The diff c2fbb6f..27a74b2 adds graphing-tools/action-inputs.ts and graphing-tools/action-report.ts plus their tests. The input module reads six hyphenated INPUT_ keys, applies the defaults, parses the booleans and matches critical-path globs. The report module turns the shipped diff JSON into the Markdown PR comment and the two output strings. No HTTP route exists, so the contract under review is the Action input/output surface and the comment text.
+
+HOW I CHECKED IT
+I built small git projects under /home/daniebo/.cache/repo-graph-scratch/review-c-p1-27a74b2, scanned them with the HEAD source, and ran the shipped `repo-graph diff <db> HEAD --json` verb. I fed the real JSON to buildImpactReport and summarizeChanges. Every scan and diff ran through heavy-run.sh with TMPDIR under the scratch dir. I used no shell redirection.
+
+Six real cases:
+1. Clean PR: 0 files. The body is 254 characters. The marker is line 1, then the heading, then the five zero rows, then an empty collapsed "Full diff" block.
+2. Modified src/core.ts: totals 1/0/1 nodes and 1/0 edges; outputs "2" and "1". The affected list names src/api/router.ts, src/util.ts (source) then src/core.test.ts (test). The JSON holds 3 dependents.
+3. Deleted src/core.ts (3 importers): 3 nodes and 2 edges removed; the affected list names the same 3 entry points.
+4. Added src/added.ts: 2 nodes and 1 edge added; no affected section, because the diff gives an added file no dependents.
+5. Null counts: I ran `repo-graph update` on the edited file, so the DB was current and the diff returned `n/a` counts with `deltaReason: scan-current` and one warning. Totals are 0, the outputs are "0" and "0".
+6. 200 files with long paths: totals 200/0/200 nodes and 200/0 edges; the body is 59,955 characters; 167 of 200 rows show; the run-log notice is line 181; the marker, heading and metric table stay.
+
+I rendered each report with `pandoc -f gfm -t html`. The metric table renders as a table in every case. The details rows stay literal text: `<details>` is a CommonMark HTML block of type 6, which ends only at a blank line, and the rows hold no header or delimiter row. A copy with a blank line after the summary and a header plus delimiter row renders two tables. The corrected variant is recorded in probe2.
+
+Input probes: all six keys map; the defaults match the spec; `INPUT_BASE_REF` alone gives ""; `GITHUB_BASE_REF` fills baseRef; "yes" and "1" throw "Usage: comment-on-pr must be true or false."; "TRUE " and " False" parse; 13 matcher rows give the expected result; a report with no totals throws "Diff report is missing totals.".
+
+Spec example: the specexample report matches spec.md:47-67 in order and labels. Only the real details row replaces the "..." placeholder. The marker is the first line and renders as a hidden HTML comment.
+
+Docs-only, JSON-only and test-only PRs: the docs and JSON changes give files=0, so the report is the same 0/0 body as a clean PR. A test-only change gives one file row with 0/0 counts and no affected section.
+
+FINDINGS
+N1 [Major] the details block is raw text on GitHub. The body has no blank line after `<summary>` and the file rows have no header or delimiter row. A reviewer sees the pipe rows as one text run; a 200-file PR shows 167 rows in one collapsed line. Fix: a blank line plus a table header and delimiter row. Nonblocking because the marker, metric table and affected list render and the numbers are right. The spec example has the same gap.
+N2 [Minor] an all-null PR reports 0 changes. The metric rows show 0 and the outputs are "0"/"0"; the n/a row and the "counts are null" warning sit inside the collapsed details. Spec C2 pins totals, so Green follows the contract; a reviewer can still read 0 as no impact. PM decision.
+N3 [Minor] the affected list keeps duplicate paths when two changed files share a dependent.
+N4 [Minor] a clean, docs-only or JSON-only PR shows an empty "Full diff" block and no "no code files changed" line.
+N5 [Minor] truncation drops every warning (200 stale-file warnings in the 200-file case) and the notice names no row count; without runUrl it gives no action.
+N6 [Nit] a rename shows removed plus added rows and ignores `renamedFrom`.
+N7 [Nit] a backtick in a path breaks the code span because `\`` is not valid inside a GFM code span; RP-9 checks the raw string, not the render. A path with a pipe keeps the escape backslash in a code span.
+
+The inputs contract has no finding. Names, defaults, boolean forms, the usage error text and the glob matcher match the spec. The `fail-on-impact` decision is not in Phase 1; the spec (AC row at spec.md:127) and the strategy (RUN-6, RUN-7) both say a changed file OR a dependent file can match, and the matcher supports either. Route parity does not apply and I file no route item.
+
+TESTS
+TMPDIR=<scratch>/tmp through heavy-run.sh, `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts`: 18 pass, 0 fail, 106 expect() calls, 2 files, 24.00 ms.
+
+VERDICT
+PASS at 27a74b2 with 0 blockers under the PM light gate. The report and the outputs are correct on real diff JSON. Seven nonblocking items; N1 is the one I would fix first because it is cheap and visible. Route N1 to Green only if the PM wants the details block to render as a table. No open live-runner claim; R4 stays a later gate.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+commits: none (audit only; audited HEAD 27a74b2)
+tests_run: focused bun test action-inputs.test.ts action-report.test.ts = 18 pass, 0 fail; six real scan and diff cases; pandoc gfm render checks; input and matcher probes
+files_changed: measure/runs/ci_cd_integration_20260528/review-c-ux-api-27a74b2.json, measure/runs/ci_cd_integration_20260528/review-c-ux-api-27a74b2.log, measure/runs/ci_cd_integration_20260528/review-c-27a74b2-tools/run.ts, probe2.ts, probe3.ts, probe4.ts
+plan_updates: none (audit only)
+known_failures: none against the gate; nonblocking N1 raw details render, N2 all-null PR shows 0, N3 duplicate dependent bullets, N4 empty details on clean and docs-only PRs, N5 warnings dropped on truncation, N6 rename not shown, N7 backtick escape
+handoff: PASS at 27a74b2 with 0 blockers under the PM light gate. The marker, heading, five labeled rows, affected entry points and the two output strings are correct on real diff JSON. Inputs match the spec. Seven nonblocking findings (N1 Major, N2 to N5 Minor, N6 and N7 Nit). Route N1 to Green only if the PM wants the details block to render as a table; otherwise list it as a light-lane risk. No route parity item. Next planned task is Phase 2 Red.
+END_MEASURE_AGENT_RESULT

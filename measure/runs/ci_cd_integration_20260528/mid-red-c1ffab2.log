@@ -1,0 +1,147 @@
+# Mid Red — CI/CD Integration, Phase 4 (docs, receipts, and gates)
+
+Role: mid-red. Track: ci_cd_integration_20260528. Phase: `Phase 4 — Docs, receipts, and gates`.
+
+## Shas
+
+- role_base_sha (HEAD at the start of the role): 9100c91d5de0ad296a5cd30125fdb69a79176472
+- phase_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+- test commit: c198b4ab4217ddf81a28f3051b7a4ab89c2143e8 (c198b4a) — `test(action): pin the CI/CD docs contract`
+- plan commit: c1ffab2320959646d9e538ea4ead5db439994fb1 (c1ffab2) — `measure(plan): record CI/CD Phase 4 Red evidence`
+- head_sha after the last commit: c1ffab2320959646d9e538ea4ead5db439994fb1
+
+## What the role wrote
+
+One new test file: `graphing-tools/action-docs.test.ts`. It holds 24 tests: DOC-1 (10), DOC-2 (1), DOC-3 (6), DOC-4 (2), DOC-5 (4), DOC-6 (2). The file reads `docs/ci-cd.md`, `README.md`, `.github/actions/repo-graph-action/action.yml`, `.github/workflows/repo-graph.yml`, `graphing-tools/action-report.ts`, and `graphing-tools/action-github.ts`. It writes nothing and calls no network.
+
+The plan line of the Phase 4 Red task stays `[~]`. It carries the test commit sha in full and in 7 characters.
+
+## Command evidence
+
+Red command:
+
+    TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-docs.test.ts
+    0 pass, 24 fail, 2 expect() calls, 24 tests, 1 file, exit 1.
+
+Every failure names its cause. The 23 guide tests fail with the named missing-file error `missing file: docs/ci-cd.md`. The DOC-1 file test fails on `expect(existsSync(DOC_PATH)).toBe(true)`. The DOC-2 test fails on the pointer count: `Expected: 1, Received: 0`.
+
+Typecheck:
+
+    TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "bun run typecheck"
+    tsc --noEmit, exit 0.
+
+Lint:
+
+    bun run lint
+    eslint graphing-tools/ .github/actions/repo-graph-action/entry.ts, 0 errors, 1 warning (the known entry.ts warning), exit 0.
+
+EXISTING_SET (test-strategy.md section 2, 15 files) through heavy-run: 372 pass, 0 fail, 10663 expect() calls, exit 0.
+
+FULL `bun test` through heavy-run: 1611 pass, 7 skip, 24 fail, 47778 expect() calls, 1642 tests, 80 files, exit 1. Every failure sits in `graphing-tools/action-docs.test.ts`. The baseline before this role was 1611 pass, 7 skip, 0 fail, so no other test broke and the skip count stays 7.
+
+The process exits 0 when every test passes. The reference copy below gives 24 pass, 0 fail, exit 0. The new file changes no exit code.
+
+## Reference copy
+
+The reference copy of the committed tree sits at `/home/daniebo/.cache/repo-graph-scratch/p4-ref`. It holds a reference `docs/ci-cd.md` and the README pointer line. The test file sits next to it. All 24 tests pass there.
+
+The committed copy sits at `/home/daniebo/.cache/repo-graph-scratch/p4-code`. It holds the committed code without the docs. The 24 new tests fail there with the named assertions, and the existing tests pass.
+
+The mutation script sits at `/home/daniebo/.cache/repo-graph-scratch/p4-mutations.py`.
+
+## Contract for Green
+
+Green writes `docs/ci-cd.md` and one pointer line in `README.md`. The test file stays unchanged.
+
+### Sections
+
+The guide holds these exact heading lines. Each one holds the labeled lines below it.
+
+- `## Add the action` — `Action reference`, `Checkout depth`, `Action pin`, `Token`
+- `## Install and build` — `Bun version`, `Binary path`
+- `## Cache, first pull request, and forks` — `Cache key`, `First pull request`, `Cache hit`, `Fork pull request`
+- `## The impact report and the marker` — `Marker`, `Report metrics`
+- `## fail-on-impact and critical-paths` — `Critical path`
+- `## Troubleshooting` — `Exit codes`, `Memory limit`, `Memory stop`, `Comment cap`, `Comment list cap`, `Failed base checkout`
+- `## Security posture` — `Trusted posture`, `Pull-request .env residual`, `Later fix`, `Checkout credentials`, `Build flag`
+- `## Verification status` — `Later gate`
+
+### Labeled lines
+
+A labeled line starts with `<Label>:`. The value is the rest of that line plus the lines that follow it until the next blank line. The test reads the value case-insensitively.
+
+- `Action reference` holds `bodangren/repo-graph/.github/actions/repo-graph-action@`. The section holds `.github/workflows/repo-graph.yml`.
+- `Checkout depth` holds `fetch-depth: 0` and `required`.
+- `Action pin` holds `sha`, `floating tag`, and `move`.
+- `Token` holds `workflow token`, `personal token`, and `duplicate`.
+- `Bun version` holds the `bun-version` pin of `action.yml`. The value is `1.3.14`.
+- The `## Install and build` section holds `oven-sh/setup-bun`, `bun install --frozen-lockfile`, and `bun run build`.
+- `Binary path` holds `bin/repo-graph` and `bin/repo-graph.exe`.
+- `Cache key` holds the cache key form of `action.yml`. The value is `repo-graph-<os>-<base-sha>`.
+- `First pull request` holds `cache` and `base scan`.
+- `Cache hit` holds `cache hit` and `base scan`.
+- `Fork pull request` holds `fork`, `job summary`, and `comment`.
+- `Marker` holds the `MARKER` constant of `action-github.ts`. The value is `<!-- repo-graph-impact -->`.
+- `Report metrics` holds the five metric row labels of `action-report.ts`: `Nodes added`, `Nodes removed`, `Nodes changed`, `Edges added`, `Edges removed`.
+- The `## fail-on-impact and critical-paths` section holds `fail-on-impact` and `critical-paths`. The `Critical path` value holds both names.
+- `Exit codes` holds the integers 0, 1, 2, and 4. No other integer.
+- `Memory limit` starts with the `REPO_GRAPH_MAX_RSS_MB` value of the workflow. The value is `4096 MiB`.
+- `Memory stop` holds `REPO_GRAPH_MAX_RSS_MB` and `exit`.
+- `Comment cap` starts with the cap constant of `action-report.ts`. The value is `60000 characters`.
+- `Comment list cap` holds `1,000` (or `1000`) and `duplicate`.
+- `Failed base checkout` holds `base sha` and `before the scan`.
+- `Trusted posture` holds `same-repo`, `pull_request`, `token`, and `fork`.
+- `Pull-request .env residual` holds `.env`, `GIT_CONFIG_GLOBAL`, `runProcess`, and `no token`.
+- `Later fix` holds `safe child working directory`.
+- `Checkout credentials` holds `persist-credentials: false`. The `## Security posture` section holds the same text.
+- `Build flag` holds `--no-compile-autoload-bunfig`. The `## Security posture` section holds the same text.
+- `Later gate` holds `later gate`. The paragraph of that line holds `later gate`.
+
+### The guide holds no live claim
+
+Outside the paragraph of the `Later gate` line, the guide holds none of these texts: `verified on`, `runs in 2 minutes`, `posted on PR`.
+
+The guide holds none of these claims: pull-request code never runs, no untrusted code runs, or code from a pull request never runs.
+
+### The README pointer
+
+`README.md` holds exactly one line with `docs/ci-cd.md`, and that line starts with `docs/ci-cd.md`. The reference line is:
+
+    docs/ci-cd.md - CI/CD setup for the repo-graph GitHub Action: add the action, read the impact report, and repair a failed run.
+
+## Mutation receipts
+
+Each mutation runs on the reference copy, then the copy is rebuilt. Every mutation dies on a named test. No survivor.
+
+- MU42 removes the cache and fork section and the README pointer. Killed: DOC-1 cache section, DOC-2 README pointer, DOC-3 cache key.
+- MU43 changes 4096 to 8192 in the guide. Killed: DOC-3 memory limit.
+- MU44 adds `Verified on Windows and macOS`. Killed: DOC-4 no live claim.
+- MU92 removes the security posture section. Killed: DOC-1 security posture, DOC-5 trusted posture, DOC-5 persist-credentials and bunfig flag, DOC-5 .env residual.
+- MU93 removes the sha pin advice. Killed: DOC-6 sha pin, DOC-1 Add the action.
+- MU94 removes the later gate line. New id. Killed: DOC-4 named later-gate paragraph, DOC-1 Verification status.
+- MU95 adds `Pull-request code never executes in the job`. New id. Killed: DOC-5 no never-execute claim.
+- MU96 adds `The action posted on PR 42 last week`. New id. Killed: DOC-4 no live claim.
+
+## Remaining failures
+
+The 24 Red failures are the expected Red state. Green writes the guide and the README pointer. Green leaves the test file unchanged. Green must reach 24 pass, 0 fail on the Red command, keep EXISTING_SET at 372 pass, keep FULL at 7 skip with 0 fail, and keep typecheck green.
+
+The live runner receipt (R4) stays a later gate. Nothing in this log claims a live run.
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: ci_cd_integration_20260528
+phase: Phase 4 — Docs, receipts, and gates
+baseline_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+role_base_sha: 9100c91d5de0ad296a5cd30125fdb69a79176472
+head_sha: c1ffab2320959646d9e538ea4ead5db439994fb1
+route: minimax-cn-coding-plan/MiniMax-M3.1-Flash#ra-quota
+commits: c198b4ab4217ddf81a28f3051b7a4ab89c2143e8 test(action): pin the CI/CD docs contract; c1ffab2320959646d9e538ea4ead5db439994fb1 measure(plan): record CI/CD Phase 4 Red evidence
+tests_run: bun test graphing-tools/action-docs.test.ts — 0 pass, 24 fail, exit 1; bun run typecheck — exit 0; bun run lint — 0 errors; EXISTING_SET — 372 pass, 0 fail; FULL bun test — 1611 pass, 7 skip, 24 fail, every failure in graphing-tools/action-docs.test.ts; reference scratch — 24 pass, 0 fail, exit 0; mutations MU42 to MU44, MU92, MU93, MU94, MU95, MU96 — 8 killed, 0 survived
+files_changed: graphing-tools/action-docs.test.ts; measure/tracks/ci_cd_integration_20260528/plan.md
+plan_updates: measure/tracks/ci_cd_integration_20260528/plan.md — the Phase 4 Red task stays [~] with the test commit c198b4ab4217ddf81a28f3051b7a4ab89c2143e8 — c198b4a and the Red evidence
+known_failures: 24 expected Red failures — 9 DOC-1 section tests, DOC-2 README pointer, 6 DOC-3 code-value tests, 2 DOC-4 later-gate and live-claim tests, 4 DOC-5 security-posture tests, 2 DOC-6 sha-pin and token tests
+dispositions: none
+handoff: Green writes docs/ci-cd.md and one README pointer line. The guide holds the eight exact section headings and the labeled lines listed in the Green contract above; the labeled values that must equal the code are the bun-version pin 1.3.14, the marker <!-- repo-graph-impact -->, the comment cap 60000 characters, the memory limit 4096 MiB, the cache key repo-graph-<os>-<base-sha>, and the five metric row labels. The README holds exactly one line that starts with docs/ci-cd.md. The guide holds no live claim outside the later-gate paragraph and never claims that pull-request code does not execute. The reference at /home/daniebo/.cache/repo-graph-scratch/p4-ref is a working spec-conformant guide. Green must make all 24 action-docs tests pass, keep EXISTING_SET at 372 pass, keep FULL at 7 skip with 0 fail, and keep typecheck green. Do not change the test file.
+END_MEASURE_AGENT_RESULT

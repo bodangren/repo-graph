@@ -1,0 +1,115 @@
+Measure Review C report — CI/CD Integration — GitHub Action (Phase 4)
+Track: ci_cd_integration_20260528
+Phase: Phase 4 — Docs, receipts, and gates
+Role: review-c (session Review C · P4 · ci_cd_integration; route kimi-code-plan-cn/kimi-for-coding)
+phase_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+audited_head_sha: 671a959e87f9110614127960e02416644a5ab24d (verified with git rev-parse HEAD)
+
+## Scope
+
+Audit only. The phase delivers docs/ci-cd.md, the README pointer, and
+graphing-tools/action-docs.test.ts. No product, test, plan, or registry file changed.
+No browser review was needed; the guide was rendered locally with pandoc -f gfm.
+
+## F1 [Blocker] — three reference values render broken
+
+The guide is read rendered. A pandoc -f gfm render plus a tag-and-comment-stripped
+visible-text pass shows:
+
+- :11 `Action reference: bodangren/repo-graph/.github/actions/repo-graph-action@<sha>`
+  renders as `...repo-graph-action@` — the raw `<sha>` is parsed as an HTML tag and
+  disappears.
+- :38 `Cache key: repo-graph-<os>-<base-sha>` renders as `Cache key: repo-graph--` —
+  both placeholders disappear.
+- :51 `Marker: <!-- repo-graph-impact -->` renders as `Marker:` — the HTML comment
+  disappears.
+
+The guide already escapes `<sha>` in backticks at :9, so the convention exists and
+three spots miss it. The DOC tests read the source (action-docs.test.ts:248-259,
+:343-365), so they pass while the render is broken; the verify-notes read-through
+checked headings and claims but did not render the guide. Smallest fix: wrap the
+three values in backticks and adjust the two DOC-3 equality assertions
+(action-docs.test.ts:346, :364) or the labeledValue helper to ignore the backticks.
+
+## F2 [Nit] — no inputs or outputs reference
+
+grep counts in the guide: base-ref 0, working-directory 0, github-token 0,
+comment-on-pr 0, nodes-changed 0, edges-changed 0, impact-report 0. fail-on-impact
+and critical-paths appear twice each. A monorepo user cannot learn working-directory
+and a workflow author cannot learn the output names from the guide. Spec C4 and the
+DOC-1 sections do not pin a reference table, so this is a completeness gap, not a
+contract break.
+
+## F3 [Nit] — ASD-STE100 worst five lines
+
+- :88 (about 45 words, semicolon splice, the cluster "the compiled scan and diff
+  children"): "Pull-request .env residual: the compiled scan and diff children read
+  a .env file from their working directory, so a .env can set GIT_CONFIG_GLOBAL,
+  GIT_DIR, GIT_WORK_TREE, or REPO_GRAPH_MAX_RSS_MB; no token is reachable because
+  runProcess drops every variable whose name matches /TOKEN/i."
+- :80 (about 29 words, semicolon splice): "Comment list cap: the upsert reads 10
+  pages of 100 comments, so the marker must sit within the first 1,000 comments; a
+  marker past that cap gives a duplicate comment."
+- :47 (about 26 words): "Fork pull request: a fork pull request gets the report in
+  the job summary and no comment, because its read-only token cannot write to the
+  base repository."
+- :29 (about 24 words, three clauses): "Install step: `oven-sh/setup-bun` installs
+  Bun, `bun install --frozen-lockfile` installs the dependencies from the lockfile,
+  and `bun run build` compiles the binary."
+- :17 (about 22 words, semicolon splice): "Token: keep the default workflow token;
+  a personal token never matches its own comment, so every run adds a duplicate
+  comment."
+
+## F4 [Nit] — troubleshooting states the cause, not the repair
+
+:76 "Memory stop: a scan above REPO_GRAPH_MAX_RSS_MB stops the run and exits with
+code 4." does not say to raise the limit in the job env or narrow the scan. :82
+"Failed base checkout: the checkout error names the base sha, and the run stops
+before the scan." does not point back to the fetch-depth: 0 requirement at :13.
+The runtime memory message itself carries the remedy, so the gap is small.
+
+## Checks that pass
+
+- Guide facts match the code: Bun version 1.3.14, the marker constant, the 60000
+  cap, the 4096 limit, the cache key form, the five metric labels, the 10-minute
+  timeout, persist-credentials: false, and --no-compile-autoload-bunfig (DOC-3).
+- Troubleshooting: the exit codes 0, 1, 2, 4 are listed; the fork notice, the
+  1,000-comment cap, and the personal-token duplicate rule are actionable.
+- README: exactly one pointer line at README.md:5, starting with docs/ci-cd.md
+  (DOC-2); the pinned form is plain text, not a link.
+- Overclaim: the later-gate paragraph (:98) reports no live run; grep finds no
+  live claim outside it; the paragraph states plainly that no live run is reported.
+- Render: the eight pinned headings render; no tables, no code fences, no links, so
+  no broken links or anchors.
+- Minor wording observation, not a finding: :61 says "every changed node"; the
+  blastRadius dependents belong to changed files.
+
+## Commands and results
+
+- `git rev-parse HEAD` → 671a959e87f9110614127960e02416644a5ab24d.
+- pandoc -f gfm render + visible-text pass → the three broken values above.
+- grep coverage counts and link scan → F2 evidence; no links or images.
+- heavy-run `bun test graphing-tools/action-docs.test.ts` → 24 pass, 0 fail.
+- heavy-run `bun test` → 1635 pass, 7 skip, 0 fail, 48164 expect calls, 80 files.
+- `audit-result --role review-c-ux-api --file .../review-c-ux-api-671a959.json` → PASS: audit result is valid.
+- `role-gate --repo /home/daniebo/Desktop/repo-graph --role review-c-ux-api --track ci_cd_integration_20260528 --phase "Phase 4 — Docs, receipts, and gates" --baseline 70d15b71b28bc544efe1f054f9c7e72516e79a4b --result-file .../review-c-ux-api-671a959.json --log-file .../review-c-ux-api-671a959.log` → FAIL: audit status must be pass, got 'fail'; F1 ...
+
+## Verdict
+
+FAIL at 671a959. One blocker (F1, the render defect in three reference values) and
+three nits (F2 missing inputs/outputs reference, F3 style, F4 troubleshooting
+remedy). The guide's facts, the README pointer, and the no-overclaim posture are
+otherwise correct, and all tests pass.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 4 — Docs, receipts, and gates
+commits: none (audit only; audited HEAD 671a959; phase work c198b4a, 0b4fd81, 375b61f, 1345961, a979aef)
+tests_run: bun test graphing-tools/action-docs.test.ts = 24 pass, 0 fail; FULL bun test = 1635 pass, 7 skip, 0 fail; pandoc -f gfm render probe = three reference values broken; grep coverage and link scans; audit-result gate = PASS; role gate = FAIL (audit status fail, F1)
+files_changed: measure/runs/ci_cd_integration_20260528/review-c-ux-api-671a959.json, measure/runs/ci_cd_integration_20260528/review-c-ux-api-671a959.log
+plan_updates: none (audit only)
+known_failures: F1 blocker (docs/ci-cd.md:11, :38, :51 render invisible or mangled); F2 nit (no inputs or outputs reference); F3 nit (five ASD-STE100 lines); F4 nit (troubleshooting states the cause, not the repair)
+handoff: FAIL at 671a959. F1 [Blocker]: the Action reference, the Cache key, and the Marker render broken in the GFM render because the raw angle-bracket and HTML-comment text is parsed as tags and a comment; wrap the three values in backticks and adjust the two DOC-3 equality assertions (action-docs.test.ts:346, :364) or the labeledValue helper. F2 [Nit]: base-ref, working-directory, comment-on-pr and the three output names never appear in the guide. F3 [Nit]: the worst five ASD-STE100 lines are docs/ci-cd.md:88, :80, :47, :29, :17. F4 [Nit]: the memory-stop and failed-base-checkout entries state the cause but not the repair. The guide facts, the README pointer, and the later-gate posture are otherwise correct; the docs test and the full suite pass. Route parity does not apply. No browser review was needed.
+END_MEASURE_AGENT_RESULT

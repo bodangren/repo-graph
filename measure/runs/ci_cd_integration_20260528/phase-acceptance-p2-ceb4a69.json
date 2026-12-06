@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "role": "phase-acceptance",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 2 — Comment upsert and run logic",
+  "baseline_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "phase_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "role_base_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "audited_head_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "summary": "Phase 2 passes acceptance at ceb4a69. All 8 Phase 2 tasks are [x]. Each full sha resolves and equals its 7-character form. Focused tests give 56 pass. The Phase 1 files give 27 pass. EXISTING_SET gives 372 pass. FULL gives 1575 pass, 7 skip, 0 fail. typecheck, typecheck:compat, lint and doctor exit 0. The product diff holds only action-github.ts, action-run.ts and their two Red test files. diff.ts and the Phase 1 modules are unchanged. Only Red commits touched the two test files. Reviews A, B and C pass on this HEAD with the same phase base. The PM light lane waives adversarial testing and the UX browser review. The diff ref follows baseRef, not the base sha. The spec does not require otherwise, and Phase 3 can close it by passing the base sha as the base-ref input. PA2 records it as nonblocking.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "PA2 [Nit] phase-acceptance: graphing-tools/action-run.ts:63-69 and :206 pass baseRef (INPUT_BASE-REF, then GITHUB_BASE_REF, then event.baseSha) as the diff positional, while spec.md C2 line 44 and C3 step 6 line 92 name <base-sha> and the base DB is scanned at event.baseSha (Review A F4). The spec does not require otherwise: spec.md C1 line 21 calls the base-ref input the base ref for the diff, line 40 requires the GITHUB_BASE_REF fallback, and action-run.test.ts:438-447 and the strategy RA-1 and RUN-13 pin that chain. The deviation shows only when the input or GITHUB_BASE_REF holds a branch name that differs from the scanned base sha. Phase 3 can close it with no change to runAction: the action.yml entrypoint step sets env INPUT_BASE-REF from github.event.pull_request.base.sha (or the workflow passes base-ref with that value), so the diff positional equals the checkout sha, the scan sha and the cache-key sha. Route to the Phase 3 Red brief: add an AC row that pins this value in the entrypoint env and one that keeps the action.yml input default literal ${{ github.base_ref }} (AC-2). Rationale: a moved base branch, or a branch name that does not resolve in a pull_request checkout, gives a wrong diff or an exit 4 only if the wiring leaves the default.",
+    "PA3 [Nit] phase-acceptance: measure/tracks/ci_cd_integration_20260528/plan.md:62 (Red Phase 3 task) says 'build before the base scan with one binary path; cache path, scan output, and diff positional are the same base.db'. Spec.md C3 line 96 and strategy AC-4 to AC-6 put the base checkout, scan and diff inside the entrypoint, so the wording is loosely consistent but names no entrypoint step (Review A F6). Route to the Phase 3 Red brief: the orchestrator should word the Red task as 'build before the entrypoint call; cache path equals the base-db path that the entrypoint receives', and pin the workflow actions/checkout to the PR head. Rationale: the task line is the guard text that Red reads first.",
+    "PA4 [Nit] phase-acceptance: the nonblocking review items A-F3 to A-F8, B-F5 to B-F10 and C4 to C7 are open and routed by the orchestrator (tech-debt, Phase 3 Red brief, Phase 4 docs). measure/tech-debt.md:48 holds the ea416ab-round items A-F3, B-F5 and C4. measure/tracks/ci_cd_integration_20260528/test-strategy.md:309 holds the working-directory and setFailed Red brief notes only. The Bot-only identity (A-F5), the RunDeps obligations (A-F7: runCli dispatches git, the client maps user login and type, same base.db path and event shas) and F4/PA2 still need a line in the Phase 3 Red brief or tech-debt before Phase 3 Red starts. Rationale: an unrecorded item cannot reach the next role."
+  ],
+  "evidence": [
+    "Provenance: git rev-parse HEAD gives ceb4a692e754d1538877c15238aae7c1e68b2f38 at the start and at the end of the run. It equals role_base_sha and audited_head_sha. phase_base_sha 89c14e9 is an ancestor of HEAD (git merge-base --is-ancestor passes). git status shows only untracked files under measure/runs/ci_cd_integration_20260528/.",
+    "Scope: git diff 89c14e9..HEAD --name-status lists graphing-tools/action-github.ts, action-github.test.ts, action-run.ts, action-run.test.ts (all A), and M for measure/generated/architecture.json, measure/tech-debt.md and the track plan.md, spec.md, test-strategy.md, verify-notes.md. measure/tracks.md is unchanged. No tracked file outside the track scope changed.",
+    "Guard: git diff 89c14e9..HEAD --stat -- graphing-tools/diff.ts action-inputs.ts action-report.ts action-inputs.test.ts action-report.test.ts verify.ts contract.ts include.ts is empty. git diff --stat 89c14e9..HEAD -- graphing-tools/ lists only the four Phase 2 files (1654 insertions).",
+    "Red tests not edited by Green: git log 89c14e9..HEAD -- graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts lists only 6c6cc8e and c44af52, both Red commits. git diff 6c6cc8e..HEAD --stat on the two test files is empty. Green commits 26a2a4b (action-github.ts, action-run.ts) and 8710f4d (same two files) touch no test file. The verification commits bcdd9b3 and 799badb touch only verify-notes.md.",
+    "Plan tasks: all 8 Phase 2 tasks carry [x] with a full sha and a 7-character sha, and each pair names one commit: c44af52 (Red), 26a2a4b (Green), 6c6cc8e (Red fix round), 8710f4d (Green fix round), 799badb (fix round verification), bcdd9b3 (phase verification). Plan evidence commits 44e923a, 3fc063a, 29994a7, 1a27015 and dee94c1 all resolve. The 7-character markers were added in 1a27015, so PA1 of Phase 1 does not recur.",
+    "Tests: focused bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts gives 56 pass, 0 fail, 286 expect() calls, 2 files. Phase 1 files action-inputs.test.ts and action-report.test.ts give 27 pass, 0 fail, 275 expect() calls. EXISTING_SET (15 files of test-strategy.md section 2) gives 372 pass, 0 fail, 10663 expect() calls. FULL bun test gives 1575 pass, 7 skip, 0 fail, 47579 expect() calls, 78 files.",
+    "Static gates: bun run typecheck (tsc --noEmit), bun run typecheck:compat (tsc6 --noEmit), bun run lint (eslint graphing-tools/) and bun run doctor (includes generated docs freshness) each exit 0. bun run generate was not re-run because it rewrites a tracked artifact outside the acceptance write scope; doctor freshness covers the generated state.",
+    "A5 (false-claim text): plan.md and verify-notes.md claim 56 targeted, 372 EXISTING_SET and 1575 FULL with 7 skip and 0 fail at the current Green; each number equals the command result measured here. The earlier-state claims are consistent with arithmetic and the reviews: FULL 1556 at 26a2a4b equals 1519 plus 37 Red tests; 1575 equals 1556 plus 19 fix-round tests (56 minus 37). Review A reproduced the 36 pass and 20 fail Red state of 6c6cc8e against the ea416ab modules. I did not re-extract the c44af52 tests (0 pass, 37 fail): the shell denied git archive into scratch, so that claim rests on Review A and the arithmetic. No claim overstates a test exit.",
+    "A3 (digit-only count): grep for [0-9]+ and \\d+ in the two Phase 2 test files finds nothing. OUT-1 and OUT-2 compare exact decimal strings of the labeled totals, as Review A found.",
+    "A4 (vacuous pass): the Phase 2 diff adds no 'markers consistent' check. The tests load each module through a non-literal dynamic import and throw 'missing module: graphing-tools/<name>.ts' (action-github.test.ts:56-60, action-run.test.ts:166-180), so a missing module fails every test; Review A measured 0 pass and 56 fail on an absent-module copy. The two test files hold no skip, todo or only marker. The skip count stays 7.",
+    "A6 and A7 do not apply: the exact phase diff changes no contract test file, no banned-term filter and no tracks registry claim. measure/tracks.md is unchanged.",
+    "Offline rule: a grep of the four Phase 2 files finds no fetch call, no node:http or node:net import and no network client. The only two https:// hits are runUrl string fixtures at action-run.test.ts:1017 and :1021.",
+    "Spec C1, C3 and strategy section 9 and 9.1 (Phase 2 part): GH-1 to GH-8 cover pagination, update, create, marker prefix, first match, the Bot author rule and id-less rows. RUN-1 to RUN-17 cover the same-repo comment path, the fork skip with job summary (RUN-2, RUN-15, RUN-17), cache hit with no scan (RUN-3), cache miss with the base checkout, scan, head restore and diff in order (RUN-4, RUN-13), critical-path setFailed on a changed file or a dependent (RUN-6, RUN-7), no match (RUN-8), diff exit 1 as no impact (RUN-9), exit 4 failures (RUN-10, RUN-16), comment-on-pr false (RUN-11), the working directory (RUN-12) and SHA validation (RUN-14). OUT-1 to OUT-3 cover the outputs. action-run.ts:122-278 implements each branch; the exit codes 0, 1, 2 and 4 and the never-strict rule of spec C1 line 40 match.",
+    "Spec acceptance items for Phase 2: 'marker upsert, critical-path rule, fork detection, and the cache-miss path pass in bun test with a fake client and injected env' is met by the 56 passing tests; 'fail-on-impact: true calls setFailed with the matched paths' is met by RUN-6 and RUN-7 (message pinned by RA-14); 'bun test reports 0 failures' is met (1575 pass, 0 fail). The three live runner items and the full offline item stay unchecked in spec.md by design: they close in Phases 3 and 4 and are not claimed done here.",
+    "Base ref versus base sha (Review A F4): runAction passes baseRef to the diff (action-run.ts:206) where baseRef is INPUT_BASE-REF, else GITHUB_BASE_REF, else event.baseSha (action-run.ts:63-69). That deviates from spec.md C3 step 6 only when the input or GITHUB_BASE_REF is a branch name. The spec does not require otherwise, because spec.md C1 line 21 and line 40 and strategy RA-1 and RUN-13 pin the base-ref input and the GITHUB_BASE_REF fallback; the test at action-run.test.ts:438-447 pins the fallback. runDiff resolves any ref to a sha (diff.ts:414-417), so a base sha input works. Phase 3 closes it by setting INPUT_BASE-REF to github.event.pull_request.base.sha in the entrypoint step env (or the workflow base-ref input); runAction needs no change. Recorded as nonblocking PA2 for the Phase 3 Red brief.",
+    "Prerequisites: review-a-correctness-ceb4a69.json, review-b-security-ceb4a69.json and review-c-ux-api-ceb4a69.json each hold status pass, empty blocking_findings, empty violation arrays and retry_recommendation none. Each has audited_head_sha ceb4a692e754d1538877c15238aae7c1e68b2f38 and phase_base_sha 89c14e91372211ed1664def903e481b4e6d7c68f. No commit lies between the review HEAD and the audited HEAD, so no test-only commit exception is used. The reviews at ea416ab failed and are superseded; the fix round 6c6cc8e and 8710f4d answered them and the re-review passed.",
+    "Light lane: metadata.json holds lane light, and test-strategy.md section 9 states adversarial testing and the browser review are waived. No adversarial result and no UX browser result exist. Both are not applicable by the PM light-lane rule. No human-gated task exists in Phase 2.",
+    "Round count: Phase 2 used one fix round (6c6cc8e, 3fc063a, 8710f4d, 29994a7); the re-review at ceb4a69 passed with no blocker, so the light-lane limit of one fix round holds and no late-finding call is needed.",
+    "Write scope: the only files this role wrote are measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.json and phase-acceptance-p2-ceb4a69.log. No product, test, plan or registry file was edited and no commit was made."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git log --oneline -15",
+    "git diff 89c14e9..HEAD --stat -- graphing-tools/; git diff 89c14e9..HEAD --stat -- graphing-tools/diff.ts graphing-tools/action-inputs.ts graphing-tools/action-report.ts graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts graphing-tools/verify.ts graphing-tools/contract.ts graphing-tools/include.ts; git diff 89c14e9..HEAD --name-status",
+    "git log --format='%h %H %an %s' 89c14e9..HEAD -- graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts; git log 89c14e9..HEAD -- graphing-tools/action-github.ts graphing-tools/action-run.ts; git diff 6c6cc8e..HEAD --stat -- graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts; git merge-base --is-ancestor 89c14e9 HEAD",
+    "for each cited sha in plan.md: git rev-parse --verify --quiet <sha>^{commit}, and a full-versus-short equality check for six pairs; git show --stat for c44af52, 26a2a4b, 6c6cc8e, 8710f4d, bcdd9b3, 799badb",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-docs.test.ts graphing-tools/contract.test.ts graphing-tools/cli.test.ts graphing-tools/repo-graph.test.ts graphing-tools/benchmark-cli.test.ts graphing-tools/verify.test.ts graphing-tools/verify-remediation.test.ts graphing-tools/verify-type-coverage.test.ts graphing-tools/include.test.ts graphing-tools/paths.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run typecheck && bun run typecheck:compat && bun run lint && bun run doctor\"",
+    "grep for it/test/describe skip, todo, only and for network calls in the four Phase 2 files; grep for [0-9]+ and \\d+ in the two test files",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role phase-acceptance --file measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track ci_cd_integration_20260528 --phase \"Phase 2 — Comment upsert and run logic\" --baseline 89c14e91372211ed1664def903e481b4e6d7c68f --result-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.json --log-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.json",
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "adversarial_testing": "not_applicable: PM light lane decision (metadata.json lane=light; test-strategy.md section 9 waives adversarial testing for Phase 2)",
+  "ux_browser_review": "not_applicable: PM light lane decision (metadata.json lane=light; test-strategy.md section 9 waives the browser review for Phase 2)",
+  "prerequisite_results": [
+    {
+      "role": "review-a-correctness",
+      "path": "measure/runs/ci_cd_integration_20260528/review-a-correctness-ceb4a69.json",
+      "status": "pass",
+      "audited_head_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38"
+    },
+    {
+      "role": "review-b-security",
+      "path": "measure/runs/ci_cd_integration_20260528/review-b-security-ceb4a69.json",
+      "status": "pass",
+      "audited_head_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38"
+    },
+    {
+      "role": "review-c-ux-api",
+      "path": "measure/runs/ci_cd_integration_20260528/review-c-ux-api-ceb4a69.json",
+      "status": "pass",
+      "audited_head_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38"
+    }
+  ],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "claude-agent/sonnet#xhigh",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "graphing-tools/action-run.ts:122-278 implements the base checkout, scan, head restore, diff, upsert, fork guard and exit codes 0, 1, 2 and 4, and 56 targeted tests pass; the diff ref follows baseRef instead of the base sha (PA2), which Phase 3 wiring closes."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 4,
+      "evidence": "action-run.test.ts:166-180 and action-github.test.ts:56-60 fail every test when a module is absent, and Review A killed 25 of 25 mutations MU13 to MU35, but I did not re-run the mutants or re-extract the c44af52 Red state."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff 89c14e9..HEAD --stat -- graphing-tools/ lists only the four Phase 2 files, and diff.ts, action-inputs.ts and action-report.ts are unchanged."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Focused 56, Phase 1 27, EXISTING_SET 372 and FULL 1575 pass with 7 skip and 0 fail, each gate exits 0, and every number matches plan.md and verify-notes.md."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 5,
+      "evidence": "Its F4 base-ref finding re-checked at action-run.ts:63-69 and :206, and its 56, 372 and 1575 counts match my runs."
+    },
+    {
+      "reviewer_role": "review-b",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its pass with empty blocking_findings fits my counts and the guard checks; I did not re-run its real-git probes or fuzz."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "opencode/deepseek-v4.1-flash#high",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its pass fits my 56 and 1575 counts and the exit-code table in action-run.ts; I did not re-run its UX probes."
+    }
+  ]
+}

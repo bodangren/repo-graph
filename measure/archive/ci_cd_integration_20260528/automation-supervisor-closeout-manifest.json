@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "track_id": "ci_cd_integration_20260528",
+  "closeout_date": "2026-12-07",
+  "status": "done",
+  "lane": "light",
+  "baseline_sha": "c2fbb6fdd788c3e94ba320eaff7a56097a59d617",
+  "pre_closeout_head_sha": "94dd53dc1f172a21c34488380f564be1871120a3",
+  "final_acceptance": {
+    "status": "pass",
+    "file": "measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.json",
+    "log": "measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.log",
+    "audited_head_sha": "94dd53dc1f172a21c34488380f564be1871120a3",
+    "evidence": "The result summary records a pass at 94dd53dc1f172a21c34488380f564be1871120a3. The file name records the same short head. The audited head equals the pre-closeout head."
+  },
+  "phase_acceptance": {
+    "phase_1": "pass — measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.json, audited_head_sha 89c14e91372211ed1664def903e481b4e6d7c68f",
+    "phase_2": "pass — measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.json, audited_head_sha ceb4a692e754d1538877c15238aae7c1e68b2f38",
+    "phase_3": "pass — measure/runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.json, audited_head_sha 70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+    "phase_4": "pass — measure/runs/ci_cd_integration_20260528/phase-acceptance-p4-17d257d.json, audited_head_sha 17d257d53bac5e03534925a530f8899fad0b5e3a"
+  },
+  "record_only_commits_after_phase_4_acceptance": {
+    "commits": [
+      "4b1b6e8 — plan wording fix and two tech-debt rows",
+      "94dd53d — generated artifact refresh"
+    ],
+    "evidence": "Final acceptance FA1 records the file-level audit of these two commits. The registry note in measure/tracks.md states this basis."
+  },
+  "open_items": {
+    "r4_live_runner_receipt": "open — [b] Task in the archived plan.md, owner deferred:public. The task needs a pushed GitHub remote. No document claims R4 done.",
+    "run_12_safe_child_cwd": "open — the 2026-12-06 row in measure/tech-debt.md stays open. The fix must land before anyone outside our repositories uses the Action. No document claims the fix done."
+  },
+  "adversarial_testing": {
+    "status": "not_run",
+    "evidence": "The track ran in the light lane. Metadata lane is light. Final acceptance records not_applicable for adversarial testing. The registry note claims no adversarial pass."
+  },
+  "a9_archived_track_refs": {
+    "pre_move_grep": "grep -rn measure/tracks/ci_cd_integration_20260528 over graphing-tools/, .github/, and docs/ gave no hit. A repo-wide grep outside measure/runs/ and the track folder gave no hit.",
+    "post_move_fix": "none needed — no live test or script names the old track path. No test file changed at closeout.",
+    "post_move_test": "pass — bun test through heavy-run after the move exits 0. No check failed because of the move. No test file changed."
+  },
+  "interphase_checks": {
+    "plan_closeout_feedback": "pass — no feedback for the archived plan. The [b] R4 line stays visible in Phase 4 with (deferred:public).",
+    "closeout": "pass — exit 0, PASS: closeout checks passed, with INFO: light lane, no final acceptance",
+    "doctor": "pass — exit 0, Doctor passed"
+  },
+  "anti_pattern_checks": {
+    "A5_false_claim_text": "clean — final acceptance judged A5 clean at the pre-closeout head. Closeout added no pass claim to the plan.",
+    "A6_registry_overstatement": "clean — the registry note states the light lane, the record-only commits, and the two open items. It claims no adversarial pass and no test count."
+  },
+  "commands": [
+    "git rev-parse HEAD at start — 94dd53dc1f172a21c34488380f564be1871120a3, the final acceptance audited head",
+    "git mv measure/tracks/ci_cd_integration_20260528 measure/archive/ci_cd_integration_20260528 — exit 0",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch bun run generate — exit 0",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py closeout --repo /home/daniebo/Desktop/repo-graph --track ci_cd_integration_20260528 — exit 0, PASS: closeout checks passed",
+    "bun run doctor — exit 0, Doctor passed, on the staged tree before the archive commit",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\" after the archive move — exit 0. See measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.log for the final acceptance run at the same code head."
+  ],
+  "retained_evidence": [
+    "measure/archive/ci_cd_integration_20260528/plan.md",
+    "measure/archive/ci_cd_integration_20260528/spec.md",
+    "measure/archive/ci_cd_integration_20260528/test-strategy.md",
+    "measure/archive/ci_cd_integration_20260528/verify-notes.md",
+    "measure/archive/ci_cd_integration_20260528/metadata.json",
+    "measure/archive/ci_cd_integration_20260528/automation-supervisor-closeout-manifest.json",
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-p1-89c14e9.json",
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-p2-ceb4a69.json",
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.json",
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-p4-17d257d.json",
+    "measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.json",
+    "measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.log",
+    "measure/runs/ci_cd_integration_20260528/closeout-94dd53d.json",
+    "measure/runs/ci_cd_integration_20260528/closeout-94dd53d.log"
+  ],
+  "artifact_cleanup": "None deleted. The brief named no artifact for deletion. The run folder joins the archive commit in full. The probe-bunfig folder is 100 KiB, so the brief exception for a large scratch folder did not trigger. Nothing was left out of measure/runs/ci_cd_integration_20260528/.",
+  "lessons_learned": "No new lesson was added at closeout. The RUN-12 row in measure/tech-debt.md stays open and unchanged in meaning.",
+  "commits": [
+    "94dd53d — measure(generated): refresh architecture.json (the pre-closeout head)"
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 1 — Action core: inputs and report",
+  "baseline_sha": "c2fbb6fdd788c3e94ba320eaff7a56097a59d617",
+  "role_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "phase_base_sha": "c2fbb6fdd788c3e94ba320eaff7a56097a59d617",
+  "audited_head_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "contract_applicability": {
+    "applies": true,
+    "reason": "Phase 1 ships the Action input contract (six inputs, defaults, boolean forms, the critical-path matcher) and the Markdown PR-comment body that a reviewer reads on GitHub. The phase diff c2fbb6f..89c14e9 adds only graphing-tools/action-inputs.ts and graphing-tools/action-report.ts plus their tests and measure records. No HTTP route exists, so route parity does not apply and I file no route finding.",
+    "path_evidence": [
+      "graphing-tools/action-inputs.ts:11-18 the six hyphenated INPUT_ keys; :20-26 the usage error text; :30-51 the tokenizer; :53-84 the matcher with the star seed at :60-62; :94-111 the input parse and the critical-path split",
+      "graphing-tools/action-report.ts:26-29 marker, headings, cap; :43-69 the neutralising helpers; :86-95 the file and warning rows; :146-159 the details block, the warning rows and the notice; :214-245 the outputs and the body",
+      "measure/tracks/ci_cd_integration_20260528/spec.md:17-40 the input and output tables; :42-71 the report format and the neutralising rules; :123-130 the acceptance rows",
+      "measure/tracks/ci_cd_integration_20260528/test-strategy.md:130-141 the matcher and input pins; :177-200 the Phase 1 rows IN-1 to IN-7 and RP-1 to RP-17; :211-217 the round-2 rows IN-8, RP-18 and RP-19"
+    ]
+  },
+  "status": "pass",
+  "summary": "PASS at 89c14e9 after the second fix round. The round closes the three routed items: the leading star matches at position zero through the real parseActionInputs and matchesCriticalPath with comma, newline and padded lists; a warning that holds a pipe stays one list item and the details table keeps four columns in pandoc GFM; the truncation notice is its own paragraph. The focused run gives 27 pass and 0 fail; the full run gives 1519 pass, 7 skip, 0 fail; typecheck and lint exit 0. One late cosmetic Nit remains: a warning that holds a path and a pipe renders a visible backslash before the pipe inside its code span. It does not hide a wrong result, so the Late-finding stop rule sends it to measure/tech-debt.md and it does not block the gate. The gate command prints `PASS: audit result is valid`.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "ux_applicability": "not_applicable",
+  "webbridge_status": "not_run",
+  "webbridge_evidence": {
+    "screenshots": [],
+    "accessibility_snapshots": [],
+    "interactions": []
+  },
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "C4 [Nit] review-c: A warning that holds a path and a pipe shows a visible backslash inside its code span. `warningRow` at graphing-tools/action-report.ts:91-95 passes `tableCell: true` to `neutralise`, and `neutralise` at graphing-tools/action-report.ts:64, :68 escapes every `|` as `\\|`. The warning is a list item after the table, not a table cell, so the escape is not needed. In the `hasPathOrUrl` branch the text is a code span, and GFM does not process backslash escapes inside a code span, so the raw `\\|` stays. Proof: probe7 writes the shipped stale-file warning for a pipe path; `pandoc -f gfm -t html` renders `<code>Diff stale file a\\|b.ts; ... /a\\|b.ts'.</code>` with the backslash present, while the same file row renders `<code>a|b.ts</code>` without it. RP-18 at graphing-tools/action-report.test.ts pins the escaped form, so this is a deliberate Green choice, not an accident. Rationale: the escape is only required in a table cell, and GFM shows a stray backslash here. This is a late finding in round 3. It does not meet the wrong-result exception: the file name stays readable and no wrong result is hidden. Route to measure/tech-debt.md, not Green."
+  ],
+  "evidence": [
+    "E1 Provenance: `git rev-parse HEAD` = 89c14e91372211ed1664def903e481b4e6d7c68f = role_base_sha = audited_head_sha at the start and at the end. phase_base_sha = baseline_sha = c2fbb6fdd788c3e94ba320eaff7a56097a59d617. `git status --porcelain` lists no tracked change and only my untracked files under measure/runs/. `git diff c2fbb6f..89c14e9 --name-status` adds graphing-tools/action-inputs.ts, action-inputs.test.ts, action-report.ts, action-report.test.ts and measure records; graphing-tools/diff.ts and verify.ts are unchanged.",
+    "C1 withdrawn: the leading-star matcher now matches at position zero. graphing-tools/action-inputs.ts:60-62 seeds `current[0] = previous[0]` for the `star` token. probe8 drives the real `parseActionInputs` then `matchesCriticalPath`: `critical-paths: \" *.ts , src/api/**/*.ts ,, **/index.ts \"` gives `[\"*.ts\",\"src/api/**/*.ts\",\"**/index.ts\"]`; `critical-paths: \"*.tsx\\n  src/**/router.ts\\r\\n\\nApp.tsx\"` gives `[\"*.tsx\",\"src/**/router.ts\",\"App.tsx\"]`; `*.ts` matches `a.ts` and `index.ts` but not `src/a.ts`; `*` matches `a.ts` and `README.md` but not `src/a.ts`; `**/*.ts` matches `a.ts`, `src/a.ts` and `src/x/y.ts`; `./*.ts` matches `./a.ts`; `src\\*.ts` matches `src\\a.ts`. All 31 probe8 checks pass with failures=0. probe6 compares the pre-fix matcher at 27a74b2 with the HEAD matcher over 54 pairs: differences=0. IN-8 also runs a naive recursive differential over more than 2000 pattern/path pairs and passes.",
+    "C2 withdrawn: a warning that holds a pipe no longer breaks the details table. `warningRow` at graphing-tools/action-report.ts:94 escapes the pipe, and the warning stays a `- ` list item. probe7 writes the shipped stale-file warning for `a|b.ts`; `pandoc -f gfm -t html pipe-warning.md` renders the details table with a 4-column header and a file row whose `a|b.ts` is one `<td><code>a|b.ts</code></td>`, then a separate `<ul>` with one `<li>`. The warning is not a table row. RP-18 also checks that every table line has five cell separators and every non-table line has no unescaped pipe.",
+    "C3 withdrawn: the truncation notice is its own paragraph. `assembleBody` at graphing-tools/action-report.ts:157 inserts a blank line before the notice (`[...rows, \"\", notice]`). probe3 builds trunc-1200.md and trunc-5000.md; `pandoc -f gfm -t html` renders `<p><em>Report truncated; see the run log: <a href=...>` as a sibling of the table and the warning list, not inside the last `<li>`. RP-19 passes and the body still fits maxLength.",
+    "C4 late Nit: probe7 plus `pandoc -f gfm -t html` renders the warning as `<li><code>Diff stale file a\\|b.ts; ... /a\\|b.ts'.</code></li>` with a visible backslash, because GFM does not process the escape inside a code span. The file row for the same path renders `<code>a|b.ts</code>` without the backslash. This is the only new item and it does not block.",
+    "E6 Inputs and outputs: IN-1 to IN-8 pass. The six hyphenated keys map; the defaults are `baseRef \"\"`, `workingDirectory \".\"`, `githubToken \"\"`, `commentOnPr true`, `failOnImpact false`, `criticalPaths []`; `GITHUB_BASE_REF` fills baseRef; `yes`, `1` and `TRUE!` throw `Usage: comment-on-pr must be true or false.`; ` TRUE ` parses. probe1 gives outputs `{\"nodesChanged\":\"5\",\"edgesChanged\":\"7\"}` for the modified case, `{\"nodesChanged\":\"0\",\"edgesChanged\":\"0\"}` for the clean case, and `{\"nodesChanged\":\"unknown\",\"edgesChanged\":\"unknown\"}` for the all-null case.",
+    "E7 Cap and layout: probe1 gives body lengths 681 for modified, 322 for clean, 536 for all-null, 22791 for the 200-file case. probe2 gives 91 at maxLength 200 and 300, 388 at 400, 472 at 500, 776 at 800, 1196 at 1200, 1984 at 2000 and 4976 at 5000; the marker stays first and the notice appears in every truncated case.",
+    "E8 Tests: TMPDIR=<scratch>/tmp through heavy-run.sh, `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts` gives 27 pass, 0 fail, 275 expect() calls, 2 files. `bun test` gives 1519 pass, 7 skip, 0 fail, 47285 expect() calls, 76 files. `bun run typecheck` and `bun run lint` exit 0.",
+    "E9 Gate: `python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-89c14e9.json` prints `PASS: audit result is valid` and exits 0. The script help gives only `--role` and `--file` for this command.",
+    "E10 Scratch and tooling: S=/home/daniebo/.cache/repo-graph-scratch/review-c-p1-89c14e9 with TMPDIR=$S/tmp. Every bun run went through heavy-run.sh with HEAVY_MEMORY_MAX=4G and CI=true. I used no shell redirection and no tee, never ran opencode or openchamber, ran no repo-graph scan on the Reading Advantage monorepo, and wrote no repo file outside measure/runs/ci_cd_integration_20260528/."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git diff c2fbb6f..89c14e9 --name-status; git diff 5371133..HEAD --stat -- graphing-tools/",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-89c14e9-tools/probe8.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe6.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe7.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe3.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe1.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-c-5371133-tools/probe2.ts\"",
+    "pandoc -f gfm -t html /home/daniebo/.cache/repo-graph-scratch/review-c-p1-5371133/out/pipe-warning.md",
+    "pandoc -f gfm -t html /home/daniebo/.cache/repo-graph-scratch/review-c-p1-5371133/out/trunc-1200.md",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run typecheck && bun run lint\"",
+    "TMPDIR=$S/tmp HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test\"",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-89c14e9.json"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-89c14e9.json",
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-89c14e9.log",
+    "measure/runs/ci_cd_integration_20260528/review-c-89c14e9-tools/probe8.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 5,
+      "evidence": "The matcher matches leading-star globs through parseActionInputs (probe8 31/31 checks) and agrees with the pre-fix matcher on 54 pairs (probe6 differences=0); the pipe warning stays one item and the notice is its own paragraph (pandoc on pipe-warning.md and trunc-1200.md); the outputs and cap hold (probe1, probe2)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "IN-8 pins exact leading-star pairs plus a naive recursive differential over more than 2000 pattern/path pairs, RP-18 pins five table columns and no unescaped pipe, and RP-19 pins the blank line before the notice; fresh `bun test` gives 27 pass, 0 fail."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff c2fbb6f..89c14e9 --name-status lists only graphing-tools/action-inputs.ts, action-inputs.test.ts, action-report.ts, action-report.test.ts and measure records; graphing-tools/diff.ts and verify.ts stay unchanged."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim has a command result or a file line: the probe8 table, the probe6 54-pair table, the pandoc renders, the 27-test and 1519-test runs, and the gate PASS."
+    }
+  ]
+}

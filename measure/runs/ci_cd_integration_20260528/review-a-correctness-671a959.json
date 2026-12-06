@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "summary": "Phase 4 review at 671a959. The guide matches the code and the YAML on every statement probed (12 independent checks: cache key form, comment cap 60000, memory limit 4096, marker, bun-version 1.3.14, the 10-page by 100 comment list cap, the four exit codes, save-after-scan on a miss, the workflow template substance, the fork rule, the 10-minute timeout, the token rule). Mutations MU42 to MU44 and MU92 to MU96 on a scratch copy of the real files: 8 killed, 0 survived, each on the named DOC test. Gates: targeted 24 pass 0 fail, FULL 1635 pass 7 skip 0 fail, typecheck, compat typecheck, lint, and build pass. Receipts reproduced: R1 coverage 100.00/100.00/100.00/95.19 for the four action modules (entry.ts 68.65 outside the list), R2 5000 files scanned to 15000 nodes and 19948 edges exit 0, R3 build exit 0 with --version 0.1.0, a small scan exit 0, and a small diff exit 0 with JSON totals. The installed binary at ~/.local/bin/repo-graph equals the built bin/repo-graph (sha256 3fa60f8d...) and runs. The Phase 1 to 3 product files are unchanged since 70d15b7. R4 stays an open later gate and the guide claims no live run. Two nonblocking Nits: the guide never documents the six inputs (a consumer-set base-ref has no effect and the guide never says so; working-directory is never mentioned), and the docs tests have named weak spots (a finite live-claim pattern list, prose never checked against the labeled values, two near-vacuous section checks, and the inputs and outputs unpinned).",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "F1 [Nit] review-a: the guide never documents the six inputs. It never says a consumer-set base-ref has no effect: the entry step always sets INPUT_BASE-REF from github.event.pull_request.base.sha (action.yml:72), so the base-ref input documented in action.yml and in spec C1 line 21 never reaches the entrypoint, and the guide is silent. The guide also never mentions the working-directory input. Probe review-a-probe-docs-671a959.ts: 'base-ref mentioned in the guide: false; working-directory mentioned: false'. Rationale: the guide is the only user path (test-strategy.md section 11), and a consumer who sets either input gets no guidance.",
+    "F2 [Nit] review-a: the docs tests leave four weak spots. (a) DOC-4's live-claim list is three patterns (verified on, runs in 2 minutes, posted on PR), so a paraphrased live claim such as 'tested on a real GitHub runner' passes. (b) DOC-3 reads the first document-wide labeled line (labeledValue, action-docs.test.ts:137) and never checks the prose against the labeled value, so a contradiction between the labeled line and the prose passes. (c) The DOC-1 section checks for Security posture and Verification status assert only a non-empty body: my MU94 run removed the Later gate line, left a blank-only body, and DOC-1 still passed (only DOC-4 failed). (d) The six inputs and the three outputs are unpinned, so an invented input or a wrong default passes. Rationale: a wrong guide can still pass the 24 tests in these four shapes; the mutations prove the pinned shapes die."
+  ],
+  "evidence": [
+    "HEAD: git rev-parse HEAD = 671a959e87f9110614127960e02416644a5ab24d, equals the audited head.",
+    "Targeted gate: bun test graphing-tools/action-docs.test.ts through heavy-run: 24 pass, 0 fail, 382 expect() calls, exit 0 (matches the plan claim).",
+    "FULL gate with coverage: bun test --coverage through heavy-run: 1635 pass, 7 skip, 0 fail, 48158 expect() calls, 80 files, exit 0 (matches the plan and verify-notes claim; A5 verified).",
+    "R1 coverage reproduced: action-inputs.ts 100.00, action-report.ts 100.00, action-github.ts 100.00, action-run.ts 95.19 (uncovered lines 157,181,188,191,197,200,209,223, exactly the verify-notes list); entry.ts 68.65 outside the receipt list; all four receipt modules above the 80 percent advisory.",
+    "R2 reproduced: REPO_GRAPH_MAX_RSS_MB=4096 bin/repo-graph scan p4-r2-fixture: 5000 .ts files, 15000 nodes, 19948 edges, exit 0 (the verify-notes numbers exactly; internal scan 6408 ms on a loaded host, under the 2-minute advisory).",
+    "R3 reproduced: bun run build exit 0; bin/repo-graph --version prints 0.1.0; a small scan exits 0; a small diff against a scratch git repository exits 0 with a JSON object that holds totals (probe review-a-probe-r3-671a959.ts).",
+    "Installed binary: sha256 of ~/.local/bin/repo-graph equals the built bin/repo-graph, 3fa60f8ddd35ab67e4350bcab6e0d2365b4739ae1a71efdd929123a6eccbd2c2 (the verify-notes value), and --version prints 0.1.0.",
+    "Unchanged check: git diff --stat 70d15b7..HEAD for action-inputs.ts, action-report.ts, action-github.ts, action-run.ts, diff.ts, action.yml, entry.ts, and repo-graph.yml is empty.",
+    "Mutation rerun on a scratch copy of the real files (/home/daniebo/.cache/repo-graph-scratch/review-a-p3): MU42a (cache section removed) fails DOC-1 and DOC-3; MU42b (README pointer removed) fails DOC-2; MU43 (4096 to 8192) fails DOC-3; MU44 (Verified on Windows and macOS) fails DOC-4; MU92 (security section removed) fails DOC-1 and DOC-5; MU93 (sha pin removed) fails DOC-1 and DOC-6; MU94 (later gate line removed) fails DOC-4; MU95 (never-execute claim) fails DOC-5; MU96 (posted on PR claim) fails DOC-4. 8 mutations, 0 survivors.",
+    "Doc-claim probe (review-a-probe-docs-671a959.ts): 12 PASS lines. Cache key repo-graph-<os>-<base-sha> equals action.yml; Comment cap 60000 characters equals action-report.ts DEFAULT_MAX_LENGTH; Memory limit 4096 MiB equals the workflow REPO_GRAPH_MAX_RSS_MB; Marker equals the MARKER constant; Bun version 1.3.14 equals the action.yml pin; the comment list cap matches MAX_PAGES 10 and COMMENTS_PER_PAGE 100; the exit codes line holds 0, 1, 2, 4; the save step runs after the entry with the miss-only condition; the workflow template holds the trigger, permissions, timeout, checkout, and the action call; the fork rule matches the run module; the 10-minute stop matches timeout-minutes 10.",
+    "Guide read-through: every statement checked matches the code or the YAML, including the token rule (a personal token never matches its own Bot comment), the n/a-is-unknown rule, the failed-base-checkout shape, the trusted same-repo posture, the .env residual with the /TOKEN/i scrub, persist-credentials: false, and --no-compile-autoload-bunfig. The guide holds no sample snippet; it points at .github/workflows/repo-graph.yml, whose substance my probe confirms.",
+    "R4 not claimed: the guide holds the later-gate paragraph (line 98) and no live claim; my DOC-4 probe patterns and the verify-notes grep agree.",
+    "bun run typecheck and bun run typecheck:compat: exit 0. bun run lint: exit 0 with the documented entry.ts ignored-file warning. bun run build: exit 0."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "git diff --stat 70d15b71b28bc544efe1f054f9c7e72516e79a4b..HEAD",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-docs.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run typecheck && bun run typecheck:compat && bun run lint\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test --coverage\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run build && bun measure/runs/ci_cd_integration_20260528/review-a-probe-r3-671a959.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-a-probe-docs-671a959.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"REPO_GRAPH_MAX_RSS_MB=4096 /home/daniebo/Desktop/repo-graph/bin/repo-graph scan /home/daniebo/.cache/repo-graph-scratch/p4-r2-fixture /home/daniebo/.cache/repo-graph-scratch/review-a-p3/r2-rerun.db\"",
+    "python3 measure/runs/ci_cd_integration_20260528/review-a-mutations-671a959.py"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-a-correctness-671a959.json",
+    "measure/runs/ci_cd_integration_20260528/review-a-correctness-671a959.log",
+    "measure/runs/ci_cd_integration_20260528/review-a-mutations-671a959.py",
+    "measure/runs/ci_cd_integration_20260528/review-a-probe-docs-671a959.ts",
+    "measure/runs/ci_cd_integration_20260528/review-a-probe-r3-671a959.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "role": "review-a",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 4 — Docs, receipts, and gates",
+  "baseline_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "audited_head_sha": "671a959e87f9110614127960e02416644a5ab24d",
+  "route": "kimi-code-plan-cn/kimi-for-coding",
+  "ratings": [
+    {"axis": "correctness", "score": 4, "evidence": "Every probed statement matches the code or the YAML (12 PASS lines in review-a-probe-docs-671a959.ts); the gap is omission: the guide never documents the six inputs (F1)."},
+    {"axis": "test_meaning", "score": 4, "evidence": "All 8 mutations die on the named DOC tests, and DOC-3 compares labeled values against the code; the four weak spots in F2 leave room for a wrong guide."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff --stat 70d15b7..HEAD holds only docs/ci-cd.md, the README pointer, the test, and measure records; the Phase 1 to 3 product files are unchanged."},
+    {"axis": "evidence_quality", "score": 5, "evidence": "Every claim has a command result from my own reruns: gates, 8 mutations, 12 doc probes, R1 coverage, the R2 scan, the R3 build-scan-diff, and the installed-binary sha256."}
+  ]
+}

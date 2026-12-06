@@ -93,6 +93,12 @@ This file tracks all major tracks for the project.
   *Graph Visualization Export (DOT & HTML) — export knowledge graph to Graphviz DOT and a self-contained interactive HTML page*
   *Closed 2026-12-05. Final acceptance passed at `3afdbd0` (audited head equals the pre-closeout head). Phase acceptance passed at `f8eb048` for Phase 1, `1d63224` for Phase 2, and `e4738e1` for Phase 3. The track ran in the PM light lane (2026-12-03), so no adversarial round and no UX browser review ran. Phase 3 needed a second fix round beyond the light-lane cap (reported to the PM). Open nonblocking findings stay in the tech-debt.md rows of 2026-12-03 and 2026-12-04.*
 
+- [x] **Track: CI/CD Integration — GitHub Action (ci_cd_integration_20260528)**
+  *Link: [./archive/ci_cd_integration_20260528/](./archive/ci_cd_integration_20260528/)*
+  *CI/CD Integration — GitHub Action that reuses the shipped repo-graph diff against the base ref and comments a dependency impact report on PRs*
+  *Closed 2026-12-07. Final acceptance passed at 94dd53d. Phase acceptance passed at 89c14e9, ceb4a69, 70d15b7, and 17d257d. The two commits after Phase 4 acceptance, 4b1b6e8 and 94dd53d, are record-only. They hold a plan wording fix, two tech-debt rows, and the generated artifact.*
+  *The track ran in the light lane, so no adversarial round ran. R4 stays open as deferred:public in the archived plan. The RUN-12 safe child working directory stays open in measure/tech-debt.md. Evidence sits in measure/runs/ci_cd_integration_20260528/final-acceptance-94dd53d.log.*
+
 ## Superseded Tracks
 
 - [x] **Track: Binary & Scanner Unification** — *superseded before implementation on 2026-07-15*
@@ -101,8 +107,7 @@ This file tracks all major tracks for the project.
 
 ## In Progress
 
-- [~] **Track: CI/CD Integration — GitHub Action**
-  *Link: [./tracks/ci_cd_integration_20260528/](./tracks/ci_cd_integration_20260528/)* — Create a GitHub Action that runs `repo-graph scan` on PRs, generates a dependency impact report, and comments the report on the PR.
+_No track is in progress._
 
 ## Upcoming Tracks
 

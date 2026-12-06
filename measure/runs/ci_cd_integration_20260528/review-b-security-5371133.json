@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "role": "review-b",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 1 — Action core: inputs and report",
+  "role_base_sha": "537113358d36bd7e38ec649e8d34628f92a42261",
+  "baseline_sha": "537113358d36bd7e38ec649e8d34628f92a42261",
+  "phase_base_sha": "c2fbb6fdd788c3e94ba320eaff7a56097a59d617",
+  "audited_head_sha": "537113358d36bd7e38ec649e8d34628f92a42261",
+  "security_applicability": "applicable",
+  "status": "fail",
+  "summary": "The Phase 1 fix round resolves the report blockers: under pandoc -f gfm the hostile paths and warnings render inert (one comment, one details block, no live tag, link, image or mention), controls become visible escapes, and the prior ReDoS case drops from 2577 ms to 0.5 to 6.1 ms. One blocker remains: the new iterative glob matcher never seeds position zero for the star token, so `*.ts` does not match `a.ts` and `**/*.ts` does not match a root-level file; the fail-on-impact gate can silently not fire. F5, F7 and F10 stay as nits.",
+  "retry_recommendation": "escalate_human",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "blocking_findings": [
+    "F11 [Blocker] review-b: The DP matcher never sets `current[0] = previous[0]` for the `star` token (graphing-tools/action-inputs.ts:68-70), so a `*` that must match zero characters at the start of a path fails. Probe review-b-probe-glob2-r2.ts: `matchesCriticalPath(\"a.ts\", [\"*.ts\"])` is false (the pre-fix regex matcher gives true), `matchesCriticalPath(\"a.ts\", [\"**/*.ts\"])` is false, `matchesCriticalPath(\"readme.md\", [\"*.md\"])` is false, and `matchesCriticalPath(\"a.ts\", [\"*\"])` is false; a 50000-trial differential fuzz against the old matcher finds 1082 differences, every one a leading-star false negative. IN-5 (graphing-tools/action-inputs.test.ts:105-117) has no root-level `*.ts` match case, so the focused run stays green. Rationale: the fail-on-impact gate misses a root-level critical file under a common `*.ts` or `**/*.ts` pattern, so a PR that touches a critical file can pass without `setFailed`; this is a defect in the lines that the fix round changed (the regex-to-DP rewrite in 4b96724). Fix direction: seed `current[0] = previous[0]` for the star token and add the root-level cases to IN-5. Review A N3 reports the same defect."
+  ],
+  "nonblocking_findings": [
+    "F5 [Nit] review-b: Zero-width and bidi controls still pass through `escapeControls` and `neutralise` (graphing-tools/action-report.ts:43-47 and :59-69), and U+2028/U+2029 pass through too. Probe review-b-probe-hostile-r2.ts gives `ZERO_WIDTH_U200B true`, `BIDI_U202E true`, and pandoc keeps a raw U+2028 inside one `<code>` element. Rationale: a path can spoof its display (Trojan Source style) or visually split a name, but no content is injected and no table structure breaks. Fix direction: replace U+200B-200F, U+202A-202E, U+2066-2069, U+2028 and U+2029 with a visible escape.",
+    "F7 [Nit] review-b: The cap counts UTF-16 code units through `body.length` (graphing-tools/action-report.ts:243), and the default 60000 stays under the 65536-character limit. An all-astral body is at most 120000 UTF-8 bytes, so a server that counts bytes could reject it. Probe review-b-probe-cap-r2.ts builds an exact 60000-unit body with no notice and a 60001-unit body without truncation at maxLength 60001. Rationale: confirm the counting rule at the R4 live gate. Fix direction: count code points or bytes if GitHub counts bytes.",
+    "F10 [Nit] review-b: `parseActionInputs` still does not bound `baseRef` or `workingDirectory` and passes NUL, LF and ESC through; probe review-b-probe-inputs-r2.ts round-trips a 2097152-character baseRef and a working directory holding NUL, LF and ESC, with no prototype pollution and a fixed usage-error text. A trusted glob of 200 KB (`**a` x 100000) against a 4019-character path takes about 3.9 s, linear in the product of glob and path length. Rationale: production env values are strings and no secret leaks, but Phase 2 and Phase 3 must not log or shell-interpolate these values, and a huge trusted glob is a slow path. Fix direction: cap input lengths and glob size."
+  ],
+  "evidence": [
+    "Provenance: `git rev-parse HEAD` = 537113358d36bd7e38ec649e8d34628f92a42261 = role_base_sha = baseline_sha = audited_head_sha at the start, after the tests and at the end. phase_base_sha = c2fbb6fdd788c3e94ba320eaff7a56097a59d617. `git status --porcelain` shows no tracked change; every untracked path is a role artifact under measure/runs/ci_cd_integration_20260528/.",
+    "security_applicability = applicable. test-strategy.md section 8 says security applies in part (report escaping of scanned file paths), and section 8.1 records the fix round. The diff c2fbb6f..5371133 adds action-report.ts and action-inputs.ts, which build a public PR comment and gate `setFailed`, so hostile paths, warnings and critical-path matching are in scope.",
+    "Focused run through heavy-run: `bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts` -> 24 pass, 0 fail, 245 expect() calls, 2 files, 93.00 ms. `bun run typecheck` -> exit 0. `bun run lint` -> exit 0.",
+    "F1 withdrawn: warningRow (graphing-tools/action-report.ts:91-95) neutralises every warning. The pandoc `-f gfm` render of review-b-probe-hostile-r2.ts shows the `</details>`, image, link, `#999`, `@org/team`, marker and `<b>` warnings inside `<code>` or escaped text; the HTML has 0 `<img>`, 0 `<a `, 1 comment, 1 `<details>` and 1 `</details>`.",
+    "F2 withdrawn: neutralise (graphing-tools/action-report.ts:59-66) uses a delimiter run longer than the longest backtick run and pads a leading or trailing backtick. Pandoc renders `a`b.ts`, `a``b.ts`, leading, trailing, both, 40-backtick and mixed runs each as one `<code>` element with no live text; the HTML holds 33 `<code>` elements for 33 hostile paths and warnings.",
+    "F3 withdrawn: escapeControls (graphing-tools/action-report.ts:43-47) replaces every C0 and C1 character. The probe body holds no CR and no NUL (the 57 control hits are the LF line separators), and CR, LF, NUL, SOH and U+0085 paths and warnings show as `\\u000d`, `\\u000a`, `\\u0000`, `\\u0001`, `\\u0085`; pandoc keeps one table row per file.",
+    "F4 withdrawn: the regex matcher became an iterative DP matcher (graphing-tools/action-inputs.ts:53-82). The prior `**a` x 20 failure returns false in 0.5 ms on a 4019-character path and 6.1 ms on a 50022-character path, against 2577.7 ms and a >10 s timeout before; `**/` x 100 against 100000 slashes is 32.8 ms.",
+    "F6 withdrawn: the truncation fallback no longer slices content; it drops whole rows and returns the marker plus the notice at worst (graphing-tools/action-report.ts:161-206). The exact 60000-unit and 60001-unit bodies hold no lone surrogate, and a single 69900-character path gives a 342-character body with the notice and no long run.",
+    "F8 withdrawn: the affected bullet passes no tableCell flag (graphing-tools/action-report.ts:142), so a `|` in a path is not escaped there; pandoc renders `` `dep`|.ts `` as one code span with the pipe intact.",
+    "F9 withdrawn: truncatedBody keeps the warnings that fit (graphing-tools/action-report.ts:200-203); the capped probe body contains `Diff stale file`.",
+    "F11 probe (review-b-probe-glob-r2.ts and review-b-probe-glob2-r2.ts): spot cases `*.ts` vs `a.ts` false/old true, `**/*.ts` vs `a.ts` false/old true, `readme.md` vs `*.md` false/old true, `*` vs `a.ts` false/old true, while `src/**/*.ts` vs `src/a.ts` and `src/x/y.ts` stay true; 50000 random trials give 1082 differences, all old true and new false, and all reduce to the missing star zero state.",
+    "F5 probe (review-b-probe-hostile-r2.ts): `ZERO_WIDTH_U200B true`, `BIDI_U202E true`; pandoc HTML keeps one raw U+2028 inside `<code>`.",
+    "F7 probe (review-b-probe-cap-r2.ts): `EXACT_LEN 60000`, `EXACT_NOTICE false`, `EXACT_LONE_SURROGATE false`; a body of 60001 units is untouched at maxLength 60001; `HUGE_LEN 342`, `HUGE_NOTICE true`, `HUGE_LONE_SURROGATE false`.",
+    "F10 probe (review-b-probe-inputs-r2.ts): `BIG_BASE_REF_LEN 2097152`, control chars in the working directory, `POLLUTION undefined`, `USAGE_ERROR \"Usage: comment-on-pr must be true or false.\"` with no value echo, `GIANT_GLOB_k100000 3871.1 ms`, `CRITICAL_LIST_20000 75.1 ms`.",
+    "A2 (consent-blind publish gate): not applicable. `grep -n -i 'consent|published|publish|draft'` over the track files finds only test-strategy.md:347 `| A2 consent-blind publish | n/a | n/a | n/a | n/a |`. No test flips a draft to published and no named subject is published.",
+    "A6 (registry overstatement): no overstated claim. `measure/tracks.md:105` holds this track's goal under `[~]`; no `resolved` security claim names this track. test-strategy.md section 8.1 describes the fix round as added tests; verify-notes.md lines 59 and 88 record the hostile-name probe and the 24-pass run, and both match the code and the pandoc render.",
+    "Scope: `git diff c2fbb6f..5371133 --name-only` lists action-inputs.ts, action-report.ts, their two tests, measure/generated/architecture.json, measure/tracks.md and four track documents. The two modules hold no import, require, eval, Function, process.env, fetch, http, fs or net reference (grep exit 1).",
+    "Cross-reference: Review A's re-review (review-a-correctness-5371133.json) independently reports the same star-token defect as N3; this review reports it as F11 because it also bypasses the fail-on-impact gate.",
+    "Rule notes: every test and probe ran through /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh with HEAVY_MEMORY_MAX=4G, CI=true and TMPDIR=/home/daniebo/.cache/repo-graph-scratch. Probe scripts sit under measure/runs/ci_cd_integration_20260528/ and each ran under `timeout`. No product, test, plan or registry file was edited and no commit was made."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --porcelain; git log --oneline -10",
+    "git diff c2fbb6fdd788c3e94ba320eaff7a56097a59d617..5371133 --stat; git diff c2fbb6fdd788c3e94ba320eaff7a56097a59d617..5371133 --name-only",
+    "git diff 27a74b2acb287ae671d17ffb5bbbb212fbf02694..5371133 -- graphing-tools/action-inputs.ts graphing-tools/action-report.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run typecheck\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && bun run lint\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 30 bun measure/runs/ci_cd_integration_20260528/review-b-probe-hostile-r2.ts\"",
+    "pandoc -f gfm -t html /home/daniebo/.cache/repo-graph-scratch/review-b-p1-r2/body.md -o /home/daniebo/.cache/repo-graph-scratch/review-b-p1-r2/body.html",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 90 bun measure/runs/ci_cd_integration_20260528/review-b-probe-glob-r2.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 90 bun measure/runs/ci_cd_integration_20260528/review-b-probe-glob2-r2.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 90 bun measure/runs/ci_cd_integration_20260528/review-b-probe-cap-r2.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"cd /home/daniebo/Desktop/repo-graph && timeout 120 bun measure/runs/ci_cd_integration_20260528/review-b-probe-inputs-r2.ts\"",
+    "grep -nE \"import |require\\(|eval\\(|new Function|process\\.env|fetch\\(|http|fs|net\" graphing-tools/action-inputs.ts graphing-tools/action-report.ts",
+    "grep -n -i 'consent|published|publish|draft' measure/tracks/ci_cd_integration_20260528/*.md; grep -n -i 'resolved' measure/tracks.md measure/tracks/ci_cd_integration_20260528/*.md"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-b-security-5371133.json",
+    "measure/runs/ci_cd_integration_20260528/review-b-security-5371133.log",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-hostile-r2.ts",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-glob-r2.ts",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-glob2-r2.ts",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-cap-r2.ts",
+    "measure/runs/ci_cd_integration_20260528/review-b-probe-inputs-r2.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {"axis": "correctness", "score": 3, "evidence": "The report body is right (24 pass, 0 fail; pandoc render is inert), but action-inputs.ts:68-70 makes `*.ts` miss `a.ts` and `**/*.ts` miss a root file."},
+    {"axis": "test_meaning", "score": 3, "evidence": "RP-9/RP-12/RP-13 and RP-17 pin the neutralisation and the cap with real asserts, but IN-5 (action-inputs.test.ts:105-117) has no root-level `*.ts` case, so the star regression passes."},
+    {"axis": "scope_discipline", "score": 5, "evidence": "git diff c2fbb6f..5371133 --name-only lists only the two modules, their two tests and measure artifacts."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "Every claim has a probe or command result, including the pandoc render, the 1082-diff fuzz and the 2,097,152-character input probe."}
+  ]
+}

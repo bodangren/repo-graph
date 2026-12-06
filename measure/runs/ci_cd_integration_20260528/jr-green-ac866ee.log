@@ -1,0 +1,113 @@
+Measure Jr Green report — CI/CD Integration — GitHub Action
+Track: ci_cd_integration_20260528
+Phase: Phase 3 — Packaging: action, workflow, and wiring
+Role: jr-green (session Green · P3 · ci_cd_integration; model opencode/subq-savant-1.4-free)
+phase_base_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+role_base_sha: ac866ee92b9bfaee334168cc2727fefb30fb8719
+head_sha: 2dfb19506d966e6274f845483905b8fb578f49d1
+
+## Scope check
+
+- HEAD at start was ac866ee92b9bfaee334168cc2727fefb30fb8719 (tracked files clean; only untracked run logs).
+- The committed Red change 04fa8a8e8fcc80da0feeafce1ba918fccf1ae2e4 sits inside phase_base_sha..HEAD.
+- The Red test graphing-tools/action-contract.test.ts is immutable. This role did not edit it.
+- This role did not edit action-run.ts, action-github.ts, action-inputs.ts, action-report.ts, or diff.ts.
+
+## Files this role owns
+
+- .github/actions/repo-graph-action/action.yml — new composite action
+- .github/actions/repo-graph-action/entry.ts — new thin entrypoint
+- .github/workflows/repo-graph.yml — new workflow template
+- tsconfig.json — include the entrypoint
+- package.json — lint path and @actions/core in dependencies
+- bun.lock — @actions/core and its transitive packages
+- measure/tracks/ci_cd_integration_20260528/plan.md — the Phase 3 task lines
+
+## Commits
+
+- 81acaf8c8a309378f2e64b8415f2aa73b158a79b — feat(action): package the action, the workflow and the entrypoint
+- f3fb4a12be778da50f16d058f220fde22768d554 — fix(lint): name the entrypoint file in the lint script
+- 421e6a131a51491b542ae8986a599dd58a5d46c1 — measure(plan): record CI/CD Phase 3 Green evidence
+- 2dfb19506d966e6274f845483905b8fb578f49d1 — measure(generated): refresh after CI/CD Phase 3 Green
+
+## Gate results
+
+- Targeted Red command `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-contract.test.ts`:
+  24 pass, 0 fail, 138 expect() calls, 1 file. Before the change: 0 pass, 24 fail.
+- The Phase 1 to Phase 3 action files: 107 pass, 0 fail, 699 expect() calls, 5 files.
+- EXISTING_SET (the 15 files of test-strategy.md section 2): 372 pass, 0 fail, 10663 expect() calls, 15 files, 50.11 s.
+- FULL `bun test` through the heavy wrapper: 1599 pass, 7 skip, 0 fail, 47717 expect() calls, 79 files, 152.93 s.
+- `bun run typecheck` and `bun run typecheck:compat`: pass.
+- `bun run lint`: exit 0 with one warning. See the lint note below.
+- `bun run generate`: pass; measure/generated/architecture.json changed and is committed.
+- `bun run build`: pass; bin/repo-graph is 106981504 bytes.
+- `bun run doctor`: pass.
+
+## Lint note
+
+ESLint 9 in this repository has no TypeScript parser. The entrypoint is named in the lint script, but ESLint reports
+`File ignored because no matching configuration was supplied` and exits 0. The directory form exited 2
+(`all of the files matching the glob pattern are ignored`), so the script names the file. No rule runs on the entrypoint
+until the project adds a TypeScript parser.
+
+## Mutation spot check (MU60 to MU75, scratch copy p3-green-mut)
+
+Every mutation ran on a scratch copy of the committed tree with node_modules linked. Each one failed the named test.
+
+- MU60 a Docker action -> AC-1 fails
+- MU61 a missing input -> AC-2 fails
+- MU62 a missing output -> AC-3 fails
+- MU63 no bun-version pin -> AC-4 fails
+- MU64 the build after the entrypoint call -> AC-4 fails
+- MU65 the build in the project dir -> AC-5 fails
+- MU66 one cache path differs -> AC-6 fails
+- MU67 permissions write-all -> AC-7 fails
+- MU68 no timeout -> AC-7 fails
+- MU69 pull_request_target -> AC-7 fails
+- MU70 no fork guard -> EN-8 fails
+- MU71 secrets.GITHUB_TOKEN -> AC-8 fails
+- MU72 a PowerShell step -> AC-9 fails
+- MU73 a second cap of 50000 -> AC-10 fails
+- MU74 the entrypoint out of tsconfig -> AC-11 fails
+- MU75 @actions/core as a dev dependency -> AC-12 fails
+
+16 killed, 0 survived.
+
+## Real-data probe
+
+Scratch: /home/daniebo/.cache/repo-graph-scratch/p3-probe. Script: p3-probe-script/probe.ts.
+A scratch git repository has two commits and the project in apps/x. The real entrypoint ran with the real built binary.
+The GitHub client pointed at a local stub server over GITHUB_API_URL. GITHUB_* env was set as a runner sets it.
+
+- Checkout order in the shim log: `git checkout --detach <base sha>` before `git checkout --detach <head sha>`, then the diff git calls.
+- The posted comment body equals `buildImpactReport` of the real `repo-graph diff <db> <base sha> --json` (903 characters, marker first).
+- GITHUB_OUTPUT holds nodes-changed (2), edges-changed (1), and impact-report.
+- The second run updated the marker comment (PATCH).
+- Forced failure (`fail-on-impact: true`, `critical-paths: "*"`, a file named `evil<LF>name.ts`): exit 1, and the summary holds `evil%0Aname.ts`.
+- The setFailed line: `::error::repo-graph: critical impact in 1 path(s): evil%250Aname.ts`. escapeCoreText made `%0A`; @actions/core escapes the `%` again to `%25`, so the runner displays `%0A`. This matches the reference implementation.
+
+Could not run: a live GitHub Actions runner (the later gate R4; it needs a GitHub remote).
+
+## Manual verification
+
+The task `Measure - User Manual Verification 'Phase 3'` stays open for the Build session. The role gate reports it.
+
+Role-gate command output: `INFO: no heavy-run wrapper found; running gate commands directly` then `FAIL: current phase still has 1 non-deferred incomplete tasks` (exit 1). The only failure is the open manual-verification task. The GREEN_TEST_COMMAND passed in the same run.
+
+MEASURE_AGENT_RESULT
+role: jr-green
+status: pass
+track: ci_cd_integration_20260528
+phase: Phase 3 — Packaging: action, workflow, and wiring
+baseline_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+role_base_sha: ac866ee92b9bfaee334168cc2727fefb30fb8719
+head_sha: 2dfb19506d966e6274f845483905b8fb578f49d1
+commits: 81acaf8c8a309378f2e64b8415f2aa73b158a79b feat(action): package the action, the workflow and the entrypoint; f3fb4a12be778da50f16d058f220fde22768d554 fix(lint): name the entrypoint file in the lint script; 421e6a131a51491b542ae8986a599dd58a5d46c1 measure(plan): record CI/CD Phase 3 Green evidence; 2dfb19506d966e6274f845483905b8fb578f49d1 measure(generated): refresh after CI/CD Phase 3 Green
+tests_run: targeted Red command 24 pass, 0 fail; Phase 1 to 3 action files 107 pass, 0 fail; EXISTING_SET 372 pass, 0 fail; FULL 1599 pass, 7 skip, 0 fail; typecheck, typecheck:compat, lint, generate, build, doctor pass
+files_changed: .github/actions/repo-graph-action/action.yml; .github/actions/repo-graph-action/entry.ts; .github/workflows/repo-graph.yml; tsconfig.json; package.json; bun.lock; measure/generated/architecture.json; measure/tracks/ci_cd_integration_20260528/plan.md
+plan_updates: measure/tracks/ci_cd_integration_20260528/plan.md — the Phase 3 Red task is [x] with 04fa8a8e8fcc80da0feeafce1ba918fccf1ae2e4; the Phase 3 Green task is [x] with 81acaf8c8a309378f2e64b8415f2aa73b158a79b; the manual verification task stays open
+known_failures: none in the gates; the later live runner gate R4 is not run (needs a GitHub remote); ESLint has no TypeScript parser, so the entrypoint is named but not linted (exit 0 with a warning)
+role_gate: fail; current phase still has 1 non-deferred incomplete tasks; manual verification remains open for Build
+dispositions: none
+handoff: Phase acceptance and review can audit four implementation commits on top of ac866ee92b9bfaee334168cc2727fefb30fb8719. The action holds six inputs, three outputs, and the six composite steps in order. The entrypoint exports escapeCoreText and createRunDeps. The workflow holds the trigger, the exact permissions, timeout-minutes 10, the memory limit, and the PR head checkout. The new files are .github/actions/repo-graph-action/action.yml, .github/actions/repo-graph-action/entry.ts, and .github/workflows/repo-graph.yml. The manual verification task and the live runner gate R4 stay for the Build session.
+END_MEASURE_AGENT_RESULT

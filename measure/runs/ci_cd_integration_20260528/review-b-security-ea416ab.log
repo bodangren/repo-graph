@@ -1,0 +1,145 @@
+# Review B (security, validation, data) — Phase 2 Comment upsert and run logic
+
+Role: Review B · P2 · ci_cd_integration. Track `ci_cd_integration_20260528`.
+Repo: /home/daniebo/Desktop/repo-graph (master).
+Phase: `Phase 2 — Comment upsert and run logic`.
+Audited HEAD: `ea416abde0294ee9d265ef740b70fa7127b2584a` (short ea416ab).
+phase_base_sha: `89c14e91372211ed1664def903e481b4e6d7c68f`.
+role_base_sha: `89c14e91372211ed1664def903e481b4e6d7c68f`.
+
+Verdict: FAIL. One blocker (F1), one Major (F2), three Nits (F3 to F5).
+
+## What the phase delivers
+
+`graphing-tools/action-github.ts` and `graphing-tools/action-run.ts` (implementation 26a2a4b). `runAction` reads the inputs, scans the base when the cached DB is absent, diffs the working tree, builds the report, upserts the PR comment on a same-repo head, writes a summary on a fork head, and calls `setFailed` on a critical path. The client and the CLI runner are injected, so the tests need no network.
+
+## Findings
+
+- F1 [Blocker] review-b: `runAction` passes the same relative `workingDirectory` as the scan target and the cwd (action-run.ts:124-126). The real CLI resolves the target twice.
+- F2 [Major] review-b: `upsertComment` matches a comment by body only (action-github.ts:39). `GhComment` holds no author. A human leading-marker comment is updated when it is first in list order.
+- F3 [Nit] review-b: a throwing `writeSummary` rejects `runAction` on the fork path (action-run.ts:186 is outside a try/catch).
+- F4 [Nit] review-b: `upsertComment` trusts `comment.id`, so a row with no id reaches `updateComment(undefined, body)`; the 10-page cap hides a bot comment past 1000 comments.
+- F5 [Nit] review-b: the `setFailed` message carries a raw diff path. Phase 3 must use `core.setFailed`, which escapes `%`, CR, and LF.
+
+## Evidence
+
+### Tests and gates
+
+- Targeted run through heavy-run: `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` -> 37 pass, 0 fail, 167 expect() calls, 2 files.
+- `EXISTING_SET` through heavy-run -> 372 pass, 0 fail, 10663 expect() calls, 15 files.
+- `bun run typecheck` -> exit 0. `bun run lint` -> exit 0.
+- Audit schema: `python3 .../measure_interphase_checks.py audit-result --role review-b-security --file ...` -> `PASS: audit result is valid`.
+- Role gate: `FAIL: audit status must be pass, got 'fail'; F1 ...`. The gate fails only on the blocker, as expected.
+
+### F1 — the working-directory path is doubled
+
+Probe `review-b-probe-paths-ea416ab.ts` builds a scratch git project with a nested `apps/x` package and runs the real CLI the way `runAction` calls it.
+
+```
+SCAN_DOT_EXIT 0
+SCAN_DOT_NODES 3
+SCAN_DOT_ROOT .../proj/apps/x
+SCAN_REL_EXIT 0
+SCAN_REL_NODES 0
+SCAN_REL_ROOT .../proj/apps/x/apps/x
+DIFF_DOT_EXIT 0
+DIFF_DOT_FILES 1
+DIFF_DOT_TOTALS {"nodes":{"added":0,"removed":0,"changed":1},"edges":{"added":0,"removed":0}}
+DIFF_REL_EXIT 2
+DIFF_REL_ERR "not inside a git work tree: .../proj/apps/x/apps/x"
+```
+
+`runAction` treats only diff exit 0 or 1 as success (action-run.ts:143). Diff exit 2 becomes action exit 4. A consumer that sets `working-directory: apps/x` gets no report. spec.md C3 step 4 shows `repo-graph scan . ${{ runner.temp }}/repo-graph/base.db`. The scan target must be `.` (the cwd is already the working directory) or an absolute path. RUN-12 pins `apps/x` in argv and cannot see the real CLI.
+
+### F2 — marker-only identity
+
+Probe `review-b-probe-identity-ea416ab.ts`:
+
+```
+A_RESULT updated
+A_UPDATED_ID 11
+A_CREATED 0
+A_AUTHOR_CHECK_ABSENT true
+A_UPDATED_AUTHOR mallory
+B_EXIT 4
+B_MESSAGE "GitHub API failure: HttpError: Resource not accessible by integration (403)"
+B_REPORT_DENIED true
+C_RESULT updated
+C_UPDATE_ID undefined
+C_UPDATE_ID_UNDEFINED true
+D_RESULT updated
+D_UPDATED_ID 12
+E_UPDATED_ID 13
+E_LEADING_WHITESPACE_MATCH true
+```
+
+Case A puts a human leading-marker comment before the bot comment. The code updates the human comment (id 11). Case B makes the update throw 403. The run exits 4 and posts no report. The human owner keeps the comment, so a report written there stays editable by that owner. The spec pins the marker-only match (RA-3, C3 step 7, GH-5, GH-6), so this is a design gap, not a code deviation. It is not blocking: the fork path never calls the client (RUN-2 and probe `F_EXIT 0`), and a same-repo PR head needs write access. On a public repo any commenter can pre-plant the marker on a same-repo PR.
+
+### F3, F4, F5
+
+Probe `review-b-probe-failures-ea416ab.ts`:
+
+```
+L_SCAN-EXIT_EXIT 4 LEAK false
+L_DIFF-EXIT_EXIT 4 LEAK false
+L_DIFF-JSON_EXIT 4 LEAK false
+L_API-THROW_EXIT 4 LEAK false
+L_MISSING-TOKEN_EXIT 4 LEAK false
+F_EXIT 0
+F_SUMMARY "Fork PR: evil/repo\n::warning::pwned is not o/r; skipping the PR comment and writing the impact report to the job summary."
+F_TOKEN_LEAK false
+S1_REJECTED true MESSAGE "summary write failed"
+M_NULL_EXIT 4 FAILED true SETFAILED 1
+M_OBJECT_EXIT 4 FAILED true SETFAILED 1
+M_NO-BODY_EXIT 4 FAILED true SETFAILED 1
+M_NULL-ITEM_EXIT 4 FAILED true SETFAILED 1
+M_STRING-BODY_EXIT 4 FAILED true SETFAILED 1
+I1_EXIT 0
+I1_ARGV ["/action/bin/repo-graph","diff","/runner-temp/repo-graph/base.db","main; touch /tmp/pwned","--json"]
+I1_ONE_ELEMENT true
+I2_EXIT 2 CLI_CALLS 0
+I3_EXIT 1
+I3_SETFAILED "repo-graph: critical impact in 1 path(s): src/evil\n::error::pwned.ts"
+I3_RAW_NEWLINE true
+```
+
+F3 is `S1_REJECTED true`. F4 is `C_UPDATE_ID_UNDEFINED true` from the identity probe. F5 is `I3_RAW_NEWLINE true`. The fork summary echoes `headRepoFullName` raw, but GitHub repo names cannot hold a newline, so that line is not reported as a finding.
+
+## Checked and found acceptable
+
+- **Secret handling.** No failure path prints `INPUT_GITHUB-TOKEN`, `GITHUB_TOKEN`, or `ACTIONS_RUNTIME_TOKEN`. All five cases print `LEAK false`. The action modules hold no `console`, `process.env`, `fetch`, `http`, `net`, `child_process`, `spawn`, `exec`, `eval`, `new Function`, or `require` (grep exit 1).
+- **Injection.** `runAction` builds an argv array. A base-ref with `;` stays one element (`I1_ONE_ELEMENT true`). A leading `-` ref is rejected before any CLI call (`I2_EXIT 2`, `CLI_CALLS 0`). The report body comes from Phase 1, which neutralises hostile paths. The only raw text is the `setFailed` path (F5, Phase 3 wiring).
+- **Fork guard.** A fork head makes zero client calls and writes one summary (RUN-2 and `F_EXIT 0`). A missing head repo value compares unequal, so the guard fails safe.
+- **Pagination, limits, malformed data.** The list caps at 10 pages of 100. All malformed client shapes give exit 4 with one `setFailed` (M_* rows). The body is capped at 60,000 by Phase 1. Rate-limit or 403 errors become exit 4 with no partial comment.
+- **Persistence and idempotency.** The marker upsert updates the first match and creates only on a miss (GH-1 to GH-6). With the bot comment first, a second run produces one comment. F2 and F4 are the two limits.
+- **Path handling.** The base DB is the absolute `runner.temp` path; the diff reads the DB `project_root` and does not rely on the cwd. `workingDirectory` is consumer input, not attacker input, but F1 shows the scan target must not repeat it.
+
+## A2 and A6
+
+- A2 (consent-blind publish): not applicable. No test flips a draft to published. The comment holds no named subject (school or person). The only match is `test-strategy.md:359` with `n/a`.
+- A6 (registry overstatement): no overstated security claim. `resolved` appears only at `measure/tracks.md:33` (an unrelated track) and `test-strategy.md:84` (`## 6. Resolved ambiguities`). `verify-notes.md:143` records the hostile upsert honestly as `Pass` (updated comment id 11, another user's leading-marker text). That is a pinned-behavior receipt, not a security claim.
+
+## Route and method
+
+- Route: opencode/deepseek-v4.1-flash#high.
+- Every bun run and the real-CLI probe went through heavy-run with `HEAVY_MEMORY_MAX=4G`, `CI=true`, and `TMPDIR=/home/daniebo/.cache/repo-graph-scratch`.
+- Scratch only under `/home/daniebo/.cache/repo-graph-scratch/`. No `/tmp` write by this role.
+- No product, test, plan, or registry file was edited. No commit was made.
+- This is the one review pass of the phase. F1 is round 1, so the late-finding stop rule does not apply.
+
+## Handoff
+
+Route F1 to Green. The smallest fix: pass `.` as the scan target (the cwd is already the working directory) or resolve `workingDirectory` to an absolute path, then update RUN-12 to pin the real shape. F2 is a spec decision (RA-3) and can go to the PM or Phase 4; F3 to F5 are low. I do not need a product decision.
+
+MEASURE_AGENT_RESULT
+role: review-b
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 2 — Comment upsert and run logic
+commits: none
+tests_run: bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts -> 37 pass, 0 fail; EXISTING_SET -> 372 pass, 0 fail; bun run typecheck -> 0; bun run lint -> 0
+files_changed: measure/runs/ci_cd_integration_20260528/review-b-security-ea416ab.json; measure/runs/ci_cd_integration_20260528/review-b-security-ea416ab.log; measure/runs/ci_cd_integration_20260528/review-b-probe-identity-ea416ab.ts; measure/runs/ci_cd_integration_20260528/review-b-probe-failures-ea416ab.ts; measure/runs/ci_cd_integration_20260528/review-b-probe-paths-ea416ab.ts
+plan_updates: none
+known_failures: F1 [Blocker] working-directory path is doubled (scan target repeats the cwd); F2 [Major] marker-only comment identity; F3 to F5 [Nit]
+handoff: verdict FAIL on F1; route F1 to Green (pass scan target "." or resolve workingDirectory to absolute, then update RUN-12); F2 is a spec decision; F3 to F5 are low; no user decision needed
+END_MEASURE_AGENT_RESULT

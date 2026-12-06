@@ -1,0 +1,2 @@
+[core]
+	fsmonitor = /home/daniebo/Desktop/repo-graph/measure/runs/ci_cd_integration_20260528/probe-bunfig/r2/fsmon.sh

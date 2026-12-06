@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "status": "fail",
+  "summary": "Phase 3 wires the action, the entrypoint, and the workflow correctly for the main path: the targeted suite (24 pass), FULL (1599 pass, 7 skip, 0 fail), typecheck, compat typecheck, lint, and build all pass at the audited HEAD, and mutations MU60 to MU75 plus MU76, MU77, MU79, MU80 die on the named tests in a scratch copy of the real files. One blocking defect: the cache save step runs before the entrypoint that creates base.db, so actions/cache/save finds no path on a miss, warns, and saves nothing; the cache can never populate and every run pays the full base scan, against spec C3 step 4 (save after the scan). AC-4 and test-strategy.md 7.4 pin the defective order. Nonblocking: the real runProcess runner has no test (MU78 survives; EN-4 covers only the injected exec), the Windows .exe binary path is never emitted by the build step output, a working-directory escape exits 1 with a stack instead of exit 2, the base-ref input is dead (PA2 wiring; stale spec C1 row), mapComment coerces a missing id to 0, and the working-directory check is lexical only (no symlink rejection, deferred item B-F9). The setFailed double escape is correct: the probe shows ::error::crit%250D%250A%253A%253Ax.ts, the runner shows the single-escaped text, no injection.",
+  "blocking_findings": [
+    "F1 [Blocker] review-a: action.yml runs the cache save step before the entrypoint step (action.yml:62-66 save, 67-79 entry). On a cache miss the entrypoint has not yet created ${{ runner.temp }}/repo-graph/base.db, so actions/cache/save@v4 resolves zero paths, throws 'Path Validation Error: Path(s) specified in the action for caching do(es) not exist, hence no cache is being saved.', downgrades it to a warning (saveImpl.ts catch, actions/cache v4.2.4), and exits 0. The cache is never populated, the restore never hits, and every run pays the full base scan. Spec C3 step 4 (spec.md:90) requires 'save the DB after the scan'; the scan runs inside the entrypoint (RA-6), so the save must run after the entrypoint call, ideally with a cache-hit condition. AC-4 (graphing-tools/action-contract.test.ts:498-499) and test-strategy.md section 7.4 pin the defective order, so the contract suite enshrines it. Rationale: a spec'd feature of the delivered workflow is functionally dead while every gate stays green."
+  ],
+  "nonblocking_findings": [
+    "F2 [Major] review-a: the real process runner runProcess (entry.ts:213-227) has no test coverage. EN-4 (graphing-tools/action-contract.test.ts:831-853) exercises the injected exec, not runProcess, so mutation MU78 (runProcess drops stdout and stderr) survives all 24 tests in the scratch run. A broken runner passes the suite; the verify probe covers the runner only as a receipt. The Red log MU78 receipt 'killed by EN-4' (mid-red-ac866ee.log:127) is not reproducible for a runProcess mutation. Rationale: a Phase 3 weak spot that lets a broken action pass.",
+    "F3 [Major] review-a: the Windows binary path is never emitted. The build step writes binary-path=${{ github.action_path }}/../../../bin/repo-graph (action.yml:54) with no .exe branch, and the entry step always sets REPO_GRAPH_BINARY from that output (action.yml:77), overriding the entry's win32-aware default (entry.ts:76-79). On windows-latest the spawn targets a nonexistent bin/repo-graph. AC-9's repo-graph.exe check (action-contract.test.ts:577) passes on the entry source string while the wiring never produces the .exe path. Windows live proof is the deferred R4 gate and the template pins ubuntu-latest, so this stays nonblocking. Rationale: a second weak spot that lets a broken-on-Windows action pass.",
+    "F4 [Major] review-a: a working-directory escape exits 1 with a raw stack instead of exit 2 with a usage message. createRunDeps throws (entry.ts:70) before runAction's usage-failure path, and main() has no catch. Probe: GITHUB_WORKSPACE=<dir> INPUT_WORKING-DIRECTORY=../outside bun entry.ts gives exit code 1 and a bun error stack on stderr, no ::error:: annotation. Spec C1 (spec.md:40) pins exit 2 for a usage or missing input error. The step still fails closed. Rationale: the C1 exit-code contract deviates for this input.",
+    "F5 [Nit] review-a: the base-ref action input is dead. The entry step always sets INPUT_BASE-REF from github.event.pull_request.base.sha (action.yml:71), so a consumer-set base-ref input never reaches the entrypoint. PA2 and AC-6b sanction the SHA wiring, but spec C1's input table (spec.md:21) still documents base-ref as the diff ref with default ${{ github.base_ref }}; the P6 advisory spec edits were not applied. Rationale: stale spec text against the shipped wiring (A11 risk).",
+    "F6 [Nit] review-a: mapComment coerces a missing comment id to 0 (entry.ts:109), which passes the run module's finite-id guard (action-github.ts:24), so an id-less Bot marker row would be updated at /comments/0 instead of skipped. The GH-8 defensive rule is defeated at the real-client seam. GitHub always sends ids, so no realistic trigger. Rationale: defense-in-depth seam mismatch.",
+    "F7 [Nit] review-a: resolveWorkingDirectory (entry.ts:66-73) rejects .. lexically but never resolves symlinks, so a working-directory that is a symlink out of the workspace passes. The Phase 2 deferred item B-F9 (measure/tech-debt.md round 2 entry) named out-of-workspace symlinks for the Phase 3 entrypoint; only the lexical half shipped. Rationale: a recorded deferred obligation is half delivered."
+  ],
+  "evidence": [
+    "HEAD: git rev-parse HEAD = 801726a694be4c492aed03bd48e660f883956160, equals audited_head_sha; phase_base_sha ceb4a692e754d1538877c15238aae7c1e68b2f38.",
+    "Targeted gate: bun test graphing-tools/action-contract.test.ts through heavy-run: 24 pass, 0 fail, 138 expect() calls (matches the plan claim).",
+    "FULL gate: bun test through heavy-run: 1599 pass, 7 skip, 0 fail, 47717 expect() calls, 79 files, 173.11 s (matches the plan and Green claim; A5 verified).",
+    "bun run typecheck and bun run typecheck:compat: exit 0. bun run lint: exit 0 with the documented entry.ts ignored-file warning.",
+    "bun run build through heavy-run: exit 0; bin/repo-graph is 106981504 bytes; bin/repo-graph --version prints 0.1.0 (matches the verify-notes receipt).",
+    "Mutation rerun on a scratch copy of the real files (/home/daniebo/.cache/repo-graph-scratch/review-a-p3): MU60 to MU75 each fail the named test (MU60 AC-1; MU61 AC-2; MU62 AC-3; MU63 AC-3,AC-4,AC-5,AC-6,AC-6b,AC-9; MU64 AC-4; MU65 AC-5; MU66 AC-6; MU67 AC-7; MU68 AC-7; MU69 AC-7,AC-8; MU70 EN-8; MU71 AC-8 twice; MU72 AC-9; MU73 AC-10; MU74 AC-11; MU75 AC-12); 16 killed, 0 survived, matching the plan claim. MU76 EN-2+EN-7; MU77 EN-3; MU79 EN-5; MU80 EN-7. MU78 (runProcess drops stdout and stderr) SURVIVED: 24 pass, 0 fail.",
+    "A4 controls: deleting action.yml in the scratch copy fails 10 tests with the named missing-file error; deleting entry.ts fails 13 tests with the named missing-module error. The checks are not vacuous.",
+    "setFailed probe (review-a-probe-setfailed-801726a.ts): escapeCoreText('crit\\r\\n::x.ts') = 'crit%0D%0A%3A%3Ax.ts'; the real @actions/core setFailed emits ::error::crit%250D%250A%253A%253Ax.ts, matching the verify-notes claim; the runner single-unescapes %25 and shows crit%0D%0A%3A%3Ax.ts, so the annotation shows the escaped form and no command injection is possible. Not a defect.",
+    "Exit-code probe (review-a-probe-exit-801726a.ts): INPUT_WORKING-DIRECTORY=../outside gives process exit code 1 with a bun stack on stderr, not the C1 exit 2.",
+    "Cache save mechanism: actions/cache v4.2.4 saveImpl.ts catches every save error as a warning and exits 0; cache.ts saveCacheV1/V2 throw 'Path Validation Error: Path(s) specified in the action for caching do(es) not exist, hence no cache is being saved.' when resolvePaths finds no file. With the save step before the entrypoint, base.db never exists at save time on a miss.",
+    "Wiring read: entry.ts RunDeps matches action-run.ts RunDeps (env, event, client, runCli, readFile, baseDbExists, baseDbPath, binaryPath, setFailed, writeSummary; runUrl optional and unset); event.baseSha/headSha come from the event JSON (EN-8); INPUT_BASE-REF with the hyphen survives the composite env mapping and core-style reads (IN-6 pins INPUT_BASE_REF is not read); the working directory resolves against GITHUB_WORKSPACE and stays inside (EN-3); cache hit detection is existsSync(REPO_GRAPH_BASE_DB) (EN-9); outputs are written through core.setOutput and read by action.yml outputs (AC-3).",
+    "Plan-claim check: the Phase 3 plan lines (Red 24 fail at Red, Green 24 pass, FULL 1599/7/0, mutations 16 killed 0 survived, build pass) match my reruns; the only inaccurate receipt is the Red log MU78 line (see F2).",
+    "Scope check: git diff --stat ceb4a69..801726a holds the phase files plus measure records; bb0cb25 also merged two unrelated gortex_ideas tech-debt rows (small extra, recorded in scope_discipline rating)."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "git diff --stat ceb4a692e754d1538877c15238aae7c1e68b2f38..801726a694be4c492aed03bd48e660f883956160",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-contract.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run typecheck && bun run typecheck:compat && bun run lint\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run build && ls -la bin/repo-graph && bin/repo-graph --version\"",
+    "python3 measure/runs/ci_cd_integration_20260528/review-a-mutations-801726a.py",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-a-probe-setfailed-801726a.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun measure/runs/ci_cd_integration_20260528/review-a-probe-exit-801726a.ts\""
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-a-correctness-801726a.json",
+    "measure/runs/ci_cd_integration_20260528/review-a-correctness-801726a.log",
+    "measure/runs/ci_cd_integration_20260528/review-a-mutations-801726a.py",
+    "measure/runs/ci_cd_integration_20260528/review-a-probe-setfailed-801726a.ts",
+    "measure/runs/ci_cd_integration_20260528/review-a-probe-exit-801726a.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "role": "review-a",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 3 — Packaging: action, workflow, and wiring",
+  "baseline_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "audited_head_sha": "801726a694be4c492aed03bd48e660f883956160",
+  "route": "kimi-code-plan-cn/kimi-for-coding",
+  "ratings": [
+    {"axis": "correctness", "score": 3, "evidence": "Main path verified by gates and probes, but the cache save order kills the spec C3 step 4 cache (action.yml:62-66 before 67-79) and the C1 exit-2 contract deviates (probe exit 1)."},
+    {"axis": "test_meaning", "score": 3, "evidence": "24 real tests with MU60-MU75 all killed on the named tests, but AC-4 pins the defective cache order, MU78 survives (runProcess untested), and AC-9's repo-graph.exe check is a string check."},
+    {"axis": "scope_discipline", "score": 4, "evidence": "git diff --stat ceb4a69..801726a holds only the phase files and measure records; bb0cb25 also merged two unrelated gortex_ideas tech-debt rows."},
+    {"axis": "evidence_quality", "score": 4, "evidence": "Every plan claim rerun through heavy-run (targeted 24/0, FULL 1599/7/0, typecheck, lint, build, 21 mutations); the Red log MU78 receipt is the one claim that did not reproduce."}
+  ]
+}

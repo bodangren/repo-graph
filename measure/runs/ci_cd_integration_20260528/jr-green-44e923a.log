@@ -1,0 +1,98 @@
+# Green log — Phase 2 Comment upsert and run logic (ci_cd_integration_20260528)
+
+Role: Green · P2 · ci_cd_integration. Date: 2026-12-05.
+Repo: /home/daniebo/Desktop/repo-graph (master).
+
+## Base SHAs
+
+- `phase_base_sha`: `89c14e91372211ed1664def903e481b4e6d7c68f`.
+- `role_base_sha`: `44e923a37f018fda3d9f3b88d6d0ca4508fd94c5`.
+- HEAD at start: `44e923a37f018fda3d9f3b88d6d0ca4508fd94c5`. Tracked files were clean.
+- The committed Red change at `c44af52fd5490cc56510e87c7ffd547d8cc91eb1` sits inside `phase_base_sha..HEAD`.
+- Untracked `measure/runs/...` files are prior role artifacts. This role left them untouched.
+
+## Work
+
+- The Green task was marked `[~]` in `plan.md` before any edit outside `measure/`.
+- The targeted Red command was rerun before the implementation. It gave 0 pass and 37 fail. Every failure was the named missing-module error.
+- New file `graphing-tools/action-github.ts` exports `MARKER`, `GitHubClient`, `GhComment`, and `upsertComment(client, marker, body)`.
+- New file `graphing-tools/action-run.ts` exports `runAction(deps)`, `ActionResult`, `RunDeps`, and `RunEvent`.
+- `runAction` reads the shipped `parseActionInputs` result. It calls the real `buildImpactReport` and `summarizeChanges`. It calls the real `upsertComment` through the injected client.
+- No other production file changed. `diff.ts` and the Phase 1 modules stay untouched. No new dependency was added.
+- The committed Red tests were not edited. No test defect was found.
+- The Green task is now `[x]` with the full and short implementation SHA on the task line. The manual verification task for Phase 2 stays open for the Build session.
+
+## Evidence
+
+- Targeted Red command: `TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` → 37 pass, 0 fail, 167 expect() calls.
+- `EXISTING_SET` through heavy-run → 372 pass, 0 fail, 10663 expect() calls, 15 files.
+- `bun run typecheck` → pass. `bun run typecheck:compat` → pass. `bun run lint` → pass.
+- `bun run generate` → wrote `measure/generated/architecture.json`. The generated facts were committed separately.
+- `bash measure/doctor.sh` → pass after the generated facts commit. The first doctor run failed only on the uncommitted generated file.
+- `FULL` through heavy-run → 1556 pass, 7 skip, 0 fail, 47460 expect() calls, 1563 tests, 78 files.
+- The knowledge graph was updated for the two new modules. `graph.db` is ignored and is not committed.
+
+## Mutations on the Green code (scratch copy)
+
+Scratch copy: `/home/daniebo/.cache/repo-graph-scratch/p2-green-mut/`. Each mutant was applied to pristine copies, the two Phase 2 test files were run through heavy-run, and the pristine copies were restored after the last run.
+
+- MU13 one page only → GH-1, GH-3 fail. MU14 create always → GH-2, GH-3, GH-5, GH-6 fail. MU15 substring match and update last → GH-5, GH-6 fail.
+- MU16 inverted fork check → RUN-1, RUN-2, RUN-4, RUN-6, RUN-10 fail. MU17 scan always → RUN-3, RUN-4 fail. MU18 never scan → RUN-1, RUN-4, RUN-10, RUN-12 fail.
+- MU19a never setFailed for impact → RUN-2, RUN-6, RUN-7, RUN-11 fail. MU19b setFailed always → RUN-1, RUN-2, RUN-3, RUN-4, RUN-8, RUN-9, RUN-12, OUT-1 fail.
+- MU20a edges field into nodesChanged → RUN-1, RUN-2, RUN-11, OUT-1 fail. MU20b null counts as 0 → OUT-1, OUT-2 fail.
+- MU21 diff exit 1 as failure → RUN-9 fails. MU22 comment when comment-on-pr is false → RUN-11 fails. MU23 working directory ignored → RUN-12 fails.
+- MU24 scan failure dropped → RUN-10 fails. MU25 raw diff body as output → RUN-1, RUN-9, RUN-11, OUT-3 fail.
+- No survivors. The pristine scratch copy passes 37 tests with 0 fail.
+
+## Real-data probe
+
+Scratch project: `/home/daniebo/.cache/repo-graph-scratch/p2-probe-proj/` with 10 TypeScript files and one base commit.
+Probe script: `/home/daniebo/.cache/repo-graph-scratch/p2-probe/probe.ts`, run with `bun graphing-tools/repo-graph.ts` as the real CLI runner inside `runAction`.
+
+- Stage 1 at the clean base: exit 0, nodes 0, edges 0, one create call.
+- Stage 2 after one edit to `src/a.ts`: exit 0, nodes 3, edges 3, one update call.
+- The independent real `diff --json` gives totals nodes added 2, removed 0, changed 1 and edges added 3, removed 0.
+- The posted body, the output body, and `buildImpactReport(real diff)` are equal. Each body has 735 characters.
+- Probe verdict: PASS.
+
+## Commits
+
+- `26a2a4b4626bda6fa813e1b824e82e281625493a` — `feat(action): add the comment upsert and the run logic`.
+- `65423fbe30fccc64a732c6a140bbb136c7671c6c` — `measure(plan): record CI/CD Phase 2 Green evidence`.
+- `fe8e205d4147e591cf9c5ae5206c21178a6d96e1` — `measure(generated): refresh after CI/CD Phase 2 Green`.
+- Final Green HEAD: `fe8e205d4147e591cf9c5ae5206c21178a6d96e1`.
+
+## Gate note
+
+The role gate is expected to fail while the Phase 2 manual verification task stays open. That task belongs to the Build session. The gate output is reported in the final reply to the orchestrator.
+
+## Questions for the orchestrator
+
+None. No human-gated state was met. No fabrication was needed. No task was marked `[b]`.
+
+MEASURE_AGENT_RESULT
+status: pass
+role: jr-green
+track: ci_cd_integration_20260528
+phase: Phase 2 — Comment upsert and run logic
+baseline_sha: 44e923a37f018fda3d9f3b88d6d0ca4508fd94c5
+role_base_sha: 44e923a37f018fda3d9f3b88d6d0ca4508fd94c5
+phase_base_sha: 89c14e91372211ed1664def903e481b4e6d7c68f
+head_sha: fe8e205d4147e591cf9c5ae5206c21178a6d96e1
+commits: 26a2a4b4626bda6fa813e1b824e82e281625493a feat(action): add the comment upsert and the run logic; 65423fbe30fccc64a732c6a140bbb136c7671c6c measure(plan): record CI/CD Phase 2 Green evidence; fe8e205d4147e591cf9c5ae5206c21178a6d96e1 measure(generated): refresh after CI/CD Phase 2 Green
+tests: graphing-tools/action-github.test.ts (GH-1 to GH-6); graphing-tools/action-run.test.ts (RUN-1 to RUN-12, OUT-1 to OUT-3)
+red_command: TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts
+red_result: 37 pass, 0 fail, 167 expect() calls
+existing_set: 372 pass, 0 fail
+full_result: 1556 pass, 7 skip, 0 fail
+typecheck: pass
+typecheck_compat: pass
+lint: pass
+doctor: pass
+mutations: MU13 to MU25 (MU19a/b, MU20a/b) all killed in scratch; no survivors
+probe: real-data probe passes; posted body equals buildImpactReport of the real diff --json (735 characters)
+new_files: graphing-tools/action-github.ts; graphing-tools/action-run.ts
+deferred: none; the Phase 2 manual verification task stays open for the Build session
+handoff: Green task flipped to [x] with implementation 26a2a4b4626bda6fa813e1b824e82e281625493a on the task line; manual verification left open; final Green HEAD fe8e205d4147e591cf9c5ae5206c21178a6d96e1 on phase_base_sha 89c14e91372211ed1664def903e481b4e6d7c68f
+dispositions: none
+END_MEASURE_AGENT_RESULT

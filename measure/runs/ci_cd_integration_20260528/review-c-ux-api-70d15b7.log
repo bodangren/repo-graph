@@ -1,0 +1,92 @@
+Measure Review C report — CI/CD Integration — GitHub Action (re-review, Phase 3 fix round)
+Track: ci_cd_integration_20260528
+Phase: Phase 3 — Packaging: action, workflow, and wiring
+Role: review-c (session Review C · P3 · ci_cd_integration; route kimi-code-plan-cn/kimi-for-coding)
+phase_base_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+audited_head_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b (verified with git rev-parse HEAD)
+
+## Scope
+
+Re-review of the Phase 3 fix round (Red 10837e4 and 2ee7d0b, Green 0a3f3b6, verification e0e5b76).
+Audit only. No product, test, plan, or registry file changed. No browser review was needed.
+Round 1 findings were F1 (cache order, Blocker), F2 (template comments), F3 (double escape),
+F4 (descriptions), F5 (lint noise, declined), F6 (event-file crash).
+
+## Dispositions of the round 1 findings
+
+- F1 withdrawn: action.yml:61-66 restores with id cache, :67-80 runs the entrypoint, :81-86 saves
+  with `if: steps.cache.outputs.cache-hit != 'true'`. The save runs after the scan and only on a
+  miss. spec.md:90 now documents this order. AC-4 (rewritten) and AC-13 pin it.
+- F2 withdrawn: repo-graph.yml:1-7 explains the `<sha>` placeholder, the default workflow token,
+  and the fork note. AC-17 pins the block. The template is copy-able with one documented edit.
+- F3 withdrawn: entry.ts:187-190 passes the raw message to the injected setFailed and writes
+  escapeCoreText(message) only to the summary. Probe PROBE1: the callback receives the raw text;
+  the summary receives `first%0Asecond%3A%3Ax`. EN-14 pins the real core.setFailed raw line
+  holding `%0A` once and never `%250A`. The verify-notes runner probe confirms the same on a real
+  run. The user now reads a line break in the annotation and the visible escape in the summary.
+- F4 withdrawn: action.yml:30 and :33 name the `unknown` sentinel; :13 names the default workflow
+  token and that a personal token never matches its own Bot comment. AC-18 pins all three.
+- F5: declined by the owner and recorded in measure/tech-debt.md (2026-12-06 row). Closed.
+- F6 withdrawn: entry.ts:270-287 and :296-320 catch every throw. Probes through heavy-run: a
+  missing event file exits 2 with `::error::Usage: the event file is missing: <path>`; invalid
+  JSON exits 4 with `::error::Action failed: the event file is not valid JSON: <path>`; neither
+  prints a stack. Probe PROBE3: the working-directory escape throws
+  `Usage: working-directory leaves the repository root: ../outside` (exit 2 through main, EN-12).
+
+## New messages a CI user reads (checked)
+
+- Working-directory escape: `Usage: working-directory leaves the repository root: <dir>`, exit 2.
+- Missing event file: `Usage: the event file is missing: <path>`, exit 2.
+- Invalid event JSON: `Action failed: the event file is not valid JSON: <path>`, exit 4.
+- API failure: the message names the call and the status, but carries a doubled prefix; see F7.
+- Job summary on failure: the escaped failure text (entry.ts:189 and :318); readable for normal
+  messages, visible escapes for control characters.
+- Workflow template: copy-able; the comment block says what to change (replace `<sha>`, keep the
+  default token) and notes the fork behaviour.
+
+## Changed-lines review (fix round)
+
+No defect found in the lines the remediation changed. The TOKEN-scrubbing child env keeps PATH,
+HOME, and REPO_GRAPH_MAX_RSS_MB (EN-11). The save condition skips a re-save on a hit. The build
+step runner.os conditional names the .exe path (AC-16). persist-credentials: false is pinned
+(AC-15). mapComment leaves a missing id non-finite, so the upsert skips it (EN-13).
+
+## New finding
+
+- F7 [Nit] review-c: an API failure reads `GitHub API failure: GitHub API failure: the comment
+  list returned 401.` (probe PROBE2). The client throws at entry.ts:135, :147, and :158 already
+  carry the prefix and runAction adds it again at action-run.ts:272. Both line sets are unchanged
+  by the fix round (git diff 801726a..HEAD), so the finding is nonblocking under the re-review
+  scope. Smallest fix: drop the prefix from the three client throws or from the runAction wrap.
+
+## Commands and results
+
+- `git rev-parse HEAD` → 70d15b71b28bc544efe1f054f9c7e72516e79a4b.
+- Focused: heavy-run `bun test` on the five action test files → 119 pass, 0 fail, 758 expect calls.
+- FULL: heavy-run `bun test` → 1611 pass, 7 skip, 0 fail, 47782 expect calls, 79 files.
+- Probe: heavy-run `bun measure/runs/ci_cd_integration_20260528/review-c-probe-p3r2.ts` →
+  PROBE1 raw callback and escaped summary; PROBE2 doubled API-failure prefix; PROBE3 the
+  working-directory escape message.
+- Real entrypoint through heavy-run: missing event file → exit 2, named message, no stack;
+  corrupt event file → exit 4, named message, no stack.
+- `audit-result --role review-c-ux-api --file .../review-c-ux-api-70d15b7.json` → PASS: audit result is valid.
+- `role-gate --repo /home/daniebo/Desktop/repo-graph --role review-c-ux-api --track ci_cd_integration_20260528 --phase "Phase 3 — Packaging: action, workflow, and wiring" --baseline ceb4a692e754d1538877c15238aae7c1e68b2f38 --result-file .../review-c-ux-api-70d15b7.json --log-file .../review-c-ux-api-70d15b7.log` → PASS: review-c gate passed.
+
+## Verdict
+
+PASS at 70d15b7. F1, F2, F3, F4, and F6 are withdrawn with probes. F5 is declined and recorded in
+tech debt. One new nonblocking nit (F7, the doubled API-failure prefix). The fix round closes the
+Phase 3 review.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 3 — Packaging: action, workflow, and wiring
+commits: none (audit only; audited HEAD 70d15b7; fix round 10837e4, 2ee7d0b, 0a3f3b6, e0e5b76)
+tests_run: focused bun test on the five action files = 119 pass, 0 fail; FULL bun test = 1611 pass, 7 skip, 0 fail; probe review-c-probe-p3r2.ts = raw callback, escaped summary, doubled API prefix, working-directory message; real entrypoint missing event = exit 2 named message no stack; corrupt event = exit 4 named message no stack; audit-result gate = PASS; role gate = PASS
+files_changed: measure/runs/ci_cd_integration_20260528/review-c-ux-api-70d15b7.json, measure/runs/ci_cd_integration_20260528/review-c-ux-api-70d15b7.log, measure/runs/ci_cd_integration_20260528/review-c-probe-p3r2.ts
+plan_updates: none (audit only)
+known_failures: none blocking; F7 nit (the API failure message carries a doubled GitHub API failure prefix: entry.ts:135, :147, :158 plus action-run.ts:272)
+handoff: PASS at 70d15b7. F1 is withdrawn: the save runs after the entrypoint and only on a cache miss (action.yml:61-86, spec.md:90, AC-4 and AC-13). F2 is withdrawn: the workflow comment block explains the sha placeholder, the default token, and the fork note (repo-graph.yml:1-7, AC-17). F3 is withdrawn: the raw message reaches core.setFailed and only the summary is escaped (entry.ts:187-190, EN-7, EN-14, PROBE1); the annotation holds %0A once. F4 is withdrawn: the descriptions name the unknown sentinel and the default workflow token (action.yml:13, :30, :33, AC-18). F5 is declined and recorded in measure/tech-debt.md. F6 is withdrawn: the top-level catch names the cause with exit 2 for usage and exit 4 for runtime and prints no stack (entry.ts:270-287, :296-320; probed end to end). New nonblocking F7: the API failure message reads with a doubled GitHub API failure prefix (probe PROBE2; entry.ts:135, :147, :158 unchanged by the fix round, action-run.ts:272 unchanged). The changed-lines review found no defect. Route parity does not apply. No browser review was needed.
+END_MEASURE_AGENT_RESULT

@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "role": "review-c",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 3 — Packaging: action, workflow, and wiring",
+  "baseline_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "phase_base_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "role_base_sha": "801726a694be4c492aed03bd48e660f883956160",
+  "audited_head_sha": "801726a694be4c492aed03bd48e660f883956160",
+  "contract_applicability": {
+    "applies": true,
+    "reason": "Phase 3 packages the GitHub Action: the six inputs and three outputs, the composite steps, the workflow template, and the entrypoint messages. test-strategy.md section 10 marks UX/API as applying (the Action inputs and outputs, the CLI-less interface). No HTTP route or UI route exists, so route parity does not apply and I file no route finding. No browser review is needed; the user-facing surfaces are the action.yml text, the workflow template, the Actions log annotations, and the job summary, which this audit reads statically and probes locally.",
+    "path_evidence": [
+      ".github/actions/repo-graph-action/action.yml:1-79 the six inputs, the three outputs, and the six composite steps",
+      ".github/actions/repo-graph-action/entry.ts:61-63 escapeCoreText, :175-210 createRunDeps, :230-258 the event read and main",
+      ".github/workflows/repo-graph.yml:1-24 the trigger, permissions, timeout, memory env, checkout, and the action call",
+      "graphing-tools/action-run.ts:122-278 the run decisions and every user-facing message",
+      "graphing-tools/action-inputs.ts:96-111 the input parsing and the usage errors",
+      "measure/tracks/ci_cd_integration_20260528/spec.md:11-40 C1, :73-96 C3",
+      "measure/tracks/ci_cd_integration_20260528/test-strategy.md:274-309 section 10 and the Phase 3 Red brief notes",
+      "measure/tracks/ci_cd_integration_20260528/verify-notes.md:174-205 the Phase 3 verification"
+    ]
+  },
+  "status": "fail",
+  "summary": "FAIL at 801726a. One blocker: action.yml runs the cache save step before the entrypoint creates the base database, so the cache never populates and every run pays a full base scan, against spec C3 (save the DB after the scan). Five nits: the workflow template has no comments and no fork note around the @<sha> placeholder; the setFailed double escape leaves the user reading literal %0A text; the output descriptions omit the documented unknown sentinel; the lint wiring for the entrypoint is noise that AC-11 cannot see; a missing or corrupt event file crashes the entrypoint with a raw stack trace. The inputs, outputs, exit codes, messages, exports, and wiring otherwise match spec C1 and C3, and the 107 action tests pass.",
+  "blocking_findings": [
+    "F1 [Blocker] review-c: .github/actions/repo-graph-action/action.yml:62-66 runs actions/cache/save before the entrypoint step (:67-69) that creates ${{ runner.temp }}/repo-graph/base.db, so on a cache miss the save finds no file (a warning only, per the actions/cache save README) and nothing is ever written under the key repo-graph-<os>-<base sha>; every run is a cache miss that pays a full base scan and logs a save-step warning, and the Phase 4 docs will describe a cache that never hits. Rationale: spec.md:90 (C3 step 4) requires save the DB after the scan; the pinned order in graphing-tools/action-contract.test.ts:498-499 and test-strategy.md:154 (restore, save, then the entrypoint) must move with the fix, which is to place the save step after the entrypoint call or use the combined actions/cache post-job save."
+  ],
+  "nonblocking_findings": [
+    "F2 [Nit] review-c: .github/workflows/repo-graph.yml holds no comments: the uses placeholder @<sha> (:22) is unexplained, so a verbatim copy fails at runtime with an unresolvable-action error and no in-file hint, and the template has no fork note. Rationale: spec.md:75 calls the file a template that consumers copy; the smallest fix is a comment block that says to replace <sha> with a release sha, to keep github-token: ${{ github.token }}, and that fork PRs get the report in the job summary.",
+    "F3 [Nit] review-c: entry.ts:187-191 escapes the failure text and @actions/core escapes it again (node_modules/@actions/core/lib/command.js:77-86), so the raw annotation line holds %250A, %250D, and %253A%253A (verify-notes.md:195, jr-green-ac866ee.log:87) and the runner's single decode leaves the user reading literal %0A and %0D text in the annotation and the summary instead of line breaks. Rationale: core already escapes for the wire, so the pre-escape is redundant; the behaviour is safe (no workflow-command injection) but costs readability; the smallest fix is to pass the raw message to core.setFailed, write escapeCoreText(message) only to the summary, and update the EN-7 expectation (action-contract.test.ts:904-925).",
+    "F4 [Nit] review-c: the action.yml output descriptions (:29-37) omit the unknown sentinel that spec.md:36-38 documents for nodes-changed and edges-changed, and the github-token description (:13) drops the spec's no personal token by default guidance (spec.md:23). Rationale: a CI user reading the action file cannot learn that the outputs can be the string unknown or that a personal token never matches its own comment; the smallest fix extends the two output descriptions and the token description.",
+    "F5 [Nit] review-c: the lint wiring for the entrypoint is noise: bun run lint exits 0 with the warning entry.ts 0:0 File ignored because no matching configuration was supplied (reproduced), and no ESLint config matches any .ts file (no TypeScript parser in package.json devDependencies; eslint.config.js has no files entry), so the AC-11 lint assertion (action-contract.test.ts:652-654) proves a script string, not lint coverage. Rationale: the assertion gives a false sense of coverage; tsc does cover the entrypoint (tsconfig.json:13); the strategy allows an ignore (test-strategy.md:340); the smallest fix drops the file from the lint script or adds a real flat-config entry for .github/actions/**/*.ts.",
+    "F6 [Nit] review-c: a missing or corrupt event payload bypasses the message contract: with GITHUB_EVENT_PATH unset the user reads Usage: base-ref is empty or invalid (exit 2, probed), and with the file missing or corrupt main() throws unhandled (entry.ts:230-234) and the step fails with a raw stack trace and exit 1 (probed), with no ::error:: annotation and no job summary. Rationale: only reachable off a real runner, where the event file always exists; the smallest fix catches the read and parse error in main() and routes it through setFailed with a message that names the event file."
+  ],
+  "evidence": [
+    "HEAD verified: git rev-parse HEAD prints 801726a694be4c492aed03bd48e660f883956160, the audited HEAD.",
+    "Inputs and outputs match spec C1: action.yml:3-37 holds the six inputs with required false and the literal defaults and the three outputs with steps.entry values; spec.md:19-38; AC-2 and AC-3 pass.",
+    "The outputs hold the contract strings including unknown: action-run.ts:39 (UNKNOWN_OUTPUTS on failure) and action-report.ts:216 (summarizeChanges returns unknown when every changed file count is null); RP-15 passes.",
+    "Messages read well: missing token action-run.ts:266-268 (GitHub API failure: missing github-token while comment-on-pr is true); bad boolean action-inputs.ts:25 (Usage: comment-on-pr must be true or false); fork notice action-run.ts:251-263; the exit-4 memory message reaches the summary through failureDetail (action-run.ts:58-61, :194) from the memory guard text (memory-guard.test.ts:86) via the entrypoint setFailed wrapper (entry.ts:187-191).",
+    "The base-checkout failure text (action-run.ts:160-166) still does not name fetch-depth: 0; this is the Phase 2 review-c C6 item, dispositioned to the Phase 4 docs (test-strategy.md:309); no new finding filed.",
+    "Workflow validity checked against the runner schema: actions/runner workflow-v1.0.json (downloaded this run) lists description in workflow-root, so repo-graph.yml:2 is valid; the composite step key working-directory is documented in the GitHub metadata syntax reference, so action.yml:45 is accepted (a no-op on a uses step).",
+    "Double-escape mechanics: entry.ts:61-63 turns CR, LF, and :: into %0D, %0A, %3A%3A; @actions/core command.js:77-86 escapes %, CR, and LF again; the raw line holds %250A (jr-green-ac866ee.log:87); the runner decodes once, so the annotation shows literal %0A text.",
+    "Lint probe: bun run lint exits 0 with one warning (entry.ts ignored); bunx eslint graphing-tools/action-run.ts prints the same ignored warning, so no .ts file in the repo is linted (pre-existing; no TypeScript parser in devDependencies).",
+    "Event-file probes through heavy-run: GITHUB_EVENT_PATH unset exits 2 with ::error::Usage: base-ref is empty or invalid: \"\".; a missing event file exits 1 with an ENOENT stack trace at entry.ts:233; a corrupt event file exits 1 with a JSON parse stack trace at entry.ts:240.",
+    "Cache-order mechanism: the actions/cache save README states a warning is generated when nothing is found on the cache path, so the save step at action.yml:62-66 neither fails nor caches on a miss; the entrypoint at :67-69 creates the database afterwards, so the key is never populated.",
+    "Focused tests at the audited HEAD: bun test on the five action test files gives 107 pass, 0 fail, 699 expect calls."
+  ],
+  "commands": [
+    "git rev-parse HEAD",
+    "git diff --stat ceb4a692e754d1538877c15238aae7c1e68b2f38..HEAD",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-contract.test.ts\" (24 pass, 0 fail)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts graphing-tools/action-contract.test.ts\" (107 pass, 0 fail)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run lint\" (exit 0, one ignored-file warning for entry.ts)",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bunx eslint graphing-tools/action-run.ts\" (exit 0, same ignored-file warning)",
+    "heavy-run -c \"env -u GITHUB_EVENT_PATH GITHUB_WORKSPACE=<scratch> GITHUB_REPOSITORY=o/r bun .github/actions/repo-graph-action/entry.ts\" (exit 2, ::error::Usage: base-ref is empty or invalid)",
+    "heavy-run -c \"env GITHUB_EVENT_PATH=<missing> ... bun .github/actions/repo-graph-action/entry.ts\" (exit 1, ENOENT stack trace)",
+    "heavy-run -c \"env GITHUB_EVENT_PATH=<corrupt> ... bun .github/actions/repo-graph-action/entry.ts\" (exit 1, JSON parse stack trace)",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-c-ux-api --file measure/runs/ci_cd_integration_20260528/review-c-ux-api-801726a.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role review-c-ux-api --track ci_cd_integration_20260528 --phase \"Phase 3 — Packaging: action, workflow, and wiring\" --baseline ceb4a692e754d1538877c15238aae7c1e68b2f38 --result-file measure/runs/ci_cd_integration_20260528/review-c-ux-api-801726a.json --log-file measure/runs/ci_cd_integration_20260528/review-c-ux-api-801726a.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-801726a.json",
+    "measure/runs/ci_cd_integration_20260528/review-c-ux-api-801726a.log",
+    "measure/runs/ci_cd_integration_20260528/review-c-p3-corrupt-event.json"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "retry_implementation",
+  "confidence": "high",
+  "route": "kimi-code-plan-cn/kimi-for-coding",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 3,
+      "evidence": "The action inputs, outputs, exits, fork guard, and messages match spec C1 and C3, but the cache save runs before the database exists (action.yml:62-69), so the spec C3 cache behaviour (spec.md:90) never happens."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 3,
+      "evidence": "The 24 contract tests fail first at Red with named causes and mutation receipts MU60 to MU75 kill cleanly (mid-red-ac866ee.log:105-129), but AC-4 pins the spec-violating save-before-entry order (action-contract.test.ts:498-499) and the AC-11 lint clause asserts a script string while ESLint ignores every .ts file (reproduced warning)."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "The phase diff ceb4a69..801726a touches exactly the planned product files (action.yml, entry.ts, repo-graph.yml, package.json, bun.lock, tsconfig.json), the Red test, and measure records (git diff --stat)."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "verify-notes.md:174-205 and jr-green-ac866ee.log carry commands and receipts for each gate, and this review reproduced the lint warning, the event-file exits, and the test counts through heavy-run."
+    }
+  ]
+}

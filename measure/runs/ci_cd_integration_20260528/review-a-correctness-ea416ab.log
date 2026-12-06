@@ -1,0 +1,141 @@
+# Review A log — correctness, architecture, callers, and test meaning
+
+Track: ci_cd_integration_20260528
+Phase: Phase 2 — Comment upsert and run logic
+Audited HEAD: ea416abde0294ee9d265ef740b70fa7127b2584a (ea416ab)
+Baseline: 89c14e91372211ed1664def903e481b4e6d7c68f (89c14e9)
+Role base: 89c14e91372211ed1664def903e481b4e6d7c68f
+Route: opencode/deepseek-v4.1-flash#high
+Run: the one review pass of the phase (light lane), round 1.
+
+## Provenance
+
+- `git rev-parse HEAD` gives `ea416abde0294ee9d265ef740b70fa7127b2584a`, equal to `audited_head_sha`.
+- `phase_base_sha` and `role_base_sha` are `89c14e91372211ed1664def903e481b4e6d7c68f`.
+- `git diff --stat 89c14e9..ea416ab` touches `graphing-tools/action-github.test.ts` (+196), `action-github.ts` (+48), `action-run.test.ts` (+783), `action-run.ts` (+204), plus `measure/generated/architecture.json`, `measure/tech-debt.md`, `plan.md`, `spec.md` and `verify-notes.md`.
+- `git diff --stat 89c14e9..ea416ab -- graphing-tools/diff.ts graphing-tools/verify.ts graphing-tools/action-inputs.ts graphing-tools/action-report.ts` is empty. `diff.ts` and the Phase 1 modules are unchanged.
+- `git diff --stat c44af52..ea416ab -- graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` is empty. Green did not edit the Red tests.
+- The phase commits are `c44af52` (Red tests), `26a2a4b` (Green implementation), `44e923a`, `65423fb`, `fe8e205`, `bcdd9b3`, `eb7174b`, `2cae1c9`, `f06daa8` (plan, verify and generated records), and `ea416ab` (generated refresh).
+
+## Gates
+
+| Command | Result |
+|---|---|
+| Targeted `bun test graphing-tools/action-github.test.ts graphing-tools/action-run.test.ts` | 37 pass, 0 fail, 167 expect calls, 2 files |
+| `EXISTING_SET` (15 strategy files) | 372 pass, 0 fail, 10663 expect calls |
+| `FULL bun test` | 1556 pass, 7 skip, 0 fail, 47460 expect calls, 78 files |
+| `bun run typecheck` / `typecheck:compat` / `lint` / `doctor` | all exit 0 |
+| skip count | 7, unchanged; no `it.skip` in the two new files |
+
+The `FULL` numbers equal the plan claim at `plan.md:47`. The skip count stays 7, so A4 and A5 hold for the aggregate suite.
+
+## A4 missing-deliverable fixture
+
+A scratch copy of the audited tree with `graphing-tools/action-github.ts` and `graphing-tools/action-run.ts` removed runs the two Phase 2 test files. Result: **0 pass, 37 fail**, every failure the named missing-module error (GH-1 to GH-6, RUN-1 to RUN-12, OUT-1 to OUT-3). No test passes on a missing deliverable. The Red log claim of 0 pass and 37 fail is exact.
+
+## Mutation runs MU13 to MU25 on the real modules
+
+Scratch copy `/home/daniebo/.cache/repo-graph-scratch/review-a-ea416ab/mut` from `git archive ea416ab`. Each mutation is applied to a pristine copy of the real module, the two Phase 2 test files run, and the pristine files are restored. Harness: `measure/runs/ci_cd_integration_20260528/review-a-mutations-ea416ab.py`.
+
+| Mutation | File | Killed by |
+|---|---|---|
+| MU13 one page only | action-github.ts | GH-1, GH-3 |
+| MU14 create always on a hit | action-github.ts | GH-2, GH-3, GH-5, GH-6 |
+| MU15 marker anywhere plus update last | action-github.ts | GH-5, GH-6 |
+| MU16 inverted fork check | action-run.ts | RUN-1, RUN-2, RUN-4, RUN-6, RUN-10 |
+| MU17 scan always | action-run.ts | RUN-3, RUN-4 |
+| MU18 never scan | action-run.ts | RUN-1, RUN-4, RUN-10, RUN-12 |
+| MU19a never `setFailed` for impact | action-run.ts | RUN-2, RUN-6, RUN-7, RUN-11 |
+| MU19b `setFailed` always | action-run.ts | RUN-1, RUN-2, RUN-3, RUN-4, RUN-8, RUN-9, RUN-12, OUT-1 |
+| MU20a edges into `nodesChanged` | action-run.ts | RUN-1, RUN-2, RUN-11, OUT-1 |
+| MU20b null counts as 0 | action-report.ts | OUT-1, OUT-2 |
+| MU21 diff exit 1 as failure | action-run.ts | RUN-9 |
+| MU22 comment when `comment-on-pr` false | action-run.ts | RUN-11 |
+| MU23 ignore `working-directory` | action-run.ts | RUN-12 |
+| MU24 drop the scan failure exit | action-run.ts | RUN-10 |
+| MU25 raw diff body before the cap | action-run.ts | RUN-1, RUN-9, RUN-11, OUT-3 |
+
+15 of 15 mutations applied and died by a named test. No survivor. The pristine scratch copy passes 37 of 37. The plan claim "MU13 to MU25 all fail a named test" is true. This reproduces the Green log independently.
+
+## Real-data probe (default working directory)
+
+Probe: `measure/runs/ci_cd_integration_20260528/review-a-probe-ea416ab.ts`. It imports the real `runAction` and `buildImpactReport`, runs the real CLI (`bun graphing-tools/repo-graph.ts`) for scan and diff, and uses a fake GitHub client. Stage 1 result:
+
+```json
+{"stage":1,"baseSha":"78d3a7bbc312b4084511820ce296917550353662","runExit":0,"outputs":{"nodesChanged":"unknown","edgesChanged":"unknown","impactReport":"..."},"setFailed":[],"cliCalls":[{"argv":["/action/bin/repo-graph","scan","/home/daniebo/.cache/repo-graph-scratch/review-a-ea416ab/probe/proj","/home/daniebo/.cache/repo-graph-scratch/review-a-ea416ab/probe/base.db"],"cwd":".../probe/proj"},{"argv":["/action/bin/repo-graph","diff",".../probe/base.db","78d3a7bbc312b4084511820ce296917550353662","--json"],"cwd":".../probe/proj"}],"independentDiffExit":0,"postedBodyEqualsBuildImpactReport":true,"postedBodyEqualsOutput":true,"postedBodyLength":695,"diffFileCount":1}
+```
+
+The posted body, the `impact-report` output and `buildImpactReport` of the real `diff --json` are equal (695 characters). The probe exits 0 with one create call. This confirms the plan claim about the real-data probe.
+
+## Working-directory probe (blocker F1)
+
+Stage 2 of the same probe copies the project to `probe/wd/apps/x`, sets the process cwd to `probe/wd`, and runs `runAction` with `INPUT_WORKING-DIRECTORY=apps/x`. Recorded result:
+
+```json
+{"stage":2,"workingDirectoryInput":"apps/x","processCwd":".../probe/wd","scanArgv":["/action/bin/repo-graph","scan","apps/x",".../wd-base.db"],"scanCwd":"apps/x","scanProjectArgument":"apps/x","nodeCountOfRunActionDb":0,"nodeCountOfCorrectScan":32,"runExit":4,"failed":true,"setFailed":["Diff failed with exit 2:"],"commentCalls":{"list":0,"create":[],"update":[]}}
+```
+
+`runAction` passes the relative input as both the scan project argument and the CLI cwd. The CLI resolves the project argument against the cwd, so the scan targets `apps/x/apps/x`. The resulting DB holds 0 nodes. The correct `scan .` from the same cwd holds 32 nodes. The run exits 4, and it posts no comment.
+
+A direct CLI check agrees: from `proj/apps/x`, `repo-graph scan .` gives 5 nodes and `repo-graph scan apps/x` gives 0 nodes. The module passes the second form.
+
+Spec C3 step 4 pins `repo-graph scan . ${{ runner.temp }}/repo-graph/base.db`, and C1 applies the `working-directory` input to the step. The test RUN-12 at `action-run.test.ts:633-650` asserts `argv` contains `apps/x` and `cwd` is `apps/x`, so the test pins the doubled shape and cannot catch the defect. This is blocker F1.
+
+## Behaviour checks
+
+- Base-ref chain: `INPUT_BASE-REF`, then `GITHUB_BASE_REF`, then `event.baseSha` (`action-run.ts:49-55`). An empty, whitespace-only, or dash-led ref is exit 2 with one `Usage:` `setFailed`, zero CLI calls and zero client calls (RUN-5).
+- Base DB rule: `baseDbExists: true` skips the scan (RUN-3); `false` scans before the diff (RUN-4).
+- Diff exit 1: accepted as success and the stale warning stays in the report (RUN-9). Any other nonzero diff exit, unparsable stdout, or a report without `totals` is exit 4 with no comment (RUN-10).
+- Client throws: caught at `action-run.ts:195-199`, exit 4, one `setFailed`, no comment (RUN-10).
+- Missing token with `comment-on-pr: true`: exit 4 before any client call (RUN-10).
+- Pagination cap: `upsertComment` stops after 10 pages (`action-github.ts:18,37-45`). A marker past page 10 is missed, and the code creates a second marker comment. GH-1's second test at `action-github.test.ts:106-120` pins that duplicate. This answers the cap question: it is silent duplicate creation past 1,000 comments, and it breaks the "exactly one comment" non-functional requirement. The strategy sets the cap (RA-3), so this is nonblocking and Review B F4 already records it.
+- Marker identity: `upsertComment` matches a comment by trimmed body only. `verify-notes.md` records a probe that updated another user's leading-marker text. The spec defines identity by the marker, so this is not a code defect against the spec; Review B F2 covers the security reading.
+- A3: the output assertions compare exact decimal strings (`"5"`, `"7"`, `"0"`, `"unknown"`). No bare-digit search is used.
+- A5: every count in the plan and verify notes matches a command run here. The Red log's 0 pass and 37 fail is reproduced by the absent-module fixture.
+
+## Callers and Phase 3 wiring
+
+- `.github/` does not exist yet. `tsconfig.json` includes only `graphing-tools/**/*.ts` and `benchmark/**/*.ts`.
+- `repo-graph callers graph.db runAction` and `repo-graph callers graph.db upsertComment` return no results. Grep finds only `action-run.ts:196` calling `upsertComment`. No production caller exists.
+- Phase 3 pins a separate shell scan and a separate shell diff in `action.yml` (test-strategy AC-5 and AC-6). `runAction` always runs the diff through `runCli`, and it has no input for the shell step's diff JSON or base DB. The entrypoint call repeats the diff (finding F2).
+- The cache-miss scan inside `runAction` also runs at the entrypoint step, after the head checkout. If Phase 3 relies on it, the base DB is the PR head. Phase 3 must keep the base scan at the base checkout and pass `baseDbExists: true`, or split the function.
+- `RunDeps` requires `readFile` and `event.headSha` that `runAction` never reads. `parseActionInputs` returns a `baseRef` that `runAction` discards and recomputes (finding F3).
+
+## Findings
+
+- **F1 [Blocker]**: the relative `working-directory` is doubled in the scan. Route to Green. The smallest fix: pass `.` as the scan target (the cwd is already the working directory) or resolve the path to an absolute one, then update RUN-12 to assert the resolved target.
+- **F2 [Major]**: the Phase 3 wiring duplicates the diff and moves the cache-miss base scan after the head checkout. Decide the wiring before Phase 3 Green.
+- **F3 [Nit]**: unused `readFile`, unused `event.headSha`, and a discarded parsed `baseRef`.
+
+No user decision is needed. The work is not blocked.
+
+## Verdict
+
+FAIL on F1. The phase contract, the real CLI and the spec disagree for any relative `working-directory` other than `.`. All other requested checks pass.
+
+Mechanical gate runs:
+
+```
+python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-a-correctness --file measure/runs/ci_cd_integration_20260528/review-a-correctness-ea416ab.json
+PASS: audit result is valid
+```
+
+The `role-gate` for this review fails by design because the audit status is `fail`. Exact output:
+
+```
+FAIL: audit status must be pass, got 'fail'; F1 [Blocker] review-a: runAction passes the same relative working-directory as the scan project argument and the CLI cwd (graphing-tools/action-run.ts:119-126), so the real CLI resolves the path twice; my probe with INPUT_WORKING-DIRECTORY=apps/x records scan argv [binary, "scan", "apps/x", db] with cwd "apps/x", a 0-node base DB (the correct scan of "." holds 32 nodes), and exit 4 with no comment. Rationale: spec.md C3 step 4 pins `repo-graph scan . ${{ runner.temp }}/repo-graph/base.db` and C1 applies the working-directory input to the step, while action-run.test.ts RUN-12 at lines 633-650 asserts the doubled argv, so the test proves the call shape and not the scan target; the fix is to scan "." (or resolve workingDirectory to an absolute path) and update RUN-12 to assert the resolved target.
+Exit code: 1
+```
+
+MEASURE_AGENT_RESULT
+role: review-a-correctness
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 2 — Comment upsert and run logic
+commits: none (audit only; audited HEAD ea416abde0294ee9d265ef740b70fa7127b2584a)
+tests_run: targeted 37 pass; EXISTING_SET 372 pass; FULL 1556 pass, 7 skip, 0 fail; typecheck, typecheck:compat, lint and doctor exit 0; A4 absent-module fixture 0 pass 37 fail; 15 of 15 mutations MU13-MU25 killed; real-data probe postedBodyEqualsBuildImpactReport true; working-directory probe 0 vs 32 nodes, exit 4
+files_changed: measure/runs/ci_cd_integration_20260528/review-a-correctness-ea416ab.json; measure/runs/ci_cd_integration_20260528/review-a-correctness-ea416ab.log; measure/runs/ci_cd_integration_20260528/review-a-mutations-ea416ab.py; measure/runs/ci_cd_integration_20260528/review-a-probe-ea416ab.ts
+plan_updates: none (audit only); the plan and verify-notes claims match the measured numbers
+known_failures: F1 [Blocker] relative working-directory is doubled in the base scan; F2 [Major] Phase 3 diff/base-scan wiring; F3 [Nit] unused RunDeps fields
+handoff: verdict FAIL on F1; route F1 to Green (scan "." or use an absolute path, then update RUN-12); F2 needs a Phase 3 wiring decision; F3 is low; no user decision needed
+END_MEASURE_AGENT_RESULT

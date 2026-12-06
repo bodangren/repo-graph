@@ -1,0 +1,153 @@
+# Review A r2 — correctness, architecture, callers, test meaning
+
+Session: Review A · P1 · ci_cd_integration · r2.
+Track: `ci_cd_integration_20260528`. Phase: `Phase 1 — Action core: inputs and report`.
+Audited HEAD: `537113358d36bd7e38ec649e8d34628f92a42261`.
+Baseline (`phase_base_sha`): `c2fbb6fdd788c3e94ba320eaff7a56097a59d617`.
+Route: `minimax-cn-coding-plan/MiniMax-M3.1-Flash`.
+Scratch root: `/home/daniebo/.cache/repo-graph-scratch/review-a-5371133`.
+
+Role: audit only. No production file, test file, plan file or registry file changed.
+No commit. No push. Every test, scan and diff ran through `heavy-run.sh` with
+`HEAVY_MEMORY_MAX=4G`, `CI=true` and `TMPDIR` under the scratch root.
+
+## Verdict
+
+FAIL. One blocking finding. The round 1 blocker `B1` is resolved and the round 1
+nonblocking items `N1`, `N2` and `N8` are resolved. The round 1 nonblocking item
+`N3` is not resolved: the remediation made the glob divergence worse, and the
+new matcher no longer matches a pattern that starts with a star.
+
+## Provenance
+
+- `git rev-parse HEAD` gives `537113358d36bd7e38ec649e8d34628f92a42261`. It equals
+  `role_base_sha` and `audited_head_sha`.
+- `git status --short` shows only untracked files under `measure/runs/`.
+- `git diff --stat c2fbb6f..5371133` changes `action-inputs.ts` (+121), `action-inputs.test.ts`
+  (+145), `action-report.ts` (+245), `action-report.test.ts` (+562) and the measure artifacts.
+- `git diff --stat c2fbb6f..5371133 -- graphing-tools/diff.ts graphing-tools/verify.ts
+  graphing-tools/contract.ts` is empty. The shipped diff verb is untouched.
+
+## Gates
+
+| Check | Result | Receipt |
+|---|---|---|
+| Focused run, both Phase 1 test files | Pass | 24 pass, 0 fail, 245 expect calls, 2 files |
+| `EXISTING_SET`, 15 strategy files | Pass | 372 pass, 0 fail, 10659 expect calls, 15 files |
+| Full `bun test` | Pass | 1516 pass, 7 skip, 0 fail, 47255 expect calls, 76 files |
+| `bun run typecheck`, `typecheck:compat`, `lint`, `doctor` | Pass | All exit 0; doctor prints `Doctor passed` |
+
+## Mutation run against the real module
+
+The harness serves a mutated copy of the shipped module to the real test file
+through a Bun plugin. No file on disk changes. The preload file is
+`measure/runs/ci_cd_integration_20260528/review-a-mutant-preload.ts`.
+
+| Mutation | Killed by |
+|---|---|
+| MU45 print warnings raw | RP-12 |
+| MU46 leave a lone CR and the C0/C1 controls raw | RP-9, RP-13 |
+| MU47 drop the blank line after the summary | RP-14 |
+| MU47b drop the header row and the delimiter row | RP-14 |
+| MU48 render the unknown metric rows as 0 | RP-15 |
+| MU48b render the unknown outputs as 0 | RP-15 |
+| MU49 skip the affected-list dedup | RP-16 |
+| MU50 change `<=` to `<` at the complete-length check | RP-17 |
+| M19 change `<=` to `<` at the exact 60000 boundary | RP-17 |
+| MU51 use the full `maxLength` as the row budget | RP-3, RP-7, RP-17 |
+| M13 reserve no room for the notice | RP-3 |
+| MU52 use a single-backtick delimiter for every path | RP-9 |
+| MU1 read a null count as zero | RP-15 |
+| MU2 drop the warnings from the details block | RP-6, RP-12 |
+| MU2b show a test dependent as source | RP-5, RP-16 |
+| MU3 put the heading before the marker | RP-1, RP-3, RP-7, RP-12, RP-13, RP-17 |
+| MU4 skip the cap | RP-3, RP-7, RP-17 |
+| MU6 read `INPUT_BASE_REF` | IN-1, IN-2, IN-6 |
+| MU7 split the critical paths on commas only | IN-4 |
+| MU8 default `commentOnPr` false and skip the validation | IN-2, IN-3, IN-7 |
+| MU9 leave the pipe unescaped | RP-9 |
+| MU10 skip the backslash normalization before the match | IN-5 |
+| MU11 show the raw backslash path | RP-8 |
+| MU12 add a timestamp to the body | RP-10, by the source assertion that reads the file from disk |
+| MU5 let the single star match a slash | SURVIVOR, 24 pass and 0 fail |
+| CONTROL-STAR-SEED seed the star token at position zero | SURVIVOR, 24 pass and 0 fail |
+
+The round 1 survivors `M13` and `M19` now die. `MU45` to `MU52` all die.
+`MU5` survives only because of the blocking defect.
+
+## Real diff probe
+
+A scratch git project holds 11 TypeScript files with imports. The base commit is
+`38d1e16cad05a5ad98dd5a1a6a26ce6337e55c0c`. The base state is scanned into
+`base2.db`. The working tree then edits `src/base.ts` and `src/cli.ts`, deletes
+`src/mod/m5.ts` and adds `src/newfile.ts`. The shipped verb
+`repo-graph diff base2.db 38d1e16 --json` exits 0 and gives four files with
+totals `nodes 2/1/2` and `edges 2/1`. The report rows read `2`, `1`, `2`, `2`, `1`
+and equal the JSON totals. `summarizeChanges` gives `nodesChanged 5` and
+`edgesChanged 3`, which are the labeled sums. The marker is the first line.
+The file rows follow `files[]` order. The warnings sit inside the details block
+after the file rows, each in a code span.
+
+## Cap probes
+
+- 300 file rows and 400 dependents: 37452 characters, 300 rows kept, no notice.
+- 300 file rows, 3000 dependents and 20 warnings: 59992 characters, 1 file row kept,
+  1237 affected bullets kept, 0 warning lines kept, notice and run URL present.
+- One row of 69900 characters: 342 characters, notice present, marker first,
+  no lone surrogate.
+
+## Glob table
+
+The shipped matcher against the `verify.ts` matcher and against the pre-fix module
+at `c898468`.
+
+| Pattern | Path | Shipped | verify.ts | Pre-fix |
+|---|---|---|---|---|
+| `*.ts` | `a.ts` | false | true | true |
+| `*.tsx` | `App.tsx` | false | true | true |
+| `**/*.ts` | `a.ts` | false | false | true |
+| `*/router.ts` | `src/router.ts` | false | true | true |
+| `src/**/*.ts` | `src/a.ts` | true | false | true |
+| `src/*.ts` | `src/a.ts` | true | true | true |
+| `src/?.ts` | `src/a.ts` | true | true | true |
+| `src/api/**` | `src/api/router.ts` | true | true | true |
+| `**/router.ts` | `src/api/router.ts` | true | true | true |
+| `**` | `a.ts` | true | true | true |
+
+Root cause: `graphing-tools/action-inputs.ts:60` seeds `current[0] = previous[0]`
+for the `globstar` and `globstar-directory` tokens, and not for the `star` token.
+A copy of the matcher with the `star` token added to that condition returns
+`true` for every case above. The shipped files stay unchanged.
+
+## Anti-pattern notes
+
+- A3 holds. `rowValue` parses a labeled integer from `| Metric | Count |`.
+- A4 holds. The phase adds no deliverable-presence check. The control mutant
+  `CONTROL-STAR-SEED` shows a real blind spot in the glob matcher, not a
+  deliverable-presence check.
+- A5 holds. Every count in `plan.md` and `verify-notes.md` matches a command run
+  in this audit. The plan still repeats two evidence lines and still records a
+  mechanical check under a manual-verification title, which is `N6`.
+- A10 holds. `bun run doctor` reports `Doctor passed`, so the generated file is fresh.
+- A11 holds. The matcher divergence is recorded in `N3` for the Phase 4 docs test.
+
+## Findings
+
+Blocking: `N3` (routed, kept and escalated to a blocker).
+
+Nonblocking: `N4`, `N5`, `N6`, `N7` (carried from round 1, still open),
+`N9` and `N10` (new).
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+commits: 5371133 (audited head, no commit by this role)
+tests_run: bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts = 24 pass 0 fail; EXISTING_SET 15 files = 372 pass 0 fail; bun test = 1516 pass 7 skip 0 fail; typecheck, typecheck:compat, lint, doctor = exit 0; mutation harness MU1 to MU12, MU45 to MU52, M13, M19 against the real module = all killed except MU5 and the star-seed control
+files_changed: measure/runs/ci_cd_integration_20260528/review-a-correctness-5371133.json, measure/runs/ci_cd_integration_20260528/review-a-correctness-5371133.log, measure/runs/ci_cd_integration_20260528/review-a-mutant-preload.ts
+plan_updates: none
+known_failures: one blocking finding N3 in graphing-tools/action-inputs.ts:60; the critical-path matcher never matches a pattern that starts with a star
+handoff: N3 is a defect in the lines the remediation 4b96724 changed, so it is blocking. Seed current[0] = previous[0] for the star token at graphing-tools/action-inputs.ts:60 or restore the globToRegexSource copy, and add the positive leading-star cases to IN-5. The round 1 blocker B1 and the round 1 items N1, N2 and N8 are resolved. The mutation list MU45 to MU52, M13 and M19 dies against the real module; MU5 survives only because of N3.
+dispositions: none
+END_MEASURE_AGENT_RESULT

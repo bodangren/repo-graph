@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "role": "phase-acceptance",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 3 — Packaging: action, workflow, and wiring",
+  "baseline_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "phase_base_sha": "ceb4a692e754d1538877c15238aae7c1e68b2f38",
+  "role_base_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "audited_head_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b",
+  "summary": "Phase 3 passes acceptance at 70d15b7. All seven tasks are complete with resolving SHAs. Focused tests give 36 pass. Five action test files give 119 pass. FULL gives 1611 pass, 7 skip, 0 fail, and exit 0. Typecheck, compatibility typecheck, lint, and doctor pass. The earlier action modules and diff.ts are unchanged. Only Red commits touched the contract test. The EN-14 repair changed only its exit-code restore. Reviews A, B, and C pass on this HEAD. The light lane makes adversarial testing and the UX browser review not applicable. Live runner receipt R4 remains open and is not claimed.",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "A-F8 [Nit] review-a: test-strategy.md section 10.1 assigns MU87 and MU88 to the AC-17 and AC-18 text falsifiers, but its receipt assigns them to EN-12 and EN-7/EN-14. Rationale: the labels are record drift, while Review A proved both text tests fail when their target text is removed.",
+    "B-F8 [Major] review-b: compiled scan and diff children still autoload a pull-request .env from their working directory. The token scrub leaves no token reachable, but GIT_CONFIG variables can enable credential-less hook execution. Rationale: the residual does not block this light-lane phase, but Phase 4 docs must disclose it accurately.",
+    "B-F3 [Nit] review-b: setup-bun and cache actions use floating major-version tags. Rationale: spec C1 permits these tags; Phase 4 docs should recommend commit-SHA pins for consumers that need stronger supply-chain control.",
+    "B-F4 [Nit] review-b: failure text in the job summary receives workflow-command escaping, not Markdown neutralisation. Rationale: the report body is neutralised, and this residual is recorded for later handling.",
+    "A-F7 [Nit] review-a: the working-directory containment check is lexical and does not resolve an escaping symlink. Rationale: the symlink case remains deferred and recorded.",
+    "C-F5 [Nit] review-c: ESLint ignores entry.ts because no matching TypeScript configuration exists. Rationale: lint exits 0 with one documented warning, while tsconfig includes entry.ts and both typechecks cover it.",
+    "C-F7 [Nit] review-c: API failures can show a doubled 'GitHub API failure' prefix because entry.ts and action-run.ts both add it. Rationale: the defect is cosmetic, outside the remediation lines, and deferred under the re-review scope."
+  ],
+  "evidence": [
+    "Provenance: git rev-parse HEAD gives 70d15b71b28bc544efe1f054f9c7e72516e79a4b at the start and end. The value equals role_base_sha and audited_head_sha. phase_base_sha ceb4a69 is an ancestor of HEAD.",
+    "Scope: git diff ceb4a69..HEAD --stat -- graphing-tools/ .github/ package.json tsconfig.json bun.lock lists seven files. They are action.yml, entry.ts, repo-graph.yml, action-contract.test.ts, package.json, tsconfig.json, and bun.lock.",
+    "Protected modules: the same diff names no action-github.ts, action-run.ts, action-inputs.ts, action-report.ts, or diff.ts change. A focused diff for those five files is empty.",
+    "Plan tasks: all seven Phase 3 tasks are [x]. Their full SHAs resolve. Their short forms are 04fa8a8, 81acaf8, 10837e4, 0a3f3b6, 2ee7d0b, e0e5b76, and 62c3d25. The Green follow-up f3fb4a1 also resolves.",
+    "Red ownership: git log ceb4a69..HEAD -- graphing-tools/action-contract.test.ts lists only 04fa8a8, 10837e4, and 2ee7d0b. Green commits 81acaf8, f3fb4a1, and 0a3f3b6 touch no Red test.",
+    "Red repair: git show 2ee7d0b changes one line. It replaces process.exitCode = previousExitCode with previousExitCode ?? 0. EN-14 assertions remain unchanged.",
+    "Focused tests: bun test graphing-tools/action-contract.test.ts gives 36 pass, 0 fail, 197 expect calls, one file, and exit 0.",
+    "Action tests: the five action test files give 119 pass, 0 fail, 758 expect calls, five files, and exit 0.",
+    "FULL: bun test gives 1611 pass, 7 skip, 0 fail, 47782 expect calls, 79 files, and exit 0. These values match verify-notes.md line 218.",
+    "Static gates: typecheck and typecheck:compat exit 0. Lint exits 0 with the documented entry.ts ignored-file warning. Doctor passes, including generated-doc freshness.",
+    "A3: the contract test has no digit-only count or baseline assertion. AC-2 and AC-3 compare exact key sets. AC-4 and AC-13 compare exact counts and step order.",
+    "A4: no markers-consistent check exists. loadEntry throws a named error on import failure at action-contract.test.ts:865-871. File readers throw named missing-file errors. No new skip, todo, or only marker exists. FULL retains seven skips.",
+    "A5: current plan claims match the measured 36, 119, and 1611 passes. Plan line 70 discloses the historical exit-1 defect at 0a3f3b6. Commit 2ee7d0b repairs it, and current commands exit 0.",
+    "A6 and A7: not applicable. The exact phase diff does not change measure/tracks.md. It adds no banned-term filter that can drop real hits.",
+    "C1: action.yml:3-37 defines six inputs and three outputs. action.yml:41-80 pins Bun 1.3.14, frozen installation, the build, one binary output, and the entrypoint environment. package.json:27 and bun.lock carry @actions/core.",
+    "C3 cache: action.yml:61-86 restores base.db, runs the entrypoint, then saves only on a cache miss. The restore and save keys contain runner.os and the event base SHA. Both paths equal REPO_GRAPH_BASE_DB.",
+    "C3 checkout and diff: action.yml:72 passes github.event.pull_request.base.sha as INPUT_BASE-REF. repo-graph.yml:23-28 checks out the PR head with fetch-depth 0 and no persisted credentials. runAction retains ownership of base checkout, scan, head restore, diff, upsert, and fork handling.",
+    "C3 security: action.yml:70 runs the entrypoint from github.action_path. package.json:12 disables compiled bunfig autoload. entry.ts:223-230 removes every TOKEN variable from child environments. No pull_request_target or secrets reference exists.",
+    "Workflow: repo-graph.yml:10-21 pins pull_request opened and synchronize, exact permissions, a ten-minute timeout, and REPO_GRAPH_MAX_RSS_MB 4096. No YAML scan, base checkout, or diff step exists.",
+    "Entrypoint failures: entry.ts:296-320 catches throws, calls core.setFailed with raw text, writes escaped summary text, and selects exit 2 or 4. EN-12 spawns the real entrypoint. EN-14 pins single annotation escaping.",
+    "Test meaning: strategy section 10 records failing-first evidence for AC-1 to AC-12 and EN-1 to EN-9. Section 10.1 records the two permitted rewrites and fourteen failing-first fix-round tests. Reviews A and B reran the named mutations with no survivors.",
+    "Offline and live limits: tests use fake GitHub clients or injected fetch functions. EN-10 to EN-12 use real local child processes. YAML checks prove file structure, not GitHub acceptance. Verify-notes.md:243 reserves real comments, synchronize updates, cache hits, Windows, and macOS for R4.",
+    "Prerequisites: all three current reviews hold status pass, empty blockers, empty violations, and retry_recommendation none. Each names audited_head_sha 70d15b7 and phase_base_sha ceb4a69. No commit follows those reviews.",
+    "Superseded reviews: the three 801726a reviews failed on the token-bearing bunfig preload and cache order. The fix round addressed those findings. The 70d15b7 reviews pass after one fix round.",
+    "Light lane: metadata.json holds lane light. Strategy section 10 waives adversarial testing and browser review. Both are not applicable here. No human-gated Phase 3 task exists.",
+    "Debt routing: 70d15b7 records B-F3, B-F4, A-F7, and C-F5 in measure/tech-debt.md:48. This acceptance result also routes A-F8, B-F8, and C-F7 to the debt and Phase 4 handoff.",
+    "B-F8 documentation duty: Phase 4 docs must not claim that pull-request code never executes. They must state that PR-controlled .env autoload remains, while child tokens and persisted checkout credentials are absent. They must describe the credential-less GIT_CONFIG hook risk and the trusted-PR posture.",
+    "Write scope: this role wrote only the supplied JSON and log artifacts. It edited no implementation, test, plan, or registry file. It made no commit."
+  ],
+  "commands": [
+    "git rev-parse HEAD && git status --short && git log --oneline -12",
+    "git diff ceb4a692e754d1538877c15238aae7c1e68b2f38..HEAD --stat -- graphing-tools/ .github/ package.json tsconfig.json bun.lock && git diff ceb4a692e754d1538877c15238aae7c1e68b2f38..HEAD --name-status && git merge-base --is-ancestor ceb4a692e754d1538877c15238aae7c1e68b2f38 HEAD",
+    "git diff ceb4a692e754d1538877c15238aae7c1e68b2f38..HEAD --stat -- graphing-tools/action-github.ts graphing-tools/action-run.ts graphing-tools/action-inputs.ts graphing-tools/action-report.ts graphing-tools/diff.ts",
+    "git log --format='%h %H %an %s' ceb4a692e754d1538877c15238aae7c1e68b2f38..HEAD -- graphing-tools/action-contract.test.ts",
+    "git show --stat --oneline 04fa8a8 81acaf8 f3fb4a1 10837e4 0a3f3b6 2ee7d0b e0e5b76 62c3d25 70d15b7; git show --format= --no-ext-diff 2ee7d0b -- graphing-tools/action-contract.test.ts",
+    "git rev-parse --verify for each full Phase 3 task SHA; every command exits 0 and returns the same full SHA",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-contract.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test graphing-tools/action-contract.test.ts graphing-tools/action-run.test.ts graphing-tools/action-github.test.ts graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun run typecheck && bun run typecheck:compat && bun run lint && bun run doctor\"",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c \"bun test\"",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role phase-acceptance --file measure/runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role phase-acceptance --track ci_cd_integration_20260528 --phase \"Phase 3 — Packaging: action, workflow, and wiring\" --baseline ceb4a692e754d1538877c15238aae7c1e68b2f38 --result-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.json --log-file measure/runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.log",
+    "git rev-parse HEAD && git diff --stat && git status --short -- graphing-tools .github package.json tsconfig.json bun.lock measure/tracks measure/tech-debt.md measure/tracks.md measure/generated"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.json",
+    "measure/runs/ci_cd_integration_20260528/phase-acceptance-p3-70d15b7.log"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "adversarial_testing": "not_applicable: PM light lane; metadata.json lane=light and test-strategy.md section 10 waives adversarial testing",
+  "ux_browser_review": "not_applicable: PM light lane; metadata.json lane=light and test-strategy.md section 10 waives browser review",
+  "prerequisite_results": [
+    {
+      "role": "review-a-correctness",
+      "path": "measure/runs/ci_cd_integration_20260528/review-a-correctness-70d15b7.json",
+      "status": "pass",
+      "audited_head_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b"
+    },
+    {
+      "role": "review-b-security",
+      "path": "measure/runs/ci_cd_integration_20260528/review-b-security-70d15b7.json",
+      "status": "pass",
+      "audited_head_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b"
+    },
+    {
+      "role": "review-c-ux-api",
+      "path": "measure/runs/ci_cd_integration_20260528/review-c-ux-api-70d15b7.json",
+      "status": "pass",
+      "audited_head_sha": "70d15b71b28bc544efe1f054f9c7e72516e79a4b"
+    }
+  ],
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "kimi-code-plan-cn/k3.1-pro#high",
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "action.yml:41-86 and entry.ts:223-320 implement the specified wiring and failure behavior, with 1611 passing tests; B-F8 leaves PR-controlled .env autoload as a documented residual."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "strategy sections 10 and 10.1 record failing-first tests and named falsifiers, while EN-10 to EN-14 exercise real child processes and the real core.setFailed path."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "git diff ceb4a69..HEAD lists only the planned packaging, wiring, contract test, and Measure records; the five earlier product files are unchanged."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "The focused 36, action 119, and FULL 1611 claims match fresh heavy-run results, and every Phase 3 task SHA resolves."
+    }
+  ],
+  "reviewer_ratings": [
+    {
+      "reviewer_role": "review-a",
+      "reviewer_route": "kimi-code-plan-cn/kimi-for-coding",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its pass verdict, cache order, entrypoint catch, and test-repair findings match the source and fresh tests; I did not rerun its mutation harness."
+    },
+    {
+      "reviewer_role": "review-b",
+      "reviewer_route": "kimi-code-plan-cn/kimi-for-coding",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its pass and B-F8 residual fit action.yml:70, package.json:12, and entry.ts:223-230; I did not rerun its bunfig, dotenv, or Git hook probes."
+    },
+    {
+      "reviewer_role": "review-c",
+      "reviewer_route": "kimi-code-plan-cn/kimi-for-coding",
+      "agreed": true,
+      "score": 4,
+      "evidence": "Its pass, single-escape result, and C-F7 prefix nit match entry.ts:135-158 and :296-320 plus the 119 passing action tests; I did not rerun its separate probes."
+    }
+  ]
+}

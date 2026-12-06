@@ -1,0 +1,114 @@
+# Junior Green fix round — CI/CD Integration, Phase 4 (docs, receipts, and gates)
+
+Role: jr-green fix round (r2). Track: ci_cd_integration_20260528. Phase: `Phase 4 — Docs, receipts, and gates`.
+Session: Green · P4 · ci_cd_integration · r2.
+
+## Shas
+
+- phase_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+- role_base_sha: f8cabab62de422fb25d113d476d667f7b230bca2 (HEAD at role start, tracked files clean)
+- implementation commit: 66a592470c5baf4cee228a33783194b511390175 (66a5924) — `docs(action): state the true token residual and render the reference values`
+- plan-evidence commit: 8bb352f98ac09434e440ec5a2c8c4ec20d65db78 (8bb352f) — `measure(plan): record CI/CD Phase 4 fix round Green evidence`
+- final Green HEAD: 8bb352f98ac09434e440ec5a2c8c4ec20d65db78
+
+The committed Red fix-round change fecbb88b033be37fd42a4248c8a9537e5fb00ab4 (fecbb88) sits inside phase_base_sha..HEAD. The Red test file stays unchanged.
+
+## What the role wrote
+
+`docs/ci-cd.md` only. No test file and no production code changed.
+
+- The `Pull-request .env residual` line holds six short sentences. It names `.env`, `GIT_CONFIG_GLOBAL`, `core.fsmonitor`, `runProcess`, `/proc`, `parent`, `Linux`, `same-repo`, `not isolated`, and `no token variable`. The guide holds no banned claim.
+- The `Action reference`, `Cache key`, and `Marker` values sit in backtick code spans.
+- The `Inputs` and `Outputs` lines name every input id and output id of `action.yml` in code spans. One sentence states that a consumer-set `base-ref` has no effect.
+- The `Memory stop` entry names `REPO_GRAPH_MAX_RSS_MB` and the repairs raise and narrow. The `Failed base checkout` entry names `base sha`, `before the scan`, and `fetch-depth: 0`.
+- The five lines the review named (the old lines 88, 80, 47, 29, and 17) are split into short sentences. Each instruction sentence holds 20 words or fewer. Each description sentence holds 25 words or fewer.
+- The `Later gate` paragraph stays. The guide makes no live claim.
+
+The prose is new. The Red reference at `/home/daniebo/.cache/repo-graph-scratch/p4r2-ref` was read for comparison only.
+
+## Command evidence
+
+Targeted Red command:
+
+    TMPDIR=/home/daniebo/.cache/repo-graph-scratch CI=true bun test graphing-tools/action-docs.test.ts
+    27 pass, 0 fail, 440 expect() calls, 27 tests, 1 file, exit 0.
+
+Before the docs edit, the same command gave 21 pass, 6 fail, exit 1. The 6 failures were the three rewritten or new assertions named in the Red log.
+
+Render check:
+
+    pandoc -f gfm docs/ci-cd.md -t plain
+    Action reference visible text: bodangren/repo-graph/.github/actions/repo-graph-action@<sha>
+    Cache key visible text: repo-graph-<os>-<base-sha>
+    Marker visible text: <!-- repo-graph-impact -->
+
+EXISTING_SET (test-strategy.md section 2, 15 files) through heavy-run:
+
+    372 pass, 0 fail, 10663 expect() calls, 15 files, exit 0.
+
+Typecheck, compatibility check, and lint through heavy-run:
+
+    tsc --noEmit, exit 0.
+    tsc6 --noEmit, exit 0.
+    eslint graphing-tools/ .github/actions/repo-graph-action/entry.ts, 0 errors, 1 known warning, exit 0.
+
+FULL `bun test` through heavy-run:
+
+    1638 pass, 7 skip, 0 fail, 48222 expect() calls, 1645 tests, 80 files, exit 0.
+
+`bun run check`: exit 1, only at its own doctor step. Its typecheck, typecheck:compat, lint, build, and generate steps pass. The generate step writes a new `generated_at` timestamp, so `measure/generated/architecture.json` differs from HEAD when doctor runs. This is the known artifact noted in `jr-green-affd911.log`. The working copy was restored to the committed artifact. Standalone `bun run doctor` then exits 0 with `=== Doctor passed ===`.
+
+Docs sit outside `measure/`, so the generated walk does not change. No generated refresh commit is needed. The committed `architecture.json` stays fresh.
+
+## Mutation spot check on the Green file
+
+Scratch copy of the committed guide and the files the test reads, under `/home/daniebo/.cache/repo-graph-scratch/green-p4r2-mut`. Script: `/home/daniebo/.cache/repo-graph-scratch/green-p4r2-mutations.py`. 7 mutations, 7 killed, 0 survivors.
+
+- MU97 restores the overstated `no token is reachable` sentence. Killed: DOC-5 residual.
+- MU98 drops the `core.fsmonitor` mention. Killed: DOC-5 residual.
+- MU99 unwraps the cache key code span. Killed: DOC-3 Cache key, DOC-7 render safety.
+- MU100 drops the `` `working-directory` `` id. Killed: DOC-8 inputs and outputs.
+- MU101 removes the consumer-set `base-ref` sentence. Killed: DOC-8 inputs and outputs.
+- MU102 removes the memory-stop repair verbs. Killed: DOC-9 repair clauses.
+- MU103 removes `fetch-depth: 0` from the failed-base-checkout entry. Killed: DOC-9 repair clauses.
+
+## Floor and open tasks
+
+The targeted command, EXISTING_SET, FULL, typecheck, compatibility check, lint, and doctor pass. `bun run check` exits 1 only at the doctor step of its own generate, as described above.
+
+The `Measure - User Manual Verification Phase 4 fix round` task stays `[ ]` for the Build session.
+
+`measure/runs/` holds untracked logs from earlier roles. This role leaves them untouched. Tracked files are clean at final HEAD.
+
+No test defect found.
+
+## Dispositions
+
+- B-F9 (Review B F9): FIX. The residual now states the true fact. The child environment holds no token variable, but injected child code can read the parent environment through `/proc` on Linux, so the token is not isolated from a same-repo pull request. The guide names `core.fsmonitor` and `GIT_CONFIG_GLOBAL` and holds no banned claim.
+- C-F1 (Review C F1): FIX. The three labeled values sit in backtick code spans. The pandoc render above shows the visible text.
+- C-F2 (Review C F2): FIX. The guide names all six input ids and all three output ids in code spans.
+- C-F3 (Review C F3): FIX. The five long lines are split. Each sentence now meets the ASD-STE100 length rules.
+- C-F4 (Review C F4): FIX. The memory-stop entry names the repairs. The failed-base-checkout entry names `fetch-depth: 0`.
+- A-F1 (Review A F1): FIX. The `Inputs` line names every input. The consumer-set `base-ref` sentence states the no-effect fact.
+- A-F2 (Review A F2): DECLINE. The weak spots go to tech-debt. The Red log states that these items are not Green work.
+
+dispositions: B-F9=FIX; C-F1=FIX; C-F2=FIX; C-F3=FIX; C-F4=FIX; A-F1=FIX; A-F2=DECLINE
+
+    MEASURE_AGENT_RESULT
+    role: jr-green
+    status: pass
+    track: ci_cd_integration_20260528
+    phase: Phase 4 — Docs, receipts, and gates
+    baseline_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+    phase_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+    role_base_sha: f8cabab62de422fb25d113d476d667f7b230bca2
+    head_sha: 8bb352f98ac09434e440ec5a2c8c4ec20d65db78
+    route: opencode/tinsel-alpha-free
+    commits: 66a592470c5baf4cee228a33783194b511390175 docs(action): state the true token residual and render the reference values; 8bb352f98ac09434e440ec5a2c8c4ec20d65db78 measure(plan): record CI/CD Phase 4 fix round Green evidence
+    tests_run: targeted Red command 27 pass, 0 fail, exit 0; pandoc visible values <sha>, repo-graph-<os>-<base-sha>, marker; EXISTING_SET 372 pass, 0 fail, exit 0; typecheck exit 0; typecheck:compat exit 0; lint exit 0; doctor exit 0; FULL bun test 1638 pass, 7 skip, 0 fail, exit 0; bun run check exit 1 only at its own doctor step (fresh generated_at timestamp); mutations MU97 MU98 MU99 MU100 MU101 MU102 MU103 killed, 0 survivors
+    files_changed: docs/ci-cd.md; measure/tracks/ci_cd_integration_20260528/plan.md
+    plan_updates: measure/tracks/ci_cd_integration_20260528/plan.md — the fix-round Red task is [x] with fecbb88b033be37fd42a4248c8a9537e5fb00ab4 — fecbb88; the fix-round Green task is [x] with 66a592470c5baf4cee228a33783194b511390175 — 66a5924 and the evidence; the fix-round User Manual Verification task stays [ ]
+    known_failures: none in the gate commands. `bun run check` exits 1 at its own generate-then-doctor timestamp step; the committed artifact is fresh and standalone doctor passes.
+    dispositions: B-F9=FIX; C-F1=FIX; C-F2=FIX; C-F3=FIX; C-F4=FIX; A-F1=FIX; A-F2=DECLINE
+    handoff: The fix round is complete for the Phase 4 guide. The committed Red test graphing-tools/action-docs.test.ts is unchanged. docs/ci-cd.md states the true token residual, renders the reference values in code spans, names every input and output id, and carries the repair clauses. B-F9 and C-F1 to C-F4 and A-F1 are FIX; A-F2 is DECLINE to tech-debt. The fix-round User Manual Verification task stays open for the Build session; the role gate reports that open task, which is the expected blocked state.
+    END_MEASURE_AGENT_RESULT

@@ -1,0 +1,41 @@
+# Review B — security, validation, data — re-review after the Phase 1 fix round
+
+Track: `ci_cd_integration_20260528`. Phase: `Phase 1 — Action core: inputs and report`.
+Audited HEAD: `537113358d36bd7e38ec649e8d34628f92a42261` = `role_base_sha` = `baseline_sha`.
+`phase_base_sha`: `c2fbb6fdd788c3e94ba320eaff7a56097a59d617`.
+Route actually used: `opencode/deepseek-v4.1-flash#high`.
+Tracked tree clean; untracked files are role artifacts under `measure/runs/ci_cd_integration_20260528/`.
+
+## Checks run
+
+- Read spec.md, test-strategy.md (sections 7.3, 8, 8.1), plan.md, verify-notes.md (fix-round section), graphing-tools/action-inputs.ts, action-report.ts, action-inputs.test.ts, action-report.test.ts, and the diff 27a74b2..HEAD.
+- Focused run through heavy-run: 24 pass, 0 fail, 245 expect() calls, 2 files. typecheck and lint exit 0.
+- Hostile probe: 33 hostile paths and 8 hostile warnings (backtick runs 1 to 40, leading/trailing/both backticks, `@org/team`, `</details>`, `<!--`, `![x](u)`, `[x](u)`, `#123`, CR/LF/NUL/SOH/C1, U+2028/U+2029, lone surrogate, marker text, pipes, `|` plus backtick). Body 3249 characters, marker first and on one line, no CR and no NUL. `pandoc -f gfm` gives 0 `<img>`, 0 `<a `, 1 comment, 1 `<details>` and 1 `</details>`; every hostile value sits in `<code>` or escaped text.
+- Cap probe: exact 60000 units untouched; a single 69900-character path gives a 342-character body with the notice and no long run; no lone surrogate in the capped body. All-null outputs give `unknown`.
+- Glob probe: the prior `**a` x 20 case falls from 2577.7 ms to 0.5 ms (4019-character path) and 6.1 ms (50022-character path). A 50000-trial differential fuzz against the old regex matcher finds 1082 differences, all leading-star false negatives. The star token does not seed position zero.
+- Input probe: a 2097152-character baseRef round-trips; NUL, LF and ESC pass through; no prototype pollution; the usage error does not echo the value; a 200 KB trusted glob takes about 3.9 s.
+- A2 not applicable; A6 finds no overstated claim.
+
+## Findings
+
+- F11 Blocker: the DP matcher never seeds `current[0] = previous[0]` for the `star` token, so `*.ts` misses `a.ts` and `**/*.ts` misses a root-level file. The fail-on-impact gate can silently not fire. Review A N3 reports the same defect.
+- F5, F7, F10 remain as nits (zero-width/bidi display, UTF-16 cap counting, unbounded inputs and a slow trusted glob).
+- F1, F2, F3, F4, F6, F8 and F9 are withdrawn: the fix and the pandoc render resolve them.
+
+## Gate output
+
+- `audit-result --role review-b-security --file <json>`: PASS, the audit result is valid.
+- `role-gate --role review-b-security ... --result-file <json> --log-file <log>`: FAIL, audit status must be pass, got 'fail', with F11 listed. The fail is the intended outcome of a failing security review.
+
+MEASURE_AGENT_RESULT
+role: measure-review-b-security
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 1 — Action core: inputs and report
+commits: none
+tests_run: TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c "bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts" -> 24 pass, 0 fail, 245 expect() calls, 2 files; bun run typecheck and bun run lint -> exit 0
+files_changed: measure/runs/ci_cd_integration_20260528/review-b-security-5371133.json and .log; five probe scripts under measure/runs/ci_cd_integration_20260528/
+plan_updates: none
+known_failures: F11 Blocker: the star token does not match zero characters, so `*.ts` misses `a.ts` and `**/*.ts` misses a root-level file; F5, F7 and F10 stay as nonblocking nits
+handoff: Route F11 to Green: seed `current[0] = previous[0]` for the star token in action-inputs.ts and add root-level `*.ts` and `**/*.ts` cases to IN-5. Review A N3 is the same defect. F5, F7 and F10 are nits. The hostile-path, warning, control-character and cap blockers are resolved; the pandoc GFM render and the differential fuzz are in the JSON. No user decision is needed for the fix itself.
+END_MEASURE_AGENT_RESULT

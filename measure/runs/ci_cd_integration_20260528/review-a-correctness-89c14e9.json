@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "role": "review-a",
+  "track": "ci_cd_integration_20260528",
+  "phase": "Phase 1 — Action core: inputs and report",
+  "baseline_sha": "c2fbb6fdd788c3e94ba320eaff7a56097a59d617",
+  "role_base_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "phase_base_sha": "c2fbb6fdd788c3e94ba320eaff7a56097a59d617",
+  "audited_head_sha": "89c14e91372211ed1664def903e481b4e6d7c68f",
+  "status": "pass",
+  "summary": "Phase 1 adds the Action input parsing and the impact report. The N3 blocker is fixed: graphing-tools/action-inputs.ts:60 now seeds the star token at position zero. My own differential check, independent of the Red test, compares matchesCriticalPath against a naive recursive reference over 122,850 pattern/path cases and reports 0 mismatches. The fix commit 1582f31 changes four lines across the two modules: the star seed, the warning table-cell pipe escape, and the blank line before the truncation notice. Every requested mutation on the real module dies by a named test: MU45 to MU52, M13, M19, MU5, star-seed removal, code-span and plain pipe-escape removal, and notice blank-line removal. A real repo-graph diff --json probe gives report rows 0/2/0/1/4 equal to the JSON totals, summarizeChanges 2 and 5 equal to the labeled sums, the marker first, and the file rows in files[] order. diff.ts, verify.ts, contract.ts and include.ts are unchanged. The focused suite is 27 pass, EXISTING_SET 372 pass, FULL 1519 pass, 7 skip, 0 fail, and typecheck, typecheck:compat, lint and doctor exit 0. One nonblocking spec note remains: the matcher's **/ optional-prefix rule differs from verify.ts globToRegexSource on root-level files, but the phase test strategy IN-5 and IN-8 pin the shipped behavior.",
+  "retry_recommendation": "none",
+  "confidence": "high",
+  "route": "opencode/deepseek-v4.1-flash#high",
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    "N4 [Nit] review-a: The local DiffReportJson at graphing-tools/action-report.ts:1-19 is still a hand-copied subset of DiffReport in graphing-tools/diff.ts. It omits ref, committed, unknown, ignored, depth, scope, gitStatus and renamedFrom, and it widens group to string. No test and no type link pins the two, so a later diff change can drift silently. Same as the prior N4; the fix round did not touch it.",
+    "N5 [Nit] review-a: The marker constant still lives in three places: graphing-tools/action-report.ts:26, graphing-tools/action-report.test.ts:42, and the planned graphing-tools/action-github.ts in Phase 2. Three copies can drift and break the idempotent upsert or the match. Same as the prior N5.",
+    "N6 [Nit] review-a: The plan still repeats the Inputs and Report evidence lines at measure/tracks/ci_cd_integration_20260528/plan.md:16-17, and it still records a mechanical check under the task title Measure - User Manual Verification at plan.md:32-37. The evidence text is honest, but the task title and the duplicate lines overstate a human check. Same as the prior N6.",
+    "N7 [Nit] review-a: The pipe escape for the status cell at graphing-tools/action-report.ts:68 is still unreachable, because status comes from the closed set modified, added, removed or unknown. The path pipe escape is killed by RP-9 and RP-18. Same as the prior N7.",
+    "N9 [Minor] review-a: The truncation still selects the affected bullets before the file rows at graphing-tools/action-report.ts:185-203. A fixture with many dependents keeps the affected list and drops file rows and warnings, which are the body of the report. RP-17 only asks for one detail row, so this is not blocking. Same as the prior N9; the fix round did not change the order.",
+    "N10 [Nit] review-a: The RP-10 determinism assertion at graphing-tools/action-report.test.ts:335 compares two calls in the same millisecond, so it does not by itself catch a clock value; the source read at line 338 is the guard. My mutation run shows MU12 now also fails RP-18's line-shape check, so the proof is stronger than before, but the source assertion remains the only direct guard.",
+    "N11 [Minor] review-a: The shipped matcher treats **/ as an optional directory prefix, so src/**/*.ts matches src/a.ts and **/*.ts matches a.ts. verify.ts globToRegexSource at graphing-tools/verify.ts:667-683 turns ** into .*, so the same two cases are false there. spec.md:28 names globToRegexSource, while the phase test strategy IN-5 and IN-8 pin the shipped behavior. This is a spec-versus-strategy wording gap, not a code defect against the phase contract, and it predates the fix round. Fix direction: describe the segment-aware rule in the Phase 4 guide and reconcile spec.md:28 and RA-2, or reuse verify.ts globToRegexSource."
+  ],
+  "evidence": [
+    "Provenance: git rev-parse HEAD gives 89c14e91372211ed1664def903e481b4e6d7c68f, equal to role_base_sha and audited_head_sha. git status --short lists only untracked files under measure/runs/. git diff --stat c2fbb6f..89c14e9 changes graphing-tools/action-inputs.ts +123, action-inputs.test.ts +291, action-report.ts +245, action-report.test.ts +624 and the measure artifacts. git diff --stat c2fbb6f..89c14e9 -- graphing-tools/diff.ts graphing-tools/verify.ts graphing-tools/contract.ts graphing-tools/include.ts is empty, so the shipped diff verb and its allies are untouched.",
+    "N3 withdrawn: the leading-star defect is fixed. graphing-tools/action-inputs.ts:60 now includes the star token in the current[0] seed. My independent differential probe measure/runs/ci_cd_integration_20260528/review-a-diff-check-89c14e9.ts compares the shipped matchesCriticalPath against a naive recursive reference over 122,850 pattern/path pairs and reports 0 mismatches. The earlier star-seed removal mutation now fails IN-8, and MU5 now fails IN-5 and IN-8.",
+    "N3 second half recorded as nonblocking N11: the **/ optional-prefix behavior still differs from verify.ts globToRegexSource on src/a.ts against src/**/*.ts and on a.ts against **/*.ts. The differential reference agrees with the shipped module, and IN-5 and IN-8 pin the shipped behavior, so this is a spec/strategy wording gap for Phase 4 docs, not a fresh code defect.",
+    "Mutation harness against the real module: the new preload measure/runs/ci_cd_integration_20260528/review-a-mutant-preload-89c14e9.ts resolves the real test imports to /home/daniebo/Desktop/repo-graph/graphing-tools/action-*.ts and serves one mutated copy in memory. The old preload review-a-mutant-preload.ts targets the stale scratch copy under review-a-5371133 and is inert for the current tree (MU45 survived with 19 pass there). Killed with named tests: MU45 RP-12 and RP-18; MU46 RP-9 and RP-13; MU47 RP-14; MU47b RP-14 and RP-18; MU48 RP-15; MU48b RP-15; MU49 RP-16; MU50 RP-17; M19 RP-17; MU51 RP-3, RP-7, RP-17 and RP-19; M13 RP-3 and RP-19; MU52 RP-9; MU9 RP-9 and RP-18; MU-PIPE-PLAIN RP-18; MU-NOTICE-BLANK RP-19; MU-STAR-SEED-REMOVAL IN-8; MU5 IN-5 and IN-8; MU1 RP-15; MU2 RP-6, RP-12, RP-18 and RP-19; MU2b RP-5 and RP-16; MU3 RP-1, RP-3, RP-7, RP-12, RP-13, RP-17 and RP-19; MU4 RP-3, RP-7, RP-17 and RP-19; MU6 IN-1, IN-2 and IN-6; MU7 IN-4; MU8 IN-2, IN-3 and IN-7; MU10 IN-5 and IN-8; MU11 RP-8; MU12 RP-18.",
+    "Real diff probe: measure/runs/ci_cd_integration_20260528/review-a-diff-probe-89c14e9.ts builds a scratch git project at /home/daniebo/.cache/repo-graph-scratch/review-a-89c14e9/probe, commits base c66dc6f, scans base.db, edits src/base.ts and src/cli.ts, deletes src/mod/m5.ts, and adds src/newfile.ts. bun repo-graph.ts diff ./base.db c66dc6f --json exits 0. The report rows read Nodes 0/2/0 and Edges 1/4, equal to the JSON totals. summarizeChanges gives nodesChanged 2 and edgesChanged 5, equal to the labeled sums. The marker is first and the file rows follow files[] order. Untracked src/newfile.ts is absent from files[], as the shipped diff does not list untracked files.",
+    "Gates: the focused command gives 27 pass, 0 fail, 275 expect calls, 2 files. EXISTING_SET gives 372 pass, 0 fail, 10659 expect calls, 15 files. FULL bun test gives 1519 pass, 7 skip, 0 fail, 47285 expect calls, 76 files. bun run typecheck, typecheck:compat, lint and doctor each exit 0. The skip count stays 7 and no test file holds it.skip.",
+    "Plan and verify-notes claims (A5): verify-notes.md:106-109 claims 27 pass, 372 pass, 1519 pass with 7 skip and 0 fail, and all static gates green; this audit measured the same numbers. plan.md:31 claims the same and names IN-8, IN-5/IN-8, RP-18 and RP-19 as the mutation failures; this audit reproduced IN-8 via star-seed removal, IN-5 and IN-8 via MU5, RP-18 via both pipe mutations, and RP-19 via the blank-line removal. No claim overstates a test exit.",
+    "Scope: the phase diff touches the two new modules, their two test files, and the measure artifacts. The fix commit 1582f31 changes four lines in the two modules and adds IN-8, RP-18 and RP-19 with no change to an existing assertion. The only files this review wrote are the result JSON, the log, and the three probe scripts under measure/runs/ci_cd_integration_20260528/. No commit was made and no production or test file was edited.",
+    "Anti-patterns: A3 holds, because RP-2 parses labeled integers from the Metric and Count rows. A4 holds, because RP-18 and RP-19 assert structure and each is killed by its own mutation, and IN-8 carries positive, negative and differential cases. A5 holds, because every count in the plan and verify notes matches a command run here. A10 holds, because bun run doctor prints Doctor passed. A11 is carried by nonblocking N11 for the Phase 4 docs."
+  ],
+  "commands": [
+    "git rev-parse HEAD; git status --short; git diff --stat c2fbb6fdd788c3e94ba320eaff7a56097a59d617..89c14e91372211ed1664def903e481b4e6d7c68f",
+    "git diff --stat c2fbb6f..89c14e9 -- graphing-tools/diff.ts graphing-tools/verify.ts graphing-tools/contract.ts graphing-tools/include.ts",
+    "git diff --stat 5371133..89c14e9 -- graphing-tools/; git diff 5371133..89c14e9 -- graphing-tools/action-inputs.ts graphing-tools/action-report.ts",
+    "TMPDIR=/home/daniebo/.cache/repo-graph-scratch/review-a-89c14e9 HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"bun test graphing-tools/action-inputs.test.ts graphing-tools/action-report.test.ts\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"bun run measure/runs/ci_cd_integration_20260528/review-a-diff-check-89c14e9.ts\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"for m in MU45 MU46 MU47 MU47b MU48 MU48b MU49 MU50 M19 MU51 M13 MU52 MU9 MU-PIPE-PLAIN MU-NOTICE-BLANK MU1 MU2 MU2b MU3 MU4 MU5 MU-STAR-SEED-REMOVAL MU6 MU7 MU8 MU10 MU11 MU12; do MUTATION=$m bun test --preload .../review-a-mutant-preload-89c14e9.ts graphing-tools/action-report.test.ts graphing-tools/action-inputs.test.ts; done\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"bun test graphing-tools/diff.test.ts graphing-tools/diff-cli.test.ts graphing-tools/diff-classify.test.ts graphing-tools/diff-blast.test.ts graphing-tools/diff-guard.test.ts graphing-tools/diff-docs.test.ts graphing-tools/contract.test.ts graphing-tools/cli.test.ts graphing-tools/repo-graph.test.ts graphing-tools/benchmark-cli.test.ts graphing-tools/verify.test.ts graphing-tools/verify-remediation.test.ts graphing-tools/verify-type-coverage.test.ts graphing-tools/include.test.ts graphing-tools/paths.test.ts\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"bun test\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"bun run typecheck && bun run typecheck:compat && bun run lint && bun run doctor\"",
+    "TMPDIR=<scratch> HEAVY_MEMORY_MAX=4G CI=true bash heavy-run.sh -c \"bun run measure/runs/ci_cd_integration_20260528/review-a-diff-probe-89c14e9.ts\"",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py audit-result --role review-a-correctness --file measure/runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.json",
+    "python3 /home/daniebo/.agents/skills/measure-orchestrator/scripts/measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role review-a-correctness --track ci_cd_integration_20260528 --phase \"Phase 1 — Action core: inputs and report\" --baseline c2fbb6fdd788c3e94ba320eaff7a56097a59d617 --result-file measure/runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.json --log-file measure/runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.log"
+  ],
+  "changed_files": [
+    "measure/runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.json",
+    "measure/runs/ci_cd_integration_20260528/review-a-correctness-89c14e9.log",
+    "measure/runs/ci_cd_integration_20260528/review-a-mutant-preload-89c14e9.ts",
+    "measure/runs/ci_cd_integration_20260528/review-a-diff-check-89c14e9.ts",
+    "measure/runs/ci_cd_integration_20260528/review-a-diff-probe-89c14e9.ts"
+  ],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "ratings": [
+    {
+      "axis": "correctness",
+      "score": 4,
+      "evidence": "The matcher agrees with my independent naive reference over 122,850 cases (0 mismatches) and the real diff --json rows 0/2/0/1/4 equal the totals, but the **/ rule still differs from verify.ts globToRegexSource (N11)."
+    },
+    {
+      "axis": "test_meaning",
+      "score": 5,
+      "evidence": "Every requested mutation dies by a named test on the real module, including star-seed removal to IN-8, MU5 to IN-5 and IN-8, both pipe removals to RP-18, and blank-line removal to RP-19."
+    },
+    {
+      "axis": "scope_discipline",
+      "score": 5,
+      "evidence": "The fix commit 1582f31 changes four lines in action-inputs.ts and action-report.ts plus the new tests, and git diff shows diff.ts, verify.ts, contract.ts and include.ts unchanged."
+    },
+    {
+      "axis": "evidence_quality",
+      "score": 5,
+      "evidence": "Every claim has a command result: 27/372/1519 pass gate runs, the 0-mismatch differential, 29 mutation kill lines, the 9-check diff probe, and typecheck, compat, lint and doctor exits."
+    }
+  ]
+}

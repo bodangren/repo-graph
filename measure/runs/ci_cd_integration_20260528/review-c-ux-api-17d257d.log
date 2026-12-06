@@ -1,0 +1,87 @@
+Measure Review C report — CI/CD Integration — GitHub Action (Phase 4 re-review)
+Track: ci_cd_integration_20260528
+Phase: Phase 4 — Docs, receipts, and gates
+Role: review-c (session Review C · P4 · ci_cd_integration; route opencode-go/mimo-v2.6-flash)
+phase_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+audited_head_sha: 17d257d53bac5e03534925a530f8899fad0b5e3a (verified with git rev-parse HEAD)
+
+## Scope
+
+Re-review of the Phase 4 fix round (Red fecbb88, Green docs 66a5924, verification
+bcb2e9d). Audit only. The product changes are docs/ci-cd.md and
+graphing-tools/action-docs.test.ts. No browser review was needed; the guide was
+rendered locally with pandoc -f gfm. My round 1 findings were F1 (blocker, three
+values render invisible), F2 (inputs and outputs reference), F3 (five long lines),
+F4 (missing repair clauses).
+
+## Dispositions of the round 1 findings
+
+- F1 withdrawn: a pandoc -f gfm render plus a tag-stripped visible-text pass shows
+  Action reference: bodangren/repo-graph/.github/actions/repo-graph-action@<sha>,
+  Cache key: repo-graph-<os>-<base-sha>, and Marker: <!-- repo-graph-impact -->.
+  Each value sits in a code span (docs/ci-cd.md:11, :44, :58; PROBE4 confirms each
+  starts and ends with a backtick). Outside code spans the HTML holds only
+  structural h1, h2, and p tags; no raw angle-bracket tag and no comment leak.
+  DOC-7 pins both rules; 27 tests pass.
+- F2 withdrawn: the Inputs line (:19) names base-ref, working-directory,
+  github-token, comment-on-pr, fail-on-impact, and critical-paths in code spans;
+  the Outputs line (:21) names nodes-changed, edges-changed, and impact-report in
+  code spans; PROBE5 parses the ids from action.yml and confirms every id appears.
+  The base-ref no-effect sentence sits at :23. DOC-8 pins it.
+- F3 withdrawn: PROBE2 counts 0 sentences over 25 words; the five original lines
+  are split at :15, :17, :35, :54, and :88; the only remaining semicolon is the
+  Exit codes list at :80, not a prose splice. Reported per brief: four physical
+  lines still exceed 25 words — :54 (27), :84 (26), :88 (29), :96 (82) — and each
+  holds only sentences of 25 words or fewer, so no sentence rule remains broken;
+  the file keeps label lines on one line by convention.
+- F4 withdrawn: the Memory stop entry (:84) carries Raise the limit in the job env
+  and Narrow the scan scope instead; the Failed base checkout entry (:90) carries
+  Keep `fetch-depth: 0` so the base commit is present. DOC-9 pins both.
+
+## First-time read of the fixed guide
+
+Nothing the fix round broke. The eight pinned headings render with stable anchors.
+The order is Add the action, Install and build, Cache and forks, Report and
+marker, fail-on-impact, Troubleshooting, Security posture, Verification status.
+The Inputs and Outputs lines sit with the Token line in Add the action, which is
+where a first-time reader needs them. The later-gate paragraph at :106 stays and
+reads This guide reports no live run; a grep for live claims gives no hit outside
+it. The README pointer line is unchanged (README.md:5, one line, DOC-2). The
+changed security residual (:96) de-escalates an overstated claim from Review B F9:
+the child holds no token variable, but injected child code reads the parent
+environment through /proc on Linux, so the token is not isolated from a same-repo
+pull request. The statement is accurate and conservative.
+
+## Commands and results
+
+- `git rev-parse HEAD` → 17d257d53bac5e03534925a530f8899fad0b5e3a.
+- pandoc -f gfm render + visible-text and code-span check → the three values kept;
+  no raw tag outside code spans.
+- heavy-run `bun measure/runs/ci_cd_integration_20260528/review-c-probe-p4r2.ts`
+  → 4 physical lines over 25 words, 0 sentences over 25 words, 1 semicolon (a
+  list), 3 code-span values, 6 inputs and 3 outputs in code spans, both repair
+  clauses present.
+- heavy-run `bun test graphing-tools/action-docs.test.ts` → 27 pass, 0 fail.
+- heavy-run `bun test` → 1638 pass, 7 skip, 0 fail, 48216 expect calls, 80 files.
+- `audit-result --role review-c-ux-api --file .../review-c-ux-api-17d257d.json` → PASS: audit result is valid.
+- `role-gate --repo /home/daniebo/Desktop/repo-graph --role review-c-ux-api --track ci_cd_integration_20260528 --phase "Phase 4 — Docs, receipts, and gates" --baseline 70d15b71b28bc544efe1f054f9c7e72516e79a4b --result-file .../review-c-ux-api-17d257d.json --log-file .../review-c-ux-api-17d257d.log` → PASS: review-c gate passed.
+
+## Verdict
+
+PASS at 17d257d. F1, F2, F3, and F4 are withdrawn with probes. No new defect in
+the changed lines. Four physical lines over 25 words are reported above with the
+judgment that each holds only short sentences. The fix round closes the Phase 4
+review.
+
+MEASURE_AGENT_RESULT
+role: review-c
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 4 — Docs, receipts, and gates
+commits: none (audit only; audited HEAD 17d257d; fix round fecbb88, 66a5924, bcb2e9d)
+tests_run: bun test graphing-tools/action-docs.test.ts = 27 pass, 0 fail; FULL bun test = 1638 pass, 7 skip, 0 fail; pandoc render probe and review-c-probe-p4r2.ts; audit-result gate = PASS; role gate = PASS
+files_changed: measure/runs/ci_cd_integration_20260528/review-c-ux-api-17d257d.json, measure/runs/ci_cd_integration_20260528/review-c-ux-api-17d257d.log, measure/runs/ci_cd_integration_20260528/review-c-probe-p4r2.ts
+plan_updates: none (audit only)
+known_failures: none
+handoff: PASS at 17d257d. F1 withdrawn: the three values render inside code spans and DOC-7 pins render safety. F2 withdrawn: all six input ids and three output ids appear in code spans plus the base-ref no-effect sentence, pinned by DOC-8. F3 withdrawn: 0 sentences over 25 words; four physical lines over 25 words (54, 84, 88, 96) each hold only short sentences. F4 withdrawn: both repair clauses present and pinned by DOC-9. README pointer, headings, later-gate paragraph, and the no-overclaim posture are intact. Route parity does not apply. No browser review was needed.
+END_MEASURE_AGENT_RESULT

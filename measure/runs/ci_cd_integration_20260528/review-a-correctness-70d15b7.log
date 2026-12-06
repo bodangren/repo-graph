@@ -1,0 +1,102 @@
+Measure Review A report — CI/CD Integration — GitHub Action (re-review)
+Track: ci_cd_integration_20260528
+Phase: Phase 3 — Packaging: action, workflow, and wiring
+Role: review-a (session Review A · P3 · ci_cd_integration; model kimi-code-plan-cn/kimi-for-coding)
+Round: re-review after the Phase 3 fix round
+phase_base_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+role_base_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+audited_head_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+
+## Verdict
+
+PASS. All six routed findings are fixed and verified with probes and mutation
+runs. F7 was DECLINEd by the owner (valid for a Nit). One new nonblocking Nit
+(F8, strategy falsifier labels). No blocking finding.
+
+## Earlier findings
+
+- F1 (cache save order): withdrawn. The restore step holds id cache
+  (action.yml:61), the entry step runs next (67-80), and the save step runs
+  after the entry with if: steps.cache.outputs.cache-hit != 'true' (81-86).
+  On a miss the save runs after the entrypoint created base.db; on a hit it
+  is skipped. AC-4 pins the order and AC-13 pins the condition; MU81 fails
+  AC-4 and MU82 fails AC-13 in the scratch run.
+- F2 (runProcess coverage): withdrawn. runProcess is exported (entry.ts:242)
+  with real-child tests EN-10 and EN-11. MU78, the first-round survivor, now
+  fails EN-10 and EN-11; MU91 fails the same two.
+- F3 (Windows binary path): withdrawn. The build step branches on runner.os
+  and writes bin/repo-graph.exe on Windows (action.yml:54-58);
+  REPO_GRAPH_BINARY reads steps.build.outputs.binary-path (action.yml:78).
+  AC-16 pins it; MU86 fails AC-16. Live Windows proof stays with R4.
+- F4 (top-level catch): withdrawn. main catches every throw, calls
+  core.setFailed with the raw message, appends the escaped text to the
+  summary, and exits 2 for Usage: and 4 otherwise (entry.ts:296-321). My
+  probe at 70d15b7: INPUT_WORKING-DIRECTORY=../outside gives status 2,
+  stdout ::error::Usage: working-directory leaves the repository root:
+  ../outside, empty stderr, no stack. MU87 fails EN-12.
+- F5 (base-ref spec text): withdrawn. The spec C1 row names the event-sha
+  wiring.
+- F6 (mapComment id): withdrawn. id: Number(comment["id"]) with no coercion
+  (entry.ts:109); a missing or non-numeric id is NaN and is skipped; EN-13
+  pins it; MU89 fails EN-13.
+- F7 (symlink): withdrawn. The owner DECLINEd (A-F7=DECLINE in
+  jr-green-437edf2.log); DECLINE is valid for a Nit.
+
+## New finding
+
+- F8 [Nit] review-a: test-strategy.md section 10.1 labels the AC-17
+  falsifier 'MU87 (text)' and the AC-18 falsifier 'MU88 (text)', but the
+  receipts paragraph defines MU87 as the top-level-catch mutation (EN-12)
+  and MU88 as the double-escape mutation (EN-7, EN-14). The two text tests
+  have no named mutation in the receipts. My scratch runs prove both tests
+  have teeth: MU-AC17 (comment block removed) fails AC-17 and MU-AC18
+  (unknown sentinel removed) fails AC-18.
+
+## Gate evidence (all through the heavy wrapper)
+
+- HEAD: git rev-parse HEAD = 70d15b71b28bc544efe1f054f9c7e72516e79a4b.
+- Targeted: bun test graphing-tools/action-contract.test.ts: 36 pass, 0 fail,
+  197 expect() calls, exit 0.
+- FULL: bun test: 1611 pass, 7 skip, 0 fail, 47776 expect() calls, 79 files
+  (matches the plan claim; A5 verified).
+- bun run typecheck, bun run typecheck:compat: exit 0. bun run lint: exit 0
+  with the documented entry.ts ignored-file warning.
+- bun run build: exit 0 with --no-compile-autoload-bunfig.
+- Bunfig probe: the flagged binary runs 0 preload lines from a hostile
+  bunfig directory; a no-flag control runs 1 line.
+- Mutations on a scratch copy of the real files: MU60-MU75 (16), MU78,
+  MU81-MU91 (11), MU-AC17, MU-AC18: 30 runs, 0 survivors. Each dies on the
+  named test: MU60 AC-1; MU61 AC-2; MU62 AC-3; MU63 AC-3,AC-4,AC-5,AC-6,
+  AC-6b,AC-9,AC-13,AC-14,AC-16; MU64 AC-4; MU65 AC-5; MU66 AC-6; MU67 AC-7;
+  MU68 AC-7; MU69 AC-7,AC-8; MU70 EN-8; MU71 AC-8; MU72 AC-9; MU73 AC-10;
+  MU74 AC-11; MU75 AC-12; MU78 EN-10,EN-11; MU81 AC-4; MU82 AC-13; MU83
+  AC-14; MU84 EN-11; MU85 AC-15; MU86 AC-16; MU87 EN-12; MU88 EN-7,EN-14;
+  MU89 EN-13; MU90 AC-19; MU91 EN-10,EN-11.
+- EN-14 repair 2ee7d0b: only the exit-code restore changed; MU88 still kills
+  EN-7 and EN-14, so the test is not weakened.
+- Referenced-action wiring: github.action_path for the build working
+  directory and the entry call; the binary path flows through
+  steps.build.outputs.binary-path with the .exe name on Windows; the entry
+  step working-directory ${{ github.action_path }} does not break the
+  working-directory input resolution, which reads GITHUB_WORKSPACE
+  (entry.ts:307).
+
+## Artifacts
+
+- Result JSON: measure/runs/ci_cd_integration_20260528/review-a-correctness-70d15b7.json
+- Mutation harness: measure/runs/ci_cd_integration_20260528/review-a-mutations-70d15b7.py
+- Bunfig probe: measure/runs/ci_cd_integration_20260528/review-a-probe-bunfig-70d15b7.ts
+- Scratch root: /home/daniebo/.cache/repo-graph-scratch/review-a-p3
+
+MEASURE_AGENT_RESULT
+role: review-a
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 3 — Packaging: action, workflow, and wiring
+commits: none
+tests_run: targeted 36 pass 0 fail exit 0; FULL 1611 pass 7 skip 0 fail; typecheck, typecheck:compat, lint, build pass; bunfig probe pass (flagged 0 lines, control 1 line); exit probe pass (status 2, clean ::error:: line); mutations MU60-MU75, MU78, MU81-MU91, MU-AC17, MU-AC18: 30 runs, 0 survivors
+files_changed: measure/runs/ci_cd_integration_20260528/review-a-correctness-70d15b7.json; measure/runs/ci_cd_integration_20260528/review-a-correctness-70d15b7.log; measure/runs/ci_cd_integration_20260528/review-a-mutations-70d15b7.py; measure/runs/ci_cd_integration_20260528/review-a-probe-bunfig-70d15b7.ts
+plan_updates: none
+known_failures: none
+handoff: verdict PASS. F1 to F6 withdrawn with probe and mutation evidence; F7 withdrawn (owner DECLINE, valid for a Nit); one new nonblocking Nit F8 (strategy 10.1 falsifier labels for AC-17 and AC-18 cite MU87 and MU88, which the receipts assign to EN-12 and EN-7/EN-14). Result JSON at measure/runs/ci_cd_integration_20260528/review-a-correctness-70d15b7.json.
+END_MEASURE_AGENT_RESULT

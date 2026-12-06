@@ -1,0 +1,103 @@
+Measure Review B (security) re-review — CI/CD Integration — GitHub Action
+Track: ci_cd_integration_20260528
+Phase: Phase 4 — Docs, receipts, and gates
+Role: review-b-security (session Review B · P4 · ci_cd_integration; model opencode-go/glm-5.3#high, run_id 8383)
+phase_base_sha: 70d15b71b28bc544efe1f054f9c7e72516e79a4b
+role_base_sha: 17d257d53bac5e03534925a530f8899fad0b5e3a
+audited_head_sha: 17d257d53bac5e03534925a530f8899fad0b5e3a (verified with git rev-parse HEAD; baseline is an ancestor)
+Fix round: Red fecbb88 (plan and strategy f8cabab), Green docs 66a5924 (plan 8bb352f), verification bcb2e9d, debt 7cc25ca, 9315f61, f5202e7, generated 65ba36e, 17d257d
+Result JSON: measure/runs/ci_cd_integration_20260528/review-b-security-17d257d.json (audit-result check: PASS)
+
+## Verdict: PASS — the F9 blocker is fixed and probe-verified
+
+## Changed-lines scope
+
+git diff 671a959..HEAD touches only docs/ci-cd.md, graphing-tools/action-docs.test.ts, and record files.
+git diff 70d15b7..HEAD -- graphing-tools/action-*.ts .github package.json is empty: the action modules, the
+workflow, action.yml, entry.ts, and package.json are unchanged, so every earlier probe result binds
+(scrub-probe, .env probe, fsmon probe, /proc probe).
+
+## F9 (Blocker, FIX) — verified fixed
+
+The rewritten Security posture residual line, checked sentence by sentence against my probes:
+
+1. "The compiled scan and diff children read a .env file in their working directory." — probed (r2 printenv:
+   DOTENV=from-dotenv in every mode).
+2. "A .env file can set GIT_CONFIG_GLOBAL, GIT_DIR, GIT_WORK_TREE, or REPO_GRAPH_MAX_RSS_MB." — probed for
+   GIT_CONFIG_GLOBAL; the others are the same injection mechanism.
+3. "A committed config can set core.fsmonitor, and git then runs that value as a hook." — probed
+   (r2/fsmon-marker.txt written on git status).
+4. "The child environment holds no token variable because runProcess drops every variable whose name matches
+   /TOKEN/i." — probed (r2 scrub-probe: all six token-bearing keys dropped).
+5. "Injected child code can read the parent process environment through /proc on Linux." — probed, re-run at
+   this HEAD: 1 canary match in /proc/$PPID/environ.
+6. "The token is therefore not isolated from a same-repo pull request." — the correct conclusion from the
+   chain; the guide no longer says the token is unreachable.
+
+The Later fix line names the safe child working directory outside the pull-request tree. GIT_CONFIG_GLOBAL and
+core.fsmonitor are both named. The banned claims are gone: my grep for 'no token is reachable',
+'credential-less', 'token is safe from', 'token is isolated from', 'no token can reach' gives no hit, and
+DOC-5 enforces the ban list (OVERSTATED_TOKEN_CLAIMS) plus the corrected facts (core.fsmonitor, /proc, parent,
+Linux, same-repo, not isolated, no token variable). The tech-debt row no longer says credential-less; it
+carries the corrected OPEN item with the outside-use condition.
+
+## Other changed lines — checked and clean
+
+- The Inputs line names the six action.yml inputs; the Outputs line names the three outputs; "A consumer-set
+  base-ref has no effect" is true because the entry step sets INPUT_BASE-REF from the event base sha
+  (action.yml:71-72) and never reads inputs.base-ref.
+- The Memory stop repair clause and the fetch-depth: 0 line in Failed base checkout are accurate.
+- persist-credentials: false, the bunfig flag, the fork rule, the default-token rule, and the sha-pin advice
+  are unchanged and verified against the code.
+- The angle-bracket values (Action reference, Cache key, Marker) now sit in code spans; the verify-notes
+  pandoc render check confirms the visible text.
+- No new public claim: the only live-behaviour grep hit is the later-gate paragraph itself; the 10-minute
+  timeout and the Windows binary name remain the only minutes and Windows statements.
+
+## Accepted debt (per the brief, both recorded)
+
+- The guide has no line that forbids pull_request_target with a checkout of the pull-request code; the
+  tech-debt row from f5202e7 records the missing line and its docs test pin for a later docs pass.
+- The safe child working directory fix stays OPEN, with the condition that it must land before anyone outside
+  our repositories uses the Action (tech-debt rows 7cc25ca and 9315f61; it touches action-run.ts and RUN-12).
+
+Known weakness, noted as debt with Review A's docs-test item, not a new finding: the OVERSTATED_TOKEN_CLAIMS
+ban list and the DOC-4 live-claim list hold finite patterns, so a paraphrased overstated or live claim could
+pass.
+
+## Secrets and sweeps
+
+- No ghp_/gho_/ghu_/ghs_/ghr_/github_pat_/glpat-/AKIA/private-key/Bearer/canary string in docs/ci-cd.md,
+  README.md, verify-notes.md (including the Phase 4 fix-round section), mid-red-f8cabab.log, or
+  jr-green-f8cabab.log.
+- No /home/ or /Users/ path in the guide or the README.
+- A2 not applicable (no publish gate, no named subject). A6 clean (the fix round does not touch
+  measure/tracks.md; the guide reports no live run).
+
+## Commands and gates
+
+- bun test graphing-tools/action-docs.test.ts through heavy-run at 17d257d: 27 pass, 0 fail, 440 expect()
+  calls, matching the verify-notes fix-round receipt.
+- The /proc probe re-run at this HEAD: 1 canary match; the product code is unchanged since 70d15b7, so the
+  r2 scrub, .env, and fsmon probes bind unchanged.
+- python3 measure_interphase_checks.py audit-result --role review-b-security --file
+  measure/runs/ci_cd_integration_20260528/review-b-security-17d257d.json → PASS: audit result is valid. (exit 0)
+- python3 measure_interphase_checks.py role-gate --repo /home/daniebo/Desktop/repo-graph --role
+  review-b-security --track ci_cd_integration_20260528 --phase "Phase 4 — Docs, receipts, and gates"
+  --baseline 70d15b71b28bc544efe1f054f9c7e72516e79a4b --result-file
+  measure/runs/ci_cd_integration_20260528/review-b-security-17d257d.json --log-file
+  measure/runs/ci_cd_integration_20260528/review-b-security-17d257d.log → PASS: review-b gate passed (exit 0).
+
+MEASURE_AGENT_RESULT
+role: review-b-security
+status: complete
+track: ci_cd_integration_20260528
+phase: Phase 4 — Docs, receipts, and gates
+commits: none
+tests_run: bun test graphing-tools/action-docs.test.ts through heavy-run — 27 pass, 0 fail; the /proc parent-environ probe re-run at this HEAD — canary recovered (1 match), matching the corrected guide text; banned-claim grep — no hit; secrets sweep — no hit; product-stability diff — empty; audit-result check — PASS; role-gate — PASS: review-b gate passed (exit 0)
+files_changed: measure/runs/ci_cd_integration_20260528/review-b-security-17d257d.json; measure/runs/ci_cd_integration_20260528/review-b-security-17d257d.log
+plan_updates: none (audit-only role)
+known_failures: none; the two accepted debt items (no pull_request_target warning line; the safe child cwd fix OPEN) are recorded in measure/tech-debt.md with the outside-use condition
+handoff: F9 is fixed and verified: the guide states the true token residual (no token variable in the child env, /proc parent read, not isolated from a same-repo pull request), names core.fsmonitor and GIT_CONFIG_GLOBAL, and pins the DOC-5 ban list; the tech-debt row carries the corrected OPEN item. The two accepted debt items stay recorded. The phase is clear from the security seat.
+dispositions: none
+END_MEASURE_AGENT_RESULT

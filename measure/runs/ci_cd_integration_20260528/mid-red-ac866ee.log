@@ -1,0 +1,167 @@
+Measure Mid Red report — CI/CD Integration — GitHub Action
+Track: ci_cd_integration_20260528
+Phase: Phase 3 — Packaging: action, workflow, and wiring
+Role: mid-red
+phase_base_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+role_base_sha: 26b31978c712f509a64808a96b162a56ba91eb1f
+head_sha: ac866ee92b9bfaee334168cc2727fefb30fb8719
+
+## Files the Red role owns
+
+- graphing-tools/action-contract.test.ts — the only new test file
+- measure/tracks/ci_cd_integration_20260528/plan.md — the Phase 3 Red task line and its evidence
+
+No production source changed. The Red role added no dependency.
+
+## Pinned paths
+
+- .github/actions/repo-graph-action/action.yml — the composite action
+- .github/actions/repo-graph-action/entry.ts — the thin entrypoint
+- .github/workflows/repo-graph.yml — the workflow template
+
+## Green contract
+
+Green must provide the following. The test file fails at Red for each missing item.
+
+### action.yml
+
+- `name`, `description`, and `runs.using: composite`.
+- Six inputs: `base-ref`, `working-directory`, `github-token`, `comment-on-pr`, `fail-on-impact`, `critical-paths`. Each holds `required: false` and the literal default: `${{ github.base_ref }}`, `.`, `${{ github.token }}`, `"true"`, `"false"`, `""`.
+- Three outputs: `nodes-changed`, `edges-changed`, `impact-report`. Each `value:` reads `${{ steps.entry.outputs.<id> }}`.
+- Six composite steps in this order: `oven-sh/setup-bun` with `bun-version: 1.3.14`; a `run:` step with `bun install --frozen-lockfile`; a `run:` step with `bun run build`; `actions/cache/restore`; `actions/cache/save`; one entrypoint call.
+- The setup-bun, install, and build steps hold `working-directory: ${{ github.action_path }}/../../..`.
+- The build step writes the binary path to one step output. The entrypoint step reads it from `REPO_GRAPH_BINARY`.
+- The cache restore path, the cache save path, and the entrypoint step env `REPO_GRAPH_BASE_DB` are the same string: `${{ runner.temp }}/repo-graph/base.db`.
+- The cache key holds `${{ runner.os }}` and `${{ github.event.pull_request.base.sha }}`. The save step holds the same key.
+- The entrypoint step env holds `INPUT_BASE-REF`, `INPUT_WORKING-DIRECTORY`, `INPUT_GITHUB-TOKEN`, `INPUT_COMMENT-ON-PR`, `INPUT_FAIL-ON-IMPACT`, `INPUT_CRITICAL-PATHS`, `REPO_GRAPH_BINARY`, and `REPO_GRAPH_BASE_DB`.
+- Every `run:` step holds `shell: bash`. No `run:` script interpolates `${{ inputs.* }}` or the pull-request title.
+- The action holds no checkout step, no `run:` step that scans or diffs, and no `secrets.` reference.
+
+### .github/workflows/repo-graph.yml
+
+- `on.pull_request.types` is exactly `[opened, synchronize]`. No other trigger.
+- `permissions` holds exactly `contents: read` and `pull-requests: write`.
+- `timeout-minutes: 10`.
+- `REPO_GRAPH_MAX_RSS_MB: "4096"`.
+- One `actions/checkout` with `fetch-depth: 0` and `ref: ${{ github.event.pull_request.head.sha }}`. No step references `base.sha`.
+- One `uses:` of `bodangren/repo-graph/.github/actions/repo-graph-action@<sha>` with `github-token: ${{ github.token }}`.
+- No `pull_request_target` and no `secrets.`.
+
+### .github/actions/repo-graph-action/entry.ts
+
+Two named exports:
+
+- `escapeCoreText(text: string): string` — CR becomes `%0D`, LF becomes `%0A`, `::` becomes `%3A%3A`.
+- `createRunDeps(options): RunDeps` — the options hold `env`, `event`, `exec`, `fetchImpl`, `append`, `setFailed`, and `repoRoot`.
+
+The returned run dependencies hold:
+
+- `env` with `INPUT_WORKING-DIRECTORY` resolved against the repository root. A working directory outside the root throws.
+- `event` with `repository`, `headRepoFullName`, `baseSha`, and `headSha` from the event payload.
+- `client` with `listComments`, `createComment`, and `updateComment`. The list call sends `per_page=100` and maps each comment to `id`, `body`, and `user.login` with `user.type`.
+- `runCli` that dispatches `git`, `bun`, and the binary and returns the exit code, the stdout, and the stderr.
+- `readFile` that reads a file as text.
+- `baseDbPath`, `baseDbExists`, and `binaryPath` from the environment.
+- `writeSummary` that appends to `GITHUB_STEP_SUMMARY` and stays quiet without that path.
+- `setFailed` that escapes the text and writes it to the job summary as well (C5).
+
+### Wiring
+
+- `tsconfig.json` `include` covers the entrypoint.
+- The `lint` script of `package.json` covers `.github/actions/repo-graph-action`.
+- The entrypoint imports the run module.
+- `@actions/core` sits in `dependencies`, not in `devDependencies`. `bun.lock` holds it. The entrypoint imports it.
+- The report cap stays 60000. The action and the workflow hold no second cap.
+
+## Reference implementation
+
+The reference implementation lives in scratch at:
+
+- /home/daniebo/.cache/repo-graph-scratch/p3-proof — a copy of the committed tree with the action, the entrypoint, the workflow, and the wiring added.
+- /home/daniebo/.cache/repo-graph-scratch/p3-mut — the same copy with a pristine snapshot for the mutation runs.
+
+The scratch copy stays outside the repository. The reference writes no file inside the repository working directory.
+
+## Proof
+
+### Reference copy — all tests pass
+
+    bun test graphing-tools/action-contract.test.ts
+    24 pass, 0 fail, 138 expect() calls, 1 file, 29.00 ms
+
+### Committed tree — the new tests fail for named reasons
+
+    bun test graphing-tools/action-contract.test.ts
+    0 pass, 24 fail, 1 expect() call, 1 file, 22.00 ms
+
+Each failure names its cause:
+
+- 10 times `missing file: .github/actions/repo-graph-action/action.yml`
+- 3 times `missing file: .github/workflows/repo-graph.yml`
+- 9 times `missing module: .github/actions/repo-graph-action/entry.ts`
+- 1 time `missing tsconfig include for the entrypoint: .github/actions/repo-graph-action/entry.ts`
+- 1 time `missing runtime dependency: @actions/core`
+
+### Mutation receipts
+
+Every mutation ran against the reference copy. Each one fails a named test. No survivor.
+
+- MU60 a Docker action — killed by AC-1
+- MU61 a missing input — killed by AC-2
+- MU62 a missing output — killed by AC-3
+- MU63 no bun-version pin — killed by AC-4
+- MU64 the build after the entrypoint call — killed by AC-4
+- MU65 the build in the project dir — killed by AC-5
+- MU66 one cache path differs — killed by AC-6
+- MU67 permissions write-all — killed by AC-7
+- MU68 no timeout — killed by AC-7
+- MU69 pull_request_target — killed by AC-7 and AC-8
+- MU70 no fork guard — killed by EN-8
+- MU71 secrets.GITHUB_TOKEN — killed by AC-8 and the workflow AC-8
+- MU72 a PowerShell step — killed by AC-9
+- MU73 a second cap of 50000 — killed by AC-10
+- MU74 the entrypoint out of tsconfig — killed by AC-11
+- MU75 @actions/core as a dev dependency — killed by AC-12
+- MU76 no CR escape — killed by EN-2 and EN-7
+- MU77 no working-directory rejection — killed by EN-3
+- MU78 the runner drops stdout and stderr — killed by EN-4
+- MU79 per_page 50 — killed by EN-5
+- MU80 no summary on failure — killed by EN-7
+
+## Command evidence
+
+All commands ran through the heavy wrapper:
+`TMPDIR=/home/daniebo/.cache/repo-graph-scratch HEAVY_MEMORY_MAX=4G CI=true bash /home/daniebo/Desktop/advantage-pr/scripts/jobs/heavy-run.sh -c "<cmd>"`
+
+- Red command `bun test graphing-tools/action-contract.test.ts` — exit 1, 0 pass, 24 fail.
+- `bun run typecheck` — exit 0. No error.
+- EXISTING_SET, the 15 files of test-strategy.md section 2 — 372 pass, 0 fail, 10663 expect() calls, 15 files, 52.71 s.
+- FULL `bun test` — exit 1, 1575 pass, 7 skip, 24 fail, 47580 expect() calls, 79 files, 167.49 s. Every failure sits in `graphing-tools/action-contract.test.ts`. The pass count matches the Phase 2 closeout, so no test broke.
+
+## Commits
+
+- 04fa8a8e8fcc80da0feeafce1ba918fccf1ae2e4 — test(action): pin the action, workflow and entrypoint contract
+- ac866ee92b9bfaee334168cc2727fefb30fb8719 — measure(plan): record CI/CD Phase 3 Red evidence
+
+The range 26b31978c712f509a64808a96b162a56ba91eb1f..ac866ee92b9bfaee334168cc2727fefb30fb8719 changed two paths: `graphing-tools/action-contract.test.ts` and `measure/tracks/ci_cd_integration_20260528/plan.md`.
+
+## Remaining failures
+
+The 24 failures of the Red command are the expected Red state. Each names a missing file, a missing module, or missing wiring. Green must add the action, the entrypoint, the workflow, and the wiring.
+
+MEASURE_AGENT_RESULT
+role: mid-red
+status: pass
+track: ci_cd_integration_20260528
+phase: Phase 3 — Packaging: action, workflow, and wiring
+baseline_sha: ceb4a692e754d1538877c15238aae7c1e68b2f38
+role_base_sha: 26b31978c712f509a64808a96b162a56ba91eb1f
+head_sha: ac866ee92b9bfaee334168cc2727fefb30fb8719
+commits: 04fa8a8e8fcc80da0feeafce1ba918fccf1ae2e4 test(action): pin the action, workflow and entrypoint contract; ac866ee92b9bfaee334168cc2727fefb30fb8719 measure(plan): record CI/CD Phase 3 Red evidence
+tests_run: bun test graphing-tools/action-contract.test.ts — 0 pass, 24 fail, exit 1; bun run typecheck — exit 0; EXISTING_SET — 372 pass, 0 fail; FULL bun test — 1575 pass, 7 skip, 24 fail, every failure in graphing-tools/action-contract.test.ts
+files_changed: graphing-tools/action-contract.test.ts; measure/tracks/ci_cd_integration_20260528/plan.md
+plan_updates: measure/tracks/ci_cd_integration_20260528/plan.md — the Phase 3 Red task stays [~] and carries the test commit 04fa8a8e8fcc80da0feeafce1ba918fccf1ae2e4 — 04fa8a8 with the command evidence and the mutation receipts
+known_failures: 24 expected Red failures, each a named missing file, missing module, or missing wiring: 10 missing .github/actions/repo-graph-action/action.yml, 3 missing .github/workflows/repo-graph.yml, 9 missing .github/actions/repo-graph-action/entry.ts, 1 missing tsconfig include for the entrypoint, 1 missing runtime dependency @actions/core
+dispositions: none
+handoff: Green adds .github/actions/repo-graph-action/action.yml, .github/actions/repo-graph-action/entry.ts, .github/workflows/repo-graph.yml, and the tsconfig, lint, package.json, and bun.lock wiring. The action holds six inputs, three outputs, and the six composite steps in the pinned order. The entrypoint exports escapeCoreText and createRunDeps and builds the real RunDeps. The workflow triggers on pull_request opened and synchronize with exact permissions, timeout-minutes 10, and REPO_GRAPH_MAX_RSS_MB 4096. The Green commit must turn all 24 tests green, keep EXISTING_SET at 372 pass, keep FULL at 7 skip, and add @actions/core to dependencies and to bun.lock.
+END_MEASURE_AGENT_RESULT

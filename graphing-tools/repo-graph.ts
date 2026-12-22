@@ -29,7 +29,7 @@ import {
   persistSnapshotFromFilesAtomically,
   type GraphSnapshot,
 } from "./persistence";
-import { scanProjectBatches } from "./batched-scan";
+import { planProjectBatches, scanProjectBatches } from "./batched-scan";
 import { selectExportGraph } from "./export-filter";
 import { exportDot } from "./export-dot";
 import type { ExportDotCommandArgs, ExportHtmlCommandArgs } from "./contract";
@@ -379,12 +379,18 @@ async function handleScan(
   } catch {
     // A missing root config enables package-batched discovery.
   }
+  let rootBatchConfigs: string[] | undefined;
+  if (hasRootConfig) {
+    const rootPlan = planProjectBatches(absProjectDir, [rootConfig]);
+    if (rootPlan.filePaths.length > 0) rootBatchConfigs = [rootConfig];
+  }
   let tsConfigPaths: string[];
   let sourceFilePaths: string[];
   let snapshot: GraphSnapshot;
 
-  if (!hasRootConfig && discoveredConfigs.length > 1) {
+  if (rootBatchConfigs || (!hasRootConfig && discoveredConfigs.length > 1)) {
     const batched = await scanProjectBatches(absProjectDir, {
+      ...(rootBatchConfigs ? { tsConfigPaths: rootBatchConfigs } : {}),
       onBatchCompleted: (diagnostic) => {
         console.error(
           `Batch ${diagnostic.batchIndex}/${diagnostic.batchCount}: ${diagnostic.fileCount} files from ${diagnostic.tsConfigPath} in ${diagnostic.elapsedMs}ms; RSS ${Math.round(diagnostic.rssBytes / 1024 / 1024)} MiB`,

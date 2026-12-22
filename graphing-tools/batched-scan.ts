@@ -4,6 +4,8 @@ import { tmpdir } from "os";
 import { Database } from "bun:sqlite";
 import { Project, ts } from "ts-morph";
 import {
+  addPlaceholderNodes,
+  compareGraphNodes,
   extractProjectGraph,
   finalizeProjectGraph,
   type DeferredCallSite,
@@ -80,6 +82,12 @@ export interface BatchedScanHooks {
   onStageCompleted?: (diagnostic: BatchedStageDiagnostic) => void;
 }
 
+/** Options for a batched scan, including an exact configuration set. */
+export interface BatchedScanOptions extends BatchedScanHooks {
+  /** TypeScript configurations to scan, instead of discovering all under the root. */
+  tsConfigPaths?: readonly string[];
+}
+
 interface ParsedConfig {
   tsConfigPath: string;
   directory: string;
@@ -144,6 +152,60 @@ function directoryDepth(path: string): number {
   return resolve(path).split("/").length;
 }
 
+/**
+ * Add the local import closure that ts-morph loads for a configuration.
+ *
+ * ts-morph resolves imports of the configured files and adds the local
+ * targets, even when they sit outside the configuration include. The
+ * closure is found from file text only, so no AST stays in memory.
+ *
+ * @param config Parsed configuration whose file list is expanded.
+ * @returns Sorted configured files and their local import targets.
+ */
+function expandImportClosure(config: ParsedConfig): string[] {
+  const seen = new Set(config.filePaths);
+  const queue = [...config.filePaths];
+  const canonicalFileName = ts.sys.useCaseSensitiveFileNames
+    ? (fileName: string) => fileName
+    : (fileName: string) => fileName.toLowerCase();
+  const resolutionCache = ts.createModuleResolutionCache(
+    config.directory,
+    canonicalFileName,
+    config.compilerOptions,
+  );
+  while (queue.length > 0) {
+    const filePath = queue.shift() as string;
+    let text: string;
+    try {
+      text = readFileSync(filePath, "utf8");
+    } catch {
+      continue;
+    }
+    const info = ts.preProcessFile(text, true, true);
+    for (const imported of info.importedFiles) {
+      const resolved = ts.resolveModuleName(
+        imported.fileName,
+        filePath,
+        config.compilerOptions,
+        ts.sys,
+        resolutionCache,
+      ).resolvedModule;
+      if (!resolved) continue;
+      const target = resolve(resolved.resolvedFileName);
+      if (target.includes("/node_modules/") || seen.has(target)) continue;
+      seen.add(target);
+      queue.push(target);
+    }
+    for (const referenced of info.referencedFiles) {
+      const target = resolve(dirname(filePath), referenced.fileName);
+      if (seen.has(target) || !existsSync(target)) continue;
+      seen.add(target);
+      queue.push(target);
+    }
+  }
+  return [...seen].sort();
+}
+
 function packageIdForFile(filePath: string, tsConfigPaths: readonly string[]): string {
   let bestPath: string | undefined;
   let bestDepth = -1;
@@ -176,16 +238,29 @@ function chooseOwner(configs: readonly ParsedConfig[]): ParsedConfig {
 /**
  * Plan deterministic, non-overlapping project batches without creating ASTs.
  *
+ * An exact configuration list keeps the scope ts-morph loads for those
+ * configurations, including their local import closure. Discovery keeps the
+ * configured file scope of each package.
+ *
  * @param projectRoot Monorepo root containing TypeScript configurations.
+ * @param tsConfigPaths Exact configurations to plan; all under the root when omitted.
  * @returns Sorted source ownership, package mapping, and batch definitions.
  * @throws When a discovered TypeScript configuration cannot be parsed.
  */
-export function planProjectBatches(projectRoot: string): ProjectBatchPlan {
+export function planProjectBatches(
+  projectRoot: string,
+  tsConfigPaths?: readonly string[],
+): ProjectBatchPlan {
   const absoluteRoot = resolve(projectRoot);
-  const tsConfigPaths = discoverTsConfigs(absoluteRoot);
-  const configs = tsConfigPaths.map((tsConfigPath) => {
+  const configPaths = tsConfigPaths
+    ? [...tsConfigPaths].map((tsConfigPath) => resolve(tsConfigPath)).sort()
+    : discoverTsConfigs(absoluteRoot);
+  const configs = configPaths.map((tsConfigPath) => {
     try {
-      return parseConfig(tsConfigPath);
+      const config = parseConfig(tsConfigPath);
+      return tsConfigPaths
+        ? { ...config, filePaths: expandImportClosure(config) }
+        : config;
     } catch (error) {
       throw new Error(
         `Could not parse TypeScript configuration ${tsConfigPath}: ${error instanceof Error ? error.message : String(error)}`,
@@ -234,9 +309,9 @@ export function planProjectBatches(projectRoot: string): ProjectBatchPlan {
   const filePaths = Array.from(claimants.keys()).sort();
   const packageMap = new Map(filePaths.map((filePath) => [
     filePath,
-    packageIdForFile(filePath, tsConfigPaths),
+    packageIdForFile(filePath, configPaths),
   ]));
-  return { projectRoot: absoluteRoot, tsConfigPaths, filePaths, packageMap, batches };
+  return { projectRoot: absoluteRoot, tsConfigPaths: configPaths, filePaths, packageMap, batches };
 }
 
 function createModuleResolver(
@@ -356,13 +431,13 @@ function readGraphRows(db: Database): { nodes: GraphNode[]; edges: GraphEdge[] }
  * Scan TypeScript configurations sequentially and resolve calls globally.
  *
  * @param projectRoot Monorepo root containing TypeScript configurations.
- * @param hooks Optional lifecycle observers for sequentiality verification.
+ * @param options Optional exact configuration set and lifecycle observers.
  * @returns A deterministic graph snapshot and the exact scanned source set.
  * @throws When planning or extracting any batch fails.
  */
 export async function scanProjectBatches(
   projectRoot: string,
-  hooks: BatchedScanHooks = {},
+  options: BatchedScanOptions = {},
 ): Promise<BatchedProjectScan> {
   const stageDiagnostics: BatchedStageDiagnostic[] = [];
   const emitStage = (
@@ -371,10 +446,10 @@ export async function scanProjectBatches(
   ): void => {
     const enriched = { ...diagnostic, ...context };
     stageDiagnostics.push(enriched);
-    hooks.onStageCompleted?.(enriched);
+    options.onStageCompleted?.(enriched);
   };
   const discoveryStarted = performance.now();
-  const plan = planProjectBatches(projectRoot);
+  const plan = planProjectBatches(projectRoot, options.tsConfigPaths);
   emitStage({
     stage: "project_discovery",
     elapsedMs: Math.round(performance.now() - discoveryStarted),
@@ -424,7 +499,7 @@ export async function scanProjectBatches(
       opened = true;
       activeProjects++;
       maxActiveProjects = Math.max(maxActiveProjects, activeProjects);
-      hooks.onProjectOpened?.(batch.tsConfigPath, activeProjects);
+      options.onProjectOpened?.(batch.tsConfigPath, activeProjects);
       const packageMap = new Map(batch.filePaths.map((filePath) => [
         filePath,
         plan.packageMap.get(filePath) ?? "root",
@@ -456,7 +531,7 @@ export async function scanProjectBatches(
         rssBytes: process.memoryUsage().rss,
       };
       diagnostics.push(diagnostic);
-      hooks.onBatchCompleted?.(diagnostic);
+      options.onBatchCompleted?.(diagnostic);
     } catch (error) {
       throw new Error(
         `Could not scan TypeScript configuration ${batch.tsConfigPath}: ${error instanceof Error ? error.message : String(error)}`,
@@ -473,7 +548,7 @@ export async function scanProjectBatches(
       forceGarbageCollection();
       if (opened) {
         activeProjects--;
-        hooks.onProjectReleased?.(batch.tsConfigPath, activeProjects);
+        options.onProjectReleased?.(batch.tsConfigPath, activeProjects);
       }
     }
   }
@@ -486,6 +561,8 @@ export async function scanProjectBatches(
   ) as GraphSnapshot;
   storeGraphRows(stageDb, snapshot.nodes, snapshot.edges);
   const graphRows = readGraphRows(stageDb);
+  addPlaceholderNodes(graphRows.nodes, graphRows.edges);
+  graphRows.nodes.sort(compareGraphNodes);
   snapshot.nodes = graphRows.nodes;
   snapshot.edges = graphRows.edges;
   } finally {

@@ -688,6 +688,46 @@ export function resolveDeferredCalls(fragment: ProjectGraphFragment): ScanResult
   return { nodes, edges };
 }
 
+/**
+ * Order graph nodes with file-backed nodes first, then by identifier.
+ *
+ * @param a Left node.
+ * @param b Right node.
+ * @returns Negative when `a` comes first.
+ */
+export function compareGraphNodes(a: GraphNode, b: GraphNode): number {
+  return (a.filePath === "" ? 1 : 0) - (b.filePath === "" ? 1 : 0)
+    || a.id.localeCompare(b.id);
+}
+
+/**
+ * Materialize a placeholder node for every unresolved `:*:` edge target.
+ *
+ * @param nodes Node list to extend in place.
+ * @param edges Edges whose targets are checked.
+ * @param hasNodeId Optional check for nodes held outside the list.
+ */
+export function addPlaceholderNodes(
+  nodes: GraphNode[],
+  edges: readonly GraphEdge[],
+  hasNodeId?: (id: string) => boolean,
+): void {
+  const knownIds = new Set(nodes.map((node) => node.id));
+  for (const edge of edges) {
+    if (!edge.target.includes(":*:")) continue;
+    if (knownIds.has(edge.target) || hasNodeId?.(edge.target)) continue;
+    const [type, , ...nameParts] = edge.target.split(":");
+    nodes.push({
+      id: edge.target,
+      type: type as GraphNode["type"],
+      name: nameParts.join(":"),
+      filePath: "",
+      tags: ["unresolved"],
+    });
+    knownIds.add(edge.target);
+  }
+}
+
 function deduplicateAndSort(result: ScanResult): ScanResult {
   const nodeMap = new Map<string, GraphNode>();
   for (const node of result.nodes) nodeMap.set(node.id, node);
@@ -696,9 +736,7 @@ function deduplicateAndSort(result: ScanResult): ScanResult {
     const key = `${edge.source}\u0000${edge.target}\u0000${edge.type}\u0000${edge.metadata ?? ""}`;
     edgeMap.set(key, edge);
   }
-  const nodes = Array.from(nodeMap.values()).sort((a, b) =>
-    (a.filePath === "" ? 1 : 0) - (b.filePath === "" ? 1 : 0) || a.id.localeCompare(b.id)
-  );
+  const nodes = Array.from(nodeMap.values()).sort(compareGraphNodes);
   const edges = Array.from(edgeMap.values()).sort((a, b) => {
     const left = `${a.source}\u0000${a.target}\u0000${a.type}\u0000${a.metadata ?? ""}`;
     const right = `${b.source}\u0000${b.target}\u0000${b.type}\u0000${b.metadata ?? ""}`;
@@ -997,24 +1035,7 @@ export function finalizeProjectGraph(
   fragment.deferredCalls.length = 0;
   const nodes = fragment.nodes;
   const edges = fragment.edges;
-  const knownIds = new Set(nodes.map((node) => node.id));
-  for (const edge of edges) {
-    if (!edge.target.includes(":*:")) continue;
-    if (
-      knownIds.has(edge.target)
-      || hasNodeId?.(edge.target)
-    ) continue;
-    const [type, , ...nameParts] = edge.target.split(":");
-    const placeholder: GraphNode = {
-      id: edge.target,
-      type: type as GraphNode["type"],
-      name: nameParts.join(":"),
-      filePath: "",
-      tags: ["unresolved"],
-    };
-    nodes.push(placeholder);
-    knownIds.add(placeholder.id);
-  }
+  addPlaceholderNodes(nodes, edges, hasNodeId);
   const deduplicationStarted = performance.now();
   const result = deduplicateAndSort({ nodes, edges });
   fragment.nodes.length = 0;

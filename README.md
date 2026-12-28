@@ -23,25 +23,15 @@ Add `graph.db` to `.gitignore`. It holds only derived data, and you can rebuild 
 
 ## Installation
 
-There are two implementations with the same commands, output, exit codes, and database. Use the Rust version unless you
-work on the TypeScript code.
-
-**Rust** (Rust 1.94 and a C compiler):
+repo-graph is written in Rust. Build it with Rust 1.94 and a C compiler:
 
 ```bash
 cargo build --release --manifest-path rust/Cargo.toml
 cp rust/target/release/repo-graph ~/.local/bin/
 ```
 
-**TypeScript** (Bun 1.3):
-
-```bash
-bun install
-bun run build                            # writes bin/repo-graph
-cp bin/repo-graph ~/.local/bin/
-```
-
-The GitHub Action builds the TypeScript version.
+The earlier TypeScript version for Bun in `graphing-tools/` is deprecated and gets no updates. For now, the GitHub Action
+still builds it.
 
 ### Speed and memory
 
@@ -210,13 +200,12 @@ change without known users. Treat an empty result as "nothing found", not as pro
 ## Development
 
 ```bash
-bun test                                         # TypeScript tests
-bun run check                                    # types, lint, build, generated docs, health check
 cargo test --manifest-path rust/Cargo.toml       # Rust tests
+bun test                                         # tests of the documentation, the action, and the deprecated version
 ```
 
-A change of behavior belongs in both implementations. `graphing-tools/` holds the TypeScript version,
-[graphing-tools/README.md](graphing-tools/README.md) its internals, and `rust/` the port.
+`rust/` holds the maintained version. `graphing-tools/` holds the deprecated TypeScript version, and its tests still check
+the documentation and the GitHub Action.
 
 Found a problem? Search the open and closed [issues](https://github.com/bodangren/repo-graph/issues), then open one with the command, its
 output, and `repo-graph version`.

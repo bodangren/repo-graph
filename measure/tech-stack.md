@@ -4,7 +4,7 @@
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| Bun | 1.2+ | Runtime for the TypeScript implementation and all scripts |
+| Bun | 1.2+ | Runtime for the deprecated TypeScript implementation, the GitHub Action, and all scripts |
 | `bun:sqlite` | built-in | Native SQLite driver (no external dependency) |
 | `ts-morph` | 28.x | TypeScript AST parser and project manager |
 | TypeScript | 7.0.2 | Primary CLI and language-service type-check target |
@@ -13,7 +13,8 @@
 
 ### Rust implementation
 
-`rust/` holds a second implementation of the CLI with the same behavior. A change of behavior belongs in both.
+`rust/` holds the maintained implementation of the CLI. Since 2026-12-28 the TypeScript implementation on Bun is deprecated
+and gets no updates.
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
@@ -21,7 +22,7 @@
 | `oxc` | 0.139 | Parser for valid source files |
 | `rusqlite` | 0.40 | SQLite driver, with the SQLite 3.53.0 of Bun 1.3.14 in `rust/vendor/` |
 
-### Conventions of the TypeScript implementation
+### Conventions of the deprecated TypeScript implementation
 
 - **Module system:** ES modules (`.ts`)
 - **Package manager:** `bun` (built-in)

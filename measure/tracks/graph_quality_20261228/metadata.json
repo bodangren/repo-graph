@@ -1,0 +1,60 @@
+{
+  "track_id": "graph_quality_20261228",
+  "type": "feature",
+  "status": "new",
+  "created_at": "2026-12-28T00:00:00Z",
+  "updated_at": "2026-12-28T00:00:00Z",
+  "description": "Better call targets, no placeholder nodes, type uses, automatic freshness, and simpler commands, in the Rust version only",
+  "estimated_tasks": 49,
+  "actual_tasks": null,
+  "deviation_notes": "",
+  "sprint": {
+    "goal": "An agent that asks who uses a function or a type gets a complete, current answer from one of two commands.",
+    "stories": [
+      {
+        "id": "S1",
+        "title": "Tests and CI without Bun",
+        "size": "L",
+        "priority": "Must",
+        "status": "pending"
+      },
+      {
+        "id": "S2",
+        "title": "Calls reach their real target",
+        "size": "XL",
+        "priority": "Must",
+        "status": "pending"
+      },
+      {
+        "id": "S3",
+        "title": "One node for each external function, and a smaller database",
+        "size": "L",
+        "priority": "Must",
+        "status": "pending"
+      },
+      {
+        "id": "S4",
+        "title": "Uses of types",
+        "size": "L",
+        "priority": "Must",
+        "status": "pending"
+      },
+      {
+        "id": "S5",
+        "title": "Answers are current",
+        "size": "L",
+        "priority": "Should",
+        "status": "pending"
+      },
+      {
+        "id": "S6",
+        "title": "Two main commands",
+        "size": "M",
+        "priority": "Should",
+        "status": "pending"
+      }
+    ],
+    "demo_notes": null,
+    "retro_ref": null
+  }
+}

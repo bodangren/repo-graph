@@ -115,6 +115,12 @@ _No track is in progress._
 
 ## Upcoming Tracks
 
+- [ ] **Track: Graph quality and simpler commands (Rust version)**
+  *Link: [./tracks/graph_quality_20261228/](./tracks/graph_quality_20261228/)*
+  *Scope: tests and CI without Bun, calls that reach their real target, no placeholder nodes, uses of types, automatic freshness, and `explore` and `impact` as the main commands.*
+
+---
+
 _Status (verified 2026-07-22): the critical correctness and scanner-memory release tracks are complete. The product tracks below are unblocked for separate planning and implementation._
 
 - [x] **Track: Foundational Graph Correctness, JSDoc Audit, TypeScript 7, and Release Hardening** — *completed 2026-07-15*

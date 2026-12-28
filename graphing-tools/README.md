@@ -301,8 +301,8 @@ Each rule needs a text `id` and a `kind` of `co-change` or `boundary`. `when`, `
 | 0 | Success |
 | 1 | Not found (no matching nodes) |
 | 2 | Ambiguous (multiple matches) |
-| 3 | Misuse (missing arguments, unknown command) |
-| 4 | Runtime error (file not found, parse error, SQLite failure) |
+| 3 | Misuse (missing or wrong arguments) |
+| 4 | Runtime error (unknown command, file not found, parse error, SQLite failure) |
 
 The `verify` verb reuses codes 0, 1, and 2 for pass, fail verdict, and no verdict. See the Verify section above.
 

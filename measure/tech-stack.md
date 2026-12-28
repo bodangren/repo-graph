@@ -4,16 +4,28 @@
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| Bun | 1.2+ | Single runtime for all scripts and tooling |
+| Bun | 1.2+ | Runtime for the TypeScript implementation and all scripts |
 | `bun:sqlite` | built-in | Native SQLite driver (no external dependency) |
 | `ts-morph` | 28.x | TypeScript AST parser and project manager |
 | TypeScript | 7.0.2 | Primary CLI and language-service type-check target |
 | `@typescript/typescript6` | 6.0.2 | Compatibility compiler for the embedded AST API boundary |
 | TypeScript 6 (embedded by `ts-morph`) | 6.0.2 | Programmatic compiler API used by `ts-morph` 28 |
 
+### Rust implementation
+
+`rust/` holds a second implementation of the CLI with the same behavior. A change of behavior belongs in both.
+
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| Rust | 1.94 | Language and build tool |
+| `oxc` | 0.139 | Parser for valid source files |
+| `rusqlite` | 0.40 | SQLite driver, with the SQLite 3.53.0 of Bun 1.3.14 in `rust/vendor/` |
+
+### Conventions of the TypeScript implementation
+
 - **Module system:** ES modules (`.ts`)
 - **Package manager:** `bun` (built-in)
-- **No Python, no Node.js.** All tooling is unified under Bun.
+- **No Python, no Node.js.** Scripts run on Bun.
 - **No external AI/LLM services.** Structure extraction is purely programmatic.
 
 ### Compiler and AST boundary

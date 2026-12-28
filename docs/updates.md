@@ -1,0 +1,92 @@
+# Incremental updates and large scans
+
+## Bounded incremental updates
+
+An explicit changed-file update discovers a bounded closure from the existing
+graph. The closure includes changed files, reverse importers, relationship
+owners, and the read-only dependency context needed to repair cross-boundary
+relationships. The default safety budget is 512 files, reverse-dependency depth
+3, and 256 cross-boundary relationship owners.
+
+After you change build-graph.config.json or use a custom edge type with the name of a scanner edge type, run a full scan. A bounded update can keep or lose these edges.
+
+```bash
+repo-graph update ./graph.db src/auth.ts src/utils.ts --json \
+  >update.json 2>update.stderr
+```
+
+The normal result has `mode: "incremental"` and
+`fallbackToFullScan: false`. Its receipt includes:
+
+- `changedFiles`: normalized explicit paths;
+- `scannedFiles` and `filesScanned`: source files presented to the bounded
+  scanner, including read-only context;
+- `affectedFiles` and `affectedFileCount`: changed files plus reverse
+  importers/relationship owners that are reconciled;
+- `mutations`: `nodesDeleted`, `nodesInserted`, `edgesDeleted`,
+  `edgesInserted`, `filesUpdated`, `filesDeleted`, `ftsRowsUpdated`,
+  `documentationRowsUpdated`, `placeholdersReconciled`, and
+  `packageOwnershipUpdated`;
+- `benchmark`: `repositoryFileCount`, `graphFileCount`,
+  `changedFileCount`, `affectedFileCount`, `scannedFileCount`, `elapsedMs`,
+  `peakRssBytes`, persisted `rowCounts` (`nodes`, `edges`, `files`,
+  `ftsRows`), `fallback`, `batches`, `maxActiveProjects`, and
+  `memoryLimitMiB`;
+- `atomicity`: transaction, rollback, unchanged-row, and mutation-count
+  receipts.
+
+Large change sets that exceed the relationship-owner budget are scanned in
+bounded batches. This can take longer than a small update. Run large scans
+inside a memory-capped wrapper.
+
+`REPO_GRAPH_UPDATE_MAX_FILES` sets the update closure limit (default `10000`).
+An update above the limit exits with code `4`, leaves the database unchanged;
+run repo-graph scan.
+
+`REPO_GRAPH_MAX_RSS_MB` sets the process RSS limit in MiB (default `4096`).
+Set it to `0` or `off` to disable the guard. An empty value uses the default;
+an invalid value is a usage error with exit code `2`. A memory stop exits with
+code `4` and reports `memory budget exceeded at <stage>`.
+With `--json`, stdout contains `{ "error": { "code": "memory-budget",
+"stage": ..., "rssMiB": ..., "limitMiB": ... } }`; stderr contains the message.
+
+Use the file-count denominators to verify proportional work:
+`scannedFileCount` and `affectedFileCount` should reflect the bounded closure,
+not the whole repository. `scannedFileCount` may be larger than
+`affectedFileCount` because dependency context can be scanned read-only. No
+fixed wall-clock SLA is implied; elapsed time and peak RSS are benchmark
+measurements, not universal pass/fail thresholds.
+
+If the bounded path cannot safely proceed, the result uses
+`mode: "full-rescan"`, sets `fallbackToFullScan: true`, and includes both
+`fallbackReason` and `fallback: { reason, message }`. The stable reasons are:
+
+- `empty-input`;
+- `missing-required-metadata`;
+- `incompatible-schema`;
+- `affected-closure-too-large`;
+- `unsafe-resolution`.
+
+Fallback receipts report the full-scan file set in `scannedFiles` and
+`affectedFiles`; do not interpret their counts as bounded-update evidence.
+
+## Large monorepo scans
+
+When the root `tsconfig.json` selects files, `repo-graph scan` uses that configuration and the local files it imports.
+When there is no root `tsconfig.json` and the repository has several configurations, it assigns each source file to its
+deepest configuration. In both cases it processes deterministic batches of at most 32 files. Only one syntax-only Project
+is retained at a time; call/import resolution remains global and the final database is promoted atomically.
+
+Scan lifecycle diagnostics are written to stderr for discovery, primary
+extraction, schema/framework/string/parameter/route passes, call resolution,
+deduplication, and persistence. Machine-readable stdout contracts are
+unchanged.
+
+`repo-graph audit` reconstructs supported field and route identities from live
+source with the scanner's shared extractor. Removed or renamed supported forms
+are reported as stale; only genuinely unsupported forms remain in
+`unauditedSymbols`, with an explicit reason. A current successful full scan
+should therefore have no missing files, stale symbols, actionable orphan edges,
+duplicate nodes, or unsupported disclosures.
+
+The Rust version prints the same diagnostics, but reads the files of all configurations in parallel.

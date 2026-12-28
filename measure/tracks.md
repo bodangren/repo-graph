@@ -109,6 +109,10 @@ This file tracks all major tracks for the project.
 
 _No track is in progress._
 
+- [x] **Track: Rust port of the CLI** — *completed 2026-12-28*
+  *Link: [./tracks/rust_port_20261228/](./tracks/rust_port_20261228/)*
+  *Scope: same commands, output, exit codes, and database as the Bun version; 33.8x faster and 15.3x less memory on average (geometric mean of 38 measurements).*
+
 ## Upcoming Tracks
 
 _Status (verified 2026-07-22): the critical correctness and scanner-memory release tracks are complete. The product tracks below are unblocked for separate planning and implementation._

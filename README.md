@@ -63,7 +63,7 @@ Most commands take the database first. `repo-graph help <command>` lists all opt
 |---|---|
 | `scan <project-dir> <db>` | Scan a project. `--config <path>` names a config file, `--include <glob>` adds other files. |
 | `update <db> <file...>` | Rescan changed files and the files their relationships touch. See [docs/updates.md](docs/updates.md). |
-| `install-hooks` | Install git hooks that update `graph.db` in the current folder. `--path <git-dir>` names another repository. |
+| `install-hooks` | Install git hooks that update `graph.db` for changed source files. `--path <git-dir>` names another repository. |
 | `init <db>` | Create an empty database. |
 | `config` | Print the config file format. |
 

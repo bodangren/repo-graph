@@ -145,4 +145,54 @@ describe("installHooks — hook installation", () => {
     expect(content).not.toContain("[[");
     expect(content).not.toContain("local ");
   });
+
+  /** Run git in the test repository with a stand-in `repo-graph` that logs its arguments, one call per line. */
+  function git(...args: string[]): void {
+    const bin = path.join(tmpDir, "bin");
+    fs.mkdirSync(bin, { recursive: true });
+    fs.writeFileSync(path.join(bin, "repo-graph"), `#!/bin/sh\necho "$*" >> "${path.join(tmpDir, "calls.log")}"\n`, { mode: 0o755 });
+    const identity = ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "core.hooksPath=.git/hooks"];
+    const run = Bun.spawnSync(["git", ...identity, ...args], { cwd: tmpDir, env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+    if (run.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${run.stderr.toString()}`);
+  }
+
+  /** Write files with new content and commit them; returns the `repo-graph` calls of the hooks. */
+  function commit(...files: string[]): string {
+    const log = path.join(tmpDir, "calls.log");
+    fs.rmSync(log, { force: true });
+    for (const file of files) {
+      fs.mkdirSync(path.dirname(path.join(tmpDir, file)), { recursive: true });
+      fs.appendFileSync(path.join(tmpDir, file), "// change\n");
+    }
+    git("add", "--", ...files);
+    git("commit", "-q", "-m", "change");
+    return fs.existsSync(log) ? fs.readFileSync(log, "utf-8") : "";
+  }
+
+  // H8: Files that are not source code never reach `repo-graph update`
+  it("H8: pre-commit passes only source files and skips the update without any", async () => {
+    git("init", "-q");
+    await installHooks!(path.join(tmpDir, ".git"));
+
+    expect(commit("README.md", "docs/guide.md", "data.json")).toBe("");
+    expect(commit("README.md", "a.ts", "src/deep/b.tsx", "c.mjs")).toBe("update graph.db a.ts c.mjs src/deep/b.tsx\n");
+  });
+
+  it("H9: post-checkout passes only source files and skips the update without any", async () => {
+    git("init", "-q");
+    await installHooks!(path.join(tmpDir, ".git"));
+    const log = path.join(tmpDir, "calls.log");
+    commit("README.md", "a.ts");
+    git("branch", "start");
+    commit("README.md");
+    git("branch", "docs-only");
+    commit("README.md", "a.ts");
+
+    fs.rmSync(log, { force: true });
+    git("checkout", "-q", "start");
+    expect(fs.readFileSync(log, "utf-8")).toBe("update graph.db a.ts\n");
+    fs.rmSync(log);
+    git("checkout", "-q", "docs-only");
+    expect(fs.existsSync(log)).toBe(false);
+  });
 });

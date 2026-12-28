@@ -32,22 +32,25 @@ export interface InstallHooksResult {
   warnings: string[];
 }
 
-const PRE_COMMIT_CONTENT =
-  "#!/bin/sh\n" +
-  HOOK_MARKER + "\n" +
-  "repo-graph update graph.db $(git diff --cached --name-only --diff-filter=ACM)\n";
+/** Git patterns for the files that `repo-graph update` accepts; any other file would end in a full scan or an error. */
+const SOURCE_PATTERNS = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"].map((extension) => `'*.${extension}'`).join(" ");
 
-const POST_CHECKOUT_CONTENT =
+/** Script that updates the graph for the source files a git command lists, and does nothing without any. */
+const hookContent = (list: string) =>
   "#!/bin/sh\n" +
   HOOK_MARKER + "\n" +
-  "repo-graph update graph.db $(git diff --name-only \"$1\" \"$2\")\n";
+  `files=$(${list} -- ${SOURCE_PATTERNS})\n` +
+  '[ -z "$files" ] || repo-graph update graph.db $files\n';
+
+const PRE_COMMIT_CONTENT = hookContent("git diff --cached --name-only --diff-filter=ACM");
+const POST_CHECKOUT_CONTENT = hookContent('git diff --name-only "$1" "$2"');
 
 /**
  * Install repo-graph git hooks into `.git/hooks/`.
  *
  * Generates POSIX-compliant shell scripts (`/bin/sh`, no bashisms):
- *   - `pre-commit` runs `repo-graph update graph.db` against the staged file list
- *   - `post-checkout` runs `repo-graph update graph.db` against the changed files
+ *   - `pre-commit` runs `repo-graph update graph.db` against the staged source files
+ *   - `post-checkout` runs `repo-graph update graph.db` against the changed source files
  *
  * Idempotent: re-running overwrites previous repo-graph hooks silently.
  * If a hook file already exists with non-repo-graph content, the function

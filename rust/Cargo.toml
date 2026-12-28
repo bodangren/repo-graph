@@ -1,0 +1,46 @@
+[package]
+name = "repo-graph"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+description = "Rust port of the repo-graph CLI, compatible with the Bun version's inputs and outputs"
+publish = false
+
+[[bin]]
+name = "repo-graph"
+path = "src/main.rs"
+
+[dependencies]
+oxc_allocator = "0.139"
+oxc_ast = "0.139"
+oxc_ast_visit = "0.139"
+oxc_parser = "0.139"
+oxc_span = "0.139"
+oxc_syntax = "0.139"
+rusqlite = { version = "0.40.2", features = ["bundled"] }
+icu_collator = "2"
+regex = "1"
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sha2 = "0.11"
+rustc-hash = "2"
+url = "2"
+
+# SQLite exactly as in Bun; see vendor/libsqlite3-sys/README-repo-graph.md.
+[patch.crates-io]
+libsqlite3-sys = { path = "vendor/libsqlite3-sys" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true
+
+# Dependencies stay optimized in development so differential tests run at a useful speed.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

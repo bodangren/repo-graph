@@ -1,0 +1,10 @@
+== command ==
+repo-graph callers graph.db buildProfile
+== exit ==
+0
+== stdout ==
+type     | name       | file_path                 | edge_type
+---------+------------+---------------------------+----------
+function | greetGuest | ./src/profile.ts          | calls    
+function | useProfile | ./src/hooks/useProfile.ts | calls    
+== stderr ==

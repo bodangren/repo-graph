@@ -1,0 +1,14 @@
+== command ==
+repo-graph search graph.db profile --limit 1.5
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --limit requires a whole number of 0 or more
+== command ==
+repo-graph search graph.db profile -l -1 --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --limit requires a whole number of 0 or more

@@ -1,0 +1,7 @@
+== command ==
+repo-graph export-html graph.db --output graph.db
+== exit ==
+2
+== stdout ==
+== stderr ==
+Refused --output <ROOT>/graph.db: it is the database file.

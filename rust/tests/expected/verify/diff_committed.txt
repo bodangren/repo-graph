@@ -1,0 +1,25 @@
+== command ==
+repo-graph diff graph.db HEAD~1 --committed
+== exit ==
+0
+== stdout ==
+src/extra.ts: added
+src/render/html.ts: removed
+src/render/plain.ts: added (renamed from src/render/text.ts)
+src/render/text.ts: removed
+src/utils.ts: modified
+Ignored: 1
+Unknown: 0
+Totals: nodes added 6, removed 6, changed 1; edges added 5, removed 4
+src/utils.ts: 3 dependents
+source (2):
+  src/auth.ts
+  src/profile.ts
+tests (1):
+  src/utils.test.ts
+src/extra.ts: 0 dependents
+src/render/html.ts: 0 dependents
+src/render/plain.ts: 0 dependents
+src/render/text.ts: 0 dependents
+== stderr ==
+Diff stale file src/utils.ts; counts: nodes added 1, removed 0, changed 1; edges added 2, removed 0. The graph may miss other changes. Refresh with repo-graph update 'graph.db' '<ROOT>/src/utils.ts'.

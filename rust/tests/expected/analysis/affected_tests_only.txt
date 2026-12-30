@@ -1,0 +1,21 @@
+== command ==
+repo-graph affected graph.db src/utils.ts --tests-only
+== exit ==
+0
+== stdout ==
+Affected files
+===============
+Changed (1):
+  ./src/utils.ts
+
+tests (1):
+  ./src/utils.test.ts
+
+== stderr ==
+== command ==
+repo-graph affected graph.db src/utils.ts --tests-only --json
+== exit ==
+0
+== stdout ==
+{"changedFiles":["./src/utils.ts"],"affected":[{"path":"./src/utils.test.ts","group":"tests","paths":[["file:<ROOT>/src/utils.ts","file:<ROOT>/src/utils.test.ts"]]}],"truncated":false,"testsOnly":true}
+== stderr ==

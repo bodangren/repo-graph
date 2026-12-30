@@ -1,0 +1,16 @@
+== command ==
+repo-graph verify graph.db render
+== exit ==
+2
+== stdout ==
+The symbol name is ambiguous. Use --file to choose one:
+  function  ./src/render/html.ts  function:<ROOT>/src/render/html.ts:render
+  function  ./src/render/text.ts  function:<ROOT>/src/render/text.ts:render
+== stderr ==
+== command ==
+repo-graph verify graph.db render --json
+== exit ==
+2
+== stdout ==
+{"error":"The symbol name is ambiguous.","candidates":[{"id":"function:<ROOT>/src/render/html.ts:render","symbol":"render","type":"function","file":"./src/render/html.ts"},{"id":"function:<ROOT>/src/render/text.ts:render","symbol":"render","type":"function","file":"./src/render/text.ts"}]}
+== stderr ==

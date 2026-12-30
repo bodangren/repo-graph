@@ -1,0 +1,20 @@
+== command ==
+repo-graph affected graph.db ../zebra.ts src/types.ts
+== exit ==
+0
+== stdout ==
+Affected files
+===============
+Changed (1):
+  ./src/types.ts
+
+components (1):
+  ./src/components/ProfileCard.tsx
+
+other (3):
+  ./src/hooks/useProfile.ts
+  ./src/profile.ts
+  ./src/service.ts
+
+== stderr ==
+Skipped 1 path(s) outside project root: ../zebra.ts

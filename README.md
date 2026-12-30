@@ -30,8 +30,8 @@ cargo build --release --manifest-path rust/Cargo.toml
 cp rust/target/release/repo-graph ~/.local/bin/
 ```
 
-The earlier TypeScript version for Bun in `graphing-tools/` is deprecated and gets no updates. For now, the GitHub Action
-still builds it.
+The Rust version of repo-graph is the only maintained version. The TypeScript version for Bun is deprecated. It stays in
+`graphing-tools/` and gets no updates. The GitHub Action builds the Rust version.
 
 ### Speed and memory
 
@@ -52,8 +52,8 @@ Most commands take the database first. `repo-graph help <command>` lists all opt
 | Command | Purpose |
 |---|---|
 | `scan <project-dir> <db>` | Scan a project. `--config <path>` names a config file, `--include <glob>` adds other files. |
-| `update <db> <file...>` | Rescan changed files and the files their relationships touch. See [docs/updates.md](docs/updates.md). |
-| `install-hooks` | Install git hooks that update `graph.db` for changed source files. `--path <git-dir>` names another repository. |
+| `update <db> [file...]` | Rescan changed files and the files their relationships touch. See [docs/updates.md](docs/updates.md). |
+| `install-hooks` | Install git hooks that update `graph.db` for changed, deleted, and renamed source files and do nothing without it. It uses the hooks directory of git, also in a linked worktree; a `core.hooksPath` outside the repository is refused. `--path <git-dir>` names another repository. |
 | `init <db>` | Create an empty database. |
 | `config` | Print the config file format. |
 
@@ -61,7 +61,7 @@ Most commands take the database first. `repo-graph help <command>` lists all opt
 
 | Command | Purpose |
 |---|---|
-| `explore <db> <query>` | Search with relationships and, with `--include-source`, code. The best first question. |
+| `explore <db> <query>` | Search with relationships and, with `--include-source`, code. A `.env*` file shows a note in place of its text. The best first question. |
 | `search <db> <keyword>` | Find nodes by name, path, summary, JSDoc, or tag. `--type=route` limits the type. |
 | `inspect <db> <node>` | Show one node with all its edges. |
 | `callers <db> <function>` | Functions and files that call or import it. |
@@ -87,16 +87,19 @@ Most commands take the database first. `repo-graph help <command>` lists all opt
 | Option | Meaning |
 |---|---|
 | `--json`, `-j` | One JSON document on stdout. Progress and warnings go to stderr. In `query`, put it before the database. |
-| `--limit N`, `-l N` | Most results to print. `deps`, `callers`, and `files` print all by default; `search` and `explore` print at most 20. |
-| `--depth N`, `-d N` | Steps to follow. Default 1 in `deps`, `callers`, and `diff`; 3 in `impact`, `affected`, and `verify`. `diff` and the exports stop at 10. |
+| `--limit N`, `-l N` | Most results to print, a whole number of 0 or more. `deps`, `callers`, and `files` print all by default and with `0`. `search` prints at most 20, also with `0`. `explore` prints at most 20, and none with `0`. |
+| `--depth N`, `-d N` | Steps to follow, a whole number. `diff`, `verify`, and the exports need 1 or more; the other commands accept 0 or more. `deps` and `callers` treat `0` as `1`. Default 1 in `deps`, `callers`, and `diff`; 3 in `impact`, `affected`, and `verify`. `diff` and the exports stop at 10. |
 | `--from-package=P`, `--to-package=P` | Limit the results to a package of a monorepo. |
+
+Write an option and its value as this document shows them. `--type=`, `--from-package=`, and `--to-package=` take `=`;
+`scan` also takes `--config=` and `--include=`. Every other `--name=value` argument is a usage error.
 
 ### Exit codes
 
 | Code | Meaning |
 |---|---|
 | `0` | Success |
-| `1` | No match in `deps`, `callers`, `path`, `inspect`, or `impact`; findings in `audit` |
+| `1` | No match in `deps`, `callers`, `path`, `inspect`, or `impact`; findings in `audit`; a database that does not exist (`query` exits 4) |
 | `2` | Several nodes match; the candidates are on stderr |
 | `3` | Wrong or missing arguments |
 | `4` | Unknown command, runtime error, or database error |
@@ -159,7 +162,7 @@ Run a full scan after you change `customEdges`. `repo-graph config` explains the
 | Variable | Default | Effect |
 |---|---|---|
 | `REPO_GRAPH_MAX_RSS_MB` | `4096` | Memory limit in MiB. `0` or `off` disables it. |
-| `REPO_GRAPH_UPDATE_MAX_FILES` | `10000` | Most files one update may touch. |
+| `REPO_GRAPH_UPDATE_MAX_FILES` | `10000` | Most files one update may touch, 1 or more. |
 
 At the memory limit, `scan`, `update`, `impact`, and `affected` stop with exit code 4 and `memory budget exceeded at <stage>`. An update over the file
 limit also stops with exit code 4 and leaves the database unchanged; run repo-graph scan instead. The `benchmark` part of

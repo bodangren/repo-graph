@@ -1,0 +1,21 @@
+== command ==
+repo-graph version
+== exit ==
+0
+== stdout ==
+0.1.0
+== stderr ==
+== command ==
+repo-graph --version
+== exit ==
+0
+== stdout ==
+0.1.0
+== stderr ==
+== command ==
+repo-graph -v
+== exit ==
+0
+== stdout ==
+0.1.0
+== stderr ==

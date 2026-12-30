@@ -1,0 +1,41 @@
+== command ==
+repo-graph stats graph.db
+== exit ==
+0
+== stdout ==
+Graph Statistics
+================
+Total nodes: 48
+Total edges: 45
+Total files: 11
+
+Nodes by type:
+  function     23 ████████████████████████████████████████
+  file         11 ███████████████████
+  param         6 ██████████
+  interface     3 █████
+  type_alias    2 ███
+  class         1 ██
+  field         1 ██
+  schema        1 ██
+
+Top 10 most imported:
+  file:outline.ts (1 imports)
+  file:local.ts (1 imports)
+
+Top 10 largest files (by entity count):
+   (13 entities)
+  ./packages/app/src/type-uses.ts (5 entities)
+  ./packages/core/src/shapes.ts (5 entities)
+  ./packages/core/src/format.ts (4 entities)
+  ./packages/app/src/report.ts (3 entities)
+  ./packages/app/src/local.ts (2 entities)
+  ./packages/core/src/logger.ts (2 entities)
+  ./packages/app/src/main.ts (1 entities)
+  ./packages/core/src/cycle-a.ts (1 entities)
+  ./packages/core/src/cycle-b.ts (1 entities)
+
+Package breakdown:
+  core: 6 files
+  app: 5 files
+== stderr ==

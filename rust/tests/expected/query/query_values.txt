@@ -1,0 +1,9 @@
+== command ==
+repo-graph query graph.db 'SELECT NULL AS absent, 1.5 AS half, 7 AS seven, x'\''00ff'\'' AS bytes, '\''a'\'' AS twice, '\''b'\'' AS twice'
+== exit ==
+0
+== stdout ==
+absent | half | seven | bytes | twice
+-------+------+-------+-------+------
+NULL   | 1.5  | 7     | 0,255 | b    
+== stderr ==

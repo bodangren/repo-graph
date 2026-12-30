@@ -1,5 +1,8 @@
 # Design Definition
 
+The Rust version of repo-graph is the only maintained version. The TypeScript version for Bun is
+deprecated.
+
 ## Scope
 
 This project is **CLI-first backend tooling**. There is no visual UI design system.

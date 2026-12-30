@@ -1,0 +1,22 @@
+== command ==
+repo-graph explore graph.db buildProfile
+== exit ==
+0
+== stdout ==
+Explore: buildProfile
+
+Matches (3):
+  function:buildProfile  ./src/profile.ts
+    Build a profile from two name parts.
+  param:first  ./src/profile.ts
+  param:last  ./src/profile.ts
+
+Relationships (7):
+  calls → formatName  <ROOT>/src/utils.ts
+  calls → greetGuest  <ROOT>/src/profile.ts
+  calls → useProfile  <ROOT>/src/hooks/useProfile.ts
+  param_flow → first  <ROOT>/src/profile.ts
+  param_flow → last  <ROOT>/src/profile.ts
+  param_flow → buildProfile  <ROOT>/src/profile.ts
+  param_flow → buildProfile  <ROOT>/src/profile.ts
+== stderr ==

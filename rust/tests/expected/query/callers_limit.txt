@@ -1,0 +1,10 @@
+== command ==
+repo-graph callers graph.db formatName --limit 1
+== exit ==
+0
+== stdout ==
+type     | name         | file_path        | edge_type
+---------+--------------+------------------+----------
+function | buildProfile | ./src/profile.ts | calls    
+… and 1 more (use --limit to raise cap, default 100)
+== stderr ==

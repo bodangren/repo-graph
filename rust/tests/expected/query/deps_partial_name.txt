@@ -1,0 +1,13 @@
+== command ==
+repo-graph deps graph.db buildProf
+== exit ==
+0
+== stdout ==
+type     | name       | file_path                 | edge_type 
+---------+------------+---------------------------+-----------
+file     | profile.ts | ./src/profile.ts          | contains  
+function | greetGuest | ./src/profile.ts          | calls     
+function | useProfile | ./src/hooks/useProfile.ts | calls     
+param    | first      | ./src/profile.ts          | param_flow
+param    | last       | ./src/profile.ts          | param_flow
+== stderr ==

@@ -1,0 +1,59 @@
+== command ==
+repo-graph scan . graph.db
+== exit ==
+0
+== stdout ==
+== stderr ==
+Stage project_discovery: <MS>; <MEM>
+Stage project_discovery: <MS>; <MEM>
+Stage primary_extraction [1/2]: <MS>; <MEM>
+Stage schema_pass [1/2]: <MS>; <MEM>
+Stage framework_pass [1/2]: <MS>; <MEM>
+Stage string_literal_pass [1/2]: <MS>; <MEM>
+Stage param_flow_pass [1/2]: <MS>; <MEM>
+Stage route_pass [1/2]: <MS>; <MEM>
+Batch 1/2: 32 files from <ROOT>/tsconfig.json in <MS>; <MEM>
+Stage primary_extraction [2/2]: <MS>; <MEM>
+Stage schema_pass [2/2]: <MS>; <MEM>
+Stage framework_pass [2/2]: <MS>; <MEM>
+Stage string_literal_pass [2/2]: <MS>; <MEM>
+Stage param_flow_pass [2/2]: <MS>; <MEM>
+Stage route_pass [2/2]: <MS>; <MEM>
+Batch 2/2: 8 files from <ROOT>/tsconfig.json in <MS>; <MEM>
+Stage call_resolution: <MS>; <MEM>
+Stage deduplication: <MS>; <MEM>
+Scanned 1 TypeScript configurations with at most 1 active Project
+Stage persistence: <MS>; <MEM>
+Scanned 80 nodes, 118 edges in <MS>
+== command ==
+repo-graph query graph.db 'SELECT type, COUNT(*) AS rows FROM nodes GROUP BY type ORDER BY type'
+== exit ==
+0
+== stdout ==
+type     | rows
+---------+-----
+file     | 40  
+function | 40  
+== stderr ==
+== command ==
+repo-graph query graph.db 'SELECT type, COUNT(*) AS rows FROM edges GROUP BY type ORDER BY type'
+== exit ==
+0
+== stdout ==
+type     | rows
+---------+-----
+calls    | 39  
+contains | 40  
+imports  | 39  
+== stderr ==
+== command ==
+repo-graph query graph.db 'SELECT depth, COUNT(*) AS rows FROM reach GROUP BY depth ORDER BY depth'
+== exit ==
+0
+== stdout ==
+depth | rows
+------+-----
+1     | 78  
+2     | 76  
+3     | 74  
+== stderr ==

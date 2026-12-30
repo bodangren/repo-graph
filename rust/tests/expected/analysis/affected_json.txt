@@ -1,0 +1,7 @@
+== command ==
+repo-graph affected graph.db src/profile.ts --json
+== exit ==
+0
+== stdout ==
+{"changedFiles":["./src/profile.ts"],"affected":[{"path":"./src/app/users/page.tsx","group":"routes","paths":[["file:<ROOT>/src/profile.ts","file:<ROOT>/src/hooks/useProfile.ts","file:<ROOT>/src/components/ProfileCard.tsx","file:<ROOT>/src/app/users/page.tsx"]]},{"path":"./src/components/ProfileCard.tsx","group":"components","paths":[["file:<ROOT>/src/profile.ts","file:<ROOT>/src/hooks/useProfile.ts","file:<ROOT>/src/components/ProfileCard.tsx"]]},{"path":"./src/hooks/useProfile.ts","group":"other","paths":[["file:<ROOT>/src/profile.ts","file:<ROOT>/src/hooks/useProfile.ts"]]},{"path":"./src/service.ts","group":"other","paths":[["file:<ROOT>/src/profile.ts","file:<ROOT>/src/service.ts"]]}],"truncated":false,"testsOnly":false}
+== stderr ==

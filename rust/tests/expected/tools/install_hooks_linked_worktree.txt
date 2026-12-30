@@ -1,0 +1,60 @@
+== command ==
+cd ../worktree && repo-graph install-hooks
+== exit ==
+0
+== stdout ==
+== stderr ==
+Overwriting existing hook at <ROOT>/.git/hooks/pre-commit (saved as <ROOT>/.git/hooks/pre-commit.bak)
+Created hook: post-checkout
+Overwrote hook: pre-commit
+== file .git/hooks/pre-commit.bak ==
+#!/bin/sh
+echo custom
+== command ==
+cd src && repo-graph install-hooks --json
+== exit ==
+0
+== stdout ==
+{
+  "preCommitPath": "<ROOT>/.git/hooks/pre-commit",
+  "postCheckoutPath": "<ROOT>/.git/hooks/post-checkout",
+  "preCommitOverwritten": true,
+  "postCheckoutOverwritten": true,
+  "warned": [],
+  "created": [],
+  "overwritten": [
+    "pre-commit",
+    "post-checkout"
+  ],
+  "warnings": []
+}
+== stderr ==
+== command ==
+repo-graph search graph.db second --type=function
+== exit ==
+0
+== stdout ==
+type     | name         | file_path                                                                      | summary         
+---------+--------------+--------------------------------------------------------------------------------+-----------------
+function | second       | <ROOT>/src/second.ts | NULL            
+function | calculateSum | <ROOT>/src/utils.ts  | Add two numbers.
+== stderr ==
+== command ==
+cd ../worktree && repo-graph install-hooks --json
+== exit ==
+0
+== stdout ==
+{
+  "preCommitPath": "<ROOT>/.githooks/pre-commit",
+  "postCheckoutPath": "<ROOT>/.githooks/post-checkout",
+  "preCommitOverwritten": false,
+  "postCheckoutOverwritten": false,
+  "warned": [],
+  "created": [
+    "pre-commit",
+    "post-checkout"
+  ],
+  "overwritten": [],
+  "warnings": []
+}
+== stderr ==

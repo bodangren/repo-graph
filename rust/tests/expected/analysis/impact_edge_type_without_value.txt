@@ -1,0 +1,28 @@
+== command ==
+repo-graph impact graph.db formatName --edge-type
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --edge-type requires a type
+== command ==
+repo-graph impact graph.db formatName --edge-type --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --edge-type requires a type
+== command ==
+repo-graph impact graph.db formatName --edge-type ''
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --edge-type requires a type
+== command ==
+repo-graph impact graph.db formatName --edge-type=calls
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: impact does not take --edge-type=value; see repo-graph help impact

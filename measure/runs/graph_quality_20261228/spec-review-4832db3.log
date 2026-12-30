@@ -1,0 +1,99 @@
+# Spec review log: graph_quality_20261228
+
+Reviewer: spec-review subagent (GLM-5.3). Round 1. Light gate.
+Baseline / audited sha: 4832db3 (spec.md and plan.md as committed there).
+HEAD at review time: 628db62. git diff 4832db3..HEAD touches only measure/tracks.md,
+so the reviewed spec.md and plan.md are unchanged at HEAD.
+
+### What this track proposes
+
+This track makes the Rust repo-graph the only maintained version and gives it command
+tests and CI of its own (S1). It then fixes graph content: calls through workspace
+packages, re-exports, and imported objects resolve to their real targets (S2);
+placeholder nodes give way to one node per external function and a smaller schema (S3);
+and type uses are recorded so verify and impact answer for interfaces, type aliases, and
+classes (S4). Two Should stories, automatic refresh (S5) and two main commands explore
+and impact (S6), follow later or move to a new track by a recorded decision.
+
+### How the current system works, per this spec
+
+The Rust port scans the baseline monorepo in 15 to 19 s within 137 MB and a 580 MB
+database, but only 5,210 of 78,274 call edges (7 percent) point to a real node, and
+62,528 of 94,610 nodes are placeholders for unresolved names. Calls stay unresolved
+because workspace packages resolve to built .d.ts files, re-exports and imported objects
+are not followed, and external calls have no node. Only 66 of 4,589 interfaces and type
+aliases have a recorded user, so verify exits 2 for types. The schema carries empty parts
+(layers, tour_steps, layer_id, language_notes) and a constant edges.weight, and behavior
+is still guarded by the deprecated Bun version's tests, which the GitHub Action builds
+with Bun.
+
+### Zoom-out check
+
+1. Root problem, not symptom: yes. The stories fix the causes (resolution rules, schema,
+   type-use edges), not the counts.
+2. Speculative features: none forced. S5 and S6 are Should and the track acceptance
+   criteria let them move to a new track by a recorded decision.
+3. Premature optimization: no. The S3 index and id-width questions sit inside a task with
+   a measured goal (at least 50 percent smaller database).
+4. Reuse: good. The plan reuses the oxc parser, rust/src/tsresolve.rs, the resolver in
+   rust/src/scan.rs, the Bun tests as the behavior reference, and pins 005c00b for the
+   first expected output. Commit 005c00b fixed the hooks in both versions, so the pin
+   matches.
+5. Correct place: yes. S2, S3, and S4 name the rust/src files and symbols to change, and
+   those symbols exist (resolve_calls and call_target in rust/src/scan.rs).
+6. Requirement level: yes. The stories use Given/When/Then form with thresholds.
+
+### Zero-decision check
+
+Schema: S3 leaves schema version 3 to a definition task, but the task names the
+decisions, the constraints, and the measurable acceptance criteria behind them; not a
+guess. API or CLI shape: S6 defers option design to a definition task with a comparison
+table; acceptable for a Should story that may move. Dependencies: the S1 action task
+leaves build-with-cache versus release-binary open, but requires the choice to be
+recorded in tech-stack.md; either option satisfies the acceptance criteria. Edge-case
+behavior: covered by named failing tests per phase. File location: one gap, F1 below.
+Phases leave the repository testable: yes, each phase ends with docs, doctor, and manual
+verification.
+
+### Findings
+
+- F1 [Blocker] plan.md Phase S1, task 'Define the test contract': the task names no file
+  that holds the test contract, and no location for the fixtures it must choose; the
+  existing fixtures directory holds only sample-project, monorepo, and empty-include, so
+  the broken-syntax, contracts, and malformed-configuration fixtures do not exist yet and
+  have no named home. Rationale: a file location left to the implementer makes the first
+  worker guess where the contract that S2 to S6 depend on is recorded, and the plan's
+  next task names only rust/tests/ for the tests themselves. Fix: name the contract file
+  (for example rust/tests/README.md) and the fixture directory (for example
+  rust/tests/fixtures/, reusing the existing sample-project and monorepo fixtures) in the
+  task.
+- F2 [Major] spec.md Baseline table: 'Placeholder nodes 62,528 of 94,610 nodes (66%); one
+  for each unresolved call' contradicts the code. add_placeholders in rust/src/scan.rs
+  creates one node per distinct unresolved target id and skips repeated targets, not one
+  per call. Rationale: S3 decides what happens to these nodes, so the worker needs the
+  real rule; the wrong wording also hides why 78,274 call edges minus 5,210 resolved
+  leave 62,528 placeholders rather than 73,064. Fix: write 'one for each distinct
+  unresolved target name; calls to the same unknown name share one node'.
+
+S2 to S4 acceptance criteria are measurable: S2 has a 90 percent resolution threshold and
+a 50-edge manual sample; S3 has a 50 percent size threshold, named removed schema parts,
+and an old-database rule; S4 has named positions and a 50-type manual sample.
+
+Claims checked against the code: the empty schema parts exist in rust/src/schema.rs;
+edges.weight is always 1.0 in rust/src/persist.rs; resolve_calls, call_target,
+tsresolve.rs, and extract.rs exist as the plan names; the path command exists; the action
+builds and runs with Bun today. One claim fails the check (F2). No style findings.
+
+MEASURE_AGENT_RESULT
+role: spec-review
+status: fail
+track: graph_quality_20261228
+phase: track setup
+baseline_sha: 4832db3
+commits: none
+tests_run: none (read-only review; no cargo, build, scan, or test run)
+files: measure/runs/graph_quality_20261228/spec-review-4832db3.json, measure/runs/graph_quality_20261228/spec-review-4832db3.log
+plan_updates: none
+known_failures: none
+handoff: Author fixes F1 (name the test-contract file and the fixture location in plan.md) and takes a disposition on F2; the first task of Phase S1 can then start. One Blocker stands, so the gate fails.
+END_MEASURE_AGENT_RESULT

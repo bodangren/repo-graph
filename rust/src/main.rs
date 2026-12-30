@@ -126,7 +126,38 @@ fn execute(args: &[String]) -> Result<i32> {
     }
 }
 
+/// The database that a command needs to exist, and whether the command reports in JSON. `verify`, `diff`, and the exports
+/// check it themselves.
+fn required_database(command: &Command) -> Option<(&str, bool)> {
+    match command {
+        Command::Update { db, json, .. }
+        | Command::Path { db, json, .. }
+        | Command::Stats { db, json }
+        | Command::Inspect { db, json, .. } => Some((db, *json)),
+        Command::Search { db, flags, .. }
+        | Command::Deps { db, flags, .. }
+        | Command::Callers { db, flags, .. }
+        | Command::Files { db, flags, .. }
+        | Command::Audit { db, flags }
+        | Command::Explore { db, flags, .. }
+        | Command::Affected { db, flags, .. }
+        | Command::Impact { db, flags, .. } => Some((db, flags.json)),
+        _ => None,
+    }
+}
+
 fn run(command: Command) -> Result<Output> {
+    // Opening a database creates it, so a mistyped path would leave an empty file behind.
+    if let Some((db, json)) = required_database(&command)
+        && !files::exists(js::trim(db))
+    {
+        let message = format!("Database not found: {db}");
+        if json {
+            return Ok(Output::new(format!("{{\"error\":{}}}", js::json_string(&message)), exit::NOT_FOUND));
+        }
+        eprintln!("{message}");
+        return Ok(Output::new("", exit::NOT_FOUND));
+    }
     match command {
         Command::Init { db } => {
             let connection = db::open(&db)?;

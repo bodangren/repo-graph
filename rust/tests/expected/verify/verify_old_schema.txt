@@ -1,0 +1,7 @@
+== command ==
+repo-graph verify graph.db buildProfile
+== exit ==
+2
+== stdout ==
+The graph schema version is 1.0.0. Run repo-graph scan again.
+== stderr ==

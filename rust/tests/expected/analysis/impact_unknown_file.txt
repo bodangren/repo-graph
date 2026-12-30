@@ -1,0 +1,9 @@
+== command ==
+repo-graph impact graph.db src/zebra.ts
+== exit ==
+0
+== stdout ==
+Impact: ./src/zebra.ts
+
+(no relationships)
+== stderr ==

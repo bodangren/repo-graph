@@ -1,0 +1,21 @@
+== command ==
+repo-graph affected
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph affected <db> [file ...] [--stdin] [--json] [--depth N] [--tests-only] [--filter <glob>]
+== command ==
+repo-graph affected --stdin
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph affected <db> [file ...] [--stdin] [--json] [--depth N] [--tests-only] [--filter <glob>]
+== command ==
+repo-graph affected missing.db --depth
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --depth requires a number

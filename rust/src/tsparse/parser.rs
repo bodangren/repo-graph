@@ -3,6 +3,8 @@
 //! The functions keep the names and the order of the original, because every lookahead and every reported error changes how broken
 //! code is recovered. Statements are in [`statements`], types in [`types`], and JSX elements in [`jsx`].
 
+#![allow(clippy::blocks_in_conditions, reason = "`match { self.token }` copies the token, so that a guard can borrow the parser mutably")]
+
 mod expressions;
 mod jsx;
 mod lists;

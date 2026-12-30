@@ -1,0 +1,17 @@
+== command ==
+repo-graph inspect graph.db file:<ROOT>/src/utils.ts
+== exit ==
+0
+== stdout ==
+file:utils.ts (./src/utils.ts:1–21)
+
+Outgoing edges (2):
+  contains → function:calculateSum
+  contains → function:formatName
+
+Incoming edges (3):
+  imports ← file:auth.ts
+  imports ← file:profile.ts
+  imports ← file:utils.test.ts
+
+== stderr ==

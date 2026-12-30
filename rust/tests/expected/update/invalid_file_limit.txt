@@ -1,0 +1,14 @@
+== command ==
+REPO_GRAPH_UPDATE_MAX_FILES=0 repo-graph update graph.db --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: REPO_GRAPH_UPDATE_MAX_FILES must be a positive integer
+== command ==
+REPO_GRAPH_UPDATE_MAX_FILES=0 repo-graph update graph.db --json src/utils.ts
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: REPO_GRAPH_UPDATE_MAX_FILES must be a positive integer

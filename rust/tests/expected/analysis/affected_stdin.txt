@@ -1,0 +1,27 @@
+== command ==
+repo-graph affected graph.db --stdin <<< "src/utils.ts\n\n  src/schema.ts  \n"
+== exit ==
+0
+== stdout ==
+Affected files
+===============
+Changed (2):
+  ./src/schema.ts
+  ./src/utils.ts
+
+tests (1):
+  ./src/utils.test.ts
+
+routes (1):
+  ./src/app/practice/route.ts
+
+components (1):
+  ./src/components/ProfileCard.tsx
+
+other (4):
+  ./src/auth.ts
+  ./src/hooks/useProfile.ts
+  ./src/profile.ts
+  ./src/service.ts
+
+== stderr ==

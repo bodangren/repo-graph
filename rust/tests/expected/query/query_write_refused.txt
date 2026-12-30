@@ -1,0 +1,7 @@
+== command ==
+repo-graph query graph.db 'DELETE FROM nodes'
+== exit ==
+4
+== stdout ==
+== stderr ==
+attempt to write a readonly database

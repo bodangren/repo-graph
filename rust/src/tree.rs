@@ -269,7 +269,7 @@ pub fn name_text(source: &str, key: Span, computed: bool) -> &str {
 }
 
 /// Property accesses `a.b.c` as `(names after the root, root identifier)`.
-pub fn property_chain<'e, 'a>(expression: &'e Expression<'a>) -> Option<(Vec<String>, Option<&'a str>)> {
+pub fn property_chain<'a>(expression: &Expression<'a>) -> Option<(Vec<String>, Option<&'a str>)> {
     let mut parts = Vec::new();
     let mut current = plain(expression);
     loop {

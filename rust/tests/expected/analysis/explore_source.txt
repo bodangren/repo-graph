@@ -1,0 +1,31 @@
+== command ==
+repo-graph explore graph.db formatName --include-source
+== exit ==
+0
+== stdout ==
+Explore: formatName
+
+Matches (3):
+  function:formatName  ./src/utils.ts
+    Formats a user name for display.
+  param:first  ./src/utils.ts
+  param:last  ./src/utils.ts
+
+Relationships (6):
+  calls → buildProfile  <ROOT>/src/profile.ts
+  calls → testFormatName  <ROOT>/src/utils.test.ts
+  param_flow → first  <ROOT>/src/utils.ts
+  param_flow → last  <ROOT>/src/utils.ts
+  param_flow → formatName  <ROOT>/src/utils.ts
+  param_flow → formatName  <ROOT>/src/utils.ts
+
+Source snippets:
+  ./src/utils.ts:7-9
+    export function formatName(first: string, last: string): string {
+      return `${first} ${last}`;
+    }
+  ./src/utils.ts:7-7
+    export function formatName(first: string, last: string): string {
+  ./src/utils.ts:7-7
+    export function formatName(first: string, last: string): string {
+== stderr ==

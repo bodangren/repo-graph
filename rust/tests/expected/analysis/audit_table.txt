@@ -1,0 +1,14 @@
+== command ==
+repo-graph audit graph.db
+== exit ==
+1
+== stdout ==
+Audit Results
+=============
+
+contract_orphans (1):
+kind       | contract_id         | file                                                                                       | line
+-----------+---------------------+--------------------------------------------------------------------------------------------+-----
+dead-route | http:POST /practice | <ROOT>/src/app/practice/route.ts | 5   
+
+== stderr ==

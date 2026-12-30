@@ -1,0 +1,39 @@
+== command ==
+repo-graph install-hooks --path repository --force --json
+== exit ==
+0
+== stdout ==
+{
+  "preCommitPath": "repository/hooks/pre-commit",
+  "postCheckoutPath": "repository/hooks/post-checkout",
+  "preCommitOverwritten": true,
+  "postCheckoutOverwritten": false,
+  "warned": [],
+  "created": [
+    "post-checkout"
+  ],
+  "overwritten": [
+    "pre-commit"
+  ],
+  "warnings": []
+}
+== stderr ==
+== command ==
+repo-graph install-hooks --path repository --json
+== exit ==
+0
+== stdout ==
+{
+  "preCommitPath": "repository/hooks/pre-commit",
+  "postCheckoutPath": "repository/hooks/post-checkout",
+  "preCommitOverwritten": true,
+  "postCheckoutOverwritten": true,
+  "warned": [],
+  "created": [],
+  "overwritten": [
+    "pre-commit",
+    "post-checkout"
+  ],
+  "warnings": []
+}
+== stderr ==

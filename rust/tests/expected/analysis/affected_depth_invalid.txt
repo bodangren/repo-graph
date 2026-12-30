@@ -1,0 +1,28 @@
+== command ==
+repo-graph affected graph.db src/utils.ts --depth abc
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --depth requires a whole number of 0 or more
+== command ==
+repo-graph affected graph.db src/utils.ts --depth -1 --tests-only
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --depth requires a whole number of 0 or more
+== command ==
+repo-graph affected graph.db src/utils.ts --depth 1.5 --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --depth requires a whole number of 0 or more
+== command ==
+repo-graph affected graph.db src/utils.ts --depth ''
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --depth requires a whole number of 0 or more

@@ -1,0 +1,15 @@
+== command ==
+REPO_GRAPH_MAX_RSS_MB=1 repo-graph update graph.db --json src/utils.ts
+== exit ==
+4
+== stdout ==
+{"error":{"code":"memory-budget","stage":"update-load","rssMiB":<MEM>,"limitMiB":1}}
+== stderr ==
+memory budget exceeded at update-load: <MEM> > limit 1 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope
+== command ==
+REPO_GRAPH_MAX_RSS_MB=1 repo-graph update graph.db src/utils.ts
+== exit ==
+4
+== stdout ==
+== stderr ==
+memory budget exceeded at update-load: <MEM> > limit 1 MiB (REPO_GRAPH_MAX_RSS_MB); rerun with a higher limit or narrow the scope

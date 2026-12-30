@@ -1,0 +1,289 @@
+== command ==
+repo-graph help init
+== exit ==
+0
+== stdout ==
+Usage: repo-graph init <db>
+  Create a new graph database with schema and indexes.
+== stderr ==
+== command ==
+repo-graph help scan
+== exit ==
+0
+== stdout ==
+Usage: repo-graph scan <project-dir> <output.db> [--config <path>] [--include <glob>]
+  Scan a TypeScript project and build a knowledge graph database.
+  --config <path>     Path to build-graph.config.json (default: auto-discover in project root)
+  --include <glob>    Additional glob pattern for non-TS files (repeatable)
+== stderr ==
+== command ==
+repo-graph help config
+== exit ==
+0
+== stdout ==
+Config file: build-graph.config.json
+
+Schema:
+  {
+    "customEdges": [
+      {
+        "type": "validates_with",        // edge type name (snake_case)
+        "description": "Route validates...", // optional
+        "sourceType": "route",             // node type: file|function|class|interface|type_alias|schema|field|route|param
+        "targetType": "schema",             // same list as sourceType
+        "pattern": {
+          "targetName": "*Schema"           // optional glob filter on target node name
+        },
+        "scope": "same-file"                // optional: same-file (default) | imported | all
+      }
+    ]
+  }
+
+Scope modes:
+  same-file  Only connect source/target nodes in the same file (default, safest)
+  imported   Also connect to targets in files the source file imports
+  all        Connect every matching pair (cartesian product, use with targetName filter)
+
+Route mode tags:
+  export const mode = 'practice'  ->  route node gets tag 'mode:practice'
+  Detected automatically during scan. No config needed.
+
+Example:
+  repo-graph scan ./ ./graph.db --config ./build-graph.config.json
+  repo-graph scan ./ ./graph.db --include 'supabase/seed/**/*.json'
+== stderr ==
+== command ==
+repo-graph config
+== exit ==
+0
+== stdout ==
+Config file: build-graph.config.json
+
+Schema:
+  {
+    "customEdges": [
+      {
+        "type": "validates_with",        // edge type name (snake_case)
+        "description": "Route validates...", // optional
+        "sourceType": "route",             // node type: file|function|class|interface|type_alias|schema|field|route|param
+        "targetType": "schema",             // same list as sourceType
+        "pattern": {
+          "targetName": "*Schema"           // optional glob filter on target node name
+        },
+        "scope": "same-file"                // optional: same-file (default) | imported | all
+      }
+    ]
+  }
+
+Scope modes:
+  same-file  Only connect source/target nodes in the same file (default, safest)
+  imported   Also connect to targets in files the source file imports
+  all        Connect every matching pair (cartesian product, use with targetName filter)
+
+Route mode tags:
+  export const mode = 'practice'  ->  route node gets tag 'mode:practice'
+  Detected automatically during scan. No config needed.
+
+Example:
+  repo-graph scan ./ ./graph.db --config ./build-graph.config.json
+  repo-graph scan ./ ./graph.db --include 'supabase/seed/**/*.json'
+== stderr ==
+== command ==
+repo-graph help update
+== exit ==
+0
+== stdout ==
+Usage: repo-graph update <db> [<file> ...] [--json]
+  Incrementally update the graph for changed files.
+  --json    Emit a JSON RunUpdateResult to stdout
+== stderr ==
+== command ==
+repo-graph help install-hooks
+== exit ==
+0
+== stdout ==
+Usage: repo-graph install-hooks [--path <git-dir>] [--force] [--json]
+  Install pre-commit and post-checkout git hooks into <git-dir>/hooks/.
+  --path    Path to the .git directory. Default: the hooks directory that git uses, inside the repository.
+  --force   Overwrite non-repo-graph hooks without warning
+  --json    Emit a JSON InstallHooksResult to stdout
+== stderr ==
+== command ==
+repo-graph help query
+== exit ==
+0
+== stdout ==
+Usage: repo-graph query [--json] <db> <sql>
+  Execute a SQL query against the graph database.
+== stderr ==
+== command ==
+repo-graph help search
+== exit ==
+0
+== stdout ==
+Usage: repo-graph search <db> <keyword>
+  Search for nodes by keyword.
+== stderr ==
+== command ==
+repo-graph help deps
+== exit ==
+0
+== stdout ==
+Usage: repo-graph deps <db> <node-name> [--downstream]
+  Find nodes that depend on the target (--downstream for reverse).
+== stderr ==
+== command ==
+repo-graph help callers
+== exit ==
+0
+== stdout ==
+Usage: repo-graph callers <db> <function-name>
+  Find functions/files that reference the target function.
+== stderr ==
+== command ==
+repo-graph help path
+== exit ==
+0
+== stdout ==
+Usage: repo-graph path <db> <from> <to>
+  Trace shortest dependency path between two nodes.
+== stderr ==
+== command ==
+repo-graph help stats
+== exit ==
+0
+== stdout ==
+Usage: repo-graph stats <db>
+  Print a summary dashboard of the codebase.
+== stderr ==
+== command ==
+repo-graph help files
+== exit ==
+0
+== stdout ==
+Usage: repo-graph files <db> [pattern]
+  List files with entity counts.
+== stderr ==
+== command ==
+repo-graph help inspect
+== exit ==
+0
+== stdout ==
+Usage: repo-graph inspect <db> <node-id-or-name> [--json]
+  Show detailed information about a node and its relationships.
+== stderr ==
+== command ==
+repo-graph help audit
+== exit ==
+0
+== stdout ==
+Usage: repo-graph audit <db> [--json] [--docs] [--include-internal]
+  Cross-reference the graph against source files to detect stale nodes,
+  missing files, orphan edges, duplicate nodes, and documentation issues.
+  --docs              Audit exported/public JSDoc contracts.
+  --include-internal  Include non-exported/internal nodes in docs audit.
+== stderr ==
+== command ==
+repo-graph help explore
+== exit ==
+0
+== stdout ==
+Usage: repo-graph explore <db> <query> [--json] [--limit N] [--depth N] [--include-source]
+  Single high-signal graph query for Measure agents.
+  --include-source  Include bounded source snippets with stable line numbers.
+== stderr ==
+== command ==
+repo-graph help affected
+== exit ==
+0
+== stdout ==
+Usage: repo-graph affected <db> [file ...] [--stdin] [--json] [--depth N] [--tests-only] [--filter <glob>]
+  Walk reverse dependency edges from changed files to surface downstream
+  tests, routes, components, data-access, and other affected files.
+== stderr ==
+== command ==
+repo-graph help impact
+== exit ==
+0
+== stdout ==
+Usage: repo-graph impact <db> <node-or-file> [--json] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]
+  Show the bidirectional blast radius of a single node or file.
+== stderr ==
+== command ==
+repo-graph help verify
+== exit ==
+0
+== stdout ==
+Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
+  Check one exported symbol before a commit. The command never writes the database.
+  --new-sig <sig>      New signature, for example "(a: number, b?: string) => number".
+  --diff <git-ref>     Compare the working tree with the ref. It sets the changed files.
+  --changed <file>...  Files that changed with the symbol.
+  --file <path>        Choose one symbol when the name is ambiguous.
+  --guards <path>      Guard rules file. Default: verify-guards.json beside the database.
+  --depth N            Caller depth, 1 to 3 uses the reach table. Default: 3.
+  Change classes: additive, breaking, none. Verdicts: pass, fail, unknown.
+  Exit codes: 0 pass; 1 fail verdict (an uncovered direct caller or implementor, or a failed guard), or a missing database with a JSON error object;
+  2 no verdict could be established (usage error, unknown symbol, ambiguity, unknown baseline, stale file, or type consumers not in the graph).
+  Only exit 0 allows the commit. Exit 2 is never a pass.
+== stderr ==
+== command ==
+repo-graph help diff
+== exit ==
+0
+== stdout ==
+Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
+  Discover changed TypeScript files from a git ref. The graph is the last scanned baseline.
+  --committed           Compare the ref with HEAD instead of the working tree.
+  --json                Emit the report as JSON.
+  --depth N             Set dependent traversal depth.
+  --scope <dir>         Limit dependent paths by prefix.
+  --strict              Exit 1 when a changed file is stale.
+  This command does not rebuild the graph at <git-ref>.
+== stderr ==
+== command ==
+repo-graph help benchmark
+== exit ==
+0
+== stdout ==
+Usage: repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
+  Run the five synthetic-project benchmarks and compare them with the baseline.
+  --output <file>       Write the JSON report to this path.
+  --update-baseline     Replace benchmark/baseline.json with the current metrics.
+  --files <n>           Generate n source files (default: 500).
+== stderr ==
+== command ==
+repo-graph help export-dot
+== exit ==
+0
+== stdout ==
+Usage: repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]
+  --output <file>, -o <file>  Write DOT to a file instead of stdout.
+  --package <id>              Keep nodes from this package (repeatable).
+  --node-type <type>          Keep nodes of this type (repeatable).
+  --edge-type <type>          Keep edges of this type (repeatable).
+  --from <node>               Select the neighborhood of a node.
+  --depth <n>                 Set neighborhood depth from 1 to 10.
+== stderr ==
+== command ==
+repo-graph help export-html
+== exit ==
+0
+== stdout ==
+Usage: repo-graph export-html <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>] [--title <title>]
+  --output <file>, -o <file>  Write HTML to a file instead of stdout.
+  --package <id>              Keep nodes from this package (repeatable).
+  --node-type <type>          Keep nodes of this type (repeatable).
+  --edge-type <type>          Keep edges of this type (repeatable).
+  --from <node>               Select the neighborhood of a node.
+  --depth <n>                 Set neighborhood depth from 1 to 10.
+  --title <title>             Set the page title.
+== stderr ==
+== command ==
+repo-graph help version
+== exit ==
+0
+== stdout ==
+Usage: repo-graph version
+  Print the canonical executable version.
+== stderr ==

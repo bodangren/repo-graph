@@ -1,0 +1,7 @@
+== command ==
+repo-graph explore missing.db
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph explore <db> <query> [--json] [--limit N] [--depth N] [--include-source]

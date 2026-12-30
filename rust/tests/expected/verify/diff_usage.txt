@@ -1,0 +1,49 @@
+== command ==
+repo-graph diff
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: a database and a git ref are required. Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
+== command ==
+repo-graph diff a.db
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: a database and a git ref are required. Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
+== command ==
+repo-graph diff a.db HEAD extra
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: unexpected argument extra. Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
+== command ==
+repo-graph diff a.db HEAD --depth 0
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --depth needs a whole number of 1 or more. Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
+== command ==
+repo-graph diff a.db HEAD --json -j
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --json was given more than once. Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
+== command ==
+repo-graph diff a.db HEAD --scope
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --scope needs a value. Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
+== command ==
+repo-graph diff a.db HEAD --depth=2
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --depth does not take --flag=value; write --flag value. Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]

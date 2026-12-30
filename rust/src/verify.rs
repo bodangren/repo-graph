@@ -153,6 +153,10 @@ impl<'v> Verifier<'v> {
             Err(message) => return self.usage(&message),
         };
 
+        // A reason can quote the source, for example a parameter pattern with its default.
+        let is_env = files::is_env_file(&symbol.file) || files::is_env_file(&file);
+        let reason = if is_env && !reason.is_empty() { files::ENV_TEXT.into() } else { reason };
+
         let callers = if symbol.is_new() { Vec::new() } else { self.describe(&self.callers(&symbol, depth)?)? };
         let uncovered: Vec<&Caller> =
             callers.iter().filter(|caller| !changed_set.contains(self.paths.canonical(&caller.absolute).as_str())).collect();

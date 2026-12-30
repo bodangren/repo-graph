@@ -1,0 +1,21 @@
+== command ==
+repo-graph benchmark --files 10 --output report.json
+== exit ==
+4
+== stdout ==
+== stderr ==
+Invalid baseline file <ROOT>/benchmark/baseline.json: JSON Parse error: Expected '}'
+== command ==
+repo-graph benchmark --files 10 --output report.json
+== exit ==
+4
+== stdout ==
+== stderr ==
+Invalid baseline file <ROOT>/benchmark/baseline.json: expected an object that holds a metrics object
+== command ==
+repo-graph benchmark --files 10 --output report.json
+== exit ==
+4
+== stdout ==
+== stderr ==
+Invalid baseline value for scan.durationMs in <ROOT>/benchmark/baseline.json: expected a finite number of 0 or more

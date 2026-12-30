@@ -1,0 +1,47 @@
+== command ==
+repo-graph stats graph.db
+== exit ==
+0
+== stdout ==
+Graph Statistics
+================
+Total nodes: 85
+Total edges: 93
+Total files: 14
+
+Nodes by type:
+  function     31 ████████████████████████████████████████
+  param        16 █████████████████████
+  file         14 ██████████████████
+  field         6 ████████
+  interface     5 ██████
+  class         4 █████
+  schema        4 █████
+  route         2 ███
+  type_alias    2 ███
+  contract      1 █
+
+Top 10 most imported:
+  file:utils.ts (3 imports)
+  file:profile.ts (2 imports)
+  file:types.ts (1 imports)
+  file:schema.ts (1 imports)
+  file:useProfile.ts (1 imports)
+  file:ProfileCard.tsx (1 imports)
+  file:Avatar.tsx (1 imports)
+
+Top 10 largest files (by entity count):
+   (14 entities)
+  ./src/schema.ts (11 entities)
+  ./src/profile.ts (9 entities)
+  ./src/auth.ts (7 entities)
+  ./src/utils.ts (6 entities)
+  ./src/types.ts (4 entities)
+  ./src/app/practice/route.ts (3 entities)
+  ./src/service.ts (3 entities)
+  ./src/app/users/page.tsx (2 entities)
+  ./src/components/Avatar.tsx (2 entities)
+
+Package breakdown:
+  project: 14 files
+== stderr ==

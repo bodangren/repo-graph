@@ -1,0 +1,7 @@
+== command ==
+repo-graph verify graph.db buildProfile --new-sig '(first: string) => UserProfile'
+== exit ==
+2
+== stdout ==
+old signature unknown: use --diff <ref>. The defining file changed after the scan and git HEAD has no copy of the declaration.
+== stderr ==

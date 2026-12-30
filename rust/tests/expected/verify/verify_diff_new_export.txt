@@ -1,0 +1,25 @@
+== command ==
+repo-graph verify graph.db added --diff HEAD
+== exit ==
+0
+== stdout ==
+Verify: added  ./src/utils.ts
+Change: additive — A new export was added.
+
+Callers (0):
+  (none)
+
+Uncovered direct callers and implementors (0):
+  (none)
+
+Uncovered transitive callers, possible impact, not in the verdict (0):
+  (none)
+
+Guards (0):
+  (none)
+
+Stale files (re-scan recommended):
+  ./src/utils.ts
+
+Verdict: pass
+== stderr ==

@@ -22,6 +22,12 @@ const INCOMPATIBLE_SCHEMA: &str = "incompatible-schema";
 const UNSAFE_RESOLUTION: &str = "unsafe-resolution";
 const CLOSURE_TOO_LARGE: &str = "affected-closure-too-large";
 
+/// Limits from the environment.
+struct Limits {
+    closure: Budget,
+    ceiling: usize,
+}
+
 /// What to scan and rewrite, and why the bounded closure was not used.
 struct Plan {
     fallback: Option<&'static str>,
@@ -43,6 +49,8 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
     let root = js::resolve(&root);
     let config = config::load(&root, None)?.unwrap_or_default();
     let started = Instant::now();
+    // Both limits are read before any work, so an invalid value never depends on the path that the update takes.
+    let limits = Limits { closure: closure_budget()?, ceiling: file_ceiling()? };
     memory::check("update-load")?;
     let mut db = db::open(db_path)?;
     // Reach rows have long keys in four indexes; SQLite's 2 MiB default would write most pages several times.
@@ -52,7 +60,7 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
         eprintln!("Graph state diverged — falling back to full scan");
     }
     let changed = incremental::normalize(paths);
-    let plan = plan(&db, paths, &changed, &root, reason)?;
+    let plan = plan(&db, paths, &changed, &root, reason, &limits)?;
     let packages = incremental::package_map(&db, &root, &plan.sources)?;
     // The scan needs the memory more than the pages that planning has read.
     db.execute_batch("PRAGMA shrink_memory")?;
@@ -125,11 +133,18 @@ fn inspect(db: &Connection, paths: &[String]) -> Result<(Before, Option<&'static
 }
 
 /// Choose between the bounded closure and the full-scan fallback.
-fn plan(db: &Connection, paths: &[String], changed: &[String], root: &str, mut reason: Option<&'static str>) -> Result<Plan> {
+fn plan(
+    db: &Connection,
+    paths: &[String],
+    changed: &[String],
+    root: &str,
+    mut reason: Option<&'static str>,
+    limits: &Limits,
+) -> Result<Plan> {
     let mut closure: Option<Closure> = None;
     if reason.is_none() {
         eprintln!("Update closure_discovery started — discovering bounded update closure");
-        let found = incremental::discover(db, changed, closure_budget()?, root)?;
+        let found = incremental::discover(db, changed, limits.closure, root)?;
         let deleted: Vec<&String> = changed.iter().filter(|path| !files::exists(path)).collect();
         if !found.within_budget {
             reason = Some(if found.unsafe_reason.is_some() { UNSAFE_RESOLUTION } else { CLOSURE_TOO_LARGE });
@@ -144,7 +159,7 @@ fn plan(db: &Connection, paths: &[String], changed: &[String], root: &str, mut r
         closure = Some(found);
     }
     if reason == Some(CLOSURE_TOO_LARGE) {
-        let limit = file_ceiling()? + 1;
+        let limit = limits.ceiling + 1;
         closure = Some(incremental::discover(db, changed, Budget { max_files: limit, max_relationship_owners: limit, ..Budget::default() }, root)?);
     }
     let (mut sources, mut affected) = match closure {
@@ -167,7 +182,7 @@ fn plan(db: &Connection, paths: &[String], changed: &[String], root: &str, mut r
     }
     sources.retain(|path| files::exists(path));
     if reason.is_some() {
-        let ceiling = file_ceiling()?;
+        let ceiling = limits.ceiling;
         if sources.len() > ceiling {
             return fail(format!("update closure exceeds REPO_GRAPH_UPDATE_MAX_FILES={ceiling}; run repo-graph scan"));
         }
@@ -231,7 +246,7 @@ fn report(db: &Connection, before: &Before, plan: &Plan, changed: &[String], mut
         "fallbackToFullScan": plan.fallback.is_some(),
         "metadataWritten": true,
         "filesUpdated": mutations.files_updated,
-        "filesDeleted": changed.iter().filter(|path| !files::exists(path)).count(),
+        "filesDeleted": mutations.files_deleted,
         "nodesDeleted": or_before(mutations.nodes_deleted, before.nodes),
         "nodesInserted": mutations.nodes_inserted,
         "edgesDeleted": or_before(mutations.edges_deleted, before.edges),

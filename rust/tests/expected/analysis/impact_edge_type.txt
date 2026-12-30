@@ -1,0 +1,26 @@
+== command ==
+repo-graph impact graph.db formatName --edge-type calls
+== exit ==
+0
+== stdout ==
+Impact: function:formatName
+
+Relationships (11):
+  calls → buildProfile  ./src/profile.ts
+  calls → testFormatName  ./src/utils.test.ts
+  calls → useProfile  ./src/hooks/useProfile.ts
+  calls → formatName  ./src/utils.ts
+  calls → greetGuest  ./src/profile.ts
+  calls → formatName  ./src/utils.ts
+  calls → ProfileCard  ./src/components/ProfileCard.tsx
+  calls → buildProfile  ./src/profile.ts
+  calls → buildProfile  ./src/profile.ts
+  calls → describeProfile  ./src/profile.ts
+  calls → ProfileService.summary  ./src/service.ts
+
+Components:
+  function:ProfileCard  ./src/components/ProfileCard.tsx
+
+Hooks:
+  function:useProfile  ./src/hooks/useProfile.ts
+== stderr ==

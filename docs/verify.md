@@ -1,6 +1,9 @@
 # `verify`: check a change to an exported symbol
 
-Check one exported symbol before a commit. The verb resolves a function, class, interface, or type alias. It lists callers to depth 3 from the reach table, or from BFS when the table is missing. It classifies the change as `additive`, `breaking`, or `none`. It reports direct callers in files that are not in `--changed` or `--diff`. It then evaluates the guard rules. The verb never writes to the database.
+The Rust version of repo-graph is the only maintained version. The TypeScript version for Bun is
+deprecated.
+
+Check one exported symbol before a commit. The verb resolves a function, class, interface, or type alias. It lists callers to depth 3 from the reach table, or from BFS when the table is missing. It classifies the change as `additive`, `breaking`, or `none`. It reports direct callers in files that are not in `--changed` or `--diff`. It then evaluates the guard rules. The verb never writes to the database. For a symbol in a `.env*` file, a note takes the place of the reason, because a reason can quote the source.
 
 ```bash
 repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] \

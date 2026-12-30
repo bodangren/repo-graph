@@ -1,0 +1,14 @@
+== command ==
+repo-graph affected graph.db src/utils.ts --filter '*components*'
+== exit ==
+0
+== stdout ==
+Affected files
+===============
+Changed (1):
+  ./src/utils.ts
+
+components (1):
+  ./src/components/ProfileCard.tsx
+
+== stderr ==

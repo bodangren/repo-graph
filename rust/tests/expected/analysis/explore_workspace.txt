@@ -1,0 +1,24 @@
+== command ==
+repo-graph explore graph.db formatTitle
+== exit ==
+0
+== stdout ==
+Explore: formatTitle
+
+Matches (5):
+  function:formatTitle  ./packages/app/src/report.ts
+  function:formatTitle  ./packages/core/src/format.ts
+  function:formatTitle  
+  param:title  ./packages/app/src/report.ts
+  param:title  ./packages/core/src/format.ts
+
+Relationships (8):
+  calls → title.toUpperCase  
+  calls → printReport  <ROOT>/packages/app/src/report.ts
+  param_flow → title  <ROOT>/packages/app/src/report.ts
+  calls → title.trim  
+  param_flow → title  <ROOT>/packages/core/src/format.ts
+  calls → main  <ROOT>/packages/app/src/main.ts
+  param_flow → formatTitle  <ROOT>/packages/app/src/report.ts
+  param_flow → formatTitle  <ROOT>/packages/core/src/format.ts
+== stderr ==

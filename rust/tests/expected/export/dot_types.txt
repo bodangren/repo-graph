@@ -1,0 +1,47 @@
+== command ==
+repo-graph export-dot graph.db --node-type function --node-type class --edge-type calls
+== exit ==
+0
+== stdout ==
+digraph repo_graph {
+  subgraph cluster_0 {
+    label="./src/components/ProfileCard.tsx";
+    "function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard" [label="ProfileCard", shape=box];
+  }
+  subgraph cluster_1 {
+    label="./src/hooks/useProfile.ts";
+    "function:<ROOT>/src/hooks/useProfile.ts:useProfile" [label="useProfile", shape=box];
+  }
+  subgraph cluster_2 {
+    label="./src/profile.ts";
+    "function:<ROOT>/src/profile.ts:buildProfile" [label="buildProfile", shape=box];
+    "function:<ROOT>/src/profile.ts:describeProfile" [label="describeProfile", shape=box];
+    "function:<ROOT>/src/profile.ts:greetGuest" [label="greetGuest", shape=box];
+  }
+  subgraph cluster_3 {
+    label="./src/service.ts";
+    "function:<ROOT>/src/service.ts:ProfileService.load" [label="ProfileService.load", shape=box];
+    "function:<ROOT>/src/service.ts:ProfileService.summary" [label="ProfileService.summary", shape=box];
+  }
+  subgraph cluster_4 {
+    label="./src/utils.test.ts";
+    "function:<ROOT>/src/utils.test.ts:testCalculateSum" [label="testCalculateSum", shape=box];
+    "function:<ROOT>/src/utils.test.ts:testFormatName" [label="testFormatName", shape=box];
+  }
+  subgraph cluster_5 {
+    label="./src/utils.ts";
+    "function:<ROOT>/src/utils.ts:calculateSum" [label="calculateSum", shape=box];
+    "function:<ROOT>/src/utils.ts:formatName" [label="formatName", shape=box];
+  }
+  "function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard" -> "function:<ROOT>/src/hooks/useProfile.ts:useProfile" [label="calls"];
+  "function:<ROOT>/src/hooks/useProfile.ts:useProfile" -> "function:<ROOT>/src/profile.ts:buildProfile" [label="calls"];
+  "function:<ROOT>/src/profile.ts:buildProfile" -> "function:<ROOT>/src/utils.ts:formatName" [label="calls"];
+  "function:<ROOT>/src/profile.ts:greetGuest" -> "function:<ROOT>/src/profile.ts:buildProfile" [label="calls"];
+  "function:<ROOT>/src/profile.ts:greetGuest" -> "function:<ROOT>/src/profile.ts:describeProfile" [label="calls"];
+  "function:<ROOT>/src/service.ts:ProfileService.load" -> "function:<ROOT>/src/service.ts:ProfileService.summary" [label="calls"];
+  "function:<ROOT>/src/service.ts:ProfileService.summary" -> "function:<ROOT>/src/profile.ts:greetGuest" [label="calls"];
+  "function:<ROOT>/src/utils.test.ts:testCalculateSum" -> "function:<ROOT>/src/utils.ts:calculateSum" [label="calls"];
+  "function:<ROOT>/src/utils.test.ts:testFormatName" -> "function:<ROOT>/src/utils.ts:formatName" [label="calls"];
+}
+== stderr ==
+Dropped edges: dangling=0, filtered=6

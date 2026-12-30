@@ -87,7 +87,7 @@ pub fn text(subcommand: Option<&str>) -> String {
         "install-hooks" => &[
             "Usage: repo-graph install-hooks [--path <git-dir>] [--force] [--json]",
             "  Install pre-commit and post-checkout git hooks into <git-dir>/hooks/.",
-            "  --path    Path to the .git directory (default: ./.git)",
+            "  --path    Path to the .git directory. Default: the hooks directory that git uses, inside the repository.",
             "  --force   Overwrite non-repo-graph hooks without warning",
             "  --json    Emit a JSON InstallHooksResult to stdout",
         ],
@@ -175,7 +175,7 @@ pub fn text(subcommand: Option<&str>) -> String {
             "  init     <db>                         Create a new graph database",
             "  scan     <project-dir> <db>           Scan a TypeScript project",
             "  config                                 Show config file schema and examples",
-            "  update   <db> <file...> [--json]      Incrementally update changed files",
+            "  update   <db> [file...] [--json]      Incrementally update changed files",
             "  install-hooks [--path <git-dir>]      Install pre-commit/post-checkout hooks",
             "  query    [--json] <db> <sql>          Run a SQL query",
             "  search   <db> <keyword>               Search nodes by keyword",

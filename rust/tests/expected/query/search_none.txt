@@ -1,0 +1,14 @@
+== command ==
+repo-graph search graph.db zebra
+== exit ==
+0
+== stdout ==
+(no results)
+== stderr ==
+== command ==
+repo-graph search graph.db zebra --json
+== exit ==
+0
+== stdout ==
+[]
+== stderr ==

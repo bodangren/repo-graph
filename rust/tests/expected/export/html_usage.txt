@@ -1,0 +1,21 @@
+== command ==
+repo-graph export-html
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: a database is required. Usage: repo-graph export-html <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>] [--title <title>]
+== command ==
+repo-graph export-html a.db --title
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --title needs a value. Usage: repo-graph export-html <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>] [--title <title>]
+== command ==
+repo-graph export-html a.db --zebra
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: unknown option --zebra. Usage: repo-graph export-html <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>] [--title <title>]

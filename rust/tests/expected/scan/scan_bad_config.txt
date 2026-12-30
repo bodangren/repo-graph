@@ -1,0 +1,42 @@
+== command ==
+repo-graph scan config graph.db
+== exit ==
+4
+== stdout ==
+== stderr ==
+Stage project_discovery: <MS>; <MEM>
+Stage project_discovery: <MS>; <MEM>
+Stage primary_extraction [1/1]: <MS>; <MEM>
+Stage schema_pass [1/1]: <MS>; <MEM>
+Stage framework_pass [1/1]: <MS>; <MEM>
+Stage string_literal_pass [1/1]: <MS>; <MEM>
+Stage param_flow_pass [1/1]: <MS>; <MEM>
+Stage route_pass [1/1]: <MS>; <MEM>
+Batch 1/1: 1 files from <ROOT>/config/tsconfig.json in <MS>; <MEM>
+Stage call_resolution: <MS>; <MEM>
+Stage deduplication: <MS>; <MEM>
+Scanned 1 TypeScript configurations with at most 1 active Project
+Malformed config file <ROOT>/config/build-graph.config.json: JSON Parse error: Unexpected token '}'
+== created graph.db ==
+no
+== command ==
+repo-graph scan config graph.db
+== exit ==
+4
+== stdout ==
+== stderr ==
+Stage project_discovery: <MS>; <MEM>
+Stage project_discovery: <MS>; <MEM>
+Stage primary_extraction [1/1]: <MS>; <MEM>
+Stage schema_pass [1/1]: <MS>; <MEM>
+Stage framework_pass [1/1]: <MS>; <MEM>
+Stage string_literal_pass [1/1]: <MS>; <MEM>
+Stage param_flow_pass [1/1]: <MS>; <MEM>
+Stage route_pass [1/1]: <MS>; <MEM>
+Batch 1/1: 1 files from <ROOT>/config/tsconfig.json in <MS>; <MEM>
+Stage call_resolution: <MS>; <MEM>
+Stage deduplication: <MS>; <MEM>
+Scanned 1 TypeScript configurations with at most 1 active Project
+Config file <ROOT>/config/build-graph.config.json must be a JSON object
+== created graph.db ==
+no

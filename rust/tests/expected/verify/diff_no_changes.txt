@@ -1,0 +1,16 @@
+== command ==
+repo-graph diff graph.db HEAD
+== exit ==
+0
+== stdout ==
+Ignored: 0
+Unknown: 0
+Totals: nodes added 0, removed 0, changed 0; edges added 0, removed 0
+== stderr ==
+== command ==
+repo-graph diff graph.db HEAD --json
+== exit ==
+0
+== stdout ==
+{"ref":"HEAD","committed":false,"files":[],"unknown":0,"ignored":0,"totals":{"nodes":{"added":0,"removed":0,"changed":0},"edges":{"added":0,"removed":0}},"blastRadius":[],"depth":1,"warnings":[]}
+== stderr ==

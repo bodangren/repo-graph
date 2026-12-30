@@ -3,7 +3,7 @@
 use crate::cli::Flags;
 use crate::model::{IMPACT_TRAVERSAL_EDGE_TYPES, Output, Result};
 use crate::resolve::relative;
-use crate::{db, js, meta, search};
+use crate::{db, files, js, meta, search};
 use rusqlite::{Connection, params_from_iter};
 use serde_json::{Map, Value, json};
 
@@ -28,7 +28,7 @@ pub fn run(db: &Connection, query: &str, include_source: bool, flags: &Flags) ->
 
     let (mut relationships, mut snippets) = (Vec::new(), Vec::new());
     for hit in &matches {
-        // The depth only switches relationships off; NaN keeps them.
+        // The depth only switches relationships off.
         if !flags.depth.is_some_and(|depth| depth < 1.0) {
             push_relationships(db, &hit.id, &mut relationships)?;
         }
@@ -177,7 +177,7 @@ impl Snippet {
             file_path: relative(&path, root),
             line_start: skipped + 1,
             line_end: end,
-            content: lines.join("\n"),
+            content: if files::is_env_file(&path) { files::ENV_TEXT.into() } else { lines.join("\n") },
             truncated: end - skipped < length,
         }))
     }

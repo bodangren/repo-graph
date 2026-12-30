@@ -1,0 +1,7 @@
+== command ==
+repo-graph path missing.db a
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph path <db> <from> <to> [--json]

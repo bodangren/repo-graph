@@ -1,0 +1,219 @@
+== command ==
+repo-graph scan . graph.db '--include=.env*' --include=web/.env
+== exit ==
+0
+== stdout ==
+== stderr ==
+Stage project_discovery: <MS>; <MEM>
+Stage project_discovery: <MS>; <MEM>
+Stage primary_extraction [1/1]: <MS>; <MEM>
+Stage schema_pass [1/1]: <MS>; <MEM>
+Stage framework_pass [1/1]: <MS>; <MEM>
+Stage string_literal_pass [1/1]: <MS>; <MEM>
+Stage param_flow_pass [1/1]: <MS>; <MEM>
+Stage route_pass [1/1]: <MS>; <MEM>
+Batch 1/1: 3 files from <ROOT>/tsconfig.json in <MS>; <MEM>
+Stage call_resolution: <MS>; <MEM>
+Stage deduplication: <MS>; <MEM>
+Scanned 1 TypeScript configurations with at most 1 active Project
+Included 3 file(s) from --include patterns
+Stage persistence: <MS>; <MEM>
+Scanned 13 nodes, 7 edges in <MS>
+== command ==
+repo-graph explore graph.db .env --include-source
+== exit ==
+0
+== stdout ==
+Explore: .env
+
+Matches (10):
+  file:.env  .env
+  file:.env  ./web/.env
+  file:.envrc  .envrc
+  file:.env.example  .env.example
+  file:.env.local  .env.local
+  file:.env.production  .env.production
+  function:envShape  .env.config.ts
+  file:.env.config.ts  .env.config.ts
+  param:a  .env.config.ts
+  contract:env:API_KEY  
+
+Relationships (2):
+  param_flow → a  <ROOT>/.env.config.ts
+  param_flow → envShape  <ROOT>/.env.config.ts
+
+Source snippets:
+  .env:1-2
+    (text of a .env file is not shown)
+  ./web/.env:1-1
+    (text of a .env file is not shown)
+  .envrc:1-1
+    (text of a .env file is not shown)
+  .env.example:1-2
+    (text of a .env file is not shown)
+  .env.local:1-2
+    (text of a .env file is not shown)
+  .env.production:1-1
+    (text of a .env file is not shown)
+  .env.config.ts:1-3
+    (text of a .env file is not shown)
+  .env.config.ts:1-4
+    (text of a .env file is not shown)
+  .env.config.ts:1-1
+    (text of a .env file is not shown)
+== stderr ==
+== command ==
+repo-graph explore graph.db .env --include-source --json
+== exit ==
+0
+== stdout ==
+{"query":".env","matches":[{"id":"file:<ROOT>/.env","type":"file","name":".env","filePath":".env"},{"id":"file:<ROOT>/web/.env","type":"file","name":".env","filePath":"./web/.env"},{"id":"file:<ROOT>/.envrc","type":"file","name":".envrc","filePath":".envrc"},{"id":"file:<ROOT>/.env.example","type":"file","name":".env.example","filePath":".env.example"},{"id":"file:<ROOT>/.env.local","type":"file","name":".env.local","filePath":".env.local"},{"id":"file:<ROOT>/.env.production","type":"file","name":".env.production","filePath":".env.production"},{"id":"function:<ROOT>/.env.config.ts:envShape","type":"function","name":"envShape","filePath":".env.config.ts"},{"id":"file:<ROOT>/.env.config.ts","type":"file","name":".env.config.ts","filePath":".env.config.ts"},{"id":"param:<ROOT>/.env.config.ts:envShape:a","type":"param","name":"a","filePath":".env.config.ts"},{"id":"env:API_KEY","type":"contract","name":"env:API_KEY","filePath":""}],"relationships":[{"sourceId":"param:<ROOT>/.env.config.ts:envShape:a","targetId":"function:<ROOT>/.env.config.ts:envShape","edgeType":"param_flow","direction":"backward","targetName":"a","targetFilePath":"<ROOT>/.env.config.ts","targetType":"param"},{"sourceId":"param:<ROOT>/.env.config.ts:envShape:a","targetId":"function:<ROOT>/.env.config.ts:envShape","edgeType":"param_flow","direction":"forward","targetName":"envShape","targetFilePath":"<ROOT>/.env.config.ts","targetType":"function"}],"sourceSnippets":[{"nodeId":"file:<ROOT>/.env","filePath":".env","lineStart":1,"lineEnd":2,"content":"(text of a .env file is not shown)","truncated":false},{"nodeId":"file:<ROOT>/web/.env","filePath":"./web/.env","lineStart":1,"lineEnd":1,"content":"(text of a .env file is not shown)","truncated":false},{"nodeId":"file:<ROOT>/.envrc","filePath":".envrc","lineStart":1,"lineEnd":1,"content":"(text of a .env file is not shown)","truncated":false},{"nodeId":"file:<ROOT>/.env.example","filePath":".env.example","lineStart":1,"lineEnd":2,"content":"(text of a .env file is not shown)","truncated":false},{"nodeId":"file:<ROOT>/.env.local","filePath":".env.local","lineStart":1,"lineEnd":2,"content":"(text of a .env file is not shown)","truncated":false},{"nodeId":"file:<ROOT>/.env.production","filePath":".env.production","lineStart":1,"lineEnd":1,"content":"(text of a .env file is not shown)","truncated":false},{"nodeId":"function:<ROOT>/.env.config.ts:envShape","filePath":".env.config.ts","lineStart":1,"lineEnd":3,"content":"(text of a .env file is not shown)","truncated":false},{"nodeId":"file:<ROOT>/.env.config.ts","filePath":".env.config.ts","lineStart":1,"lineEnd":4,"content":"(text of a .env file is not shown)","truncated":false},{"nodeId":"param:<ROOT>/.env.config.ts:envShape:a","filePath":".env.config.ts","lineStart":1,"lineEnd":1,"content":"(text of a .env file is not shown)","truncated":false}],"freshness":{"stale":[],"missing":[],"checkedAt":<TIME>},"truncated":false}
+== stderr ==
+== command ==
+repo-graph explore graph.db linked.ts --include-source
+== exit ==
+0
+== stdout ==
+Explore: linked.ts
+
+Matches (1):
+  file:linked.ts  ./src/linked.ts
+
+Source snippets:
+  ./src/linked.ts:1-2
+    (text of a .env file is not shown)
+== stderr ==
+== command ==
+repo-graph impact graph.db env:API_KEY --include-source
+== exit ==
+0
+== stdout ==
+Impact: contract:env:API_KEY
+
+(no relationships)
+== stderr ==
+== command ==
+repo-graph impact graph.db .env.local --include-source --json
+== exit ==
+0
+== stdout ==
+{"root":".env.local","relationships":[],"upstream":[],"downstream":[],"routes":[],"components":[],"hooks":[],"schemas":[],"fields":[],"paramFlow":[],"affectedTests":[],"freshness":{"stale":[],"missing":[],"checkedAt":<TIME>},"truncated":false,"sourceSnippets":[{"nodeId":"file:<ROOT>/.env.local","filePath":".env.local","lineStart":1,"lineEnd":2,"content":"(text of a .env file is not shown)","truncated":false}]}
+== stderr ==
+== command ==
+repo-graph impact graph.db src/linked.ts --include-source
+== exit ==
+0
+== stdout ==
+Impact: ./src/linked.ts
+
+(no relationships)
+
+Source snippets:
+  ./src/linked.ts:1-2
+    (text of a .env file is not shown)
+== stderr ==
+== command ==
+repo-graph explore graph.db envShape --include-source
+== exit ==
+0
+== stdout ==
+Explore: envShape
+
+Matches (2):
+  function:envShape  .env.config.ts
+  param:a  .env.config.ts
+
+Relationships (2):
+  param_flow → a  <ROOT>/.env.config.ts
+  param_flow → envShape  <ROOT>/.env.config.ts
+
+Source snippets:
+  .env.config.ts:1-3
+    (text of a .env file is not shown)
+  .env.config.ts:1-1
+    (text of a .env file is not shown)
+== stderr ==
+== command ==
+repo-graph impact graph.db envShape --include-source --json
+== exit ==
+0
+== stdout ==
+{"root":"function:envShape","relationships":[{"sourceId":"file:<ROOT>/.env.config.ts","targetId":"function:<ROOT>/.env.config.ts:envShape","edgeType":"contains","direction":"backward","targetName":".env.config.ts","targetFilePath":".env.config.ts","targetType":"file","depth":1,"path":["function:<ROOT>/.env.config.ts:envShape","file:<ROOT>/.env.config.ts"]},{"sourceId":"param:<ROOT>/.env.config.ts:envShape:a","targetId":"function:<ROOT>/.env.config.ts:envShape","edgeType":"param_flow","direction":"backward","targetName":"a","targetFilePath":".env.config.ts","targetType":"param","depth":1,"path":["function:<ROOT>/.env.config.ts:envShape","param:<ROOT>/.env.config.ts:envShape:a"]},{"sourceId":"file:<ROOT>/.env.config.ts","targetId":"function:<ROOT>/.env.config.ts:envShape","edgeType":"contains","direction":"forward","targetName":"envShape","targetFilePath":".env.config.ts","targetType":"function","depth":2,"path":["function:<ROOT>/.env.config.ts:envShape","file:<ROOT>/.env.config.ts","function:<ROOT>/.env.config.ts:envShape"]},{"sourceId":"param:<ROOT>/.env.config.ts:envShape:a","targetId":"function:<ROOT>/.env.config.ts:envShape","edgeType":"param_flow","direction":"forward","targetName":"envShape","targetFilePath":".env.config.ts","targetType":"function","depth":2,"path":["function:<ROOT>/.env.config.ts:envShape","param:<ROOT>/.env.config.ts:envShape:a","function:<ROOT>/.env.config.ts:envShape"]}],"upstream":[{"sourceId":"file:<ROOT>/.env.config.ts","targetId":"function:<ROOT>/.env.config.ts:envShape","edgeType":"contains","direction":"backward","targetName":".env.config.ts","targetFilePath":".env.config.ts","targetType":"file","depth":1,"path":["function:<ROOT>/.env.config.ts:envShape","file:<ROOT>/.env.config.ts"]},{"sourceId":"param:<ROOT>/.env.config.ts:envShape:a","targetId":"function:<ROOT>/.env.config.ts:envShape","edgeType":"param_flow","direction":"backward","targetName":"a","targetFilePath":".env.config.ts","targetType":"param","depth":1,"path":["function:<ROOT>/.env.config.ts:envShape","param:<ROOT>/.env.config.ts:envShape:a"]}],"downstream":[{"sourceId":"file:<ROOT>/.env.config.ts","targetId":"function:<ROOT>/.env.config.ts:envShape","edgeType":"contains","direction":"forward","targetName":"envShape","targetFilePath":".env.config.ts","targetType":"function","depth":2,"path":["function:<ROOT>/.env.config.ts:envShape","file:<ROOT>/.env.config.ts","function:<ROOT>/.env.config.ts:envShape"]},{"sourceId":"param:<ROOT>/.env.config.ts:envShape:a","targetId":"function:<ROOT>/.env.config.ts:envShape","edgeType":"param_flow","direction":"forward","targetName":"envShape","targetFilePath":".env.config.ts","targetType":"function","depth":2,"path":["function:<ROOT>/.env.config.ts:envShape","param:<ROOT>/.env.config.ts:envShape:a","function:<ROOT>/.env.config.ts:envShape"]}],"routes":[],"components":[],"hooks":[],"schemas":[],"fields":[],"paramFlow":[{"source":"param:<ROOT>/.env.config.ts:envShape:a","target":"function:<ROOT>/.env.config.ts:envShape","tainted":true}],"affectedTests":[],"freshness":{"stale":[],"missing":[],"checkedAt":<TIME>},"truncated":false,"sourceSnippets":[{"nodeId":"function:<ROOT>/.env.config.ts:envShape","filePath":".env.config.ts","lineStart":1,"lineEnd":3,"content":"(text of a .env file is not shown)","truncated":false},{"nodeId":"file:<ROOT>/.env.config.ts","filePath":".env.config.ts","lineStart":1,"lineEnd":4,"content":"(text of a .env file is not shown)","truncated":false},{"nodeId":"param:<ROOT>/.env.config.ts:envShape:a","filePath":".env.config.ts","lineStart":1,"lineEnd":1,"content":"(text of a .env file is not shown)","truncated":false}]}
+== stderr ==
+== command ==
+repo-graph verify graph.db envShape --diff HEAD
+== exit ==
+0
+== stdout ==
+Verify: envShape  .env.config.ts
+Change: breaking — (text of a .env file is not shown)
+
+Callers (1):
+  depth 1  a  .env.config.ts
+
+Uncovered direct callers and implementors (0):
+  (none)
+
+Uncovered transitive callers, possible impact, not in the verdict (0):
+  (none)
+
+Guards (0):
+  (none)
+
+Stale files (re-scan recommended):
+  .env.config.ts
+
+Verdict: pass
+== stderr ==
+== command ==
+repo-graph verify graph.db envShape --diff HEAD --json
+== exit ==
+0
+== stdout ==
+{"symbol":"envShape","file":".env.config.ts","change":"breaking","callers":[{"file":".env.config.ts","symbol":"a","depth":1}],"uncovered":[],"uncoveredTransitive":[],"guards":[],"verdict":"pass","freshness":{"stale":[".env.config.ts"],"missing":[],"checkedAt":<TIME>}}
+== stderr ==
+== command ==
+repo-graph scan . other.db --config=.env.token
+== exit ==
+4
+== stdout ==
+== stderr ==
+Stage project_discovery: <MS>; <MEM>
+Stage project_discovery: <MS>; <MEM>
+Stage primary_extraction [1/1]: <MS>; <MEM>
+Stage schema_pass [1/1]: <MS>; <MEM>
+Stage framework_pass [1/1]: <MS>; <MEM>
+Stage string_literal_pass [1/1]: <MS>; <MEM>
+Stage param_flow_pass [1/1]: <MS>; <MEM>
+Stage route_pass [1/1]: <MS>; <MEM>
+Batch 1/1: 3 files from <ROOT>/tsconfig.json in <MS>; <MEM>
+Stage call_resolution: <MS>; <MEM>
+Stage deduplication: <MS>; <MEM>
+Scanned 1 TypeScript configurations with at most 1 active Project
+Config file .env.token cannot be a .env file
+== command ==
+repo-graph scan . other.db
+== exit ==
+4
+== stdout ==
+== stderr ==
+Stage project_discovery: <MS>; <MEM>
+Stage project_discovery: <MS>; <MEM>
+Stage primary_extraction [1/1]: <MS>; <MEM>
+Stage schema_pass [1/1]: <MS>; <MEM>
+Stage framework_pass [1/1]: <MS>; <MEM>
+Stage string_literal_pass [1/1]: <MS>; <MEM>
+Stage param_flow_pass [1/1]: <MS>; <MEM>
+Stage route_pass [1/1]: <MS>; <MEM>
+Batch 1/1: 3 files from <ROOT>/tsconfig.json in <MS>; <MEM>
+Stage call_resolution: <MS>; <MEM>
+Stage deduplication: <MS>; <MEM>
+Scanned 1 TypeScript configurations with at most 1 active Project
+Config file <ROOT>/build-graph.config.json cannot be a .env file
+== command ==
+repo-graph benchmark --files 10 --output report.json
+== exit ==
+4
+== stdout ==
+== stderr ==
+Invalid baseline file <ROOT>/benchmark/baseline.json: it is a .env file

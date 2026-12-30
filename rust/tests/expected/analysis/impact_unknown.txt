@@ -1,0 +1,14 @@
+== command ==
+repo-graph impact graph.db zebra
+== exit ==
+1
+== stdout ==
+(no matches)
+== stderr ==
+== command ==
+repo-graph impact graph.db zebra --json
+== exit ==
+1
+== stdout ==
+{"root":"zebra","found":false}
+== stderr ==

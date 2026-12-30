@@ -1,0 +1,8 @@
+== command ==
+repo-graph zebra
+== exit ==
+4
+== stdout ==
+== stderr ==
+Unknown subcommand: zebra
+Usage: repo-graph <command> [options]

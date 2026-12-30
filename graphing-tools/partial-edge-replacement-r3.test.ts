@@ -1,4 +1,5 @@
 import { describe, it, expect } from "bun:test";
+import * as os from "node:os";
 import { Database } from "bun:sqlite";
 import { Project } from "ts-morph";
 import * as fs from "fs";
@@ -21,7 +22,7 @@ import type { CustomEdgeDef } from "./contract";
  * configuration no longer generates must be removed.
  */
 
-const SCRATCH = "/home/daniebo/.cache/repo-graph-scratch";
+const SCRATCH = path.join(os.homedir(), ".cache", "repo-graph-scratch");
 if (!fs.existsSync(SCRATCH)) fs.mkdirSync(SCRATCH, { recursive: true });
 process.env.TMPDIR = SCRATCH;
 

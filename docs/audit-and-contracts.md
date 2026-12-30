@@ -1,5 +1,8 @@
 # Audit, contracts, and import resolution
 
+The Rust version of repo-graph is the only maintained version. The TypeScript version for Bun is
+deprecated.
+
 `repo-graph audit` compares a graph with the current source. A scan also records HTTP and environment contracts, and
 how every import was resolved.
 

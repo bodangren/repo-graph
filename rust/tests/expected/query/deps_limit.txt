@@ -1,0 +1,10 @@
+== command ==
+repo-graph deps graph.db formatName --limit 1
+== exit ==
+0
+== stdout ==
+type | name     | file_path      | edge_type
+-----+----------+----------------+----------
+file | utils.ts | ./src/utils.ts | contains 
+… and 4 more (use --limit to raise cap, default 100)
+== stderr ==

@@ -1,0 +1,28 @@
+== command ==
+repo-graph callers graph.db formatTitle
+== exit ==
+2
+== stdout ==
+== stderr ==
+Ambiguous name — multiple nodes match:
+type     | name        | file_path                    
+---------+-------------+------------------------------
+function | formatTitle | ./packages/app/src/report.ts 
+function | formatTitle | ./packages/core/src/format.ts
+function | formatTitle |                              
+== command ==
+repo-graph callers graph.db helper --depth 2 --from-package=app --to-package=app
+== exit ==
+0
+== stdout ==
+type     | name | file_path                  | edge_type | depth
+---------+------+----------------------------+-----------+------
+function | main | ./packages/app/src/main.ts | calls     | 1    
+== stderr ==
+== command ==
+repo-graph callers graph.db helper --from-package=core
+== exit ==
+1
+== stdout ==
+(no results)
+== stderr ==

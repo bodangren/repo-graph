@@ -1,0 +1,56 @@
+== command ==
+repo-graph verify
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: a database and a symbol are required. Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
+== command ==
+repo-graph verify a.db
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: a database and a symbol are required. Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
+== command ==
+repo-graph verify a.db x y
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: unexpected argument y. Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
+== command ==
+repo-graph verify a.db x --depth 0
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --depth needs a whole number of 1 or more. Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
+== command ==
+repo-graph verify a.db x --diff HEAD --new-sig '() => void'
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --diff replaces --new-sig and --changed. Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
+== command ==
+repo-graph verify a.db x '--new-sig=() => void'
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --new-sig does not take --flag=value; write --flag value. Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
+== command ==
+repo-graph verify a.db x --changed
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --changed needs at least one file. Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
+== command ==
+repo-graph verify a.db x --zebra
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: unknown option --zebra. Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]

@@ -1,0 +1,7 @@
+== command ==
+repo-graph export-dot graph.db --from zebra
+== exit ==
+1
+== stdout ==
+== stderr ==
+(no matches): zebra

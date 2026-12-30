@@ -1,0 +1,82 @@
+== command ==
+repo-graph update graph.db --json src/zebra.ts
+== exit ==
+0
+== stdout ==
+{
+  "mode": "incremental",
+  "conflict": false,
+  "fallbackToFullScan": false,
+  "metadataWritten": true,
+  "filesUpdated": 0,
+  "filesDeleted": 0,
+  "nodesDeleted": 0,
+  "nodesInserted": 0,
+  "edgesDeleted": 0,
+  "edgesInserted": 0,
+  "filesScanned": 0,
+  "affectedFileCount": 1,
+  "mutations": {
+    "nodesDeleted": 0,
+    "nodesInserted": 0,
+    "edgesDeleted": 0,
+    "edgesInserted": 0,
+    "filesUpdated": 0,
+    "filesDeleted": 0,
+    "ftsRowsUpdated": 0,
+    "documentationRowsUpdated": 0,
+    "placeholdersReconciled": 0,
+    "packageOwnershipUpdated": 0
+  },
+  "changedFiles": [
+    "<ROOT>/src/zebra.ts"
+  ],
+  "scannedFiles": [],
+  "affectedFiles": [
+    "<ROOT>/src/zebra.ts"
+  ],
+  "benchmark": {
+    "repositoryFileCount": 14,
+    "graphFileCount": 14,
+    "changedFileCount": 1,
+    "affectedFileCount": 1,
+    "scannedFileCount": 0,
+    "elapsedMs": <MS>,
+    "peakRssBytes": <MEM>,
+    "rowCounts": {
+      "nodes": 85,
+      "edges": 93,
+      "files": 14,
+      "ftsRows": 85
+    },
+    "fallback": false,
+    "batches": 1,
+    "maxActiveProjects": 1,
+    "memoryLimitMiB": 4096
+  },
+  "atomicity": {
+    "transactionallyPublished": true,
+    "rollbackOnFailure": true,
+    "preservesUnchangedRows": true,
+    "mutationCounts": {
+      "nodesDeleted": 0,
+      "nodesInserted": 0,
+      "edgesDeleted": 0,
+      "edgesInserted": 0,
+      "filesUpdated": 0,
+      "filesDeleted": 0,
+      "ftsRowsUpdated": 0,
+      "documentationRowsUpdated": 0,
+      "placeholdersReconciled": 0,
+      "packageOwnershipUpdated": 0
+    }
+  }
+}
+== stderr ==
+Update closure_discovery started — discovering bounded update closure
+Update closure_discovery completed
+Update bounded_scan started
+Update bounded_scan completed
+Update persistence started
+Update persistence completed
+Update complete completed

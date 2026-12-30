@@ -1,0 +1,9 @@
+== command ==
+repo-graph export-html missing.db
+== exit ==
+2
+== stdout ==
+== stderr ==
+Database not found: missing.db
+== created missing.db ==
+no

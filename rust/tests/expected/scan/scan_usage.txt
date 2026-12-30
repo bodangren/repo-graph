@@ -1,0 +1,28 @@
+== command ==
+repo-graph scan
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph scan <project-dir> <db> [--config <path>] [--include <glob>]
+== command ==
+repo-graph scan .
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph scan <project-dir> <db> [--config <path>] [--include <glob>]
+== command ==
+repo-graph scan . graph.db --include
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --include requires a glob pattern
+== command ==
+repo-graph scan . graph.db --config
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --config requires a path

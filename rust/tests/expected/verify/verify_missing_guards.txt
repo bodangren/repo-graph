@@ -1,0 +1,7 @@
+== command ==
+repo-graph verify graph.db buildProfile --guards zebra.json
+== exit ==
+2
+== stdout ==
+Guard file not found: zebra.json.
+== stderr ==

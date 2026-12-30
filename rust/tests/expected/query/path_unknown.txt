@@ -1,0 +1,14 @@
+== command ==
+repo-graph path graph.db zebra formatName
+== exit ==
+1
+== stdout ==
+(no matches)
+== stderr ==
+== command ==
+repo-graph path graph.db formatName zebra --json
+== exit ==
+1
+== stdout ==
+{"found":false}
+== stderr ==

@@ -1,0 +1,7 @@
+== command ==
+repo-graph path graph.db greetGuest formatName
+== exit ==
+0
+== stdout ==
+function:greetGuest → function:buildProfile → function:formatName
+== stderr ==

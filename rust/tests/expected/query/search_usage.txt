@@ -1,0 +1,14 @@
+== command ==
+repo-graph search missing.db
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph search <db> <keyword> [--json] [--limit N] [--type=T]
+== command ==
+repo-graph search missing.db a --limit
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --limit requires a number

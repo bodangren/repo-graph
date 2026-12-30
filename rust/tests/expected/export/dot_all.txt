@@ -1,0 +1,200 @@
+== command ==
+repo-graph export-dot graph.db
+== exit ==
+0
+== stdout ==
+digraph repo_graph {
+  subgraph cluster_0 {
+    label="./src/app/practice/route.ts";
+    "file:<ROOT>/src/app/practice/route.ts" [label="route.ts"];
+    "function:<ROOT>/src/app/practice/route.ts:POST" [label="POST", shape=box];
+    "param:<ROOT>/src/app/practice/route.ts:POST:request" [label="request"];
+    "route:<ROOT>/src/app/practice/route.ts:POST:/practice" [label="POST /practice"];
+  }
+  subgraph cluster_1 {
+    label="./src/app/users/page.tsx";
+    "file:<ROOT>/src/app/users/page.tsx" [label="page.tsx"];
+    "function:<ROOT>/src/app/users/page.tsx:UsersPage" [label="UsersPage", shape=box];
+    "route:<ROOT>/src/app/users/page.tsx:GET:/users" [label="GET /users"];
+  }
+  subgraph cluster_2 {
+    label="./src/auth.ts";
+    "class:<ROOT>/src/auth.ts:Admin" [label="Admin", shape=ellipse];
+    "class:<ROOT>/src/auth.ts:User" [label="User", shape=ellipse];
+    "file:<ROOT>/src/auth.ts" [label="auth.ts"];
+    "function:<ROOT>/src/auth.ts:Admin.constructor" [label="Admin.constructor", shape=box];
+    "function:<ROOT>/src/auth.ts:Admin.isAuthenticated" [label="Admin.isAuthenticated", shape=box];
+    "function:<ROOT>/src/auth.ts:User.constructor" [label="User.constructor", shape=box];
+    "function:<ROOT>/src/auth.ts:User.isAuthenticated" [label="User.isAuthenticated", shape=box];
+    "interface:<ROOT>/src/auth.ts:Authenticatable" [label="Authenticatable", shape=diamond];
+  }
+  subgraph cluster_3 {
+    label="./src/components/Avatar.tsx";
+    "file:<ROOT>/src/components/Avatar.tsx" [label="Avatar.tsx"];
+    "function:<ROOT>/src/components/Avatar.tsx:Avatar" [label="Avatar", shape=box];
+    "param:<ROOT>/src/components/Avatar.tsx:Avatar:name" [label="name"];
+  }
+  subgraph cluster_4 {
+    label="./src/components/ProfileCard.tsx";
+    "file:<ROOT>/src/components/ProfileCard.tsx" [label="ProfileCard.tsx"];
+    "function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard" [label="ProfileCard", shape=box];
+    "param:<ROOT>/src/components/ProfileCard.tsx:ProfileCard:name" [label="name"];
+  }
+  subgraph cluster_5 {
+    label="./src/hooks/useProfile.ts";
+    "file:<ROOT>/src/hooks/useProfile.ts" [label="useProfile.ts"];
+    "function:<ROOT>/src/hooks/useProfile.ts:useProfile" [label="useProfile", shape=box];
+    "param:<ROOT>/src/hooks/useProfile.ts:useProfile:name" [label="name"];
+  }
+  subgraph cluster_6 {
+    label="./src/profile.ts";
+    "file:<ROOT>/src/profile.ts" [label="profile.ts"];
+    "function:<ROOT>/src/profile.ts:buildProfile" [label="buildProfile", shape=box];
+    "function:<ROOT>/src/profile.ts:describeProfile" [label="describeProfile", shape=box];
+    "function:<ROOT>/src/profile.ts:greetGuest" [label="greetGuest", shape=box];
+    "function:<ROOT>/src/profile.ts:unusedHelper" [label="unusedHelper", shape=box];
+    "param:<ROOT>/src/profile.ts:buildProfile:first" [label="first"];
+    "param:<ROOT>/src/profile.ts:buildProfile:last" [label="last"];
+    "param:<ROOT>/src/profile.ts:describeProfile:profile" [label="profile"];
+    "param:<ROOT>/src/profile.ts:greetGuest:first" [label="first"];
+    "param:<ROOT>/src/profile.ts:greetGuest:last" [label="last"];
+  }
+  subgraph cluster_7 {
+    label="./src/render/html.ts";
+    "file:<ROOT>/src/render/html.ts" [label="html.ts"];
+    "function:<ROOT>/src/render/html.ts:render" [label="render", shape=box];
+    "param:<ROOT>/src/render/html.ts:render:value" [label="value"];
+  }
+  subgraph cluster_8 {
+    label="./src/render/text.ts";
+    "file:<ROOT>/src/render/text.ts" [label="text.ts"];
+    "function:<ROOT>/src/render/text.ts:render" [label="render", shape=box];
+    "param:<ROOT>/src/render/text.ts:render:value" [label="value"];
+  }
+  subgraph cluster_9 {
+    label="./src/schema.ts";
+    "field:<ROOT>/src/schema.ts:profileSchema.name" [label="profileSchema.name"];
+    "field:<ROOT>/src/schema.ts:profileSchema.role" [label="profileSchema.role"];
+    "field:<ROOT>/src/schema.ts:teamSchema.lead" [label="teamSchema.lead"];
+    "field:<ROOT>/src/schema.ts:teamSchema.size" [label="teamSchema.size"];
+    "field:<ROOT>/src/schema.ts:teams.ownerId" [label="teams.ownerId"];
+    "field:<ROOT>/src/schema.ts:teams.title" [label="teams.title"];
+    "file:<ROOT>/src/schema.ts" [label="schema.ts"];
+    "function:<ROOT>/src/schema.ts:parseTeam" [label="parseTeam", shape=box];
+    "param:<ROOT>/src/schema.ts:parseTeam:input" [label="input"];
+    "schema:<ROOT>/src/schema.ts:profileSchema" [label="profileSchema"];
+    "schema:<ROOT>/src/schema.ts:teamSchema" [label="teamSchema"];
+    "schema:<ROOT>/src/schema.ts:teams" [label="teams"];
+  }
+  subgraph cluster_10 {
+    label="./src/service.ts";
+    "class:<ROOT>/src/service.ts:ProfileService" [label="ProfileService", shape=ellipse];
+    "file:<ROOT>/src/service.ts" [label="service.ts"];
+    "function:<ROOT>/src/service.ts:ProfileService.load" [label="ProfileService.load", shape=box];
+    "function:<ROOT>/src/service.ts:ProfileService.summary" [label="ProfileService.summary", shape=box];
+  }
+  subgraph cluster_11 {
+    label="./src/types.ts";
+    "file:<ROOT>/src/types.ts" [label="types.ts"];
+    "interface:<ROOT>/src/types.ts:AdminProfile" [label="AdminProfile", shape=diamond];
+    "interface:<ROOT>/src/types.ts:UserProfile" [label="UserProfile", shape=diamond];
+    "type_alias:<ROOT>/src/types.ts:UserID" [label="UserID", shape=hexagon];
+    "type_alias:<ROOT>/src/types.ts:UserRole" [label="UserRole", shape=hexagon];
+  }
+  subgraph cluster_12 {
+    label="./src/utils.test.ts";
+    "file:<ROOT>/src/utils.test.ts" [label="utils.test.ts"];
+    "function:<ROOT>/src/utils.test.ts:testCalculateSum" [label="testCalculateSum", shape=box];
+    "function:<ROOT>/src/utils.test.ts:testFormatName" [label="testFormatName", shape=box];
+  }
+  subgraph cluster_13 {
+    label="./src/utils.ts";
+    "file:<ROOT>/src/utils.ts" [label="utils.ts"];
+    "function:<ROOT>/src/utils.ts:calculateSum" [label="calculateSum", shape=box];
+    "function:<ROOT>/src/utils.ts:formatName" [label="formatName", shape=box];
+    "param:<ROOT>/src/utils.ts:calculateSum:a" [label="a"];
+    "param:<ROOT>/src/utils.ts:calculateSum:b" [label="b"];
+    "param:<ROOT>/src/utils.ts:formatName:first" [label="first"];
+    "param:<ROOT>/src/utils.ts:formatName:last" [label="last"];
+  }
+  "http:POST /practice" [label="http:POST /practice"];
+  "class:<ROOT>/src/auth.ts:Admin" -> "function:<ROOT>/src/auth.ts:Admin.constructor" [label="contains"];
+  "class:<ROOT>/src/auth.ts:Admin" -> "function:<ROOT>/src/auth.ts:Admin.isAuthenticated" [label="contains"];
+  "class:<ROOT>/src/auth.ts:User" -> "function:<ROOT>/src/auth.ts:User.constructor" [label="contains"];
+  "class:<ROOT>/src/auth.ts:User" -> "function:<ROOT>/src/auth.ts:User.isAuthenticated" [label="contains"];
+  "class:<ROOT>/src/service.ts:ProfileService" -> "function:<ROOT>/src/service.ts:ProfileService.load" [label="contains"];
+  "class:<ROOT>/src/service.ts:ProfileService" -> "function:<ROOT>/src/service.ts:ProfileService.summary" [label="contains"];
+  "file:<ROOT>/src/app/practice/route.ts" -> "file:<ROOT>/src/schema.ts" [label="imports"];
+  "file:<ROOT>/src/app/practice/route.ts" -> "function:<ROOT>/src/app/practice/route.ts:POST" [label="contains"];
+  "file:<ROOT>/src/app/practice/route.ts" -> "route:<ROOT>/src/app/practice/route.ts:POST:/practice" [label="contains"];
+  "file:<ROOT>/src/app/users/page.tsx" -> "file:<ROOT>/src/components/ProfileCard.tsx" [label="imports"];
+  "file:<ROOT>/src/app/users/page.tsx" -> "function:<ROOT>/src/app/users/page.tsx:UsersPage" [label="contains"];
+  "file:<ROOT>/src/app/users/page.tsx" -> "route:<ROOT>/src/app/users/page.tsx:GET:/users" [label="contains"];
+  "file:<ROOT>/src/auth.ts" -> "class:<ROOT>/src/auth.ts:Admin" [label="contains"];
+  "file:<ROOT>/src/auth.ts" -> "class:<ROOT>/src/auth.ts:User" [label="contains"];
+  "file:<ROOT>/src/auth.ts" -> "file:<ROOT>/src/utils.ts" [label="imports"];
+  "file:<ROOT>/src/auth.ts" -> "interface:<ROOT>/src/auth.ts:Authenticatable" [label="contains"];
+  "file:<ROOT>/src/components/Avatar.tsx" -> "function:<ROOT>/src/components/Avatar.tsx:Avatar" [label="contains"];
+  "file:<ROOT>/src/components/ProfileCard.tsx" -> "file:<ROOT>/src/components/Avatar.tsx" [label="imports"];
+  "file:<ROOT>/src/components/ProfileCard.tsx" -> "file:<ROOT>/src/hooks/useProfile.ts" [label="imports"];
+  "file:<ROOT>/src/components/ProfileCard.tsx" -> "function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard" [label="contains"];
+  "file:<ROOT>/src/hooks/useProfile.ts" -> "file:<ROOT>/src/profile.ts" [label="imports"];
+  "file:<ROOT>/src/hooks/useProfile.ts" -> "function:<ROOT>/src/hooks/useProfile.ts:useProfile" [label="contains"];
+  "file:<ROOT>/src/profile.ts" -> "file:<ROOT>/src/types.ts" [label="imports"];
+  "file:<ROOT>/src/profile.ts" -> "file:<ROOT>/src/utils.ts" [label="imports"];
+  "file:<ROOT>/src/profile.ts" -> "function:<ROOT>/src/profile.ts:buildProfile" [label="contains"];
+  "file:<ROOT>/src/profile.ts" -> "function:<ROOT>/src/profile.ts:describeProfile" [label="contains"];
+  "file:<ROOT>/src/profile.ts" -> "function:<ROOT>/src/profile.ts:greetGuest" [label="contains"];
+  "file:<ROOT>/src/profile.ts" -> "function:<ROOT>/src/profile.ts:unusedHelper" [label="contains"];
+  "file:<ROOT>/src/render/html.ts" -> "function:<ROOT>/src/render/html.ts:render" [label="contains"];
+  "file:<ROOT>/src/render/text.ts" -> "function:<ROOT>/src/render/text.ts:render" [label="contains"];
+  "file:<ROOT>/src/schema.ts" -> "function:<ROOT>/src/schema.ts:parseTeam" [label="contains"];
+  "file:<ROOT>/src/schema.ts" -> "schema:<ROOT>/src/schema.ts:profileSchema" [label="contains"];
+  "file:<ROOT>/src/schema.ts" -> "schema:<ROOT>/src/schema.ts:teamSchema" [label="contains"];
+  "file:<ROOT>/src/schema.ts" -> "schema:<ROOT>/src/schema.ts:teams" [label="contains"];
+  "file:<ROOT>/src/service.ts" -> "class:<ROOT>/src/service.ts:ProfileService" [label="contains"];
+  "file:<ROOT>/src/service.ts" -> "file:<ROOT>/src/profile.ts" [label="imports"];
+  "file:<ROOT>/src/types.ts" -> "interface:<ROOT>/src/types.ts:AdminProfile" [label="contains"];
+  "file:<ROOT>/src/types.ts" -> "interface:<ROOT>/src/types.ts:UserProfile" [label="contains"];
+  "file:<ROOT>/src/types.ts" -> "type_alias:<ROOT>/src/types.ts:UserID" [label="contains"];
+  "file:<ROOT>/src/types.ts" -> "type_alias:<ROOT>/src/types.ts:UserRole" [label="contains"];
+  "file:<ROOT>/src/utils.test.ts" -> "file:<ROOT>/src/utils.ts" [label="imports"];
+  "file:<ROOT>/src/utils.test.ts" -> "function:<ROOT>/src/utils.test.ts:testCalculateSum" [label="contains"];
+  "file:<ROOT>/src/utils.test.ts" -> "function:<ROOT>/src/utils.test.ts:testFormatName" [label="contains"];
+  "file:<ROOT>/src/utils.ts" -> "function:<ROOT>/src/utils.ts:calculateSum" [label="contains"];
+  "file:<ROOT>/src/utils.ts" -> "function:<ROOT>/src/utils.ts:formatName" [label="contains"];
+  "function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard" -> "function:<ROOT>/src/hooks/useProfile.ts:useProfile" [label="calls"];
+  "function:<ROOT>/src/hooks/useProfile.ts:useProfile" -> "function:<ROOT>/src/profile.ts:buildProfile" [label="calls"];
+  "function:<ROOT>/src/profile.ts:buildProfile" -> "function:<ROOT>/src/utils.ts:formatName" [label="calls"];
+  "function:<ROOT>/src/profile.ts:greetGuest" -> "function:<ROOT>/src/profile.ts:buildProfile" [label="calls"];
+  "function:<ROOT>/src/profile.ts:greetGuest" -> "function:<ROOT>/src/profile.ts:describeProfile" [label="calls"];
+  "function:<ROOT>/src/service.ts:ProfileService.load" -> "function:<ROOT>/src/service.ts:ProfileService.summary" [label="calls"];
+  "function:<ROOT>/src/service.ts:ProfileService.summary" -> "function:<ROOT>/src/profile.ts:greetGuest" [label="calls"];
+  "function:<ROOT>/src/utils.test.ts:testCalculateSum" -> "function:<ROOT>/src/utils.ts:calculateSum" [label="calls"];
+  "function:<ROOT>/src/utils.test.ts:testFormatName" -> "function:<ROOT>/src/utils.ts:formatName" [label="calls"];
+  "param:<ROOT>/src/app/practice/route.ts:POST:request" -> "function:<ROOT>/src/app/practice/route.ts:POST" [label="param_flow"];
+  "param:<ROOT>/src/components/Avatar.tsx:Avatar:name" -> "function:<ROOT>/src/components/Avatar.tsx:Avatar" [label="param_flow"];
+  "param:<ROOT>/src/components/ProfileCard.tsx:ProfileCard:name" -> "function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard" [label="param_flow"];
+  "param:<ROOT>/src/hooks/useProfile.ts:useProfile:name" -> "function:<ROOT>/src/hooks/useProfile.ts:useProfile" [label="param_flow"];
+  "param:<ROOT>/src/profile.ts:buildProfile:first" -> "function:<ROOT>/src/profile.ts:buildProfile" [label="param_flow"];
+  "param:<ROOT>/src/profile.ts:buildProfile:last" -> "function:<ROOT>/src/profile.ts:buildProfile" [label="param_flow"];
+  "param:<ROOT>/src/profile.ts:describeProfile:profile" -> "function:<ROOT>/src/profile.ts:describeProfile" [label="param_flow"];
+  "param:<ROOT>/src/profile.ts:greetGuest:first" -> "function:<ROOT>/src/profile.ts:greetGuest" [label="param_flow"];
+  "param:<ROOT>/src/profile.ts:greetGuest:last" -> "function:<ROOT>/src/profile.ts:greetGuest" [label="param_flow"];
+  "param:<ROOT>/src/render/html.ts:render:value" -> "function:<ROOT>/src/render/html.ts:render" [label="param_flow"];
+  "param:<ROOT>/src/render/text.ts:render:value" -> "function:<ROOT>/src/render/text.ts:render" [label="param_flow"];
+  "param:<ROOT>/src/schema.ts:parseTeam:input" -> "function:<ROOT>/src/schema.ts:parseTeam" [label="param_flow"];
+  "param:<ROOT>/src/utils.ts:calculateSum:a" -> "function:<ROOT>/src/utils.ts:calculateSum" [label="param_flow"];
+  "param:<ROOT>/src/utils.ts:calculateSum:b" -> "function:<ROOT>/src/utils.ts:calculateSum" [label="param_flow"];
+  "param:<ROOT>/src/utils.ts:formatName:first" -> "function:<ROOT>/src/utils.ts:formatName" [label="param_flow"];
+  "param:<ROOT>/src/utils.ts:formatName:last" -> "function:<ROOT>/src/utils.ts:formatName" [label="param_flow"];
+  "route:<ROOT>/src/app/practice/route.ts:POST:/practice" -> "http:POST /practice" [label="provides"];
+  "schema:<ROOT>/src/schema.ts:profileSchema" -> "field:<ROOT>/src/schema.ts:profileSchema.name" [label="has_field"];
+  "schema:<ROOT>/src/schema.ts:profileSchema" -> "field:<ROOT>/src/schema.ts:profileSchema.role" [label="has_field"];
+  "schema:<ROOT>/src/schema.ts:teamSchema" -> "field:<ROOT>/src/schema.ts:teamSchema.lead" [label="has_field"];
+  "schema:<ROOT>/src/schema.ts:teamSchema" -> "field:<ROOT>/src/schema.ts:teamSchema.size" [label="has_field"];
+  "schema:<ROOT>/src/schema.ts:teams" -> "field:<ROOT>/src/schema.ts:teams.ownerId" [label="has_field"];
+  "schema:<ROOT>/src/schema.ts:teams" -> "field:<ROOT>/src/schema.ts:teams.title" [label="has_field"];
+}
+== stderr ==
+Dropped edges: dangling=3, filtered=13

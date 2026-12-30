@@ -11,7 +11,8 @@ import { join } from "path";
  *
  * The Phase 4 fix round rewrote two assertions, and each rewrite is permitted:
  * DOC-5 no longer pins `no token` (Review B F9 proves the claim overstated),
- * and DOC-3 reads the Marker and the Cache key from inside a code span
+ * DOC-1 and DOC-5 state the Rust build of the action (track
+ * graph_quality_20261228, story S1), and DOC-3 reads the Marker and the Cache key from inside a code span
  * (Review C F1 proves raw angle brackets render invisible). DOC-7 to DOC-9
  * are new: render safety, the inputs and outputs reference, and repair clauses.
  *
@@ -43,9 +44,12 @@ import { join } from "path";
  *     `Token` (Add the action)
  *     `Inputs` (Add the action)
  *     `Outputs` (Add the action)
+ *     `Runner` (Install and build)
  *     `Bun version` (Install and build)
+ *     `Rust version` (Install and build)
  *     `Binary path` (Install and build)
  *     `Cache key` (Cache, first pull request, and forks)
+ *     `Binary cache key` (Cache, first pull request, and forks)
  *     `First pull request` (Cache, first pull request, and forks)
  *     `Cache hit` (Cache, first pull request, and forks)
  *     `Fork pull request` (Cache, first pull request, and forks)
@@ -59,14 +63,13 @@ import { join } from "path";
  *     `Comment list cap` (Troubleshooting)
  *     `Failed base checkout` (Troubleshooting)
  *     `Trusted posture` (Security posture)
- *     `Pull-request .env residual` (Security posture)
- *     `Later fix` (Security posture)
+ *     `Pull-request configuration` (Security posture)
  *     `Checkout credentials` (Security posture)
  *     `Build flag` (Security posture)
  *     `Later gate` (Verification status)
  *
  *   The values that must equal the code: `Bun version` holds the
- *   `bun-version` pin, `Marker` holds the `MARKER` constant inside a code
+ *   `bun-version` pin, `Rust version` holds the `RUSTUP_TOOLCHAIN` pin, `Marker` holds the `MARKER` constant inside a code
  *   span, `Comment cap` starts with the cap constant, `Memory limit` starts
  *   with `REPO_GRAPH_MAX_RSS_MB`, `Cache key` holds the cache key form inside
  *   a code span, `Report metrics` holds the five metric row labels, and
@@ -135,9 +138,12 @@ const ALL_LABELS = [
   "Token",
   "Inputs",
   "Outputs",
+  "Runner",
   "Bun version",
+  "Rust version",
   "Binary path",
   "Cache key",
+  "Binary cache key",
   "First pull request",
   "Cache hit",
   "Fork pull request",
@@ -151,8 +157,7 @@ const ALL_LABELS = [
   "Comment list cap",
   "Failed base checkout",
   "Trusted posture",
-  "Pull-request .env residual",
-  "Later fix",
+  "Pull-request configuration",
   "Checkout credentials",
   "Build flag",
   "Later gate",
@@ -310,12 +315,14 @@ function cacheKeyForm(): string {
   const text = readRepoFile(ACTION_YML_PATH, ACTION_REL);
   const keys = [...text.matchAll(/^[ \t]*key:[ \t]*(.+)$/gm)]
     .map((match) => match[1].trim())
-    .filter((key) => key.startsWith("repo-graph-"));
+    .filter((key) => key.startsWith("repo-graph-") && key.includes("base.sha"));
   expect(keys.length).toBeGreaterThanOrEqual(1);
   const unique = [...new Set(keys)];
   expect(unique.length).toBe(1);
   return unique[0]
     .replace("${{ runner.os }}", () => "<os>")
+    .replace("${{ steps.key.outputs.hash }}", () => "<binary-hash>")
+    .replace("${{ steps.key.outputs.directory }}", () => "<directory-hash>")
     .replace("${{ github.event.pull_request.base.sha }}", () => "<base-sha>");
 }
 
@@ -338,15 +345,18 @@ describe("CI/CD guide contract", () => {
     expectFacts(labeledValue(body, "Token"), ["workflow token", "personal token", "duplicate"]);
   });
 
-  it("DOC-1 the guide holds the Install and build section with setup-bun, the frozen lockfile install, the build, and the binary path", () => {
+  it("DOC-1 the guide holds the Install and build section with setup-bun, the frozen lockfile install, the cargo build, and the binary path", () => {
     const section = sectionBody(readGuide(), HEADING_INSTALL);
     expect(section).not.toBeNull();
     const body = section as string;
     expect(body).toContain("oven-sh/setup-bun");
     expect(body).toContain("bun install --frozen-lockfile");
-    expect(body).toContain("bun run build");
+    expect(body).toContain("cargo build --release --locked");
+    expect(body).not.toContain("bun run build");
+    expect(body).not.toContain(".exe");
+    expectFacts(labeledValue(body, "Runner"), ["Linux", "Windows", "rustup", "C compiler"]);
     expect(labeledValue(body, "Bun version")).not.toBeNull();
-    expectFacts(labeledValue(body, "Binary path"), ["bin/repo-graph", "bin/repo-graph.exe"]);
+    expectFacts(labeledValue(body, "Binary path"), ["repo-graph/bin/repo-graph"]);
   });
 
   it("DOC-1 the guide holds the Cache, first pull request, and forks section with the cache key, the first pull request, the cache hit, and the fork rule", () => {
@@ -414,6 +424,20 @@ describe("CI/CD guide contract", () => {
     expect((pointers[0] as string).trim().startsWith("docs/ci-cd.md")).toBe(true);
   });
 
+  it("DOC-3 the Rust version in the guide equals the RUSTUP_TOOLCHAIN pin in action.yml", () => {
+    const text = readRepoFile(ACTION_YML_PATH, ACTION_REL);
+    const pin = /^\s*RUSTUP_TOOLCHAIN:\s*(\S+)\s*$/m.exec(text)?.[1];
+    expect(pin).toBeDefined();
+    expect(labeledValue(readGuide(), "Rust version")).toBe(pin as string);
+  });
+
+  it("DOC-3 the binary cache key in the guide matches the action", () => {
+    expect(readRepoFile(ACTION_YML_PATH, ACTION_REL)).toContain(
+      "key: repo-graph-bin-${{ runner.os }}-${{ steps.key.outputs.hash }}"
+    );
+    expectFacts(labeledValue(readGuide(), "Binary cache key"), ["`repo-graph-bin-<os>-<binary-hash>`"]);
+  });
+
   it("DOC-3 the Bun version in the guide equals the bun-version pin in action.yml", () => {
     const value = labeledValue(readGuide(), "Bun version");
     expect(value).not.toBeNull();
@@ -442,6 +466,8 @@ describe("CI/CD guide contract", () => {
     const value = labeledValue(readGuide(), "Cache key");
     expect(value).not.toBeNull();
     expect(firstCodeSpan(value as string)).toBe(cacheKeyForm());
+    expect(cacheKeyForm()).toContain("<directory-hash>");
+    expect(readGuide()).toContain("`working-directory`");
   });
 
   it("DOC-3 the report metric rows in the guide equal the metric rows in action-report.ts", () => {
@@ -476,40 +502,40 @@ describe("CI/CD guide contract", () => {
       "pull_request",
       "token",
       "fork",
+      "read-only",
     ]);
   });
 
-  it("DOC-5 the guide states the true token residual: no token variable in the child, but a same-repo pull request is not isolated", () => {
+  it("DOC-5 the guide states which pull-request files the tools read, and claims no token isolation", () => {
     const guide = readGuide();
     for (const claim of OVERSTATED_TOKEN_CLAIMS) {
       expect(guide).not.toMatch(claim);
     }
     const section = sectionBody(guide, HEADING_SECURITY);
     expect(section).not.toBeNull();
-    const body = section as string;
-    expectFacts(labeledValue(body, "Pull-request .env residual"), [
-      ".env",
-      "GIT_CONFIG_GLOBAL",
-      "core.fsmonitor",
+    // A scan reads the names from these files (`env_file_contracts` in `rust/src/contracts.rs`).
+    expect(guide).not.toMatch(/reads no `\.env/);
+    expectFacts(labeledValue(section as string, "Pull-request configuration"), [
+      "reads `.env`, `.env.example`, and `.env.local`",
+      "variable names only",
+      "does not store the values",
+      "process environment",
+      "bunfig.toml",
+      ".cargo/config.toml",
+      "rust-toolchain",
+      "action directory",
       "runProcess",
-      "/proc",
-      "parent",
-      "Linux",
-      "same-repo",
-      "not isolated",
-      "no token variable",
+      "TOKEN",
     ]);
-    expectFacts(labeledValue(body, "Later fix"), ["safe child working directory"]);
   });
 
-  it("DOC-5 the guide holds persist-credentials: false and --no-compile-autoload-bunfig", () => {
+  it("DOC-5 the guide holds persist-credentials: false and the locked build flag", () => {
     const section = sectionBody(readGuide(), HEADING_SECURITY);
     expect(section).not.toBeNull();
     const body = section as string;
-    expect(body).toContain("persist-credentials: false");
-    expect(body).toContain("--no-compile-autoload-bunfig");
     expectFacts(labeledValue(body, "Checkout credentials"), ["persist-credentials: false"]);
-    expectFacts(labeledValue(body, "Build flag"), ["--no-compile-autoload-bunfig"]);
+    expectFacts(labeledValue(body, "Build flag"), ["--locked", "Cargo.lock"]);
+    expect(readGuide()).not.toContain("--no-compile-autoload-bunfig");
   });
 
   it("DOC-5 the guide never claims that pull-request code does not execute", () => {
@@ -548,6 +574,7 @@ describe("CI/CD guide contract", () => {
     }
     expect(bracketLabels).toContain("Action reference");
     expect(bracketLabels).toContain("Cache key");
+    expect(bracketLabels).toContain("Binary cache key");
     expect(bracketLabels).toContain("Marker");
     expect(visibleProse(guide)).not.toMatch(/<[A-Za-z/!]/);
   });

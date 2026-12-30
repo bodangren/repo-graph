@@ -1,5 +1,9 @@
 # graphing-tools
 
+> **Deprecated (2026-12-28).** The Rust version of repo-graph is the only maintained version. The TypeScript version for
+> Bun is deprecated. It gets no updates. Use the Rust version in [`rust/`](../rust/README.md). This page describes the
+> old version only.
+
 Standalone knowledge graph builder for TypeScript codebases.
 
 Scans `.ts`/`.tsx` files via `ts-morph`, extracts structural entities (files, functions, classes, interfaces, imports), and stores them in an indexed SQLite database. Agents query `graph.db` with SQL for fast dependency analysis and code navigation.

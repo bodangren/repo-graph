@@ -659,6 +659,9 @@ fn is_word(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
 }
 
+/// A derived node: id, type, name, and lines.
+type Identity = (String, &'static str, String, Option<(u32, u32)>);
+
 impl Derived {
     fn add_schema(&mut self, source: &SourceText, name: &str, object: &ObjectExpression, lines: (u32, u32), exported: bool) {
         if !self.schemas.iter().any(|schema| schema.name == name) {
@@ -812,8 +815,8 @@ impl Derived {
         self.schemas.iter().map(|schema| schema.name.as_str())
     }
 
-    /// Ids of the derived field and route nodes with their type and name.
-    pub fn identities(&self, path: &str) -> Vec<(String, &'static str, String, Option<(u32, u32)>)> {
+    /// Ids of the derived field and route nodes with their type, name, and lines.
+    pub fn identities(&self, path: &str) -> Vec<Identity> {
         let fields = self.fields.iter().map(|field| (format!("field:{path}:{}", field.name), "field", field.name.clone(), Some(field.lines)));
         let routes = self.routes.iter().map(|route| (format!("route:{path}:{}:{}", route.method, route.path), "route", route.name.clone(), route.lines));
         fields.chain(routes).collect()

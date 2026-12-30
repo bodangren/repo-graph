@@ -1,0 +1,14 @@
+== command ==
+repo-graph update
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph update <db> [<file> ...] [--json]
+== command ==
+repo-graph update --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph update <db> [<file> ...] [--json]

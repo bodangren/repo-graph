@@ -1,0 +1,14 @@
+== command ==
+repo-graph diff graph.db zebra
+== exit ==
+2
+== stdout ==
+== stderr ==
+The git ref does not name a commit: zebra.
+== command ==
+repo-graph diff graph.db -
+== exit ==
+2
+== stdout ==
+== stderr ==
+The git ref is not valid: -. Use one revision, not a range.

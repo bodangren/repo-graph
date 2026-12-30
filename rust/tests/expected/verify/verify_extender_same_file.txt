@@ -1,0 +1,22 @@
+== command ==
+repo-graph verify graph.db UserProfile --new-sig 'interface UserProfile { id: string }'
+== exit ==
+0
+== stdout ==
+Verify: UserProfile  ./src/types.ts
+Change: breaking — Member id was removed or changed.
+
+Callers (1):
+  depth 1  AdminProfile  ./src/types.ts
+
+Uncovered direct callers and implementors (0):
+  (none)
+
+Uncovered transitive callers, possible impact, not in the verdict (0):
+  (none)
+
+Guards (0):
+  (none)
+
+Verdict: pass
+== stderr ==

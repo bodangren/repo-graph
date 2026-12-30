@@ -105,6 +105,17 @@ pub enum Command {
     InstallHooks { path: Option<String>, force: bool, json: bool },
 }
 
+/// Value of `--limit` or `--depth`. Any other value would silently change what a command lists.
+fn count(name: &str, value: &str) -> Result<f64> {
+    let number = js::to_number(value);
+    // JavaScript reads an empty value as 0.
+    if !value.trim().is_empty() && number >= 0.0 && number.fract() == 0.0 {
+        Ok(number)
+    } else {
+        fail(format!("Usage: {name} requires a whole number of 0 or more"))
+    }
+}
+
 fn parse_flags(args: &[String]) -> Result<Flags> {
     let mut flags = Flags::default();
     let mut rest = args.iter();
@@ -115,10 +126,20 @@ fn parse_flags(args: &[String]) -> Result<Flags> {
         };
         match arg.as_str() {
             "--json" | "-j" => flags.json = true,
-            "--limit" | "-l" => flags.limit = Some(js::to_number(&value("--limit", "a number")?)),
-            "--depth" | "-d" => flags.depth = Some(js::to_number(&value("--depth", "a number")?)),
-            "--config" => flags.config = Some(value("--config", "a path")?),
-            "--include" => flags.include.push(value("--include", "a glob pattern")?),
+            "--limit" | "-l" => flags.limit = Some(count("--limit", &value("--limit", "a number")?)?),
+            "--depth" | "-d" => flags.depth = Some(count("--depth", &value("--depth", "a number")?)?),
+            name @ ("--config" | "--include") => {
+                let what = if name == "--config" { "a path" } else { "a glob pattern" };
+                let Some(value) = rest.next().filter(|value| !value.is_empty() && !value.starts_with('-')) else {
+                    return fail(format!("Usage: {name} requires {what}"));
+                };
+                if name == "--config" {
+                    flags.config = Some(value.clone());
+                } else {
+                    flags.include.push(value.clone());
+                }
+            }
+            "--from-package" | "--to-package" | "--type" => return fail(format!("Usage: {arg} is written {arg}=value")),
             "--docs" => flags.docs = true,
             "--include-internal" => flags.include_internal = true,
             other => {
@@ -152,9 +173,9 @@ fn before_equals(arg: &str) -> &str {
     arg.split('=').next().unwrap_or(arg)
 }
 
-/// Value of a strict option; a missing value or another option is an error.
+/// Value of a strict option; a missing or empty value, or another option, is an error.
 fn strict_value(args: &[String], index: usize) -> Option<&String> {
-    args.get(index + 1).filter(|value| !value.starts_with('-'))
+    args.get(index + 1).filter(|value| !value.is_empty() && !value.starts_with('-'))
 }
 
 fn parse_export(args: &[String], usage: &str, with_title: bool) -> Result<ExportArgs> {
@@ -172,7 +193,7 @@ fn parse_export(args: &[String], usage: &str, with_title: bool) -> Result<Export
                 return error(format!("{flag} was given more than once"));
             }
             seen.push(flag);
-            let Some(value) = strict_value(args, index).filter(|value| !value.is_empty()) else {
+            let Some(value) = strict_value(args, index) else {
                 return error(format!("{flag} needs a value"));
             };
             index += 1;
@@ -394,9 +415,41 @@ fn parse_verify(args: &[String]) -> Result<VerifyArgs> {
     Ok(parsed)
 }
 
-/// Value after an option that may appear anywhere in the arguments.
-fn value_after(args: &[String], name: &str) -> Option<String> {
-    args.iter().position(|arg| arg == name).and_then(|index| args.get(index + 1)).cloned()
+/// Value of an option that is written `name value`, anywhere in the arguments. A command must not run without a value that
+/// the user meant to give.
+fn required_value(args: &[String], name: &str, what: &str) -> Result<Option<String>> {
+    let Some(index) = args.iter().position(|arg| arg == name) else { return Ok(None) };
+    match strict_value(args, index) {
+        Some(value) => Ok(Some(value.clone())),
+        None => fail(format!("Usage: {name} requires a {what}")),
+    }
+}
+
+/// The rule for `--name=value` in the commands without a strict parser: a command takes the form only for the options that
+/// its help writes that way, and `scan` for its two options. Such an argument is never skipped or read as a file name.
+fn check_assigned(command: &str, args: &[String]) -> Result<()> {
+    let taken: &[&str] = match command {
+        "scan" => &["--config", "--include"],
+        "search" => &["--type"],
+        "deps" | "callers" | "impact" => &["--from-package", "--to-package"],
+        // `help` accepts every argument.
+        "help" => return Ok(()),
+        _ => &[],
+    };
+    for arg in args {
+        let Some((name, value)) = arg.split_once('=') else { continue };
+        // A SQL comment starts like an option, but has a space before any `=`.
+        if !name.starts_with('-') || name.contains(char::is_whitespace) {
+            continue;
+        }
+        if !taken.contains(&name) {
+            return fail(format!("Usage: {command} does not take {name}=value; see repo-graph help {command}"));
+        }
+        if value.is_empty() {
+            return fail(format!("Usage: {name} requires a value"));
+        }
+    }
+    Ok(())
 }
 
 /// Parse the arguments that follow the program name.
@@ -419,7 +472,7 @@ pub fn parse(args: &[String]) -> Result<Command> {
         if flags.positional.len() < required { fail(format!("Usage: repo-graph {usage}")) } else { Ok(flags) }
     };
     let at = |flags: &Flags, index: usize| flags.positional[index].clone();
-    Ok(match name.as_str() {
+    let command = match name.as_str() {
         "init" => match rest.first() {
             Some(db) => Command::Init { db: db.clone() },
             None => return fail("Usage: repo-graph init <db>"),
@@ -491,7 +544,7 @@ pub fn parse(args: &[String]) -> Result<Command> {
                 .iter()
                 .enumerate()
                 .filter(|(index, arg)| {
-                    !matches!(arg.as_str(), "--stdin" | "--tests-only" | "--filter") && !(*index > 0 && rest[index - 1] == "--filter")
+                    !(matches!(arg.as_str(), "--stdin" | "--tests-only" | "--filter") || *index > 0 && rest[index - 1] == "--filter")
                 })
                 .map(|(_, arg)| arg.clone())
                 .collect();
@@ -501,7 +554,7 @@ pub fn parse(args: &[String]) -> Result<Command> {
                 files: flags.positional[1..].to_vec(),
                 stdin: has(&["--stdin"]),
                 tests_only: has(&["--tests-only"]),
-                filter: value_after(rest, "--filter"),
+                filter: required_value(rest, "--filter", "pattern")?,
                 flags,
             }
         }
@@ -514,21 +567,24 @@ pub fn parse(args: &[String]) -> Result<Command> {
             Command::Impact {
                 db: at(&flags, 0),
                 target: at(&flags, 1),
-                edge_type: value_after(rest, "--edge-type"),
+                edge_type: required_value(rest, "--edge-type", "type")?,
                 include_source: has(&["--include-source"]),
                 flags,
             }
         }
-        "verify" => Command::Verify(parse_verify(rest)?),
-        "benchmark" => Command::Benchmark(parse_benchmark(rest)?),
-        "diff" => Command::Diff(parse_diff(rest)?),
-        "export-dot" => Command::ExportDot(parse_export(rest, EXPORT_DOT_USAGE, false)?),
-        "export-html" => Command::ExportHtml(parse_export(rest, EXPORT_HTML_USAGE, true)?),
+        // These five have strict parsers, which refuse the form themselves.
+        "verify" => return Ok(Command::Verify(parse_verify(rest)?)),
+        "benchmark" => return Ok(Command::Benchmark(parse_benchmark(rest)?)),
+        "diff" => return Ok(Command::Diff(parse_diff(rest)?)),
+        "export-dot" => return Ok(Command::ExportDot(parse_export(rest, EXPORT_DOT_USAGE, false)?)),
+        "export-html" => return Ok(Command::ExportHtml(parse_export(rest, EXPORT_HTML_USAGE, true)?)),
         "help" => Command::Help(rest.first().cloned()),
         "config" => Command::Help(Some("config".into())),
-        "install-hooks" => Command::InstallHooks { path: value_after(rest, "--path"), force: has(&["--force"]), json },
+        "install-hooks" => Command::InstallHooks { path: required_value(rest, "--path", "path")?, force: has(&["--force"]), json },
         "version" if rest.is_empty() => Command::Version,
         "version" => return fail("Usage: repo-graph version"),
         other => return fail(format!("Unknown subcommand: {other}\nUsage: repo-graph <command> [options]")),
-    })
+    };
+    check_assigned(name, rest)?;
+    Ok(command)
 }

@@ -1,0 +1,28 @@
+== command ==
+repo-graph search graph.db profile --limit=1
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: search does not take --limit=value; see repo-graph help search
+== command ==
+repo-graph search graph.db profile --type function
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --type is written --type=value
+== command ==
+repo-graph search graph.db profile --type=
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --type requires a value
+== command ==
+repo-graph search graph.db profile --from-package=app --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: search does not take --from-package=value; see repo-graph help search

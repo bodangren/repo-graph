@@ -1,0 +1,25 @@
+== command ==
+repo-graph inspect graph.db main
+== exit ==
+0
+== stdout ==
+function:main (./packages/app/src/main.ts:5–13)
+Tags: ["exported"]
+Documentation: (no description)
+
+Outgoing edges (1):
+  calls → function:helper
+
+Incoming edges (1):
+  contains ← file:main.ts
+
+Unresolved edges (8):
+  calls → function:countSides
+  calls → function:formatDate
+  calls → function:formatTitle
+  calls → function:fromB
+  calls → function:logger.info
+  calls → function:logger.warn
+  calls → function:paint.red
+  calls → function:start
+== stderr ==

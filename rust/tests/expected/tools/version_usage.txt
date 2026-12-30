@@ -1,0 +1,7 @@
+== command ==
+repo-graph version --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph version

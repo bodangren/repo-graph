@@ -1,0 +1,7 @@
+== command ==
+repo-graph init
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph init <db>

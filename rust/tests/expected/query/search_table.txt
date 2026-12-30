@@ -1,0 +1,28 @@
+== command ==
+repo-graph search graph.db profile
+== exit ==
+0
+== stdout ==
+type      | name               | file_path                                                                                       | summary                             
+----------+--------------------+-------------------------------------------------------------------------------------------------+-------------------------------------
+param     | profile            | <ROOT>/src/profile.ts                 | NULL                                
+file      | profile.ts         | <ROOT>/src/profile.ts                 | NULL                                
+function  | ProfileCard        | <ROOT>/src/components/ProfileCard.tsx | NULL                                
+file      | ProfileCard.tsx    | <ROOT>/src/components/ProfileCard.tsx | NULL                                
+function  | describeProfile    | <ROOT>/src/profile.ts                 | Describe a profile in one line.     
+param     | name               | <ROOT>/src/components/ProfileCard.tsx | NULL                                
+function  | buildProfile       | <ROOT>/src/profile.ts                 | Build a profile from two name parts.
+param     | first              | <ROOT>/src/profile.ts                 | NULL                                
+param     | last               | <ROOT>/src/profile.ts                 | NULL                                
+param     | first              | <ROOT>/src/profile.ts                 | NULL                                
+param     | last               | <ROOT>/src/profile.ts                 | NULL                                
+function  | unusedHelper       | <ROOT>/src/profile.ts                 | NULL                                
+function  | greetGuest         | <ROOT>/src/profile.ts                 | NULL                                
+class     | ProfileService     | <ROOT>/src/service.ts                 | Summaries of guest profiles.        
+interface | AdminProfile       | <ROOT>/src/types.ts                   | Administrator profile fixture.      
+interface | UserProfile        | <ROOT>/src/types.ts                   | Base user profile fixture.          
+function  | ProfileCard        |                                                                                                 | NULL                                
+schema    | profiles           |                                                                                                 | NULL                                
+schema    | profileSchema      | <ROOT>/src/schema.ts                  | NULL                                
+field     | profileSchema.name | <ROOT>/src/schema.ts                  | NULL                                
+== stderr ==

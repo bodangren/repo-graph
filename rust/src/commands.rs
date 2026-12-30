@@ -49,7 +49,7 @@ const DOWNSTREAM_DEEP: &str = "
         AND (?3 IS NULL OR n.package_id = ?3)
         AND INSTR(' → ' || t.path || ' → ', ' → ' || e.target || ' → ') = 0
     )
-    SELECT type, name, file_path, edge_type, hops AS depth
+    SELECT type, name, file_path, edge_type, hops AS depth, id
     FROM traverse
     ORDER BY hops, name";
 
@@ -88,7 +88,7 @@ const UPSTREAM_DEEP: &str = "
         AND (?3 IS NULL OR nt.package_id = ?3)
         AND INSTR(' → ' || t.path || ' → ', ' → ' || e.source || ' → ') = 0
     )
-    SELECT type, name, file_path, edge_type, hops AS depth
+    SELECT type, name, file_path, edge_type, hops AS depth, id
     FROM traverse
     ORDER BY hops, name";
 
@@ -131,7 +131,7 @@ const CALLERS_DEEP: &str = "
         AND (?2 IS NULL OR n.package_id = ?2)
         AND (?3 IS NULL OR nt.package_id = ?3)
     )
-    SELECT type, name, file_path, edge_type, hops AS depth
+    SELECT type, name, file_path, edge_type, hops AS depth, id
     FROM traverse
     ORDER BY hops, name";
 
@@ -189,12 +189,17 @@ fn relations(db: &Connection, name: &str, flags: &Flags, direct: &str, deep: &st
     // A deep traversal can list far more rows than the limit shows, so the others are only counted.
     let kept = limit.map_or(usize::MAX, |limit| limit as usize);
     let (mut rows, mut total) = (Vec::new(), 0);
+    // A traversal reaches a node once for each route to it, and each route would print the same row.
+    let mut seen: FxHashSet<(String, String, i64)> = FxHashSet::default();
     let mut statement = db.prepare(if deep_limit.is_some() { deep } else { direct })?;
     let mut found = match deep_limit {
         Some(depth) => statement.query(params![node.id, from, to, depth])?,
         None => statement.query(params![node.id, from, to])?,
     };
     while let Some(row) = found.next()? {
+        if deep_limit.is_some() && !seen.insert((db::required(row, 5)?, db::required(row, 3)?, row.get(4)?)) {
+            continue;
+        }
         total += 1;
         if total <= kept {
             rows.push(relation(row)?);
@@ -420,7 +425,6 @@ pub fn files(db: &Connection, pattern: Option<&str>, flags: &Flags) -> Result<St
         .map(|pattern| format!("%{}%", pattern.replace('%', "\\%").replace('_', "\\_")));
     let filter = if like.is_some() { "AND n.file_path LIKE ? ESCAPE '\\'" } else { "" };
     let limit = flags.limit.filter(|limit| *limit > 0.0);
-    // A fractional limit reaches SQLite, which rejects it.
     let limit_clause = limit.map(|limit| format!("LIMIT {}", js::number_to_string(limit + 1.0))).unwrap_or_default();
     let sql = format!(
         "SELECT n.name, n.file_path,

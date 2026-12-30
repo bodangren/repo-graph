@@ -1,0 +1,290 @@
+== command ==
+repo-graph scan . graph.db
+== exit ==
+0
+== stdout ==
+== stderr ==
+Stage project_discovery: <MS>; <MEM>
+Stage project_discovery: <MS>; <MEM>
+Stage primary_extraction [1/1]: <MS>; <MEM>
+Stage schema_pass [1/1]: <MS>; <MEM>
+Stage framework_pass [1/1]: <MS>; <MEM>
+Stage string_literal_pass [1/1]: <MS>; <MEM>
+Stage param_flow_pass [1/1]: <MS>; <MEM>
+Stage route_pass [1/1]: <MS>; <MEM>
+Batch 1/1: 7 files from <ROOT>/tsconfig.json in <MS>; <MEM>
+Stage call_resolution: <MS>; <MEM>
+Stage deduplication: <MS>; <MEM>
+Scanned 1 TypeScript configurations with at most 1 active Project
+Stage persistence: <MS>; <MEM>
+Scanned 51 nodes, 55 edges in <MS>
+== schema ==
+index | idx_edges_source | CREATE INDEX idx_edges_source        ON edges(source)
+index | idx_edges_source_target | CREATE INDEX idx_edges_source_target ON edges(source, target)
+index | idx_edges_source_type | CREATE INDEX idx_edges_source_type ON edges(source, type)
+index | idx_edges_target | CREATE INDEX idx_edges_target        ON edges(target)
+index | idx_edges_target_type | CREATE INDEX idx_edges_target_type ON edges(target, type)
+index | idx_edges_type | CREATE INDEX idx_edges_type ON edges(type)
+index | idx_files_modified_at | CREATE INDEX idx_files_modified_at ON files(modified_at)
+index | idx_files_path | CREATE INDEX idx_files_path ON files(path)
+index | idx_nodes_file_path | CREATE INDEX idx_nodes_file_path     ON nodes(file_path)
+index | idx_nodes_layer_id | CREATE INDEX idx_nodes_layer_id      ON nodes(layer_id)
+index | idx_nodes_name | CREATE INDEX idx_nodes_name          ON nodes(name)
+index | idx_nodes_type | CREATE INDEX idx_nodes_type          ON nodes(type)
+index | idx_reach_source_depth | CREATE INDEX idx_reach_source_depth ON reach(source, depth)
+index | idx_reach_target_depth | CREATE INDEX idx_reach_target_depth ON reach(target, depth)
+index | sqlite_autoindex_files_1 | NULL
+index | sqlite_autoindex_layers_1 | NULL
+index | sqlite_autoindex_meta_1 | NULL
+index | sqlite_autoindex_nodes_1 | NULL
+index | sqlite_autoindex_reach_1 | NULL
+table | edges | CREATE TABLE edges (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      source TEXT NOT NULL,\n      target TEXT NOT NULL,\n      type TEXT NOT NULL,\n      direction TEXT NOT NULL,\n      weight REAL DEFAULT 0.5,\n      metadata TEXT\n    )
+table | files | CREATE TABLE files (\n    path TEXT PRIMARY KEY,\n    content_hash TEXT NOT NULL,\n    size INTEGER NOT NULL,\n    modified_at INTEGER NOT NULL,\n    indexed_at INTEGER NOT NULL,\n    node_count INTEGER NOT NULL DEFAULT 0,\n    errors TEXT\n  )
+table | layers | CREATE TABLE layers (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      description TEXT,\n      node_ids TEXT\n    )
+table | meta | CREATE TABLE meta (\n      key TEXT PRIMARY KEY,\n      value TEXT\n    , schema_version TEXT, commit_sha TEXT)
+table | nodes | CREATE TABLE nodes (\n      id TEXT PRIMARY KEY,\n      type TEXT NOT NULL,\n      name TEXT NOT NULL,\n      file_path TEXT NOT NULL,\n      line_start INTEGER,\n      line_end INTEGER,\n      summary TEXT,\n      documentation TEXT,\n      tags TEXT,\n      complexity TEXT,\n      language_notes TEXT,\n      layer_id TEXT,\n      package_id TEXT\n    )
+table | nodes_fts | CREATE VIRTUAL TABLE nodes_fts USING fts5(\n    id,\n    name,\n    file_path,\n    summary,\n    documentation,\n    tags,\n    content='nodes',\n    content_rowid='rowid'\n  )
+table | nodes_fts_config | CREATE TABLE 'nodes_fts_config'(k PRIMARY KEY, v) WITHOUT ROWID
+table | nodes_fts_data | CREATE TABLE 'nodes_fts_data'(id INTEGER PRIMARY KEY, block BLOB)
+table | nodes_fts_docsize | CREATE TABLE 'nodes_fts_docsize'(id INTEGER PRIMARY KEY, sz BLOB)
+table | nodes_fts_idx | CREATE TABLE 'nodes_fts_idx'(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID
+table | reach | CREATE TABLE reach (\n    source TEXT NOT NULL,\n    target TEXT NOT NULL,\n    depth INTEGER NOT NULL CHECK (depth BETWEEN 1 AND 3),\n    extra_paths TEXT,\n    PRIMARY KEY (source, target)\n  )
+table | sqlite_sequence | CREATE TABLE sqlite_sequence(name,seq)
+table | tour_steps | CREATE TABLE tour_steps (\n      order_index INTEGER PRIMARY KEY,\n      title TEXT NOT NULL,\n      description TEXT,\n      node_ids TEXT\n    )
+== table edges ==
+source | target | type | direction | weight | metadata
+file:<ROOT>/.env.example | env:DATABASE_URL | provides | forward | 1.0 | {"file":"<ROOT>/.env.example","line":1}
+file:<ROOT>/.env.example | env:UNUSED_FLAG | provides | forward | 1.0 | {"file":"<ROOT>/.env.example","line":2}
+file:<ROOT>/src/app/api/allowed/route.ts | function:<ROOT>/src/app/api/allowed/route.ts:GET | contains | forward | 1.0 | NULL
+file:<ROOT>/src/app/api/allowed/route.ts | route:<ROOT>/src/app/api/allowed/route.ts:GET:/api/allowed | contains | forward | 1.0 | NULL
+file:<ROOT>/src/app/api/orphan/route.ts | function:<ROOT>/src/app/api/orphan/route.ts:GET | contains | forward | 1.0 | NULL
+file:<ROOT>/src/app/api/orphan/route.ts | route:<ROOT>/src/app/api/orphan/route.ts:GET:/api/orphan | contains | forward | 1.0 | NULL
+file:<ROOT>/src/app/api/users/[id]/route.ts | function:<ROOT>/src/app/api/users/[id]/route.ts:GET | contains | forward | 1.0 | NULL
+file:<ROOT>/src/app/api/users/[id]/route.ts | route:<ROOT>/src/app/api/users/[id]/route.ts:GET:/api/users/:id | contains | forward | 1.0 | NULL
+file:<ROOT>/src/app/api/users/route.ts | function:<ROOT>/src/app/api/users/route.ts:GET | contains | forward | 1.0 | NULL
+file:<ROOT>/src/app/api/users/route.ts | function:<ROOT>/src/app/api/users/route.ts:POST | contains | forward | 1.0 | NULL
+file:<ROOT>/src/app/api/users/route.ts | route:<ROOT>/src/app/api/users/route.ts:GET:/api/users | contains | forward | 1.0 | NULL
+file:<ROOT>/src/app/api/users/route.ts | route:<ROOT>/src/app/api/users/route.ts:POST:/api/users | contains | forward | 1.0 | NULL
+file:<ROOT>/src/app/practice/page.tsx | file:<ROOT>/src/client.ts | imports | forward | 1.0 | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"../../client","targetPath":"<ROOT>/src/client.ts"}
+file:<ROOT>/src/app/practice/page.tsx | function:<ROOT>/src/app/practice/page.tsx:PracticePage | contains | forward | 1.0 | NULL
+file:<ROOT>/src/app/practice/page.tsx | route:<ROOT>/src/app/practice/page.tsx:GET:/practice | contains | forward | 1.0 | NULL
+file:<ROOT>/src/client.ts | function:<ROOT>/src/client.ts:loadDynamic | contains | forward | 1.0 | NULL
+file:<ROOT>/src/client.ts | function:<ROOT>/src/client.ts:loadMissing | contains | forward | 1.0 | NULL
+file:<ROOT>/src/client.ts | function:<ROOT>/src/client.ts:loadUser | contains | forward | 1.0 | NULL
+file:<ROOT>/src/client.ts | function:<ROOT>/src/client.ts:loadUsers | contains | forward | 1.0 | NULL
+file:<ROOT>/src/client.ts | function:<ROOT>/src/client.ts:saveUser | contains | forward | 1.0 | NULL
+file:<ROOT>/src/env.ts | function:<ROOT>/src/env.ts:readSettings | contains | forward | 1.0 | NULL
+file:<ROOT>/turbo.json | env:DATABASE_URL | provides | forward | 1.0 | {"file":"<ROOT>/turbo.json","line":1}
+function:<ROOT>/src/app/api/allowed/route.ts:GET | unresolved-call:<ROOT>/src/app/api/allowed/route.ts:39 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"Response.json"}
+function:<ROOT>/src/app/api/orphan/route.ts:GET | unresolved-call:<ROOT>/src/app/api/orphan/route.ts:39 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"Response.json"}
+function:<ROOT>/src/app/api/users/[id]/route.ts:GET | unresolved-call:<ROOT>/src/app/api/users/[id]/route.ts:39 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"Response.json"}
+function:<ROOT>/src/app/api/users/route.ts:GET | unresolved-call:<ROOT>/src/app/api/users/route.ts:39 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"Response.json"}
+function:<ROOT>/src/app/api/users/route.ts:POST | unresolved-call:<ROOT>/src/app/api/users/route.ts:117 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"Response.json"}
+function:<ROOT>/src/app/api/users/route.ts:POST | unresolved-call:<ROOT>/src/app/api/users/route.ts:137 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"request.json"}
+function:<ROOT>/src/app/practice/page.tsx:PracticePage | function:<ROOT>/src/client.ts:loadUser | calls | forward | 1.0 | {"resolution":"resolved","expression":"loadUser"}
+function:<ROOT>/src/app/practice/page.tsx:PracticePage | function:<ROOT>/src/client.ts:loadUsers | calls | forward | 1.0 | {"resolution":"resolved","expression":"loadUsers"}
+function:<ROOT>/src/app/practice/page.tsx:PracticePage | function:<ROOT>/src/client.ts:saveUser | calls | forward | 1.0 | {"resolution":"resolved","expression":"saveUser"}
+function:<ROOT>/src/client.ts:loadDynamic | function:*:fetch | calls | forward | 1.0 | NULL
+function:<ROOT>/src/client.ts:loadDynamic | unresolved-call:<ROOT>/src/client.ts:361 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"fetch"}
+function:<ROOT>/src/client.ts:loadMissing | function:*:fetch | calls | forward | 1.0 | {"string_literal":"/api/missing?page=1"}
+function:<ROOT>/src/client.ts:loadMissing | http:GET /api/missing | consumes | forward | 1.0 | {"file":"<ROOT>/src/client.ts","line":14}
+function:<ROOT>/src/client.ts:loadMissing | unresolved-call:<ROOT>/src/client.ts:276 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"fetch"}
+function:<ROOT>/src/client.ts:loadUser | function:*:fetch | calls | forward | 1.0 | NULL
+function:<ROOT>/src/client.ts:loadUser | http:GET /api/users/{} | consumes | forward | 1.0 | {"file":"<ROOT>/src/client.ts","line":6}
+function:<ROOT>/src/client.ts:loadUser | unresolved-call:<ROOT>/src/client.ts:111 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"fetch"}
+function:<ROOT>/src/client.ts:loadUsers | function:*:fetch | calls | forward | 1.0 | {"string_literal":"/api/users"}
+function:<ROOT>/src/client.ts:loadUsers | http:GET /api/users | consumes | forward | 1.0 | {"file":"<ROOT>/src/client.ts","line":2}
+function:<ROOT>/src/client.ts:loadUsers | unresolved-call:<ROOT>/src/client.ts:39 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"fetch"}
+function:<ROOT>/src/client.ts:saveUser | function:*:fetch | calls | forward | 1.0 | {"string_literal":"/api/users"}
+function:<ROOT>/src/client.ts:saveUser | http:POST /api/users | consumes | forward | 1.0 | {"file":"<ROOT>/src/client.ts","line":10}
+function:<ROOT>/src/client.ts:saveUser | unresolved-call:<ROOT>/src/client.ts:179 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"fetch"}
+function:<ROOT>/src/env.ts:readSettings | env:DATABASE_URL | consumes | forward | 1.0 | {"file":"<ROOT>/src/env.ts","line":3}
+function:<ROOT>/src/env.ts:readSettings | env:MISSING_SECRET | consumes | forward | 1.0 | {"file":"<ROOT>/src/env.ts","line":4}
+param:<ROOT>/src/app/api/users/route.ts:POST:request | function:<ROOT>/src/app/api/users/route.ts:POST | param_flow | forward | 1.0 | NULL
+param:<ROOT>/src/client.ts:loadDynamic:url | function:<ROOT>/src/client.ts:loadDynamic | param_flow | forward | 1.0 | NULL
+param:<ROOT>/src/client.ts:loadUser:id | function:<ROOT>/src/client.ts:loadUser | param_flow | forward | 1.0 | NULL
+route:<ROOT>/src/app/api/allowed/route.ts:GET:/api/allowed | http:GET /api/allowed | provides | forward | 1.0 | {"file":"<ROOT>/src/app/api/allowed/route.ts","line":1}
+route:<ROOT>/src/app/api/orphan/route.ts:GET:/api/orphan | http:GET /api/orphan | provides | forward | 1.0 | {"file":"<ROOT>/src/app/api/orphan/route.ts","line":1}
+route:<ROOT>/src/app/api/users/[id]/route.ts:GET:/api/users/:id | http:GET /api/users/{} | provides | forward | 1.0 | {"file":"<ROOT>/src/app/api/users/[id]/route.ts","line":1}
+route:<ROOT>/src/app/api/users/route.ts:GET:/api/users | http:GET /api/users | provides | forward | 1.0 | {"file":"<ROOT>/src/app/api/users/route.ts","line":1}
+route:<ROOT>/src/app/api/users/route.ts:POST:/api/users | http:POST /api/users | provides | forward | 1.0 | {"file":"<ROOT>/src/app/api/users/route.ts","line":5}
+== table files ==
+path | content_hash | size | modified_at | indexed_at | node_count | errors
+<ROOT>/src/app/api/allowed/route.ts | sha256:cd7875a05b7c577ad8aa10db3ba78ef33d28e88c8e47adcad2ced3f3aff5175d | 60 | <TIME> | <TIME> | 3 | NULL
+<ROOT>/src/app/api/orphan/route.ts | sha256:cd7875a05b7c577ad8aa10db3ba78ef33d28e88c8e47adcad2ced3f3aff5175d | 60 | <TIME> | <TIME> | 3 | NULL
+<ROOT>/src/app/api/users/[id]/route.ts | sha256:cd7875a05b7c577ad8aa10db3ba78ef33d28e88c8e47adcad2ced3f3aff5175d | 60 | <TIME> | <TIME> | 3 | NULL
+<ROOT>/src/app/api/users/route.ts | sha256:7e0cfada67ed3f3481dc716d06b2f319425cf64d5b1acb0abaf23a708329c87e | 156 | <TIME> | <TIME> | 6 | NULL
+<ROOT>/src/app/practice/page.tsx | sha256:b3652c714e4c0c202cc64ae63f5e71bc55eee1ad685a4e7deab6cbea42f2f594 | 204 | <TIME> | <TIME> | 3 | NULL
+<ROOT>/src/client.ts | sha256:1d7d001c14712a6d2257f0f65774e8f44ead0f2e3ec8ce90257476f6b1f7c1b4 | 375 | <TIME> | <TIME> | 8 | NULL
+<ROOT>/src/env.ts | sha256:91bc0b7ca9b05c46e45a5811c053f7e1e203ee9a1811f730de39a8e71af08521 | 131 | <TIME> | <TIME> | 2 | NULL
+== table layers ==
+id | name | description | node_ids
+== table meta ==
+key | value | schema_version | commit_sha
+contract_layer_initialized | 1 | NULL | NULL
+contract_unresolved | {"<ROOT>/src/client.ts":1} | NULL | NULL
+graph | {"schemaVersion":"2.0.0","commitSha":null,"lastIndexedAt":<TIME>} | NULL | NULL
+project_root | <ROOT> | NULL | NULL
+reach_state | {"format":"2","reachRows":33,"depthSum":43,"nodes":51,"unsafe":false} | NULL | NULL
+== table nodes ==
+id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | language_notes | layer_id | package_id
+env:DATABASE_URL | contract | env:DATABASE_URL |  | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+env:MISSING_SECRET | contract | env:MISSING_SECRET |  | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+env:UNUSED_FLAG | contract | env:UNUSED_FLAG |  | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+file:<ROOT>/.env.example | file | .env.example | <ROOT>/.env.example | 1 | 3 | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+file:<ROOT>/src/app/api/allowed/route.ts | file | route.ts | <ROOT>/src/app/api/allowed/route.ts | 1 | 4 | NULL | NULL | NULL | NULL | NULL | NULL | project
+file:<ROOT>/src/app/api/orphan/route.ts | file | route.ts | <ROOT>/src/app/api/orphan/route.ts | 1 | 4 | NULL | NULL | NULL | NULL | NULL | NULL | project
+file:<ROOT>/src/app/api/users/[id]/route.ts | file | route.ts | <ROOT>/src/app/api/users/[id]/route.ts | 1 | 4 | NULL | NULL | NULL | NULL | NULL | NULL | project
+file:<ROOT>/src/app/api/users/route.ts | file | route.ts | <ROOT>/src/app/api/users/route.ts | 1 | 8 | NULL | NULL | NULL | NULL | NULL | NULL | project
+file:<ROOT>/src/app/practice/page.tsx | file | page.tsx | <ROOT>/src/app/practice/page.tsx | 1 | 11 | NULL | NULL | NULL | NULL | NULL | NULL | project
+file:<ROOT>/src/client.ts | file | client.ts | <ROOT>/src/client.ts | 1 | 20 | NULL | NULL | NULL | NULL | NULL | NULL | project
+file:<ROOT>/src/env.ts | file | env.ts | <ROOT>/src/env.ts | 1 | 7 | NULL | NULL | NULL | NULL | NULL | NULL | project
+file:<ROOT>/turbo.json | file | turbo.json | <ROOT>/turbo.json | 1 | 2 | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+function:*:fetch | function | fetch |  | NULL | NULL | NULL | NULL | ["unresolved"] | NULL | NULL | NULL | NULL
+function:<ROOT>/src/app/api/allowed/route.ts:GET | function | GET | <ROOT>/src/app/api/allowed/route.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | project
+function:<ROOT>/src/app/api/orphan/route.ts:GET | function | GET | <ROOT>/src/app/api/orphan/route.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | project
+function:<ROOT>/src/app/api/users/[id]/route.ts:GET | function | GET | <ROOT>/src/app/api/users/[id]/route.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | project
+function:<ROOT>/src/app/api/users/route.ts:GET | function | GET | <ROOT>/src/app/api/users/route.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | project
+function:<ROOT>/src/app/api/users/route.ts:POST | function | POST | <ROOT>/src/app/api/users/route.ts | 5 | 7 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | project
+function:<ROOT>/src/app/practice/page.tsx:PracticePage | function | PracticePage | <ROOT>/src/app/practice/page.tsx | 5 | 10 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | project
+function:<ROOT>/src/client.ts:loadDynamic | function | loadDynamic | <ROOT>/src/client.ts | 17 | 19 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | project
+function:<ROOT>/src/client.ts:loadMissing | function | loadMissing | <ROOT>/src/client.ts | 13 | 15 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | project
+function:<ROOT>/src/client.ts:loadUser | function | loadUser | <ROOT>/src/client.ts | 5 | 7 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | project
+function:<ROOT>/src/client.ts:loadUsers | function | loadUsers | <ROOT>/src/client.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | project
+function:<ROOT>/src/client.ts:saveUser | function | saveUser | <ROOT>/src/client.ts | 9 | 11 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | project
+function:<ROOT>/src/env.ts:readSettings | function | readSettings | <ROOT>/src/env.ts | 1 | 6 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | project
+http:GET /api/allowed | contract | http:GET /api/allowed |  | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+http:GET /api/missing | contract | http:GET /api/missing |  | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+http:GET /api/orphan | contract | http:GET /api/orphan |  | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+http:GET /api/users | contract | http:GET /api/users |  | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+http:GET /api/users/{} | contract | http:GET /api/users/{} |  | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+http:POST /api/users | contract | http:POST /api/users |  | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+param:<ROOT>/src/app/api/users/route.ts:POST:request | param | request | <ROOT>/src/app/api/users/route.ts | 5 | 5 | NULL | NULL | NULL | NULL | NULL | NULL | project
+param:<ROOT>/src/client.ts:loadDynamic:url | param | url | <ROOT>/src/client.ts | 17 | 17 | NULL | NULL | NULL | NULL | NULL | NULL | project
+param:<ROOT>/src/client.ts:loadUser:id | param | id | <ROOT>/src/client.ts | 5 | 5 | NULL | NULL | NULL | NULL | NULL | NULL | project
+route:<ROOT>/src/app/api/allowed/route.ts:GET:/api/allowed | route | GET /api/allowed | <ROOT>/src/app/api/allowed/route.ts | 1 | 3 | NULL | NULL | NULL | NULL | NULL | NULL | project
+route:<ROOT>/src/app/api/orphan/route.ts:GET:/api/orphan | route | GET /api/orphan | <ROOT>/src/app/api/orphan/route.ts | 1 | 3 | NULL | NULL | NULL | NULL | NULL | NULL | project
+route:<ROOT>/src/app/api/users/[id]/route.ts:GET:/api/users/:id | route | GET /api/users/:id | <ROOT>/src/app/api/users/[id]/route.ts | 1 | 3 | NULL | NULL | ["param:id"] | NULL | NULL | NULL | project
+route:<ROOT>/src/app/api/users/route.ts:GET:/api/users | route | GET /api/users | <ROOT>/src/app/api/users/route.ts | 1 | 3 | NULL | NULL | NULL | NULL | NULL | NULL | project
+route:<ROOT>/src/app/api/users/route.ts:POST:/api/users | route | POST /api/users | <ROOT>/src/app/api/users/route.ts | 5 | 7 | NULL | NULL | NULL | NULL | NULL | NULL | project
+route:<ROOT>/src/app/practice/page.tsx:GET:/practice | route | GET /practice | <ROOT>/src/app/practice/page.tsx | NULL | NULL | NULL | NULL | ["mode:practice"] | NULL | NULL | NULL | project
+unresolved-call:<ROOT>/src/app/api/allowed/route.ts:39 | function | Response.json |  | 2 | 2 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
+unresolved-call:<ROOT>/src/app/api/orphan/route.ts:39 | function | Response.json |  | 2 | 2 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
+unresolved-call:<ROOT>/src/app/api/users/[id]/route.ts:39 | function | Response.json |  | 2 | 2 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
+unresolved-call:<ROOT>/src/app/api/users/route.ts:117 | function | Response.json |  | 6 | 6 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
+unresolved-call:<ROOT>/src/app/api/users/route.ts:137 | function | request.json |  | 6 | 6 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
+unresolved-call:<ROOT>/src/app/api/users/route.ts:39 | function | Response.json |  | 2 | 2 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
+unresolved-call:<ROOT>/src/client.ts:111 | function | fetch |  | 6 | 6 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
+unresolved-call:<ROOT>/src/client.ts:179 | function | fetch |  | 10 | 10 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
+unresolved-call:<ROOT>/src/client.ts:276 | function | fetch |  | 14 | 14 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
+unresolved-call:<ROOT>/src/client.ts:361 | function | fetch |  | 18 | 18 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
+unresolved-call:<ROOT>/src/client.ts:39 | function | fetch |  | 2 | 2 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
+== table nodes_fts ==
+id | name | file_path | summary | documentation | tags
+env:DATABASE_URL | env:DATABASE_URL |  | NULL | NULL | NULL
+env:MISSING_SECRET | env:MISSING_SECRET |  | NULL | NULL | NULL
+env:UNUSED_FLAG | env:UNUSED_FLAG |  | NULL | NULL | NULL
+file:<ROOT>/.env.example | .env.example | <ROOT>/.env.example | NULL | NULL | NULL
+file:<ROOT>/src/app/api/allowed/route.ts | route.ts | <ROOT>/src/app/api/allowed/route.ts | NULL | NULL | NULL
+file:<ROOT>/src/app/api/orphan/route.ts | route.ts | <ROOT>/src/app/api/orphan/route.ts | NULL | NULL | NULL
+file:<ROOT>/src/app/api/users/[id]/route.ts | route.ts | <ROOT>/src/app/api/users/[id]/route.ts | NULL | NULL | NULL
+file:<ROOT>/src/app/api/users/route.ts | route.ts | <ROOT>/src/app/api/users/route.ts | NULL | NULL | NULL
+file:<ROOT>/src/app/practice/page.tsx | page.tsx | <ROOT>/src/app/practice/page.tsx | NULL | NULL | NULL
+file:<ROOT>/src/client.ts | client.ts | <ROOT>/src/client.ts | NULL | NULL | NULL
+file:<ROOT>/src/env.ts | env.ts | <ROOT>/src/env.ts | NULL | NULL | NULL
+file:<ROOT>/turbo.json | turbo.json | <ROOT>/turbo.json | NULL | NULL | NULL
+function:*:fetch | fetch |  | NULL | NULL | ["unresolved"]
+function:<ROOT>/src/app/api/allowed/route.ts:GET | GET | <ROOT>/src/app/api/allowed/route.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
+function:<ROOT>/src/app/api/orphan/route.ts:GET | GET | <ROOT>/src/app/api/orphan/route.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
+function:<ROOT>/src/app/api/users/[id]/route.ts:GET | GET | <ROOT>/src/app/api/users/[id]/route.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
+function:<ROOT>/src/app/api/users/route.ts:GET | GET | <ROOT>/src/app/api/users/route.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
+function:<ROOT>/src/app/api/users/route.ts:POST | POST | <ROOT>/src/app/api/users/route.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
+function:<ROOT>/src/app/practice/page.tsx:PracticePage | PracticePage | <ROOT>/src/app/practice/page.tsx | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
+function:<ROOT>/src/client.ts:loadDynamic | loadDynamic | <ROOT>/src/client.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
+function:<ROOT>/src/client.ts:loadMissing | loadMissing | <ROOT>/src/client.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
+function:<ROOT>/src/client.ts:loadUser | loadUser | <ROOT>/src/client.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
+function:<ROOT>/src/client.ts:loadUsers | loadUsers | <ROOT>/src/client.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
+function:<ROOT>/src/client.ts:saveUser | saveUser | <ROOT>/src/client.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
+function:<ROOT>/src/env.ts:readSettings | readSettings | <ROOT>/src/env.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
+http:GET /api/allowed | http:GET /api/allowed |  | NULL | NULL | NULL
+http:GET /api/missing | http:GET /api/missing |  | NULL | NULL | NULL
+http:GET /api/orphan | http:GET /api/orphan |  | NULL | NULL | NULL
+http:GET /api/users | http:GET /api/users |  | NULL | NULL | NULL
+http:GET /api/users/{} | http:GET /api/users/{} |  | NULL | NULL | NULL
+http:POST /api/users | http:POST /api/users |  | NULL | NULL | NULL
+param:<ROOT>/src/app/api/users/route.ts:POST:request | request | <ROOT>/src/app/api/users/route.ts | NULL | NULL | NULL
+param:<ROOT>/src/client.ts:loadDynamic:url | url | <ROOT>/src/client.ts | NULL | NULL | NULL
+param:<ROOT>/src/client.ts:loadUser:id | id | <ROOT>/src/client.ts | NULL | NULL | NULL
+route:<ROOT>/src/app/api/allowed/route.ts:GET:/api/allowed | GET /api/allowed | <ROOT>/src/app/api/allowed/route.ts | NULL | NULL | NULL
+route:<ROOT>/src/app/api/orphan/route.ts:GET:/api/orphan | GET /api/orphan | <ROOT>/src/app/api/orphan/route.ts | NULL | NULL | NULL
+route:<ROOT>/src/app/api/users/[id]/route.ts:GET:/api/users/:id | GET /api/users/:id | <ROOT>/src/app/api/users/[id]/route.ts | NULL | NULL | ["param:id"]
+route:<ROOT>/src/app/api/users/route.ts:GET:/api/users | GET /api/users | <ROOT>/src/app/api/users/route.ts | NULL | NULL | NULL
+route:<ROOT>/src/app/api/users/route.ts:POST:/api/users | POST /api/users | <ROOT>/src/app/api/users/route.ts | NULL | NULL | NULL
+route:<ROOT>/src/app/practice/page.tsx:GET:/practice | GET /practice | <ROOT>/src/app/practice/page.tsx | NULL | NULL | ["mode:practice"]
+unresolved-call:<ROOT>/src/app/api/allowed/route.ts:39 | Response.json |  | NULL | NULL | ["unresolved","dynamic"]
+unresolved-call:<ROOT>/src/app/api/orphan/route.ts:39 | Response.json |  | NULL | NULL | ["unresolved","dynamic"]
+unresolved-call:<ROOT>/src/app/api/users/[id]/route.ts:39 | Response.json |  | NULL | NULL | ["unresolved","dynamic"]
+unresolved-call:<ROOT>/src/app/api/users/route.ts:117 | Response.json |  | NULL | NULL | ["unresolved","dynamic"]
+unresolved-call:<ROOT>/src/app/api/users/route.ts:137 | request.json |  | NULL | NULL | ["unresolved","dynamic"]
+unresolved-call:<ROOT>/src/app/api/users/route.ts:39 | Response.json |  | NULL | NULL | ["unresolved","dynamic"]
+unresolved-call:<ROOT>/src/client.ts:111 | fetch |  | NULL | NULL | ["unresolved","dynamic"]
+unresolved-call:<ROOT>/src/client.ts:179 | fetch |  | NULL | NULL | ["unresolved","dynamic"]
+unresolved-call:<ROOT>/src/client.ts:276 | fetch |  | NULL | NULL | ["unresolved","dynamic"]
+unresolved-call:<ROOT>/src/client.ts:361 | fetch |  | NULL | NULL | ["unresolved","dynamic"]
+unresolved-call:<ROOT>/src/client.ts:39 | fetch |  | NULL | NULL | ["unresolved","dynamic"]
+== table reach ==
+source | target | depth | extra_paths
+file:<ROOT>/src/app/practice/page.tsx | file:<ROOT>/src/client.ts | 1 | NULL
+function:<ROOT>/src/app/api/allowed/route.ts:GET | unresolved-call:<ROOT>/src/app/api/allowed/route.ts:39 | 1 | NULL
+function:<ROOT>/src/app/api/orphan/route.ts:GET | unresolved-call:<ROOT>/src/app/api/orphan/route.ts:39 | 1 | NULL
+function:<ROOT>/src/app/api/users/[id]/route.ts:GET | unresolved-call:<ROOT>/src/app/api/users/[id]/route.ts:39 | 1 | NULL
+function:<ROOT>/src/app/api/users/route.ts:GET | unresolved-call:<ROOT>/src/app/api/users/route.ts:39 | 1 | NULL
+function:<ROOT>/src/app/api/users/route.ts:POST | unresolved-call:<ROOT>/src/app/api/users/route.ts:117 | 1 | NULL
+function:<ROOT>/src/app/api/users/route.ts:POST | unresolved-call:<ROOT>/src/app/api/users/route.ts:137 | 1 | NULL
+function:<ROOT>/src/app/practice/page.tsx:PracticePage | function:*:fetch | 2 | ["function:<ROOT>/src/client.ts:loadUser","function:<ROOT>/src/client.ts:loadUsers","function:<ROOT>/src/client.ts:saveUser"]
+function:<ROOT>/src/app/practice/page.tsx:PracticePage | function:<ROOT>/src/client.ts:loadUser | 1 | NULL
+function:<ROOT>/src/app/practice/page.tsx:PracticePage | function:<ROOT>/src/client.ts:loadUsers | 1 | NULL
+function:<ROOT>/src/app/practice/page.tsx:PracticePage | function:<ROOT>/src/client.ts:saveUser | 1 | NULL
+function:<ROOT>/src/app/practice/page.tsx:PracticePage | unresolved-call:<ROOT>/src/client.ts:111 | 2 | NULL
+function:<ROOT>/src/app/practice/page.tsx:PracticePage | unresolved-call:<ROOT>/src/client.ts:179 | 2 | NULL
+function:<ROOT>/src/app/practice/page.tsx:PracticePage | unresolved-call:<ROOT>/src/client.ts:39 | 2 | NULL
+function:<ROOT>/src/client.ts:loadDynamic | function:*:fetch | 1 | NULL
+function:<ROOT>/src/client.ts:loadDynamic | unresolved-call:<ROOT>/src/client.ts:361 | 1 | NULL
+function:<ROOT>/src/client.ts:loadMissing | function:*:fetch | 1 | NULL
+function:<ROOT>/src/client.ts:loadMissing | unresolved-call:<ROOT>/src/client.ts:276 | 1 | NULL
+function:<ROOT>/src/client.ts:loadUser | function:*:fetch | 1 | NULL
+function:<ROOT>/src/client.ts:loadUser | unresolved-call:<ROOT>/src/client.ts:111 | 1 | NULL
+function:<ROOT>/src/client.ts:loadUsers | function:*:fetch | 1 | NULL
+function:<ROOT>/src/client.ts:loadUsers | unresolved-call:<ROOT>/src/client.ts:39 | 1 | NULL
+function:<ROOT>/src/client.ts:saveUser | function:*:fetch | 1 | NULL
+function:<ROOT>/src/client.ts:saveUser | unresolved-call:<ROOT>/src/client.ts:179 | 1 | NULL
+param:<ROOT>/src/app/api/users/route.ts:POST:request | function:<ROOT>/src/app/api/users/route.ts:POST | 1 | NULL
+param:<ROOT>/src/app/api/users/route.ts:POST:request | unresolved-call:<ROOT>/src/app/api/users/route.ts:117 | 2 | NULL
+param:<ROOT>/src/app/api/users/route.ts:POST:request | unresolved-call:<ROOT>/src/app/api/users/route.ts:137 | 2 | NULL
+param:<ROOT>/src/client.ts:loadDynamic:url | function:*:fetch | 2 | NULL
+param:<ROOT>/src/client.ts:loadDynamic:url | function:<ROOT>/src/client.ts:loadDynamic | 1 | NULL
+param:<ROOT>/src/client.ts:loadDynamic:url | unresolved-call:<ROOT>/src/client.ts:361 | 2 | NULL
+param:<ROOT>/src/client.ts:loadUser:id | function:*:fetch | 2 | NULL
+param:<ROOT>/src/client.ts:loadUser:id | function:<ROOT>/src/client.ts:loadUser | 1 | NULL
+param:<ROOT>/src/client.ts:loadUser:id | unresolved-call:<ROOT>/src/client.ts:111 | 2 | NULL
+== table tour_steps ==
+order_index | title | description | node_ids
+== fts integrity-check ==
+ok
+== match users ==
+file:<ROOT>/src/app/api/users/[id]/route.ts
+file:<ROOT>/src/app/api/users/route.ts
+function:<ROOT>/src/app/api/users/[id]/route.ts:GET
+function:<ROOT>/src/app/api/users/route.ts:GET
+function:<ROOT>/src/app/api/users/route.ts:POST
+http:GET /api/users
+http:GET /api/users/{}
+http:POST /api/users
+param:<ROOT>/src/app/api/users/route.ts:POST:request
+route:<ROOT>/src/app/api/users/[id]/route.ts:GET:/api/users/:id
+route:<ROOT>/src/app/api/users/route.ts:GET:/api/users
+route:<ROOT>/src/app/api/users/route.ts:POST:/api/users
+unresolved-call:<ROOT>/src/app/api/users/[id]/route.ts:39
+unresolved-call:<ROOT>/src/app/api/users/route.ts:117
+unresolved-call:<ROOT>/src/app/api/users/route.ts:137
+unresolved-call:<ROOT>/src/app/api/users/route.ts:39

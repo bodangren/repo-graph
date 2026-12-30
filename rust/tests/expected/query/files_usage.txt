@@ -1,0 +1,14 @@
+== command ==
+repo-graph files
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph files <db> [pattern] [--json] [--limit N]
+== command ==
+repo-graph files missing.db --depth
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --depth requires a number

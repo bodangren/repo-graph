@@ -1,0 +1,28 @@
+== command ==
+repo-graph explore graph.db formatName --limit 1
+== exit ==
+0
+== stdout ==
+Explore: formatName
+
+Matches (1, truncated):
+  function:formatName  ./src/utils.ts
+    Formats a user name for display.
+
+Relationships (4):
+  calls → buildProfile  <ROOT>/src/profile.ts
+  calls → testFormatName  <ROOT>/src/utils.test.ts
+  param_flow → first  <ROOT>/src/utils.ts
+  param_flow → last  <ROOT>/src/utils.ts
+
+Stale files (re-scan recommended):
+  ./src/service.ts
+  ./src/utils.ts
+== stderr ==
+== command ==
+repo-graph explore graph.db formatName --limit 1 --json
+== exit ==
+0
+== stdout ==
+{"query":"formatName","matches":[{"id":"function:<ROOT>/src/utils.ts:formatName","type":"function","name":"formatName","filePath":"./src/utils.ts","summary":"Formats a user name for display."}],"relationships":[{"sourceId":"function:<ROOT>/src/profile.ts:buildProfile","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"buildProfile","targetFilePath":"<ROOT>/src/profile.ts","targetType":"function"},{"sourceId":"function:<ROOT>/src/utils.test.ts:testFormatName","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"testFormatName","targetFilePath":"<ROOT>/src/utils.test.ts","targetType":"function"},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:first","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"first","targetFilePath":"<ROOT>/src/utils.ts","targetType":"param"},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:last","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"last","targetFilePath":"<ROOT>/src/utils.ts","targetType":"param"}],"sourceSnippets":[],"freshness":{"stale":["./src/service.ts","./src/utils.ts"],"missing":["./src/service.ts"],"checkedAt":<TIME>},"truncated":true}
+== stderr ==

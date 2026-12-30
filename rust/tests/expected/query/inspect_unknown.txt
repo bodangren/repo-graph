@@ -1,0 +1,14 @@
+== command ==
+repo-graph inspect graph.db zebra
+== exit ==
+1
+== stdout ==
+(no matches)
+== stderr ==
+== command ==
+repo-graph inspect graph.db zebra --json
+== exit ==
+1
+== stdout ==
+{"node":null}
+== stderr ==

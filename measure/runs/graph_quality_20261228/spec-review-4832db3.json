@@ -1,0 +1,43 @@
+{
+  "schema_version": 2,
+  "role": "spec-review",
+  "track": "graph_quality_20261228",
+  "phase": "track setup",
+  "baseline_sha": "4832db3",
+  "audited_head_sha": "4832db3",
+  "applicability": "applicable",
+  "status": "fail",
+  "summary": "The spec solves the root problem and its S2 to S4 acceptance criteria are measurable, but the plan's first task leaves two file locations to the implementer, and one baseline claim contradicts the code.",
+  "paraphrase": {
+    "proposes": "This track makes the Rust repo-graph the only maintained version and gives it command tests and CI of its own (S1). It then fixes graph content: calls through workspace packages, re-exports, and imported objects resolve to their real targets (S2); placeholder nodes give way to one node per external function and a smaller schema (S3); and type uses are recorded so verify and impact answer for interfaces, type aliases, and classes (S4). Two Should stories, automatic refresh (S5) and two main commands explore and impact (S6), follow later or move to a new track by a recorded decision.",
+    "current_system": "The Rust port scans the baseline monorepo in 15 to 19 s within 137 MB and a 580 MB database, but only 5,210 of 78,274 call edges (7 percent) point to a real node, and 62,528 of 94,610 nodes are placeholders for unresolved names. Calls stay unresolved because workspace packages resolve to built .d.ts files, re-exports and imported objects are not followed, and external calls have no node. Only 66 of 4,589 interfaces and type aliases have a recorded user, so verify exits 2 for types. The schema carries empty parts (layers, tour_steps, layer_id, language_notes) and a constant edges.weight, and behavior is still guarded by the deprecated Bun version's tests, which the GitHub Action builds with Bun."
+  },
+  "blocking_findings": [
+    "F1 [Blocker] plan.md Phase S1, task 'Define the test contract': the task names no file that holds the test contract, and no location for the fixtures it must choose; the existing fixtures directory holds only sample-project, monorepo, and empty-include, so the broken-syntax, contracts, and malformed-configuration fixtures do not exist yet and have no named home. Rationale: a file location left to the implementer makes the first worker guess where the contract that S2 to S6 depend on is recorded, and the plan's next task names only rust/tests/ for the tests themselves. Fix: name the contract file (for example rust/tests/README.md) and the fixture directory (for example rust/tests/fixtures/, reusing the existing sample-project and monorepo fixtures) in the task."
+  ],
+  "nonblocking_findings": [
+    "F2 [Major] spec.md Baseline table: 'Placeholder nodes 62,528 of 94,610 nodes (66%); one for each unresolved call' contradicts the code. add_placeholders in rust/src/scan.rs creates one node per distinct unresolved target id and skips repeated targets, not one per call. Rationale: S3 decides what happens to these nodes, so the worker needs the real rule; the wrong wording also hides why 78,274 call edges minus 5,210 resolved leave 62,528 placeholders rather than 73,064. Fix: write 'one for each distinct unresolved target name; calls to the same unknown name share one node'."
+  ],
+  "evidence": [
+    "HEAD is 628db62; git diff 4832db3..HEAD touches only measure/tracks.md, so the reviewed spec.md and plan.md are unchanged at HEAD and this result is not stale.",
+    "rust/src/scan.rs:310 add_placeholders dedupes placeholder nodes by edge.target, one node per distinct unresolved target id, contradicting 'one for each unresolved call' in the spec baseline.",
+    "rust/src/scan.rs:331 resolve_calls and :374 call_target exist, as plan S2 names; rust/src/tsresolve.rs and rust/src/extract.rs exist as the plan names.",
+    "rust/src/schema.rs:26-45 holds language_notes, layer_id, weight, layers, and tour_steps as the spec baseline claims; rust/src/persist.rs:95 always inserts weight 1.0, so 'always 1' matches the code.",
+    ".github/actions/repo-graph-action/action.yml builds the binary with 'bun run build' and runs entry.ts with Bun, so the S1 action task is real work, not speculative.",
+    "Commit 005c00b fixed the hooks in both the Rust and the Bun version, so the plan's pinned expected-output version matches the Bun behavior.",
+    "graphing-tools/fixtures contains only empty-include, monorepo, and sample-project; the plan's broken-syntax, contracts, and malformed-configuration fixtures do not exist."
+  ],
+  "commands": [
+    "git rev-parse HEAD (read-only)",
+    "git diff --stat 4832db3..HEAD (read-only)",
+    "git show --stat 005c00b (read-only)",
+    "grep over rust/src/scan.rs, rust/src/schema.rs, rust/src/persist.rs, rust/src/cli.rs (read-only)"
+  ],
+  "changed_files": [],
+  "test_strategy_violations": [],
+  "live_contract_violations": [],
+  "prod_wiring_violations": [],
+  "route_parity_violations": [],
+  "retry_recommendation": "escalate_human",
+  "confidence": "high"
+}

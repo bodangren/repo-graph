@@ -1,0 +1,21 @@
+== command ==
+repo-graph deps graph.db greetGuest --downstream
+== exit ==
+0
+== stdout ==
+type     | name            | file_path        | edge_type
+---------+-----------------+------------------+----------
+function | buildProfile    | ./src/profile.ts | calls    
+function | describeProfile | ./src/profile.ts | calls    
+== stderr ==
+== command ==
+repo-graph deps graph.db greetGuest --downstream --depth 3
+== exit ==
+0
+== stdout ==
+type     | name            | file_path        | edge_type | depth
+---------+-----------------+------------------+-----------+------
+function | buildProfile    | ./src/profile.ts | calls     | 1    
+function | describeProfile | ./src/profile.ts | calls     | 1    
+function | formatName      | ./src/utils.ts   | calls     | 2    
+== stderr ==

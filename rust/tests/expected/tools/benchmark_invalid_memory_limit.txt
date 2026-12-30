@@ -1,0 +1,7 @@
+== command ==
+REPO_GRAPH_MAX_RSS_MB=much repo-graph benchmark
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage: REPO_GRAPH_MAX_RSS_MB must be a positive integer, 0, or off

@@ -1,0 +1,7 @@
+== command ==
+repo-graph update graph.db --depth=1 --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: update does not take --depth=value; see repo-graph help update

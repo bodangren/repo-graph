@@ -1,0 +1,7 @@
+== command ==
+repo-graph export-dot graph.db -o src
+== exit ==
+2
+== stdout ==
+== stderr ==
+Refused --output <ROOT>/src: it is a directory.

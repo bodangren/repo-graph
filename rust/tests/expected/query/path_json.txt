@@ -1,0 +1,7 @@
+== command ==
+repo-graph path graph.db greetGuest formatName --json
+== exit ==
+0
+== stdout ==
+{"found":true,"hops":2,"path":[{"id":"function:<ROOT>/src/profile.ts:greetGuest","type":"function","name":"greetGuest","file_path":"./src/profile.ts"},{"id":"function:<ROOT>/src/profile.ts:buildProfile","type":"function","name":"buildProfile","file_path":"./src/profile.ts"},{"id":"function:<ROOT>/src/utils.ts:formatName","type":"function","name":"formatName","file_path":"./src/utils.ts"}]}
+== stderr ==

@@ -1,0 +1,21 @@
+== command ==
+repo-graph diff graph.db HEAD --strict
+== exit ==
+0
+== stdout ==
+src/extra.ts: modified (scan-current)
+src/render/plain.ts: modified (renamed from src/render/text.ts) (scan-current)
+src/utils.ts: modified (scan-current)
+Ignored: 1
+Unknown: 2
+Totals: nodes added 0, removed 0, changed 0; edges added 0, removed 0
+src/utils.ts: 3 dependents
+source (2):
+  src/auth.ts
+  src/profile.ts
+tests (1):
+  src/utils.test.ts
+src/extra.ts: 0 dependents
+src/render/plain.ts: 0 dependents
+== stderr ==
+Diff scan-current files src/extra.ts, src/render/plain.ts, src/utils.ts; counts are null. Refresh with repo-graph update 'graph.db' '<ROOT>/src/extra.ts' '<ROOT>/src/render/plain.ts' '<ROOT>/src/utils.ts'.

@@ -1,0 +1,24 @@
+== command ==
+repo-graph deps graph.db function:<ROOT>/packages/core/src/shapes.ts:countSides
+== exit ==
+0
+== stdout ==
+type  | name      | file_path                     | edge_type 
+------+-----------+-------------------------------+-----------
+file  | shapes.ts | ./packages/core/src/shapes.ts | contains  
+param | shape     | ./packages/core/src/shapes.ts | param_flow
+== stderr ==
+== command ==
+repo-graph deps graph.db function:<ROOT>/packages/core/src/shapes.ts:countSides --from-package=app
+== exit ==
+1
+== stdout ==
+(no results)
+== stderr ==
+== command ==
+repo-graph deps graph.db function:<ROOT>/packages/core/src/shapes.ts:countSides --downstream --to-package=core
+== exit ==
+1
+== stdout ==
+(no results)
+== stderr ==

@@ -1,0 +1,78 @@
+== command ==
+repo-graph impact graph.db buildProfile
+== exit ==
+0
+== stdout ==
+Impact: function:buildProfile
+
+Relationships (50):
+  calls → useProfile  ./src/hooks/useProfile.ts
+  calls → formatName  ./src/utils.ts
+  calls → greetGuest  ./src/profile.ts
+  contains → profile.ts  ./src/profile.ts
+  param_flow → first  ./src/profile.ts
+  param_flow → last  ./src/profile.ts
+  calls → ProfileCard  ./src/components/ProfileCard.tsx
+  calls → buildProfile  ./src/profile.ts
+  calls → buildProfile  ./src/profile.ts
+  calls → buildProfile  ./src/profile.ts
+  calls → describeProfile  ./src/profile.ts
+  calls → ProfileService.summary  ./src/service.ts
+  calls → testFormatName  ./src/utils.test.ts
+  contains → useProfile.ts  ./src/hooks/useProfile.ts
+  contains → buildProfile  ./src/profile.ts
+  contains → describeProfile  ./src/profile.ts
+  contains → profile.ts  ./src/profile.ts
+  contains → greetGuest  ./src/profile.ts
+  contains → unusedHelper  ./src/profile.ts
+  contains → utils.ts  ./src/utils.ts
+  imports → useProfile.ts  ./src/hooks/useProfile.ts
+  imports → types.ts  ./src/types.ts
+  imports → utils.ts  ./src/utils.ts
+  imports → service.ts  ./src/service.ts
+  param_flow → name  ./src/hooks/useProfile.ts
+  param_flow → buildProfile  ./src/profile.ts
+  param_flow → buildProfile  ./src/profile.ts
+  param_flow → first  ./src/profile.ts
+  param_flow → last  ./src/profile.ts
+  param_flow → first  ./src/utils.ts
+  param_flow → last  ./src/utils.ts
+  calls → useProfile  ./src/hooks/useProfile.ts
+  calls → greetGuest  ./src/profile.ts
+  calls → formatName  ./src/utils.ts
+  contains → ProfileCard.tsx  ./src/components/ProfileCard.tsx
+  contains → useProfile  ./src/hooks/useProfile.ts
+  contains → utils.test.ts  ./src/utils.test.ts
+  contains → calculateSum  ./src/utils.ts
+  contains → formatName  ./src/utils.ts
+  imports → auth.ts  ./src/auth.ts
+  imports → ProfileCard.tsx  ./src/components/ProfileCard.tsx
+  imports → profile.ts  ./src/profile.ts
+  imports → profile.ts  ./src/profile.ts
+  imports → utils.test.ts  ./src/utils.test.ts
+  param_flow → name  ./src/components/ProfileCard.tsx
+  param_flow → useProfile  ./src/hooks/useProfile.ts
+  param_flow → formatName  ./src/utils.ts
+  param_flow → formatName  ./src/utils.ts
+  renders → Avatar  
+  uses_hook → useProfile  
+
+Components:
+  file:ProfileCard.tsx  ./src/components/ProfileCard.tsx
+  function:ProfileCard  ./src/components/ProfileCard.tsx
+  param:name  ./src/components/ProfileCard.tsx
+
+Hooks:
+  function:useProfile  
+  function:useProfile  ./src/hooks/useProfile.ts
+
+Param flow:
+  param:name  ./src/components/ProfileCard.tsx:ProfileCard → function:ProfileCard  ./src/components/ProfileCard.tsx
+  param:name  ./src/hooks/useProfile.ts:useProfile → function:useProfile  ./src/hooks/useProfile.ts
+  param:first  ./src/profile.ts:buildProfile → function:buildProfile  ./src/profile.ts
+  param:last  ./src/profile.ts:buildProfile → function:buildProfile  ./src/profile.ts
+  param:first  ./src/profile.ts:greetGuest → function:greetGuest  ./src/profile.ts
+  param:last  ./src/profile.ts:greetGuest → function:greetGuest  ./src/profile.ts
+  param:first  ./src/utils.ts:formatName → function:formatName  ./src/utils.ts
+  param:last  ./src/utils.ts:formatName → function:formatName  ./src/utils.ts
+== stderr ==

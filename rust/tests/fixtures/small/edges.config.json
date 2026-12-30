@@ -1,0 +1,8 @@
+{
+  "customEdges": [
+    { "type": "validates_with", "sourceType": "route", "targetType": "schema", "scope": "imported", "pattern": { "targetName": "*Schema" } },
+    { "type": "documents", "sourceType": "file", "targetType": "interface", "scope": "same-file", "pattern": {} },
+    { "type": "missing_target", "sourceType": "route" },
+    { "sourceType": "route", "targetType": "schema" }
+  ]
+}

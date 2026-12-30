@@ -1,0 +1,16 @@
+== command ==
+repo-graph explore graph.db zebra
+== exit ==
+0
+== stdout ==
+Explore: zebra
+
+(no matches)
+== stderr ==
+== command ==
+repo-graph explore graph.db zebra --json
+== exit ==
+0
+== stdout ==
+{"query":"zebra","matches":[],"relationships":[],"sourceSnippets":[],"freshness":{"stale":[],"missing":[],"checkedAt":<TIME>},"truncated":false}
+== stderr ==

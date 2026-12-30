@@ -1,0 +1,14 @@
+== command ==
+repo-graph affected graph.db src/utils.ts --filter '?'
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --filter '?' is not a valid pattern: a `?` has no character to make optional
+== command ==
+repo-graph affected graph.db src/zebra.ts --filter 'a???' --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --filter 'a???' is not a valid pattern: a `?` has no character to make optional

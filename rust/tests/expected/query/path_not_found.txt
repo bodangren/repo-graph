@@ -1,0 +1,14 @@
+== command ==
+repo-graph path graph.db formatName greetGuest
+== exit ==
+1
+== stdout ==
+(no path found)
+== stderr ==
+== command ==
+repo-graph path graph.db formatName greetGuest --json
+== exit ==
+1
+== stdout ==
+{"found":false}
+== stderr ==

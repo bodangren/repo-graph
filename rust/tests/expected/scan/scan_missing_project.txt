@@ -1,0 +1,17 @@
+== command ==
+repo-graph scan nowhere graph.db
+== exit ==
+0
+== stdout ==
+== stderr ==
+Stage project_discovery: <MS>; <MEM>
+Stage primary_extraction: <MS>; <MEM>
+Stage schema_pass: <MS>; <MEM>
+Stage framework_pass: <MS>; <MEM>
+Stage string_literal_pass: <MS>; <MEM>
+Stage param_flow_pass: <MS>; <MEM>
+Stage route_pass: <MS>; <MEM>
+Stage call_resolution: <MS>; <MEM>
+Stage deduplication: <MS>; <MEM>
+Stage persistence: <MS>; <MEM>
+Scanned 0 nodes, 0 edges in <MS>

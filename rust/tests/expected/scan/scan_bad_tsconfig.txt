@@ -1,0 +1,10 @@
+== command ==
+repo-graph scan tsconfig graph.db
+== exit ==
+4
+== stdout ==
+== stderr ==
+Stage project_discovery: <MS>; <MEM>
+Could not parse TypeScript configuration <ROOT>/tsconfig/tsconfig.json: Expression expected.
+== created graph.db ==
+no

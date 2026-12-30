@@ -1,0 +1,36 @@
+== command ==
+repo-graph export-html graph.db --node-type function
+== exit ==
+0
+== stdout ==
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>repo-graph Visualization</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#172033;font:14px system-ui,sans-serif}
+header{padding:16px 22px;background:#fff;border-bottom:1px solid #dbe3ef}h1{font-size:20px;margin:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;padding:12px}
+canvas{display:block;width:100%;height:min(76vh,760px);min-height:360px;background:#fff;border:1px solid #dbe3ef;border-radius:8px;touch-action:none}
+aside{display:flex;flex-direction:column;gap:12px}input{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:6px}
+#rg-details,#rg-legend{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid #dbe3ef;border-radius:8px;padding:12px}
+@media(max-width:760px){main{grid-template-columns:1fr}canvas{min-height:55vh}aside{display:grid;grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>repo-graph Visualization</h1></header>
+<main>
+<canvas id="rg-canvas" width="1200" height="800" aria-label="Interactive graph"></canvas>
+<aside>
+<input id="rg-search" type="search" placeholder="Search nodes by label" aria-label="Search nodes">
+<div id="rg-details" aria-live="polite"></div>
+<div id="rg-legend" aria-label="Node type legend"></div>
+</aside>
+</main>
+<script type="application/json" id="rg-data">{"nodes":[{"id":"function:<ROOT>/src/app/practice/route.ts:POST","label":"POST","type":"function","file":"./src/app/practice/route.ts","package":"project","x":100.9,"y":0},{"id":"function:<ROOT>/src/app/users/page.tsx:UsersPage","label":"UsersPage","type":"function","file":"./src/app/users/page.tsx","package":"project","x":-78.1,"y":-23.1},{"id":"function:<ROOT>/src/auth.ts:Admin.constructor","label":"Admin.constructor","type":"function","file":"./src/auth.ts","package":"project","x":41,"y":-74.4},{"id":"function:<ROOT>/src/auth.ts:Admin.isAuthenticated","label":"Admin.isAuthenticated","type":"function","file":"./src/auth.ts","package":"project","x":103,"y":93.2},{"id":"function:<ROOT>/src/auth.ts:User.constructor","label":"User.constructor","type":"function","file":"./src/auth.ts","package":"project","x":-117,"y":-4.9},{"id":"function:<ROOT>/src/auth.ts:User.isAuthenticated","label":"User.isAuthenticated","type":"function","file":"./src/auth.ts","package":"project","x":106.1,"y":-74.2},{"id":"function:<ROOT>/src/components/Avatar.tsx:Avatar","label":"Avatar","type":"function","file":"./src/components/Avatar.tsx","package":"project","x":-47.7,"y":129.6},{"id":"function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard","label":"ProfileCard","type":"function","file":"./src/components/ProfileCard.tsx","package":"project","x":-2.6,"y":4.9},{"id":"function:<ROOT>/src/hooks/useProfile.ts:useProfile","label":"useProfile","type":"function","file":"./src/hooks/useProfile.ts","package":"project","x":12.9,"y":13.9},{"id":"function:<ROOT>/src/profile.ts:buildProfile","label":"buildProfile","type":"function","file":"./src/profile.ts","package":"project","x":13,"y":30.1},{"id":"function:<ROOT>/src/profile.ts:describeProfile","label":"describeProfile","type":"function","file":"./src/profile.ts","package":"project","x":9.9,"y":0.6},{"id":"function:<ROOT>/src/profile.ts:greetGuest","label":"greetGuest","type":"function","file":"./src/profile.ts","package":"project","x":0,"y":19.5},{"id":"function:<ROOT>/src/profile.ts:unusedHelper","label":"unusedHelper","type":"function","file":"./src/profile.ts","package":"project","x":-117.4,"y":-72.7},{"id":"function:<ROOT>/src/render/html.ts:render","label":"render","type":"function","file":"./src/render/html.ts","package":"project","x":150.8,"y":-25},{"id":"function:<ROOT>/src/render/text.ts:render","label":"render","type":"function","file":"./src/render/text.ts","package":"project","x":-96.5,"y":93.3},{"id":"function:<ROOT>/src/schema.ts:parseTeam","label":"parseTeam","type":"function","file":"./src/schema.ts","package":"project","x":-19.7,"y":-146.9},{"id":"function:<ROOT>/src/service.ts:ProfileService.load","label":"ProfileService.load","type":"function","file":"./src/service.ts","package":"project","x":-28,"y":35.3},{"id":"function:<ROOT>/src/service.ts:ProfileService.summary","label":"ProfileService.summary","type":"function","file":"./src/service.ts","package":"project","x":-14.8,"y":27.4},{"id":"function:<ROOT>/src/utils.test.ts:testCalculateSum","label":"testCalculateSum","type":"function","file":"./src/utils.test.ts","package":"project","x":0,"y":-93.3},{"id":"function:<ROOT>/src/utils.test.ts:testFormatName","label":"testFormatName","type":"function","file":"./src/utils.test.ts","package":"project","x":29.4,"y":58},{"id":"function:<ROOT>/src/utils.ts:calculateSum","label":"calculateSum","type":"function","file":"./src/utils.ts","package":"project","x":-7.6,"y":-81.9},{"id":"function:<ROOT>/src/utils.ts:formatName","label":"formatName","type":"function","file":"./src/utils.ts","package":"project","x":21.8,"y":44.6}],"edges":[[7,8,0],[8,9,0],[9,21,0],[11,9,0],[11,10,0],[16,17,0],[17,11,0],[18,20,0],[19,21,0]],"edgeTypes":["calls"]}</script>
+<script><CLIENT></script>
+</body>
+</html>
+== stderr ==
+Dropped edges: dangling=0, filtered=47

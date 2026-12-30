@@ -1,0 +1,21 @@
+== command ==
+repo-graph install-hooks
+== exit ==
+4
+== stdout ==
+== stderr ==
+No hook was installed: git cannot read the repository at <ROOT>. Run `git -C <ROOT> rev-parse --git-dir` to see why, or name the git directory with --path.
+== command ==
+cd sub && repo-graph install-hooks --json
+== exit ==
+4
+== stdout ==
+== stderr ==
+No hook was installed: git cannot read the repository at <ROOT>. Run `git -C <ROOT> rev-parse --git-dir` to see why, or name the git directory with --path.
+== command ==
+cd sub/worktree && repo-graph install-hooks
+== exit ==
+4
+== stdout ==
+== stderr ==
+No hook was installed: git cannot read the repository at <ROOT>/sub/worktree. Run `git -C <ROOT>/sub/worktree rev-parse --git-dir` to see why, or name the git directory with --path.

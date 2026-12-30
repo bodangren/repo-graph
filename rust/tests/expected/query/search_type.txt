@@ -1,0 +1,23 @@
+== command ==
+repo-graph search graph.db profile --type=function
+== exit ==
+0
+== stdout ==
+type     | name                   | file_path                                                                                       | summary                             
+---------+------------------------+-------------------------------------------------------------------------------------------------+-------------------------------------
+function | ProfileCard            | <ROOT>/src/components/ProfileCard.tsx | NULL                                
+function | describeProfile        | <ROOT>/src/profile.ts                 | Describe a profile in one line.     
+function | buildProfile           | <ROOT>/src/profile.ts                 | Build a profile from two name parts.
+function | unusedHelper           | <ROOT>/src/profile.ts                 | NULL                                
+function | greetGuest             | <ROOT>/src/profile.ts                 | NULL                                
+function | ProfileCard            |                                                                                                 | NULL                                
+function | ProfileService.load    | <ROOT>/src/service.ts                 | Load the summaries of all guests.   
+function | ProfileService.summary | <ROOT>/src/service.ts                 | Build the summary of one guest.     
+== stderr ==
+== command ==
+repo-graph search graph.db profile --type=interface -j
+== exit ==
+0
+== stdout ==
+[{"id":"interface:<ROOT>/src/types.ts:AdminProfile","type":"interface","name":"AdminProfile","filePath":"<ROOT>/src/types.ts","summary":"Administrator profile fixture.","documentation":{"version":1,"hasJsDoc":true,"description":"Administrator profile fixture.","params":[],"tags":[],"declarationForm":"interface"}},{"id":"interface:<ROOT>/src/types.ts:UserProfile","type":"interface","name":"UserProfile","filePath":"<ROOT>/src/types.ts","summary":"Base user profile fixture.","documentation":{"version":1,"hasJsDoc":true,"description":"Base user profile fixture.","params":[],"tags":[],"declarationForm":"interface"}}]
+== stderr ==

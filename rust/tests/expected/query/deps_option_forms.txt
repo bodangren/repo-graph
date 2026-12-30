@@ -1,0 +1,42 @@
+== command ==
+repo-graph deps graph.db formatName --depth=2
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: deps does not take --depth=value; see repo-graph help deps
+== command ==
+repo-graph deps graph.db formatName -l=1 --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: deps does not take -l=value; see repo-graph help deps
+== command ==
+repo-graph deps graph.db formatName --from-package app
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --from-package is written --from-package=value
+== command ==
+repo-graph deps graph.db formatName --to-package
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --to-package is written --to-package=value
+== command ==
+repo-graph deps graph.db formatName --from-package=
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --from-package requires a value
+== command ==
+repo-graph deps graph.db formatName --edge-type=calls
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: deps does not take --edge-type=value; see repo-graph help deps

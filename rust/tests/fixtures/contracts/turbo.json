@@ -1,0 +1,1 @@
+{ "tasks": { "build": { "env": ["DATABASE_URL"] } } }

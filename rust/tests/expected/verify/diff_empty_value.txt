@@ -1,0 +1,7 @@
+== command ==
+repo-graph diff a.db HEAD --scope ''
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --scope needs a value. Usage: repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]

@@ -1,0 +1,28 @@
+== command ==
+repo-graph affected graph.db src/utils.ts --depth=1
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: affected does not take --depth=value; see repo-graph help affected
+== command ==
+repo-graph affected graph.db --zebra=1 src/utils.ts
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: affected does not take --zebra=value; see repo-graph help affected
+== command ==
+repo-graph explore graph.db formatName --limit=1
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: explore does not take --limit=value; see repo-graph help explore
+== command ==
+repo-graph audit graph.db --docs=true
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: audit does not take --docs=value; see repo-graph help audit

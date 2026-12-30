@@ -1,0 +1,14 @@
+== command ==
+repo-graph verify graph.db buildProfile --diff zebra
+== exit ==
+2
+== stdout ==
+The git ref does not name a commit: zebra.
+== stderr ==
+== command ==
+repo-graph verify graph.db buildProfile --diff HEAD..HEAD
+== exit ==
+2
+== stdout ==
+The git ref is not valid: HEAD..HEAD. Use one revision, not a range.
+== stderr ==

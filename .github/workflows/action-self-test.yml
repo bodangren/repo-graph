@@ -1,0 +1,27 @@
+# Runs the action of this repository on its own pull requests.
+# Consumers copy repo-graph.yml, not this file.
+name: action-self-test
+on:
+  pull_request:
+    types: [opened, synchronize]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  action-self-test:
+    if: github.repository == 'bodangren/repo-graph'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REPO_GRAPH_MAX_RSS_MB: "4096"
+    steps:
+      - name: Check out the pull-request head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Run the action of this checkout
+        uses: ./.github/actions/repo-graph-action
+        with:
+          github-token: ${{ github.token }}

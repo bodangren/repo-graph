@@ -11,6 +11,8 @@ also shows how to read the impact report and repair a failed run.
 Copy `.github/workflows/repo-graph.yml` from this repository into the consumer
 repository. Replace the `<sha>` placeholder with a release commit sha.
 
+This repository tests the action from its own tree in `.github/workflows/action-self-test.yml`. Do not copy that file.
+
 Action reference: `bodangren/repo-graph/.github/actions/repo-graph-action@<sha>`
 
 Checkout depth: `fetch-depth: 0` is required, because the base checkout needs the base commit in the local repository.

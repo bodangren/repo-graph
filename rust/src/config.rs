@@ -26,6 +26,9 @@ pub struct CustomEdge {
     pub scope: Option<String>,
 }
 
+/// Which targets a custom edge can have, the first one by default.
+const SCOPES: [&str; 3] = ["same-file", "imported", "all"];
+
 /// Validated project configuration.
 #[derive(Default)]
 pub struct Config {
@@ -34,9 +37,19 @@ pub struct Config {
     pub allowed_contracts: Vec<String>,
 }
 
+/// The configuration file of a scan: the named one, or the default one of the root.
+pub fn file_path(project_dir: &str, config_path: Option<&str>) -> String {
+    config_path.map_or_else(|| js::join(project_dir, "build-graph.config.json"), str::to_string)
+}
+
+/// The hash of the content of the configuration file; `None` when the file is absent.
+pub fn content_hash(project_dir: &str, config_path: Option<&str>) -> Option<String> {
+    std::fs::read(file_path(project_dir, config_path)).ok().map(|bytes| files::hash_bytes(&bytes))
+}
+
 /// Load the configuration; `None` when the file is absent.
 pub fn load(project_dir: &str, config_path: Option<&str>) -> Result<Option<Config>> {
-    let path = config_path.map_or_else(|| js::join(project_dir, "build-graph.config.json"), str::to_string);
+    let path = file_path(project_dir, config_path);
     if !files::exists(&path) {
         return Ok(None);
     }
@@ -76,6 +89,13 @@ fn custom_edge(entry: &Value) -> Option<CustomEdge> {
             return None;
         }
     }
+    // Without this check an unknown scope would link every source to every target.
+    let scope = entry.get("scope").filter(|value| !value.is_null());
+    if let Some(value) = scope.filter(|value| !value.as_str().is_some_and(|scope| SCOPES.contains(&scope))) {
+        let shown = value.as_str().map_or_else(|| js::stringify(value), str::to_string);
+        eprintln!("Warning: skipping custom edge '{kind}' with invalid scope '{shown}' (use same-file, imported, or all)");
+        return None;
+    }
     Some(CustomEdge {
         kind: kind.to_string(),
         source_type: text("sourceType")?.to_string(),
@@ -86,7 +106,7 @@ fn custom_edge(entry: &Value) -> Option<CustomEdge> {
             Some(_) => None,
         },
         target_name: entry.get("pattern").and_then(|pattern| pattern.get("targetName")).and_then(Value::as_str).filter(|name| !name.is_empty()).map(str::to_string),
-        scope: text("scope").map(str::to_string),
+        scope: scope.and_then(Value::as_str).map(str::to_string),
     })
 }
 
@@ -101,7 +121,33 @@ pub struct Candidate {
 
 impl From<&Node> for Candidate {
     fn from(node: &Node) -> Self {
-        Self { id: node.id.clone(), kind: node.kind.clone(), name: node.name.clone(), file_path: node.file_path.clone() }
+        Self { id: node.id.clone(), kind: node.kind.clone(), name: node.name.to_string(), file_path: node.file_path.clone() }
+    }
+}
+
+/// The custom edges of a full scan, which are generated while they are stored so that no list of them exists.
+#[derive(Default)]
+pub struct Generator {
+    definitions: Vec<CustomEdge>,
+    candidates: Vec<Candidate>,
+    imports: Vec<(Arc<str>, Arc<str>)>,
+}
+
+/// What takes a generated edge: its source, its target, and its type.
+pub type Sink<'sink, 'a> = dyn FnMut(&'a Arc<str>, &'a Arc<str>, &'a str) -> Result<()> + 'sink;
+
+impl Generator {
+    /// Keep the part of a scan that the definitions read.
+    pub fn new(definitions: Vec<CustomEdge>, nodes: &[Node], edges: &[Edge]) -> Self {
+        let is_used = |node: &&Node| definitions.iter().any(|definition| node.kind == *definition.source_type || node.kind == *definition.target_type);
+        let candidates = nodes.iter().filter(is_used).map(Candidate::from).collect();
+        let imports = edges.iter().filter(|edge| edge.kind == "imports").map(|edge| (edge.source.clone(), edge.target.clone())).collect();
+        Self { definitions, candidates, imports }
+    }
+
+    /// Give each edge to `sink`, in the order of the definitions.
+    pub fn each<'a>(&'a self, sink: &mut Sink<'_, 'a>) -> Result<()> {
+        each_edge(&self.candidates, &self.definitions, &self.imports, sink)
     }
 }
 
@@ -109,6 +155,15 @@ impl From<&Node> for Candidate {
 ///
 /// `imports` holds the `(source, target)` ids of import edges in row order.
 pub fn apply(nodes: &[Candidate], definitions: &[CustomEdge], imports: &[(Arc<str>, Arc<str>)]) -> Result<Vec<Edge>> {
+    let mut edges = Vec::new();
+    each_edge(nodes, definitions, imports, &mut |source, target, kind| {
+        edges.push(Edge { source: source.clone(), target: target.clone(), kind: Cow::Owned(kind.to_string()), metadata: None });
+        Ok(())
+    })?;
+    Ok(edges)
+}
+
+fn each_edge<'a>(nodes: &'a [Candidate], definitions: &'a [CustomEdge], imports: &[(Arc<str>, Arc<str>)], sink: &mut Sink<'_, 'a>) -> Result<()> {
     let mut imported: FxHashMap<&str, Vec<&str>> = FxHashMap::default();
     for (source, target) in imports {
         let source = source.strip_prefix("file:").unwrap_or(source);
@@ -118,7 +173,6 @@ pub fn apply(nodes: &[Candidate], definitions: &[CustomEdge], imports: &[(Arc<st
             targets.push(target);
         }
     }
-    let mut edges = Vec::new();
     for definition in definitions {
         let mut name_pattern: Option<Regex> = None;
         let targets: Vec<&Candidate> = nodes.iter().filter(|node| *node.kind == *definition.target_type).collect();
@@ -149,16 +203,11 @@ pub fn apply(nodes: &[Candidate], definitions: &[CustomEdge], imports: &[(Arc<st
                 if name_pattern.as_ref().is_some_and(|pattern| !pattern.is_match(&target.name)) {
                     continue;
                 }
-                edges.push(Edge {
-                    source: source.id.clone(),
-                    target: target.id.clone(),
-                    kind: Cow::Owned(definition.kind.clone()),
-                    metadata: None,
-                });
+                sink(&source.id, &target.id, &definition.kind)?;
             }
         }
     }
-    Ok(edges)
+    Ok(())
 }
 
 fn name_regex(pattern: &str) -> Result<Regex> {

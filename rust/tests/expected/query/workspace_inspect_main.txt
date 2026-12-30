@@ -7,19 +7,19 @@ function:main (./packages/app/src/main.ts:5–13)
 Tags: ["exported"]
 Documentation: (no description)
 
-Outgoing edges (1):
+Outgoing edges (3):
+  calls → function:boot
   calls → function:helper
+  calls → external:paint.red
 
 Incoming edges (1):
   contains ← file:main.ts
 
-Unresolved edges (8):
-  calls → function:countSides
-  calls → function:formatDate
-  calls → function:formatTitle
-  calls → function:fromB
-  calls → function:logger.info
-  calls → function:logger.warn
-  calls → function:paint.red
-  calls → function:start
+Unresolved edges (6):
+  calls → countSides (line 11)
+  calls → formatDate (line 9)
+  calls → formatTitle (line 8)
+  calls → fromB (line 10)
+  calls → logger.info (line 9)
+  calls → logger.warn (line 8)
 == stderr ==

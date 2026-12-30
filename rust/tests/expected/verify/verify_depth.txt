@@ -32,7 +32,7 @@ repo-graph verify graph.db formatName -d 5
 Verify: formatName  ./src/utils.ts
 Change: none
 
-Callers (15):
+Callers (16):
   depth 1  buildProfile  ./src/profile.ts
   depth 1  testFormatName  ./src/utils.test.ts
   depth 1  first  ./src/utils.ts
@@ -46,6 +46,7 @@ Callers (15):
   depth 3  first  ./src/profile.ts
   depth 3  last  ./src/profile.ts
   depth 3  ProfileService.summary  ./src/service.ts
+  depth 4  UsersPage  ./src/app/users/page.tsx
   depth 4  name  ./src/components/ProfileCard.tsx
   depth 4  ProfileService.load  ./src/service.ts
 
@@ -53,7 +54,7 @@ Uncovered direct callers and implementors (2):
   depth 1  buildProfile  ./src/profile.ts
   depth 1  testFormatName  ./src/utils.test.ts
 
-Uncovered transitive callers, possible impact, not in the verdict (11):
+Uncovered transitive callers, possible impact, not in the verdict (12):
   depth 2  useProfile  ./src/hooks/useProfile.ts
   depth 2  first  ./src/profile.ts
   depth 2  greetGuest  ./src/profile.ts
@@ -63,6 +64,7 @@ Uncovered transitive callers, possible impact, not in the verdict (11):
   depth 3  first  ./src/profile.ts
   depth 3  last  ./src/profile.ts
   depth 3  ProfileService.summary  ./src/service.ts
+  depth 4  UsersPage  ./src/app/users/page.tsx
   depth 4  name  ./src/components/ProfileCard.tsx
   depth 4  ProfileService.load  ./src/service.ts
 

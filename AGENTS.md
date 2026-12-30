@@ -104,11 +104,12 @@ repo-graph scan . ./graph.db
 ```sql
 -- Key tables
 nodes(id, type, name, file_path, line_start, line_end, summary, tags, package_id)
-edges(id, source, target, type, direction, weight)
+edges(id, source, target, type, metadata)
+unresolved(source, type, expression, line, metadata)   -- names without a target
 meta(key, value)   -- includes project_root
 ```
 
-**Node types:** `file`, `function`, `class`, `interface`, `type_alias`, `schema`, `field`
+**Node types:** `file`, `function`, `class`, `interface`, `type_alias`, `schema`, `field`, `external`
 
 **Edge types:** `contains`, `imports`, `extends`, `implements`, `calls`, `depends_on`, `has_field`, `references`, `renders`, `uses_hook`, `queries`, `mutates`
 

@@ -10,7 +10,6 @@ function | describeProfile        | <ROOT>/src/profile.ts                 | Desc
 function | buildProfile           | <ROOT>/src/profile.ts                 | Build a profile from two name parts.
 function | unusedHelper           | <ROOT>/src/profile.ts                 | NULL                                
 function | greetGuest             | <ROOT>/src/profile.ts                 | NULL                                
-function | ProfileCard            |                                                                                                 | NULL                                
 function | ProfileService.load    | <ROOT>/src/service.ts                 | Load the summaries of all guests.   
 function | ProfileService.summary | <ROOT>/src/service.ts                 | Build the summary of one guest.     
 == stderr ==

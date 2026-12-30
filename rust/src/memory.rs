@@ -31,6 +31,19 @@ pub fn release_freed() {
     }
 }
 
+/// Let the threads share two allocator arenas. Memory that the extraction threads free stays in their own arena,
+/// where the thread that builds the graph cannot use it again. Call this before the first thread starts.
+pub fn limit_arenas() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    if std::env::var_os("MALLOC_ARENA_MAX").is_none() {
+        unsafe extern "C" {
+            safe fn mallopt(parameter: i32, value: i32) -> i32;
+        }
+        const M_ARENA_MAX: i32 = -8;
+        mallopt(M_ARENA_MAX, 2);
+    }
+}
+
 /// Parse `REPO_GRAPH_MAX_RSS_MB`; `None` means the guard is disabled.
 pub fn limit_mib() -> Result<Option<u64>> {
     let raw = std::env::var_os("REPO_GRAPH_MAX_RSS_MB").unwrap_or_default();

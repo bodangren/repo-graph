@@ -77,7 +77,10 @@ fn refusal(db: &str, path: &str) -> Result<Option<&'static str>> {
             return Ok(DATABASE);
         }
     }
-    Ok(if path == js::resolve(db) { DATABASE } else { None })
+    if path == js::resolve(db) {
+        return Ok(DATABASE);
+    }
+    Ok(files::is_env_file(path).then_some("it is a .env file"))
 }
 
 /// Replace the target through a temporary file in its directory, which is created when needed.

@@ -23,4 +23,7 @@ Components:
 
 Hooks:
   function:useProfile  ./src/hooks/useProfile.ts
+
+Affected tests:
+  ./src/utils.test.ts
 == stderr ==

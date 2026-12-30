@@ -13,9 +13,12 @@ repo-graph deps graph.db greetGuest --downstream --depth 3
 == exit ==
 0
 == stdout ==
-type     | name            | file_path        | edge_type | depth
----------+-----------------+------------------+-----------+------
-function | buildProfile    | ./src/profile.ts | calls     | 1    
-function | describeProfile | ./src/profile.ts | calls     | 1    
-function | formatName      | ./src/utils.ts   | calls     | 2    
+type       | name            | file_path        | edge_type | depth
+-----------+-----------------+------------------+-----------+------
+function   | buildProfile    | ./src/profile.ts | calls     | 1    
+function   | describeProfile | ./src/profile.ts | calls     | 1    
+interface  | UserProfile     | ./src/types.ts   | uses_type | 2    
+function   | formatName      | ./src/utils.ts   | calls     | 2    
+type_alias | UserID          | ./src/types.ts   | uses_type | 3    
+type_alias | UserRole        | ./src/types.ts   | uses_type | 3    
 == stderr ==

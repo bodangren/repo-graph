@@ -5,6 +5,7 @@ repo-graph deps graph.db main --downstream --to-package=app
 == stdout ==
 type     | name   | file_path                   | edge_type
 ---------+--------+-----------------------------+----------
+function | boot   | ./packages/app/src/local.ts | calls    
 function | helper | ./packages/app/src/local.ts | calls    
 == stderr ==
 == command ==

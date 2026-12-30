@@ -25,9 +25,9 @@ repo-graph query graph.db 'SELECT type, name FROM nodes ORDER BY type, name'
 == stdout ==
 type     | name 
 ---------+------
+external | other
 file     | a.ts 
 file     | b.ts 
-function | other
 function | ping 
 function | twice
 == stderr ==

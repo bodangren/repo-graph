@@ -1,7 +1,7 @@
 //! High-signal graph query (`explore.ts`).
 
 use crate::cli::Flags;
-use crate::model::{IMPACT_TRAVERSAL_EDGE_TYPES, Output, Result};
+use crate::model::{IMPACT_TRAVERSAL_EDGE_TYPES, Output, Result, TYPE_EDGE_TYPES};
 use crate::resolve::relative;
 use crate::{db, files, js, meta, search};
 use rusqlite::{Connection, params_from_iter};
@@ -123,9 +123,10 @@ fn push_relationships(db: &Connection, id: &str, relationships: &mut Vec<Relatio
          AND e.type IN ({})
        ORDER BY e.type, n.name
        LIMIT {FANOUT}",
-            db::placeholders(IMPACT_TRAVERSAL_EDGE_TYPES.len())
+            db::placeholders(IMPACT_TRAVERSAL_EDGE_TYPES.len() + TYPE_EDGE_TYPES.len())
         );
-        relationships.extend(db::rows(db, &sql, params_from_iter([id].into_iter().chain(IMPACT_TRAVERSAL_EDGE_TYPES)), |row| {
+        let params = [id].into_iter().chain(IMPACT_TRAVERSAL_EDGE_TYPES).chain(TYPE_EDGE_TYPES);
+        relationships.extend(db::rows(db, &sql, params_from_iter(params), |row| {
             Ok(Relationship {
                 source: db::required(row, 0)?,
                 target: db::required(row, 1)?,

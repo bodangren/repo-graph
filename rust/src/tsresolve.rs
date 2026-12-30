@@ -1,12 +1,13 @@
 //! TypeScript module resolution (`ts.resolveModuleName`) against the real file system.
 
 use crate::js;
+use crate::sourcemap::{self, Layout};
 use crate::tsconfig::{self, CompilerOptions};
 use crate::tspath as path;
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, RandomState};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, OnceLock, RwLock};
 
 const TYPESCRIPT: u8 = 1;
 const JAVASCRIPT: u8 = 2;
@@ -50,6 +51,9 @@ struct Package {
 pub struct Host {
     kinds: Vec<RwLock<HashMap<String, Kind>>>,
     packages: Vec<RwLock<HashMap<String, Option<Arc<Package>>>>>,
+    layouts: RwLock<HashMap<String, Option<Arc<Layout>>>>,
+    /// Names of the packages of the repository, read on first use.
+    own_names: OnceLock<HashSet<String>>,
     hasher: RandomState,
 }
 
@@ -65,6 +69,8 @@ impl Host {
         Self {
             kinds: (0..SHARDS).map(|_| RwLock::default()).collect(),
             packages: (0..SHARDS).map(|_| RwLock::default()).collect(),
+            layouts: RwLock::default(),
+            own_names: OnceLock::new(),
             hasher: RandomState::new(),
         }
     }
@@ -125,6 +131,35 @@ impl Host {
         files.sort_by(|left, right| js::utf16_compare(left, right));
         directories.sort_by(|left, right| js::utf16_compare(left, right));
         (files, directories)
+    }
+
+    /// The build layout of the package in a directory.
+    pub fn layout(&self, package: &str) -> Option<Arc<Layout>> {
+        if let Some(layout) = self.layouts.read().unwrap().get(package) {
+            return layout.clone();
+        }
+        let layout = sourcemap::read_layout(self, package).map(Arc::new);
+        self.layouts.write().unwrap().insert(package.to_string(), layout.clone());
+        layout
+    }
+
+    /// The names in the `package.json` files below `root`, without installed packages. Links are not followed.
+    fn own_names(&self, root: &str) -> &HashSet<String> {
+        self.own_names.get_or_init(|| {
+            let mut names = HashSet::new();
+            let mut directories = vec![root.to_string()];
+            while let Some(directory) = directories.pop() {
+                for entry in std::fs::read_dir(&directory).into_iter().flatten().flatten() {
+                    let (Ok(name), Ok(kind)) = (entry.file_name().into_string(), entry.file_type()) else { continue };
+                    if kind.is_dir() && name != "node_modules" && !name.starts_with('.') {
+                        directories.push(path::combine(&directory, &name));
+                    } else if name == "package.json" {
+                        names.extend(self.package(&directory).and_then(|package| package.name.clone()));
+                    }
+                }
+            }
+            names
+        })
     }
 
     fn package(&self, directory: &str) -> Option<Arc<Package>> {
@@ -241,6 +276,8 @@ pub struct Resolver<'h> {
     kind: i64,
     features: u8,
     conditions: Vec<String>,
+    /// Root of the repository whose packages map built files to their sources.
+    workspace: Option<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -248,6 +285,8 @@ struct Lookup<'a> {
     resolver: &'a Resolver<'a>,
     features: u8,
     config: bool,
+    /// Accept a package target that a build of the workspace would write.
+    unbuilt: bool,
 }
 
 impl<'h> Resolver<'h> {
@@ -282,19 +321,56 @@ impl<'h> Resolver<'h> {
                 None => {}
             }
         }
-        Self { host, options: options.clone(), kind, features, conditions }
+        Self { host, options: options.clone(), kind, features, conditions, workspace: None }
+    }
+
+    /// Map the built files of the packages under `root` to their sources.
+    pub fn in_workspace(mut self, root: &str) -> Self {
+        self.workspace = Some(root.to_string());
+        self
+    }
+
+    /// Whether a specifier names a package of the repository, installed or not.
+    pub fn is_own_package(&self, specifier: &str) -> bool {
+        self.workspace.as_deref().is_some_and(|root| self.host.own_names(root).contains(split_package(specifier).0))
     }
 
     /// Resolve a package that a configuration extends.
     pub fn resolve_config(host: &Host, name: &str, base: &str) -> Option<String> {
         let options = CompilerOptions { module_resolution: Some(tsconfig::NODE_NEXT), ..CompilerOptions::default() };
         let resolver = Resolver::new(host, &options);
-        let lookup = Lookup { resolver: &resolver, features: ALL_FEATURES, config: true };
+        let lookup = Lookup { resolver: &resolver, features: ALL_FEATURES, config: true, unbuilt: false };
         lookup.resolve(JSON, name, base)
     }
 
-    /// Resolve a module specifier from a source file to an absolute path.
+    /// Resolution as the compiler does it, without source mapping.
+    #[cfg(test)]
     pub fn resolve(&self, name: &str, containing_file: &str) -> Option<String> {
+        self.search(name, containing_file, false)
+    }
+
+    /// Resolve a module specifier from a source file to an absolute path, with the
+    /// built files of workspace packages replaced by their sources.
+    ///
+    /// The second value is true when that replaced the file.
+    pub fn resolve_source(&self, name: &str, containing_file: &str) -> Option<(String, bool)> {
+        let is_package = !path::is_module_relative(name);
+        let found = self.search(name, containing_file, is_package)?;
+        // A built file of an installed package is never one of the workspace.
+        let is_installed = in_node_modules(&found) && self.host.is_file(&found);
+        if let Some(root) = &self.workspace
+            && is_package
+            && !is_installed
+        {
+            let is_entry = name.split('/').count() == if name.starts_with('@') { 2 } else { 1 };
+            if let Some(source) = sourcemap::source_of(self.host, root, &found, is_entry) {
+                return Some((source, true));
+            }
+        }
+        Some((found, false))
+    }
+
+    fn search(&self, name: &str, containing_file: &str, unbuilt: bool) -> Option<String> {
         let directory = path::directory(containing_file);
         if self.kind == tsconfig::CLASSIC {
             return self.resolve_classic(name, directory);
@@ -303,11 +379,11 @@ impl<'h> Resolver<'h> {
         if self.options.resolves_json() {
             extensions |= JSON;
         }
-        Lookup { resolver: self, features: self.features, config: false }.resolve(extensions, name, directory)
+        Lookup { resolver: self, features: self.features, config: false, unbuilt }.resolve(extensions, name, directory)
     }
 
     fn resolve_classic(&self, name: &str, directory: &str) -> Option<String> {
-        let lookup = Lookup { resolver: self, features: 0, config: false };
+        let lookup = Lookup { resolver: self, features: 0, config: false, unbuilt: false };
         let json = if self.options.resolve_json == Some(true) { JSON } else { 0 };
         for extensions in [TYPESCRIPT | DECLARATION, JAVASCRIPT | json] {
             let loader = |candidate: &str, extensions: u8| lookup.load_file(extensions, candidate);
@@ -623,7 +699,7 @@ impl Lookup<'_> {
             }
         }
         if let Some(file) = &package_file
-            && let Some(found) = loader(file, extensions)
+            && let Some(found) = loader(file, extensions).or_else(|| self.unbuilt_file(file))
         {
             return Some(found);
         }
@@ -719,7 +795,8 @@ impl Lookup<'_> {
                 }
                 let resolved = path::combine(scope, target);
                 let file = path::absolute(&if pattern { resolved.replace('*', subpath) } else { format!("{resolved}{subpath}") }, "/");
-                self.load_input_file(extensions, &file).or_else(|| self.load_package_file(extensions, &file)).map(Some)
+                let found = self.load_input_file(extensions, &file).or_else(|| self.load_package_file(extensions, &file));
+                found.or_else(|| self.unbuilt_file(&file)).map(Some)
             }
             Value::Object(conditions) => conditions
                 .iter()
@@ -734,6 +811,12 @@ impl Lookup<'_> {
             Value::Null => Some(None),
             _ => None,
         }
+    }
+
+    /// A missing package target that the sources of a workspace package would build.
+    fn unbuilt_file(&self, file: &str) -> Option<String> {
+        let root = self.resolver.workspace.as_deref().filter(|_| self.unbuilt)?;
+        sourcemap::source_of(self.host(), root, file, true).map(|_| file.to_string())
     }
 
     /// `tryLoadInputFileForPath`: map an export of build output back to its source.

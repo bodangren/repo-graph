@@ -137,20 +137,14 @@ stats.durationMs exceeded
   "indexes": {
     "missing": [],
     "present": [
-      "idx_edges_source",
-      "idx_edges_source_target",
       "idx_edges_source_type",
-      "idx_edges_target",
       "idx_edges_target_type",
       "idx_edges_type",
-      "idx_files_modified_at",
-      "idx_files_path",
       "idx_nodes_file_path",
-      "idx_nodes_layer_id",
       "idx_nodes_name",
       "idx_nodes_type",
-      "idx_reach_source_depth",
-      "idx_reach_target_depth"
+      "idx_reach_target_depth",
+      "idx_unresolved_source"
     ]
   },
   "sizeReceipt": {

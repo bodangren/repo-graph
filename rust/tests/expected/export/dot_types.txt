@@ -44,4 +44,4 @@ digraph repo_graph {
   "function:<ROOT>/src/utils.test.ts:testFormatName" -> "function:<ROOT>/src/utils.ts:formatName" [label="calls"];
 }
 == stderr ==
-Dropped edges: dangling=0, filtered=6
+Dropped edges: dangling=0, filtered=1

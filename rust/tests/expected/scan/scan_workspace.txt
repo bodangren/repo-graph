@@ -24,162 +24,154 @@ Stage call_resolution: <MS>; <MEM>
 Stage deduplication: <MS>; <MEM>
 Scanned 2 TypeScript configurations with at most 1 active Project
 Stage persistence: <MS>; <MEM>
-Scanned 48 nodes, 45 edges in <MS>
+Scanned 35 nodes, 44 edges in <MS>
 == schema ==
-index | idx_edges_source | CREATE INDEX idx_edges_source        ON edges(source)
-index | idx_edges_source_target | CREATE INDEX idx_edges_source_target ON edges(source, target)
 index | idx_edges_source_type | CREATE INDEX idx_edges_source_type ON edges(source, type)
-index | idx_edges_target | CREATE INDEX idx_edges_target        ON edges(target)
 index | idx_edges_target_type | CREATE INDEX idx_edges_target_type ON edges(target, type)
 index | idx_edges_type | CREATE INDEX idx_edges_type ON edges(type)
-index | idx_files_modified_at | CREATE INDEX idx_files_modified_at ON files(modified_at)
-index | idx_files_path | CREATE INDEX idx_files_path ON files(path)
 index | idx_nodes_file_path | CREATE INDEX idx_nodes_file_path     ON nodes(file_path)
-index | idx_nodes_layer_id | CREATE INDEX idx_nodes_layer_id      ON nodes(layer_id)
 index | idx_nodes_name | CREATE INDEX idx_nodes_name          ON nodes(name)
 index | idx_nodes_type | CREATE INDEX idx_nodes_type          ON nodes(type)
-index | idx_reach_source_depth | CREATE INDEX idx_reach_source_depth ON reach(source, depth)
 index | idx_reach_target_depth | CREATE INDEX idx_reach_target_depth ON reach(target, depth)
+index | idx_unresolved_source | CREATE INDEX idx_unresolved_source   ON unresolved(source)
 index | sqlite_autoindex_files_1 | NULL
-index | sqlite_autoindex_layers_1 | NULL
 index | sqlite_autoindex_meta_1 | NULL
 index | sqlite_autoindex_nodes_1 | NULL
-index | sqlite_autoindex_reach_1 | NULL
-table | edges | CREATE TABLE edges (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      source TEXT NOT NULL,\n      target TEXT NOT NULL,\n      type TEXT NOT NULL,\n      direction TEXT NOT NULL,\n      weight REAL DEFAULT 0.5,\n      metadata TEXT\n    )
-table | files | CREATE TABLE files (\n    path TEXT PRIMARY KEY,\n    content_hash TEXT NOT NULL,\n    size INTEGER NOT NULL,\n    modified_at INTEGER NOT NULL,\n    indexed_at INTEGER NOT NULL,\n    node_count INTEGER NOT NULL DEFAULT 0,\n    errors TEXT\n  )
-table | layers | CREATE TABLE layers (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      description TEXT,\n      node_ids TEXT\n    )
-table | meta | CREATE TABLE meta (\n      key TEXT PRIMARY KEY,\n      value TEXT\n    , schema_version TEXT, commit_sha TEXT)
-table | nodes | CREATE TABLE nodes (\n      id TEXT PRIMARY KEY,\n      type TEXT NOT NULL,\n      name TEXT NOT NULL,\n      file_path TEXT NOT NULL,\n      line_start INTEGER,\n      line_end INTEGER,\n      summary TEXT,\n      documentation TEXT,\n      tags TEXT,\n      complexity TEXT,\n      language_notes TEXT,\n      layer_id TEXT,\n      package_id TEXT\n    )
+table | edges | CREATE TABLE edges (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      source TEXT NOT NULL,\n      target TEXT NOT NULL,\n      type TEXT NOT NULL,\n      metadata TEXT\n    )
+table | files | CREATE TABLE files (\n    path TEXT PRIMARY KEY,\n    content_hash TEXT NOT NULL,\n    size INTEGER NOT NULL,\n    modified_at INTEGER NOT NULL,\n    indexed_at INTEGER NOT NULL\n  )
+table | meta | CREATE TABLE meta (\n      key TEXT PRIMARY KEY,\n      value TEXT\n    )
+table | nodes | CREATE TABLE nodes (\n      id TEXT PRIMARY KEY,\n      type TEXT NOT NULL,\n      name TEXT NOT NULL,\n      file_path TEXT NOT NULL,\n      line_start INTEGER,\n      line_end INTEGER,\n      summary TEXT,\n      documentation TEXT,\n      tags TEXT,\n      complexity TEXT,\n      package_id TEXT\n    )
 table | nodes_fts | CREATE VIRTUAL TABLE nodes_fts USING fts5(\n    id,\n    name,\n    file_path,\n    summary,\n    documentation,\n    tags,\n    content='nodes',\n    content_rowid='rowid'\n  )
 table | nodes_fts_config | CREATE TABLE 'nodes_fts_config'(k PRIMARY KEY, v) WITHOUT ROWID
 table | nodes_fts_data | CREATE TABLE 'nodes_fts_data'(id INTEGER PRIMARY KEY, block BLOB)
 table | nodes_fts_docsize | CREATE TABLE 'nodes_fts_docsize'(id INTEGER PRIMARY KEY, sz BLOB)
 table | nodes_fts_idx | CREATE TABLE 'nodes_fts_idx'(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID
-table | reach | CREATE TABLE reach (\n    source TEXT NOT NULL,\n    target TEXT NOT NULL,\n    depth INTEGER NOT NULL CHECK (depth BETWEEN 1 AND 3),\n    extra_paths TEXT,\n    PRIMARY KEY (source, target)\n  )
+table | reach | CREATE TABLE reach (\n    source INTEGER NOT NULL,\n    target INTEGER NOT NULL,\n    depth INTEGER NOT NULL CHECK (depth BETWEEN 1 AND 3),\n    extra_paths TEXT,\n    PRIMARY KEY (source, target)\n  ) WITHOUT ROWID
 table | sqlite_sequence | CREATE TABLE sqlite_sequence(name,seq)
-table | tour_steps | CREATE TABLE tour_steps (\n      order_index INTEGER PRIMARY KEY,\n      title TEXT NOT NULL,\n      description TEXT,\n      node_ids TEXT\n    )
+table | unresolved | CREATE TABLE unresolved (\n      source TEXT NOT NULL,\n      type TEXT NOT NULL,\n      expression TEXT NOT NULL,\n      line INTEGER,\n      metadata TEXT\n    )
 == table edges ==
-source | target | type | direction | weight | metadata
-class:<ROOT>/packages/core/src/shapes.ts:Box | interface:*:Shape | implements | forward | 1.0 | NULL
-file:<ROOT>/packages/app/src/local.ts | function:<ROOT>/packages/app/src/local.ts:boot | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/app/src/local.ts | function:<ROOT>/packages/app/src/local.ts:helper | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/app/src/main.ts | external-module:tiny-colors | imports | forward | 1.0 | {"resolution":"external","actionability":"non-actionable","specifier":"tiny-colors","reason":"external-package"}
-file:<ROOT>/packages/app/src/main.ts | file:<ROOT>/packages/app/src/local.ts | imports | forward | 1.0 | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./local","targetPath":"<ROOT>/packages/app/src/local.ts"}
-file:<ROOT>/packages/app/src/main.ts | file:<ROOT>/packages/core/dist/index.d.ts | imports | forward | 1.0 | {"resolution":"intentionally-excluded","actionability":"non-actionable","specifier":"@acme/core","targetPath":"<ROOT>/packages/core/dist/index.d.ts","reason":"declaration-only"}
-file:<ROOT>/packages/app/src/main.ts | function:<ROOT>/packages/app/src/main.ts:main | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/app/src/report.ts | function:<ROOT>/packages/app/src/report.ts:formatTitle | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/app/src/report.ts | function:<ROOT>/packages/app/src/report.ts:printReport | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/app/src/type-uses.ts | file:<ROOT>/packages/app/src/outline.ts | imports | forward | 1.0 | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./outline","targetPath":"<ROOT>/packages/app/src/outline.ts"}
-file:<ROOT>/packages/app/src/type-uses.ts | file:<ROOT>/packages/core/dist/index.d.ts | imports | forward | 1.0 | {"resolution":"intentionally-excluded","actionability":"non-actionable","specifier":"@acme/core","targetPath":"<ROOT>/packages/core/dist/index.d.ts","reason":"declaration-only"}
-file:<ROOT>/packages/app/src/type-uses.ts | function:<ROOT>/packages/app/src/type-uses.ts:measure | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/app/src/type-uses.ts | interface:<ROOT>/packages/app/src/type-uses.ts:Panel | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/app/src/type-uses.ts | type_alias:<ROOT>/packages/app/src/type-uses.ts:Layout | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/core/src/cycle-a.ts | function:<ROOT>/packages/core/src/cycle-a.ts:fromA | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/core/src/cycle-b.ts | function:<ROOT>/packages/core/src/cycle-b.ts:fromB | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/core/src/format.ts | function:<ROOT>/packages/core/src/format.ts:formatDate | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/core/src/format.ts | function:<ROOT>/packages/core/src/format.ts:formatTitle | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/core/src/logger.ts | schema:<ROOT>/packages/core/src/logger.ts:logger | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/core/src/shapes.ts | class:<ROOT>/packages/core/src/shapes.ts:Box | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/core/src/shapes.ts | function:<ROOT>/packages/core/src/shapes.ts:countSides | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/core/src/shapes.ts | interface:<ROOT>/packages/core/src/shapes.ts:Shape | contains | forward | 1.0 | NULL
-file:<ROOT>/packages/core/src/shapes.ts | type_alias:<ROOT>/packages/core/src/shapes.ts:Size | contains | forward | 1.0 | NULL
-function:<ROOT>/packages/app/src/local.ts:helper | function:<ROOT>/packages/app/src/local.ts:boot | calls | forward | 1.0 | {"resolution":"resolved","expression":"boot"}
-function:<ROOT>/packages/app/src/main.ts:main | function:<ROOT>/packages/app/src/local.ts:helper | calls | forward | 1.0 | {"resolution":"resolved","expression":"helper"}
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:193 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"start"}
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:216 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"logger.warn"}
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:228 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"formatTitle"}
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:253 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"logger.info"}
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:265 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"formatDate"}
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:283 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"fromB"}
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:294 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"countSides"}
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:322 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"paint.red"}
-function:<ROOT>/packages/app/src/report.ts:formatTitle | unresolved-call:<ROOT>/packages/app/src/report.ts:62 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"title.toUpperCase"}
-function:<ROOT>/packages/app/src/report.ts:printReport | function:<ROOT>/packages/app/src/report.ts:formatTitle | calls | forward | 1.0 | {"resolution":"resolved","expression":"formatTitle"}
-function:<ROOT>/packages/app/src/type-uses.ts:measure | unresolved-call:<ROOT>/packages/app/src/type-uses.ts:394 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"seen.set"}
-function:<ROOT>/packages/core/src/format.ts:formatDate | unresolved-call:<ROOT>/packages/core/src/format.ts:148 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"new Date(value).toISOString"}
-function:<ROOT>/packages/core/src/format.ts:formatTitle | unresolved-call:<ROOT>/packages/core/src/format.ts:62 | calls | forward | 1.0 | {"resolution":"unresolved","expression":"title.trim"}
-param:<ROOT>/packages/app/src/report.ts:formatTitle:title | function:<ROOT>/packages/app/src/report.ts:formatTitle | param_flow | forward | 1.0 | NULL
-param:<ROOT>/packages/app/src/type-uses.ts:measure:shape | function:<ROOT>/packages/app/src/type-uses.ts:measure | param_flow | forward | 1.0 | NULL
-param:<ROOT>/packages/app/src/type-uses.ts:measure:size | function:<ROOT>/packages/app/src/type-uses.ts:measure | param_flow | forward | 1.0 | NULL
-param:<ROOT>/packages/core/src/format.ts:formatDate:value | function:<ROOT>/packages/core/src/format.ts:formatDate | param_flow | forward | 1.0 | NULL
-param:<ROOT>/packages/core/src/format.ts:formatTitle:title | function:<ROOT>/packages/core/src/format.ts:formatTitle | param_flow | forward | 1.0 | NULL
-param:<ROOT>/packages/core/src/shapes.ts:countSides:shape | function:<ROOT>/packages/core/src/shapes.ts:countSides | param_flow | forward | 1.0 | NULL
-schema:<ROOT>/packages/core/src/logger.ts:logger | field:<ROOT>/packages/core/src/logger.ts:logger.info | has_field | forward | 1.0 | NULL
+source | target | type | metadata
+class:<ROOT>/packages/core/src/shapes.ts:Box | interface:<ROOT>/packages/core/src/shapes.ts:Shape | implements | NULL
+file:<ROOT>/packages/app/src/local.ts | function:<ROOT>/packages/app/src/local.ts:boot | contains | NULL
+file:<ROOT>/packages/app/src/local.ts | function:<ROOT>/packages/app/src/local.ts:helper | contains | NULL
+file:<ROOT>/packages/app/src/main.ts | external-module:tiny-colors | imports | {"resolution":"external","actionability":"non-actionable","specifier":"tiny-colors","reason":"external-package"}
+file:<ROOT>/packages/app/src/main.ts | file:<ROOT>/packages/app/src/local.ts | imports | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./local","targetPath":"<ROOT>/packages/app/src/local.ts"}
+file:<ROOT>/packages/app/src/main.ts | file:<ROOT>/packages/core/dist/index.d.ts | imports | {"resolution":"intentionally-excluded","actionability":"non-actionable","specifier":"@acme/core","targetPath":"<ROOT>/packages/core/dist/index.d.ts","reason":"declaration-only"}
+file:<ROOT>/packages/app/src/main.ts | function:<ROOT>/packages/app/src/main.ts:main | contains | NULL
+file:<ROOT>/packages/app/src/outline.ts | file:<ROOT>/packages/core/dist/index.d.ts | exports | NULL
+file:<ROOT>/packages/app/src/report.ts | function:<ROOT>/packages/app/src/report.ts:formatTitle | contains | NULL
+file:<ROOT>/packages/app/src/report.ts | function:<ROOT>/packages/app/src/report.ts:printReport | contains | NULL
+file:<ROOT>/packages/app/src/type-uses.ts | file:<ROOT>/packages/app/src/outline.ts | imports | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./outline","targetPath":"<ROOT>/packages/app/src/outline.ts"}
+file:<ROOT>/packages/app/src/type-uses.ts | file:<ROOT>/packages/core/dist/index.d.ts | imports | {"resolution":"intentionally-excluded","actionability":"non-actionable","specifier":"@acme/core","targetPath":"<ROOT>/packages/core/dist/index.d.ts","reason":"declaration-only"}
+file:<ROOT>/packages/app/src/type-uses.ts | function:<ROOT>/packages/app/src/type-uses.ts:measure | contains | NULL
+file:<ROOT>/packages/app/src/type-uses.ts | interface:<ROOT>/packages/app/src/type-uses.ts:Panel | contains | NULL
+file:<ROOT>/packages/app/src/type-uses.ts | type_alias:<ROOT>/packages/app/src/type-uses.ts:Layout | contains | NULL
+file:<ROOT>/packages/core/src/cycle-a.ts | file:<ROOT>/packages/core/src/cycle-b.ts | exports | NULL
+file:<ROOT>/packages/core/src/cycle-a.ts | function:<ROOT>/packages/core/src/cycle-a.ts:fromA | contains | NULL
+file:<ROOT>/packages/core/src/cycle-b.ts | file:<ROOT>/packages/core/src/cycle-a.ts | exports | NULL
+file:<ROOT>/packages/core/src/cycle-b.ts | function:<ROOT>/packages/core/src/cycle-b.ts:fromB | contains | NULL
+file:<ROOT>/packages/core/src/format.ts | function:<ROOT>/packages/core/src/format.ts:formatDate | contains | NULL
+file:<ROOT>/packages/core/src/format.ts | function:<ROOT>/packages/core/src/format.ts:formatTitle | contains | NULL
+file:<ROOT>/packages/core/src/index.ts | file:<ROOT>/packages/core/src/cycle-a.ts | exports | NULL
+file:<ROOT>/packages/core/src/index.ts | file:<ROOT>/packages/core/src/format.ts | exports | NULL
+file:<ROOT>/packages/core/src/index.ts | file:<ROOT>/packages/core/src/logger.ts | exports | NULL
+file:<ROOT>/packages/core/src/index.ts | file:<ROOT>/packages/core/src/shapes.ts | exports | NULL
+file:<ROOT>/packages/core/src/logger.ts | variable:<ROOT>/packages/core/src/logger.ts:logger | contains | NULL
+file:<ROOT>/packages/core/src/shapes.ts | class:<ROOT>/packages/core/src/shapes.ts:Box | contains | NULL
+file:<ROOT>/packages/core/src/shapes.ts | function:<ROOT>/packages/core/src/shapes.ts:countSides | contains | NULL
+file:<ROOT>/packages/core/src/shapes.ts | interface:<ROOT>/packages/core/src/shapes.ts:Shape | contains | NULL
+file:<ROOT>/packages/core/src/shapes.ts | type_alias:<ROOT>/packages/core/src/shapes.ts:Size | contains | NULL
+function:<ROOT>/packages/app/src/local.ts:helper | function:<ROOT>/packages/app/src/local.ts:boot | calls | {"resolution":"resolved","expression":"boot"}
+function:<ROOT>/packages/app/src/main.ts:main | external:tiny-colors:paint.red | calls | {"resolution":"external","expression":"paint.red"}
+function:<ROOT>/packages/app/src/main.ts:main | function:<ROOT>/packages/app/src/local.ts:boot | calls | {"resolution":"resolved","expression":"start","rule":"default_export"}
+function:<ROOT>/packages/app/src/main.ts:main | function:<ROOT>/packages/app/src/local.ts:helper | calls | {"resolution":"resolved","expression":"helper"}
+function:<ROOT>/packages/app/src/report.ts:printReport | function:<ROOT>/packages/app/src/report.ts:formatTitle | calls | {"resolution":"resolved","expression":"formatTitle"}
+function:<ROOT>/packages/app/src/type-uses.ts:measure | interface:<ROOT>/packages/app/src/type-uses.ts:Panel | uses_type | NULL
+function:<ROOT>/packages/core/src/shapes.ts:countSides | interface:<ROOT>/packages/core/src/shapes.ts:Shape | uses_type | NULL
+param:<ROOT>/packages/app/src/report.ts:formatTitle:title | function:<ROOT>/packages/app/src/report.ts:formatTitle | param_flow | NULL
+param:<ROOT>/packages/app/src/type-uses.ts:measure:shape | function:<ROOT>/packages/app/src/type-uses.ts:measure | param_flow | NULL
+param:<ROOT>/packages/app/src/type-uses.ts:measure:size | function:<ROOT>/packages/app/src/type-uses.ts:measure | param_flow | NULL
+param:<ROOT>/packages/core/src/format.ts:formatDate:value | function:<ROOT>/packages/core/src/format.ts:formatDate | param_flow | NULL
+param:<ROOT>/packages/core/src/format.ts:formatTitle:title | function:<ROOT>/packages/core/src/format.ts:formatTitle | param_flow | NULL
+param:<ROOT>/packages/core/src/shapes.ts:countSides:shape | function:<ROOT>/packages/core/src/shapes.ts:countSides | param_flow | NULL
+type_alias:<ROOT>/packages/app/src/type-uses.ts:Layout | interface:<ROOT>/packages/app/src/type-uses.ts:Panel | uses_type | NULL
 == table files ==
-path | content_hash | size | modified_at | indexed_at | node_count | errors
-<ROOT>/packages/app/src/local.ts | sha256:a7ab5b681d7ad5dddd8c4f438d38f0f047958cf72b8e805ec7ca1e65c23cd3aa | 86 | <TIME> | <TIME> | 3 | NULL
-<ROOT>/packages/app/src/main.ts | sha256:5811e8caf9d9138a098a1f19117db10f7d248671dd436911d486bd5ca26d8cd7 | 343 | <TIME> | <TIME> | 2 | NULL
-<ROOT>/packages/app/src/outline.ts | sha256:237b835998d3757c6d54e4aa0f759022e1c616e15745c0bc69af1234d78adb72 | 52 | <TIME> | <TIME> | 1 | NULL
-<ROOT>/packages/app/src/report.ts | sha256:334a5fa347fcdba30988cce1b9d1324b70045dc7744f21cd98804828a33fbafc | 160 | <TIME> | <TIME> | 4 | NULL
-<ROOT>/packages/app/src/type-uses.ts | sha256:368f93907945df0d046e54827deef4d63c633bb7ad3fee42689a33c21f3fc5dd | 447 | <TIME> | <TIME> | 6 | NULL
-<ROOT>/packages/core/src/cycle-a.ts | sha256:36e432ffffa70d29271448ad30e7142f295645279dbc1af1ce80f88f13770fbb | 78 | <TIME> | <TIME> | 2 | NULL
-<ROOT>/packages/core/src/cycle-b.ts | sha256:15be35ac16b4e74a03ed3be6e16b4fb81e820abacb24665d1ec76afa6f8bca87 | 78 | <TIME> | <TIME> | 2 | NULL
-<ROOT>/packages/core/src/format.ts | sha256:b457dba0fcac37352c47a68680cc3ad51e4dd20864f9a9c677d319402edbd336 | 181 | <TIME> | <TIME> | 5 | NULL
-<ROOT>/packages/core/src/index.ts | sha256:0ab0fab230b560cd13a4d64fdda2ccd4f456bda75efd68cdf998af96a990ca20 | 178 | <TIME> | <TIME> | 1 | NULL
-<ROOT>/packages/core/src/logger.ts | sha256:9329a90fe036a1f71ef4acdadbadf19c33da2d37e6b5d7c18c60e0e7661ac479 | 160 | <TIME> | <TIME> | 3 | NULL
-<ROOT>/packages/core/src/shapes.ts | sha256:1023774068c6e5d29e467dbb1b348fc30e69b9347682526d12f3632617a591a1 | 211 | <TIME> | <TIME> | 6 | NULL
-== table layers ==
-id | name | description | node_ids
+path | content_hash | size | modified_at | indexed_at
+<ROOT>/packages/app/src/local.ts | sha256:a7ab5b681d7ad5dddd8c4f438d38f0f047958cf72b8e805ec7ca1e65c23cd3aa | 86 | <TIME> | <TIME>
+<ROOT>/packages/app/src/main.ts | sha256:5811e8caf9d9138a098a1f19117db10f7d248671dd436911d486bd5ca26d8cd7 | 343 | <TIME> | <TIME>
+<ROOT>/packages/app/src/outline.ts | sha256:237b835998d3757c6d54e4aa0f759022e1c616e15745c0bc69af1234d78adb72 | 52 | <TIME> | <TIME>
+<ROOT>/packages/app/src/report.ts | sha256:334a5fa347fcdba30988cce1b9d1324b70045dc7744f21cd98804828a33fbafc | 160 | <TIME> | <TIME>
+<ROOT>/packages/app/src/type-uses.ts | sha256:368f93907945df0d046e54827deef4d63c633bb7ad3fee42689a33c21f3fc5dd | 447 | <TIME> | <TIME>
+<ROOT>/packages/core/src/cycle-a.ts | sha256:36e432ffffa70d29271448ad30e7142f295645279dbc1af1ce80f88f13770fbb | 78 | <TIME> | <TIME>
+<ROOT>/packages/core/src/cycle-b.ts | sha256:15be35ac16b4e74a03ed3be6e16b4fb81e820abacb24665d1ec76afa6f8bca87 | 78 | <TIME> | <TIME>
+<ROOT>/packages/core/src/format.ts | sha256:b457dba0fcac37352c47a68680cc3ad51e4dd20864f9a9c677d319402edbd336 | 181 | <TIME> | <TIME>
+<ROOT>/packages/core/src/index.ts | sha256:0ab0fab230b560cd13a4d64fdda2ccd4f456bda75efd68cdf998af96a990ca20 | 178 | <TIME> | <TIME>
+<ROOT>/packages/core/src/logger.ts | sha256:9329a90fe036a1f71ef4acdadbadf19c33da2d37e6b5d7c18c60e0e7661ac479 | 160 | <TIME> | <TIME>
+<ROOT>/packages/core/src/shapes.ts | sha256:1023774068c6e5d29e467dbb1b348fc30e69b9347682526d12f3632617a591a1 | 211 | <TIME> | <TIME>
 == table meta ==
-key | value | schema_version | commit_sha
-contract_layer_initialized | 1 | NULL | NULL
-graph | {"schemaVersion":"2.0.0","commitSha":null,"lastIndexedAt":<TIME>} | NULL | NULL
-project_root | <ROOT> | NULL | NULL
-reach_state | {"format":"2","reachRows":33,"depthSum":40,"nodes":48,"unsafe":false} | NULL | NULL
+key | value
+contract_layer_initialized | 1
+graph | {"schemaVersion":"4.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+interface:<ROOT>/packages/app/src/local.ts | sha256:a7ab5b681d7ad5dddd8c4f438d38f0f047958cf72b8e805ec7ca1e65c23cd3aa e3b0c44298fc1c14 {"default":"e0c6ef4a60f8a569","helper":"0c2a2e340590d25b"}
+interface:<ROOT>/packages/app/src/main.ts | sha256:5811e8caf9d9138a098a1f19117db10f7d248671dd436911d486bd5ca26d8cd7 e3b0c44298fc1c14 {"main":"bb7f721d8d04a7a6"}
+interface:<ROOT>/packages/app/src/outline.ts | sha256:237b835998d3757c6d54e4aa0f759022e1c616e15745c0bc69af1234d78adb72 e3b0c44298fc1c14 {"Outline":"b575d5ad706c4ebe"}
+interface:<ROOT>/packages/app/src/report.ts | sha256:334a5fa347fcdba30988cce1b9d1324b70045dc7744f21cd98804828a33fbafc e3b0c44298fc1c14 {"formatTitle":"f52f0e62ccf9ad87","printReport":"43cc544647a13067"}
+interface:<ROOT>/packages/app/src/type-uses.ts | sha256:368f93907945df0d046e54827deef4d63c633bb7ad3fee42689a33c21f3fc5dd e3b0c44298fc1c14 {"Layout":"9c9de4b25df05264","Panel":"7d702fc7ecd7fa8b","measure":"580193a93d2f01a0"}
+interface:<ROOT>/packages/core/src/cycle-a.ts | sha256:36e432ffffa70d29271448ad30e7142f295645279dbc1af1ce80f88f13770fbb *1c3cfce29f686799 {"fromA":"732fe187d7460f6a"}
+interface:<ROOT>/packages/core/src/cycle-b.ts | sha256:15be35ac16b4e74a03ed3be6e16b4fb81e820abacb24665d1ec76afa6f8bca87 *64cdc8212efc46cb {"fromB":"4b6dd95a03a4b86a"}
+interface:<ROOT>/packages/core/src/format.ts | sha256:b457dba0fcac37352c47a68680cc3ad51e4dd20864f9a9c677d319402edbd336 e3b0c44298fc1c14 {"default":"b39d1e70d8714590","formatTitle":"c124a8ae2af49d00"}
+interface:<ROOT>/packages/core/src/index.ts | sha256:0ab0fab230b560cd13a4d64fdda2ccd4f456bda75efd68cdf998af96a990ca20 *ae209ceb0164ab1d {"formatDate":"314d88481a4fce2b","formatTitle":"7477ddcea5c147ab","logger":"baf0353d595d772f"}
+interface:<ROOT>/packages/core/src/logger.ts | sha256:9329a90fe036a1f71ef4acdadbadf19c33da2d37e6b5d7c18c60e0e7661ac479 e3b0c44298fc1c14 {"logger":"161653d5a2a15378"}
+interface:<ROOT>/packages/core/src/shapes.ts | sha256:1023774068c6e5d29e467dbb1b348fc30e69b9347682526d12f3632617a591a1 e3b0c44298fc1c14 {"Box":"8b8d4ee396209b97","Shape":"147a34a01bb6a486","Size":"abf38bdee496748d","countSides":"0b742452f5e5ab76"}
+project_root | <ROOT>
+reach_state | {"format":"2","reachRows":12,"depthSum":12,"nodes":35,"unsafe":false}
+uses:<ROOT>/packages/app/src/main.ts | [{"packages/app/src/local.ts":[["default",true,null],["start",true,null],["helper",true,null]],"packages/core/dist/index.d.ts":[["countSides",true,null],["formatDate",true,null],["formatTitle",true,null],["fromB",true,null],["logger",true,null]]},["@acme/core","tiny-colors"]]
+uses:<ROOT>/packages/app/src/outline.ts | [{"packages/core/dist/index.d.ts":[["Shape",false,"Outline"]]},["@acme/core"]]
+uses:<ROOT>/packages/app/src/type-uses.ts | [{"packages/app/src/outline.ts":[["Outline",true,null]],"packages/core/dist/index.d.ts":[["Box",true,null],["Size",true,null],["Shape",true,null]]},["@acme/core"]]
+uses:<ROOT>/packages/core/src/cycle-a.ts | [{"packages/core/src/cycle-b.ts":[["*",false,"*"]]},[]]
+uses:<ROOT>/packages/core/src/cycle-b.ts | [{"packages/core/src/cycle-a.ts":[["*",false,"*"]]},[]]
+uses:<ROOT>/packages/core/src/index.ts | [{"packages/core/src/cycle-a.ts":[["*",false,"*"]],"packages/core/src/format.ts":[["formatTitle",false,"formatTitle"],["default",false,"formatDate"]],"packages/core/src/logger.ts":[["logger",false,"logger"]],"packages/core/src/shapes.ts":[["*",false,"*"]]},[]]
 == table nodes ==
-id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | language_notes | layer_id | package_id
-class:<ROOT>/packages/core/src/shapes.ts:Box | class | Box | <ROOT>/packages/core/src/shapes.ts | 7 | 9 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"class"} | ["exported"] | NULL | NULL | NULL | core
-field:<ROOT>/packages/core/src/logger.ts:logger.info | field | logger.info | <ROOT>/packages/core/src/logger.ts | 5 | 7 | NULL | NULL | NULL | NULL | NULL | NULL | core
-file:<ROOT>/packages/app/src/local.ts | file | local.ts | <ROOT>/packages/app/src/local.ts | 1 | 6 | NULL | NULL | NULL | NULL | NULL | NULL | app
-file:<ROOT>/packages/app/src/main.ts | file | main.ts | <ROOT>/packages/app/src/main.ts | 1 | 14 | NULL | NULL | NULL | NULL | NULL | NULL | app
-file:<ROOT>/packages/app/src/outline.ts | file | outline.ts | <ROOT>/packages/app/src/outline.ts | 1 | 2 | NULL | NULL | NULL | NULL | NULL | NULL | app
-file:<ROOT>/packages/app/src/report.ts | file | report.ts | <ROOT>/packages/app/src/report.ts | 1 | 8 | NULL | NULL | NULL | NULL | NULL | NULL | app
-file:<ROOT>/packages/app/src/type-uses.ts | file | type-uses.ts | <ROOT>/packages/app/src/type-uses.ts | 1 | 18 | NULL | NULL | NULL | NULL | NULL | NULL | app
-file:<ROOT>/packages/core/src/cycle-a.ts | file | cycle-a.ts | <ROOT>/packages/core/src/cycle-a.ts | 1 | 6 | NULL | NULL | NULL | NULL | NULL | NULL | core
-file:<ROOT>/packages/core/src/cycle-b.ts | file | cycle-b.ts | <ROOT>/packages/core/src/cycle-b.ts | 1 | 6 | NULL | NULL | NULL | NULL | NULL | NULL | core
-file:<ROOT>/packages/core/src/format.ts | file | format.ts | <ROOT>/packages/core/src/format.ts | 1 | 8 | NULL | NULL | NULL | NULL | NULL | NULL | core
-file:<ROOT>/packages/core/src/index.ts | file | index.ts | <ROOT>/packages/core/src/index.ts | 1 | 6 | NULL | NULL | NULL | NULL | NULL | NULL | core
-file:<ROOT>/packages/core/src/logger.ts | file | logger.ts | <ROOT>/packages/core/src/logger.ts | 1 | 9 | NULL | NULL | NULL | NULL | NULL | NULL | core
-file:<ROOT>/packages/core/src/shapes.ts | file | shapes.ts | <ROOT>/packages/core/src/shapes.ts | 1 | 14 | NULL | NULL | NULL | NULL | NULL | NULL | core
-function:<ROOT>/packages/app/src/local.ts:boot | function | boot | <ROOT>/packages/app/src/local.ts | 1 | 1 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | app
-function:<ROOT>/packages/app/src/local.ts:helper | function | helper | <ROOT>/packages/app/src/local.ts | 3 | 5 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | app
-function:<ROOT>/packages/app/src/main.ts:main | function | main | <ROOT>/packages/app/src/main.ts | 5 | 13 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | app
-function:<ROOT>/packages/app/src/report.ts:formatTitle | function | formatTitle | <ROOT>/packages/app/src/report.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | app
-function:<ROOT>/packages/app/src/report.ts:printReport | function | printReport | <ROOT>/packages/app/src/report.ts | 5 | 7 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | app
-function:<ROOT>/packages/app/src/type-uses.ts:measure | function | measure | <ROOT>/packages/app/src/type-uses.ts | 12 | 17 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | app
-function:<ROOT>/packages/core/src/cycle-a.ts:fromA | function | fromA | <ROOT>/packages/core/src/cycle-a.ts | 3 | 5 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | core
-function:<ROOT>/packages/core/src/cycle-b.ts:fromB | function | fromB | <ROOT>/packages/core/src/cycle-b.ts | 3 | 5 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | core
-function:<ROOT>/packages/core/src/format.ts:formatDate | function | formatDate | <ROOT>/packages/core/src/format.ts | 5 | 7 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | core
-function:<ROOT>/packages/core/src/format.ts:formatTitle | function | formatTitle | <ROOT>/packages/core/src/format.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | core
-function:<ROOT>/packages/core/src/shapes.ts:countSides | function | countSides | <ROOT>/packages/core/src/shapes.ts | 11 | 13 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | core
-interface:*:Shape | interface | Shape |  | NULL | NULL | NULL | NULL | ["unresolved"] | NULL | NULL | NULL | NULL
-interface:<ROOT>/packages/app/src/type-uses.ts:Panel | interface | Panel | <ROOT>/packages/app/src/type-uses.ts | 5 | 8 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"interface"} | ["exported"] | NULL | NULL | NULL | app
-interface:<ROOT>/packages/core/src/shapes.ts:Shape | interface | Shape | <ROOT>/packages/core/src/shapes.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"interface"} | ["exported"] | NULL | NULL | NULL | core
-param:<ROOT>/packages/app/src/report.ts:formatTitle:title | param | title | <ROOT>/packages/app/src/report.ts | 1 | 1 | NULL | NULL | NULL | NULL | NULL | NULL | app
-param:<ROOT>/packages/app/src/type-uses.ts:measure:shape | param | shape | <ROOT>/packages/app/src/type-uses.ts | 12 | 12 | NULL | NULL | NULL | NULL | NULL | NULL | app
-param:<ROOT>/packages/app/src/type-uses.ts:measure:size | param | size | <ROOT>/packages/app/src/type-uses.ts | 12 | 12 | NULL | NULL | NULL | NULL | NULL | NULL | app
-param:<ROOT>/packages/core/src/format.ts:formatDate:value | param | value | <ROOT>/packages/core/src/format.ts | 5 | 5 | NULL | NULL | NULL | NULL | NULL | NULL | core
-param:<ROOT>/packages/core/src/format.ts:formatTitle:title | param | title | <ROOT>/packages/core/src/format.ts | 1 | 1 | NULL | NULL | NULL | NULL | NULL | NULL | core
-param:<ROOT>/packages/core/src/shapes.ts:countSides:shape | param | shape | <ROOT>/packages/core/src/shapes.ts | 11 | 11 | NULL | NULL | NULL | NULL | NULL | NULL | core
-schema:<ROOT>/packages/core/src/logger.ts:logger | schema | logger | <ROOT>/packages/core/src/logger.ts | 1 | 8 | NULL | NULL | ["exported"] | NULL | NULL | NULL | core
-type_alias:<ROOT>/packages/app/src/type-uses.ts:Layout | type_alias | Layout | <ROOT>/packages/app/src/type-uses.ts | 10 | 10 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"type_alias"} | ["exported"] | NULL | NULL | NULL | app
-type_alias:<ROOT>/packages/core/src/shapes.ts:Size | type_alias | Size | <ROOT>/packages/core/src/shapes.ts | 5 | 5 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"type_alias"} | ["exported"] | NULL | NULL | NULL | core
-unresolved-call:<ROOT>/packages/app/src/main.ts:193 | function | start |  | 6 | 6 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
-unresolved-call:<ROOT>/packages/app/src/main.ts:216 | function | logger.warn |  | 8 | 8 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
-unresolved-call:<ROOT>/packages/app/src/main.ts:228 | function | formatTitle |  | 8 | 8 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
-unresolved-call:<ROOT>/packages/app/src/main.ts:253 | function | logger.info |  | 9 | 9 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
-unresolved-call:<ROOT>/packages/app/src/main.ts:265 | function | formatDate |  | 9 | 9 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
-unresolved-call:<ROOT>/packages/app/src/main.ts:283 | function | fromB |  | 10 | 10 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
-unresolved-call:<ROOT>/packages/app/src/main.ts:294 | function | countSides |  | 11 | 11 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
-unresolved-call:<ROOT>/packages/app/src/main.ts:322 | function | paint.red |  | 12 | 12 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
-unresolved-call:<ROOT>/packages/app/src/report.ts:62 | function | title.toUpperCase |  | 2 | 2 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
-unresolved-call:<ROOT>/packages/app/src/type-uses.ts:394 | function | seen.set |  | 15 | 15 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
-unresolved-call:<ROOT>/packages/core/src/format.ts:148 | function | new Date(value).toISOString |  | 6 | 6 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
-unresolved-call:<ROOT>/packages/core/src/format.ts:62 | function | title.trim |  | 2 | 2 | NULL | NULL | ["unresolved","dynamic"] | NULL | NULL | NULL | NULL
+id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | package_id
+class:<ROOT>/packages/core/src/shapes.ts:Box | class | Box | <ROOT>/packages/core/src/shapes.ts | 7 | 9 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"class"} | ["exported"] | NULL | core
+external:tiny-colors:paint.red | external | paint.red |  | NULL | NULL | NULL | NULL | ["external"] | NULL | NULL
+file:<ROOT>/packages/app/src/local.ts | file | local.ts | <ROOT>/packages/app/src/local.ts | 1 | 6 | NULL | NULL | NULL | NULL | app
+file:<ROOT>/packages/app/src/main.ts | file | main.ts | <ROOT>/packages/app/src/main.ts | 1 | 14 | NULL | NULL | NULL | NULL | app
+file:<ROOT>/packages/app/src/outline.ts | file | outline.ts | <ROOT>/packages/app/src/outline.ts | 1 | 2 | NULL | NULL | NULL | NULL | app
+file:<ROOT>/packages/app/src/report.ts | file | report.ts | <ROOT>/packages/app/src/report.ts | 1 | 8 | NULL | NULL | NULL | NULL | app
+file:<ROOT>/packages/app/src/type-uses.ts | file | type-uses.ts | <ROOT>/packages/app/src/type-uses.ts | 1 | 18 | NULL | NULL | NULL | NULL | app
+file:<ROOT>/packages/core/src/cycle-a.ts | file | cycle-a.ts | <ROOT>/packages/core/src/cycle-a.ts | 1 | 6 | NULL | NULL | NULL | NULL | core
+file:<ROOT>/packages/core/src/cycle-b.ts | file | cycle-b.ts | <ROOT>/packages/core/src/cycle-b.ts | 1 | 6 | NULL | NULL | NULL | NULL | core
+file:<ROOT>/packages/core/src/format.ts | file | format.ts | <ROOT>/packages/core/src/format.ts | 1 | 8 | NULL | NULL | NULL | NULL | core
+file:<ROOT>/packages/core/src/index.ts | file | index.ts | <ROOT>/packages/core/src/index.ts | 1 | 6 | NULL | NULL | NULL | NULL | core
+file:<ROOT>/packages/core/src/logger.ts | file | logger.ts | <ROOT>/packages/core/src/logger.ts | 1 | 9 | NULL | NULL | NULL | NULL | core
+file:<ROOT>/packages/core/src/shapes.ts | file | shapes.ts | <ROOT>/packages/core/src/shapes.ts | 1 | 14 | NULL | NULL | NULL | NULL | core
+function:<ROOT>/packages/app/src/local.ts:boot | function | boot | <ROOT>/packages/app/src/local.ts | 1 | 1 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | app
+function:<ROOT>/packages/app/src/local.ts:helper | function | helper | <ROOT>/packages/app/src/local.ts | 3 | 5 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | app
+function:<ROOT>/packages/app/src/main.ts:main | function | main | <ROOT>/packages/app/src/main.ts | 5 | 13 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | app
+function:<ROOT>/packages/app/src/report.ts:formatTitle | function | formatTitle | <ROOT>/packages/app/src/report.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | app
+function:<ROOT>/packages/app/src/report.ts:printReport | function | printReport | <ROOT>/packages/app/src/report.ts | 5 | 7 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | app
+function:<ROOT>/packages/app/src/type-uses.ts:measure | function | measure | <ROOT>/packages/app/src/type-uses.ts | 12 | 17 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | app
+function:<ROOT>/packages/core/src/cycle-a.ts:fromA | function | fromA | <ROOT>/packages/core/src/cycle-a.ts | 3 | 5 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | core
+function:<ROOT>/packages/core/src/cycle-b.ts:fromB | function | fromB | <ROOT>/packages/core/src/cycle-b.ts | 3 | 5 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | core
+function:<ROOT>/packages/core/src/format.ts:formatDate | function | formatDate | <ROOT>/packages/core/src/format.ts | 5 | 7 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | core
+function:<ROOT>/packages/core/src/format.ts:formatTitle | function | formatTitle | <ROOT>/packages/core/src/format.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | core
+function:<ROOT>/packages/core/src/shapes.ts:countSides | function | countSides | <ROOT>/packages/core/src/shapes.ts | 11 | 13 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | core
+interface:<ROOT>/packages/app/src/type-uses.ts:Panel | interface | Panel | <ROOT>/packages/app/src/type-uses.ts | 5 | 8 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"interface"} | ["exported"] | NULL | app
+interface:<ROOT>/packages/core/src/shapes.ts:Shape | interface | Shape | <ROOT>/packages/core/src/shapes.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"interface"} | ["exported"] | NULL | core
+param:<ROOT>/packages/app/src/report.ts:formatTitle:title | param | title | <ROOT>/packages/app/src/report.ts | 1 | 1 | NULL | NULL | NULL | NULL | app
+param:<ROOT>/packages/app/src/type-uses.ts:measure:shape | param | shape | <ROOT>/packages/app/src/type-uses.ts | 12 | 12 | NULL | NULL | NULL | NULL | app
+param:<ROOT>/packages/app/src/type-uses.ts:measure:size | param | size | <ROOT>/packages/app/src/type-uses.ts | 12 | 12 | NULL | NULL | NULL | NULL | app
+param:<ROOT>/packages/core/src/format.ts:formatDate:value | param | value | <ROOT>/packages/core/src/format.ts | 5 | 5 | NULL | NULL | NULL | NULL | core
+param:<ROOT>/packages/core/src/format.ts:formatTitle:title | param | title | <ROOT>/packages/core/src/format.ts | 1 | 1 | NULL | NULL | NULL | NULL | core
+param:<ROOT>/packages/core/src/shapes.ts:countSides:shape | param | shape | <ROOT>/packages/core/src/shapes.ts | 11 | 11 | NULL | NULL | NULL | NULL | core
+type_alias:<ROOT>/packages/app/src/type-uses.ts:Layout | type_alias | Layout | <ROOT>/packages/app/src/type-uses.ts | 10 | 10 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"type_alias"} | ["exported"] | NULL | app
+type_alias:<ROOT>/packages/core/src/shapes.ts:Size | type_alias | Size | <ROOT>/packages/core/src/shapes.ts | 5 | 5 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"type_alias"} | ["exported"] | NULL | core
+variable:<ROOT>/packages/core/src/logger.ts:logger | variable | logger | <ROOT>/packages/core/src/logger.ts | 1 | 8 | NULL | NULL | ["exported"] | NULL | core
 == table nodes_fts ==
 id | name | file_path | summary | documentation | tags
 class:<ROOT>/packages/core/src/shapes.ts:Box | Box | <ROOT>/packages/core/src/shapes.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"class"} | ["exported"]
-field:<ROOT>/packages/core/src/logger.ts:logger.info | logger.info | <ROOT>/packages/core/src/logger.ts | NULL | NULL | NULL
+external:tiny-colors:paint.red | paint.red |  | NULL | NULL | ["external"]
 file:<ROOT>/packages/app/src/local.ts | local.ts | <ROOT>/packages/app/src/local.ts | NULL | NULL | NULL
 file:<ROOT>/packages/app/src/main.ts | main.ts | <ROOT>/packages/app/src/main.ts | NULL | NULL | NULL
 file:<ROOT>/packages/app/src/outline.ts | outline.ts | <ROOT>/packages/app/src/outline.ts | NULL | NULL | NULL
@@ -202,7 +194,6 @@ function:<ROOT>/packages/core/src/cycle-b.ts:fromB | fromB | <ROOT>/packages/cor
 function:<ROOT>/packages/core/src/format.ts:formatDate | formatDate | <ROOT>/packages/core/src/format.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
 function:<ROOT>/packages/core/src/format.ts:formatTitle | formatTitle | <ROOT>/packages/core/src/format.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
 function:<ROOT>/packages/core/src/shapes.ts:countSides | countSides | <ROOT>/packages/core/src/shapes.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"]
-interface:*:Shape | Shape |  | NULL | NULL | ["unresolved"]
 interface:<ROOT>/packages/app/src/type-uses.ts:Panel | Panel | <ROOT>/packages/app/src/type-uses.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"interface"} | ["exported"]
 interface:<ROOT>/packages/core/src/shapes.ts:Shape | Shape | <ROOT>/packages/core/src/shapes.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"interface"} | ["exported"]
 param:<ROOT>/packages/app/src/report.ts:formatTitle:title | title | <ROOT>/packages/app/src/report.ts | NULL | NULL | NULL
@@ -211,58 +202,44 @@ param:<ROOT>/packages/app/src/type-uses.ts:measure:size | size | <ROOT>/packages
 param:<ROOT>/packages/core/src/format.ts:formatDate:value | value | <ROOT>/packages/core/src/format.ts | NULL | NULL | NULL
 param:<ROOT>/packages/core/src/format.ts:formatTitle:title | title | <ROOT>/packages/core/src/format.ts | NULL | NULL | NULL
 param:<ROOT>/packages/core/src/shapes.ts:countSides:shape | shape | <ROOT>/packages/core/src/shapes.ts | NULL | NULL | NULL
-schema:<ROOT>/packages/core/src/logger.ts:logger | logger | <ROOT>/packages/core/src/logger.ts | NULL | NULL | ["exported"]
 type_alias:<ROOT>/packages/app/src/type-uses.ts:Layout | Layout | <ROOT>/packages/app/src/type-uses.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"type_alias"} | ["exported"]
 type_alias:<ROOT>/packages/core/src/shapes.ts:Size | Size | <ROOT>/packages/core/src/shapes.ts | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"type_alias"} | ["exported"]
-unresolved-call:<ROOT>/packages/app/src/main.ts:193 | start |  | NULL | NULL | ["unresolved","dynamic"]
-unresolved-call:<ROOT>/packages/app/src/main.ts:216 | logger.warn |  | NULL | NULL | ["unresolved","dynamic"]
-unresolved-call:<ROOT>/packages/app/src/main.ts:228 | formatTitle |  | NULL | NULL | ["unresolved","dynamic"]
-unresolved-call:<ROOT>/packages/app/src/main.ts:253 | logger.info |  | NULL | NULL | ["unresolved","dynamic"]
-unresolved-call:<ROOT>/packages/app/src/main.ts:265 | formatDate |  | NULL | NULL | ["unresolved","dynamic"]
-unresolved-call:<ROOT>/packages/app/src/main.ts:283 | fromB |  | NULL | NULL | ["unresolved","dynamic"]
-unresolved-call:<ROOT>/packages/app/src/main.ts:294 | countSides |  | NULL | NULL | ["unresolved","dynamic"]
-unresolved-call:<ROOT>/packages/app/src/main.ts:322 | paint.red |  | NULL | NULL | ["unresolved","dynamic"]
-unresolved-call:<ROOT>/packages/app/src/report.ts:62 | title.toUpperCase |  | NULL | NULL | ["unresolved","dynamic"]
-unresolved-call:<ROOT>/packages/app/src/type-uses.ts:394 | seen.set |  | NULL | NULL | ["unresolved","dynamic"]
-unresolved-call:<ROOT>/packages/core/src/format.ts:148 | new Date(value).toISOString |  | NULL | NULL | ["unresolved","dynamic"]
-unresolved-call:<ROOT>/packages/core/src/format.ts:62 | title.trim |  | NULL | NULL | ["unresolved","dynamic"]
+variable:<ROOT>/packages/core/src/logger.ts:logger | logger | <ROOT>/packages/core/src/logger.ts | NULL | NULL | ["exported"]
 == table reach ==
 source | target | depth | extra_paths
-file:<ROOT>/packages/app/src/main.ts | external-module:tiny-colors | 1 | NULL
 file:<ROOT>/packages/app/src/main.ts | file:<ROOT>/packages/app/src/local.ts | 1 | NULL
-file:<ROOT>/packages/app/src/main.ts | file:<ROOT>/packages/core/dist/index.d.ts | 1 | NULL
 file:<ROOT>/packages/app/src/type-uses.ts | file:<ROOT>/packages/app/src/outline.ts | 1 | NULL
-file:<ROOT>/packages/app/src/type-uses.ts | file:<ROOT>/packages/core/dist/index.d.ts | 1 | NULL
 function:<ROOT>/packages/app/src/local.ts:helper | function:<ROOT>/packages/app/src/local.ts:boot | 1 | NULL
-function:<ROOT>/packages/app/src/main.ts:main | function:<ROOT>/packages/app/src/local.ts:boot | 2 | NULL
+function:<ROOT>/packages/app/src/main.ts:main | function:<ROOT>/packages/app/src/local.ts:boot | 1 | ["","function:<ROOT>/packages/app/src/local.ts:helper"]
 function:<ROOT>/packages/app/src/main.ts:main | function:<ROOT>/packages/app/src/local.ts:helper | 1 | NULL
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:193 | 1 | NULL
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:216 | 1 | NULL
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:228 | 1 | NULL
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:253 | 1 | NULL
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:265 | 1 | NULL
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:283 | 1 | NULL
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:294 | 1 | NULL
-function:<ROOT>/packages/app/src/main.ts:main | unresolved-call:<ROOT>/packages/app/src/main.ts:322 | 1 | NULL
-function:<ROOT>/packages/app/src/report.ts:formatTitle | unresolved-call:<ROOT>/packages/app/src/report.ts:62 | 1 | NULL
 function:<ROOT>/packages/app/src/report.ts:printReport | function:<ROOT>/packages/app/src/report.ts:formatTitle | 1 | NULL
-function:<ROOT>/packages/app/src/report.ts:printReport | unresolved-call:<ROOT>/packages/app/src/report.ts:62 | 2 | NULL
-function:<ROOT>/packages/app/src/type-uses.ts:measure | unresolved-call:<ROOT>/packages/app/src/type-uses.ts:394 | 1 | NULL
-function:<ROOT>/packages/core/src/format.ts:formatDate | unresolved-call:<ROOT>/packages/core/src/format.ts:148 | 1 | NULL
-function:<ROOT>/packages/core/src/format.ts:formatTitle | unresolved-call:<ROOT>/packages/core/src/format.ts:62 | 1 | NULL
 param:<ROOT>/packages/app/src/report.ts:formatTitle:title | function:<ROOT>/packages/app/src/report.ts:formatTitle | 1 | NULL
-param:<ROOT>/packages/app/src/report.ts:formatTitle:title | unresolved-call:<ROOT>/packages/app/src/report.ts:62 | 2 | NULL
 param:<ROOT>/packages/app/src/type-uses.ts:measure:shape | function:<ROOT>/packages/app/src/type-uses.ts:measure | 1 | NULL
-param:<ROOT>/packages/app/src/type-uses.ts:measure:shape | unresolved-call:<ROOT>/packages/app/src/type-uses.ts:394 | 2 | NULL
 param:<ROOT>/packages/app/src/type-uses.ts:measure:size | function:<ROOT>/packages/app/src/type-uses.ts:measure | 1 | NULL
-param:<ROOT>/packages/app/src/type-uses.ts:measure:size | unresolved-call:<ROOT>/packages/app/src/type-uses.ts:394 | 2 | NULL
 param:<ROOT>/packages/core/src/format.ts:formatDate:value | function:<ROOT>/packages/core/src/format.ts:formatDate | 1 | NULL
-param:<ROOT>/packages/core/src/format.ts:formatDate:value | unresolved-call:<ROOT>/packages/core/src/format.ts:148 | 2 | NULL
 param:<ROOT>/packages/core/src/format.ts:formatTitle:title | function:<ROOT>/packages/core/src/format.ts:formatTitle | 1 | NULL
-param:<ROOT>/packages/core/src/format.ts:formatTitle:title | unresolved-call:<ROOT>/packages/core/src/format.ts:62 | 2 | NULL
 param:<ROOT>/packages/core/src/shapes.ts:countSides:shape | function:<ROOT>/packages/core/src/shapes.ts:countSides | 1 | NULL
-== table tour_steps ==
-order_index | title | description | node_ids
+== table unresolved ==
+source | type | expression | line | metadata
+file:<ROOT>/packages/core/src/logger.ts | calls | console.info | 6 | NULL
+file:<ROOT>/packages/core/src/logger.ts | calls | console.warn | 3 | NULL
+function:<ROOT>/packages/app/src/main.ts:main | calls | countSides | 11 | NULL
+function:<ROOT>/packages/app/src/main.ts:main | calls | formatDate | 9 | NULL
+function:<ROOT>/packages/app/src/main.ts:main | calls | formatTitle | 8 | NULL
+function:<ROOT>/packages/app/src/main.ts:main | calls | fromB | 10 | NULL
+function:<ROOT>/packages/app/src/main.ts:main | calls | logger.info | 9 | NULL
+function:<ROOT>/packages/app/src/main.ts:main | calls | logger.warn | 8 | NULL
+function:<ROOT>/packages/app/src/report.ts:formatTitle | calls | title.toUpperCase | 2 | NULL
+function:<ROOT>/packages/app/src/type-uses.ts:measure | calls | seen.set | 15 | NULL
+function:<ROOT>/packages/app/src/type-uses.ts:measure | uses_type | Box | NULL | NULL
+function:<ROOT>/packages/app/src/type-uses.ts:measure | uses_type | Outline | NULL | NULL
+function:<ROOT>/packages/app/src/type-uses.ts:measure | uses_type | Shape | NULL | NULL
+function:<ROOT>/packages/app/src/type-uses.ts:measure | uses_type | Size | NULL | NULL
+function:<ROOT>/packages/core/src/format.ts:formatDate | calls | new Date(value).toISOString | 6 | NULL
+function:<ROOT>/packages/core/src/format.ts:formatTitle | calls | title.trim | 2 | NULL
+interface:<ROOT>/packages/app/src/type-uses.ts:Panel | uses_type | Shape | NULL | NULL
+interface:<ROOT>/packages/app/src/type-uses.ts:Panel | uses_type | Size | NULL | NULL
+type_alias:<ROOT>/packages/app/src/type-uses.ts:Layout | uses_type | Outline | NULL | NULL
 == fts integrity-check ==
 ok
 == match format ==
@@ -271,5 +248,3 @@ function:<ROOT>/packages/core/src/format.ts:formatDate
 function:<ROOT>/packages/core/src/format.ts:formatTitle
 param:<ROOT>/packages/core/src/format.ts:formatDate:value
 param:<ROOT>/packages/core/src/format.ts:formatTitle:title
-unresolved-call:<ROOT>/packages/core/src/format.ts:148
-unresolved-call:<ROOT>/packages/core/src/format.ts:62

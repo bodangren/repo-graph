@@ -15,4 +15,7 @@ Relationships (5):
 Param flow:
   param:first  ./src/utils.ts:formatName → function:formatName  ./src/utils.ts
   param:last  ./src/utils.ts:formatName → function:formatName  ./src/utils.ts
+
+Affected tests:
+  ./src/utils.test.ts
 == stderr ==

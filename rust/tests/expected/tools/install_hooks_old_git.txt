@@ -1,0 +1,22 @@
+== command ==
+repo-graph install-hooks
+== exit ==
+4
+== stdout ==
+== stderr ==
+No hook was installed: git 2.31 or later is needed to find the hooks directory, and this git is older. Update git, or name the git directory with --path.
+== command ==
+repo-graph install-hooks --json
+== exit ==
+4
+== stdout ==
+== stderr ==
+No hook was installed: git 2.31 or later is needed to find the hooks directory, and this git is older. Update git, or name the git directory with --path.
+== command ==
+repo-graph install-hooks --path .git
+== exit ==
+0
+== stdout ==
+== stderr ==
+Created hook: pre-commit
+Created hook: post-checkout

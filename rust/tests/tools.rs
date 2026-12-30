@@ -332,6 +332,71 @@ fn install_hooks_git_fails() {
     case.check();
 }
 
+/// Git before 2.31 prints `--path-format=absolute` back, so it cannot say where its hooks are.
+#[test]
+fn install_hooks_old_git() {
+    let mut case = Case::new("tools", "install_hooks_old_git", "");
+    case.git(&["init", "-q", "-b", "main"]);
+    let path = std::env::var_os("PATH").expect("a path");
+    let git = std::env::split_paths(&path).map(|directory| directory.join("git")).find(|git| git.is_file()).expect("git on the path");
+    case.write(
+        "../home/bin/git",
+        &format!(
+            "#!/bin/sh\nfor arg do\n  shift\n  if [ \"$arg\" = --path-format=absolute ]; then echo \"$arg\"; else set -- \"$@\" \"$arg\"; fi\ndone\nexec '{}' \"$@\"\n",
+            git.display()
+        ),
+    );
+    std::fs::set_permissions(case.path("../home/bin/git"), std::fs::Permissions::from_mode(0o755)).expect("make git executable");
+    case.run(&["install-hooks"]);
+    case.run(&["install-hooks", "--json"]);
+    assert!(!case.path(".git/hooks/pre-commit").exists(), "a hook was installed");
+
+    // The way out that the message names needs no git.
+    case.run(&["install-hooks", "--path", ".git"]);
+    case.check();
+}
+
+/// A hook backup that links to a `.env*` file would write the hook over that file.
+#[test]
+fn install_hooks_backup_is_env_file() {
+    let mut case = Case::new("tools", "install_hooks_backup_is_env_file", "");
+    case.write(".env", "API_KEY=canary-value\n");
+    case.write("repository/hooks/pre-commit", "#!/bin/sh\necho custom\n");
+    case.link("repository/hooks/pre-commit.bak", "../../.env");
+    case.run(&["install-hooks", "--path", "repository"]);
+    assert_eq!(case.read(".env"), "API_KEY=canary-value\n");
+    case.file_part("repository/hooks/pre-commit");
+    assert!(!case.path("repository/hooks/post-checkout").exists(), "a hook was installed");
+    case.check();
+}
+
+/// A backup of a hook that is a `.env*` file would copy its text. Nothing is copied, also not the other hook.
+#[test]
+fn install_hooks_env_file_hook() {
+    let mut case = Case::new("tools", "install_hooks_env_file_hook", "");
+    case.write(".env", "API_KEY=canary-value\n");
+    for (directory, custom, linked) in [("first", "post-checkout", "pre-commit"), ("second", "pre-commit", "post-checkout")] {
+        let hook = |name: &str| format!("{directory}/hooks/{name}");
+        case.write(&hook(custom), "#!/bin/sh\necho custom\n");
+        case.link(&hook(linked), "../../.env");
+        case.run(&["install-hooks", "--path", directory]);
+        assert_eq!(case.read(".env"), "API_KEY=canary-value\n");
+        assert_eq!(case.read(&hook(custom)), "#!/bin/sh\necho custom\n");
+        assert!(case.path(&hook(linked)).is_symlink(), "a hook was installed");
+        assert!(!case.path(&hook("pre-commit.bak")).exists(), "a hook was copied");
+        assert!(!case.path(&hook("post-checkout.bak")).exists(), "a hook was copied");
+    }
+
+    // The backup of the second hook is refused before the first hook is copied.
+    case.write("third/hooks/pre-commit", "#!/bin/sh\necho first\n");
+    case.write("third/hooks/post-checkout", "#!/bin/sh\necho second\n");
+    case.link("third/hooks/post-checkout.bak", "../../.env");
+    case.run(&["install-hooks", "--path", "third"]);
+    assert_eq!(case.read(".env"), "API_KEY=canary-value\n");
+    assert!(!case.path("third/hooks/pre-commit.bak").exists(), "a hook was copied");
+    case.check();
+}
+
 #[test]
 fn install_hooks_refused() {
     let mut case = Case::new("tools", "install_hooks_refused", "");
@@ -406,6 +471,20 @@ fn benchmark_invalid_baseline() {
         case.write("benchmark/baseline.json", stored);
         case.run(&["benchmark", "--files", "10", "--output", "report.json"]);
     }
+    case.check();
+}
+
+/// `benchmark` writes neither the baseline nor the report over a `.env*` file.
+#[test]
+fn benchmark_env_file() {
+    let mut case = Case::new("tools", "benchmark_env_file", "");
+    case.write(".env", "API_KEY=canary-value\n");
+    case.link("benchmark/baseline.json", "../.env");
+    for options in [&["--update-baseline", "--output", "report.json"][..], &["--output", ".env"], &["--output", "benchmark/baseline.json"]] {
+        case.run(&[&["benchmark", "--files", "10"], options].concat());
+        assert_eq!(case.read(".env"), "API_KEY=canary-value\n");
+    }
+    assert!(!case.path("report.json").exists(), "a report was written");
     case.check();
 }
 

@@ -6,8 +6,9 @@ mod report;
 mod suite;
 
 use crate::cli::BenchmarkArgs;
+use crate::files;
 use crate::js;
-use crate::model::{Error, Output, Result, exit};
+use crate::model::{Error, Output, Result, exit, fail};
 use serde_json::{Map, Value, json};
 use std::collections::hash_map::RandomState;
 use std::fs;
@@ -25,6 +26,13 @@ pub fn run(args: &BenchmarkArgs) -> Result<Output> {
     let started = Instant::now();
     let now = js::now_ms();
     let root = js::cwd();
+    let output = args.output.as_deref().filter(|output| !output.is_empty()).map(|output| js::resolve_from(&root, output));
+    // Refused before the run, so that no baseline is written either.
+    if let Some(path) = &output
+        && files::is_env_file(path)
+    {
+        return fail(format!("Refused --output {path}: it is a .env file."));
+    }
     let files = args.files.unwrap_or(DEFAULT_FILES);
     let project = TempDir::new("rg-bench-project-")?;
     let db_path = js::join(&project.0, "graph.db");
@@ -73,10 +81,7 @@ pub fn run(args: &BenchmarkArgs) -> Result<Output> {
     out.insert("totalDurationMs".into(), json!(milliseconds(started.elapsed())));
     out.insert("indexes".into(), indexes);
     out.insert("sizeReceipt".into(), size_receipt);
-    let path = match args.output.as_deref().filter(|output| !output.is_empty()) {
-        Some(output) => js::resolve_from(&root, output),
-        None => js::join(&root, &format!("benchmark/results/{}.json", report::file_stamp(now))),
-    };
+    let path = output.unwrap_or_else(|| js::join(&root, &format!("benchmark/results/{}.json", report::file_stamp(now))));
     write_json(&path, &Value::Object(out))?;
     Ok(Output::new("", code))
 }

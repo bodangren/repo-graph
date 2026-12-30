@@ -26,4 +26,4 @@ digraph repo_graph {
   "param:<ROOT>/src/utils.ts:formatName:last" -> "function:<ROOT>/src/utils.ts:formatName" [label="param_flow"];
 }
 == stderr ==
-Dropped edges: dangling=0, filtered=10
+Dropped edges: dangling=0, filtered=12

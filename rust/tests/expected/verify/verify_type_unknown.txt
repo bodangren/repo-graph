@@ -19,5 +19,5 @@ Guards (0):
   (none)
 
 Verdict: unknown
-type consumers are not in the graph: coverage unknown. Check the type consumers with the compiler (tsc --noEmit)
+not all type consumers are in the graph: coverage unknown. Check the type consumers with the compiler (tsc --noEmit)
 == stderr ==

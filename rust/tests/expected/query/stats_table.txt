@@ -5,21 +5,23 @@ repo-graph stats graph.db
 == stdout ==
 Graph Statistics
 ================
-Total nodes: 85
-Total edges: 93
+Total nodes: 80
+Total edges: 99
 Total files: 14
 
 Nodes by type:
-  function     31 ████████████████████████████████████████
-  param        16 █████████████████████
-  file         14 ██████████████████
-  field         6 ████████
-  interface     5 ██████
-  class         4 █████
-  schema        4 █████
-  route         2 ███
-  type_alias    2 ███
-  contract      1 █
+  function     22 ████████████████████████████████████████
+  param        16 █████████████████████████████
+  file         14 █████████████████████████
+  external      6 ███████████
+  field         6 ███████████
+  class         3 █████
+  interface     3 █████
+  schema        3 █████
+  route         2 ████
+  type_alias    2 ████
+  variable      2 ████
+  contract      1 ██
 
 Top 10 most imported:
   file:utils.ts (3 imports)
@@ -31,13 +33,13 @@ Top 10 most imported:
   file:Avatar.tsx (1 imports)
 
 Top 10 largest files (by entity count):
-   (14 entities)
   ./src/schema.ts (11 entities)
   ./src/profile.ts (9 entities)
+   (7 entities)
   ./src/auth.ts (7 entities)
-  ./src/utils.ts (6 entities)
+  ./src/utils.ts (7 entities)
+  ./src/app/practice/route.ts (4 entities)
   ./src/types.ts (4 entities)
-  ./src/app/practice/route.ts (3 entities)
   ./src/service.ts (3 entities)
   ./src/app/users/page.tsx (2 entities)
   ./src/components/Avatar.tsx (2 entities)

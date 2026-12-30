@@ -5,7 +5,8 @@ repo-graph inspect graph.db file:<ROOT>/src/utils.ts
 == stdout ==
 file:utils.ts (./src/utils.ts:1–21)
 
-Outgoing edges (2):
+Outgoing edges (3):
+  contains → variable:MAX_RETRIES
   contains → function:calculateSum
   contains → function:formatName
 

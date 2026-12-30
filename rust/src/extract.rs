@@ -4,12 +4,16 @@
 use crate::contracts;
 use crate::js;
 use crate::jsdoc;
+use crate::link::{self, Export, External, Module, Root, Source, Value};
 use crate::model::{Edge, Error, Node, Result};
+use crate::scope::{self, Scopes};
 use crate::text::{self, SourceText};
 use crate::tree::{self, Item, Plain, TopLevel, Tree, plain};
 use crate::tsparse::FullStarts;
 use crate::tsresolve::Resolver;
 use crate::tspath;
+use crate::typeuse::{self, TypeUse};
+use crate::uses::{self, Uses};
 use oxc_allocator::Allocator;
 use oxc_ast::AstKind;
 use oxc_ast::ast::*;
@@ -22,6 +26,8 @@ use std::time::Instant;
 /// Import binding used to resolve calls across files.
 pub struct Binding {
     pub is_default: bool,
+    /// `* as local`.
+    pub is_namespace: bool,
     pub local: Box<str>,
     pub imported: Box<str>,
 }
@@ -29,17 +35,47 @@ pub struct Binding {
 /// Bindings of one import declaration whose target file is known.
 pub struct ImportGroup {
     pub target: Arc<str>,
+    /// Workspace source mapping gave the target.
+    pub mapped: bool,
     pub bindings: Vec<Binding>,
 }
 
-/// Call site resolved after every file is scanned.
+/// The owner of a call that no declaration holds: the file.
+pub const FILE_OWNER: u32 = u32::MAX;
+
+/// How a file uses a name. Only a plain call gives a row when the name is not a declaration of the repository.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Use {
+    Call,
+    /// `new Name()`, which gives a `calls` edge.
+    New,
+    /// The name is passed on and not called, which gives a `references` edge.
+    Value,
+}
+
+/// Use of a name, resolved after every file is scanned.
 pub struct Call {
+    pub used_as: Use,
+    /// Index in [`FileGraph::owners`], or [`FILE_OWNER`].
     pub owner: u32,
     /// UTF-16 offset of the call.
     pub start: u32,
     pub line_start: u32,
-    pub line_end: u32,
+    /// Where the called expression stands in [`FileGraph::call_text`].
+    pub expression: std::ops::Range<u32>,
+    /// What the first name of the expression stands for here.
+    pub root: Root,
+}
+
+/// A name that a node uses without a plain call: a JSX tag, a hook, a table, or a call with a literal.
+pub struct Reference {
+    pub source: Arc<str>,
+    /// Type of the edge.
+    pub kind: &'static str,
     pub expression: Box<str>,
+    pub root: Root,
+    /// Members of the metadata object for the literal values of the call.
+    pub fields: Option<String>,
 }
 
 /// Name and id of a symbol that owns calls.
@@ -56,17 +92,33 @@ pub struct StageTimes(pub [u64; 6]);
 #[derive(Default)]
 pub struct FileGraph {
     pub path: Arc<str>,
+    /// Id of the file node.
+    pub file_id: Arc<str>,
     pub nodes: Vec<Node>,
     pub edges: Vec<Edge>,
     pub lookups: FxHashMap<Box<str>, Arc<str>>,
     pub imports: Vec<ImportGroup>,
+    /// Import bindings of packages by local name.
+    pub externals: FxHashMap<Box<str>, External>,
+    /// What each exported name stands for, and the modules of `export *`.
+    pub exports: FxHashMap<Box<str>, Export>,
+    pub stars: Vec<Module>,
+    /// Exported variables that are not functions.
+    pub values: FxHashMap<Box<str>, Value>,
+    /// The interfaces and type aliases that `lookups` gives another declaration under their name.
+    pub types: FxHashMap<Box<str>, Arc<str>>,
     pub calls: Vec<Call>,
+    /// The expressions of the calls and the names of the type uses, each one once. One buffer needs much less memory than a string for each call.
+    pub call_text: String,
+    pub references: Vec<Reference>,
+    pub type_uses: Vec<TypeUse>,
     pub owners: Vec<Owner>,
     pub unresolved_fetches: u64,
     pub times: StageTimes,
     /// Local files that the import closure adds.
     pub closure: Vec<String>,
     pub content_hash: String,
+    pub uses: Option<Uses>,
 }
 
 /// How imports of a file resolve.
@@ -103,16 +155,18 @@ struct Extractor<'s, 'a> {
     full_starts: &'s FullStarts,
     nodes: Vec<Node>,
     edges: Vec<Edge>,
+    references: Vec<Reference>,
     families: FxHashMap<(&'static str, String), u32>,
     registered: FxHashMap<u32, u32>,
     owners: Vec<Owner>,
+    /// The owner of a type in the declaration of each exported variable, by the entry of the declarator.
+    variables: FxHashMap<u32, u32>,
     lookups: FxHashMap<Box<str>, Arc<str>>,
+    types: FxHashMap<Box<str>, Arc<str>>,
     exported_names: FxHashSet<&'a str>,
     is_ambient: bool,
     /// Whether top-level declarations are public without a modifier.
     exports_all: bool,
-    first_token: u32,
-    first_token_owner: Option<u32>,
 }
 
 struct Symbol<'n> {
@@ -141,11 +195,11 @@ pub fn extract_file(allocator: &Allocator, path: Arc<str>, package: Arc<str>, by
     let content = without_mark(&decoded);
     let source = SourceText::new(content);
     let file_id: Arc<str> = format!("file:{path}").into();
-    let mut graph = FileGraph { path: path.clone(), content_hash: crate::files::hash_bytes(bytes), ..FileGraph::default() };
+    let mut graph = FileGraph { path: path.clone(), file_id: file_id.clone(), content_hash: crate::files::hash_bytes(bytes), ..FileGraph::default() };
     let file_node = Node {
         id: file_id.clone(),
         kind: Cow::Borrowed("file"),
-        name: path.rsplit('/').next().unwrap_or(&path).to_string(),
+        name: path.rsplit('/').next().unwrap_or(&path).to_string().into(),
         file_path: path.clone(),
         line_start: Some(1),
         line_end: Some(source.line(content.len() as u32)),
@@ -161,7 +215,6 @@ pub fn extract_file(allocator: &Allocator, path: Arc<str>, package: Arc<str>, by
     let program = parsed.program;
     check_specifiers(program)?;
     let items = tree::recovered_top_level(&parsed);
-    let first_token = text::skip_trivia(content, 0) as u32;
     let is_ambient = [".d.ts", ".d.mts", ".d.cts"].iter().any(|extension| path.ends_with(extension));
     let mut extractor = Extractor {
         path: path.clone(),
@@ -173,29 +226,41 @@ pub fn extract_file(allocator: &Allocator, path: Arc<str>, package: Arc<str>, by
         full_starts: &parsed.full_starts,
         nodes: vec![file_node],
         edges: Vec::new(),
+        references: Vec::new(),
         families: FxHashMap::default(),
         registered: FxHashMap::default(),
         owners: Vec::new(),
+        variables: FxHashMap::default(),
         lookups: FxHashMap::default(),
+        types: FxHashMap::default(),
         exported_names: exported_names(program, &path),
         is_ambient,
         exports_all: is_ambient && is_external_module(program) && !has_export_statement(program),
-        first_token,
-        first_token_owner: None,
     };
     extractor.symbols();
-    let memo = ImportMemo { options, path: &path, resolved: FxHashMap::default() };
-    graph.imports = extractor.imports(program, memo, &mut graph.closure);
-    graph.calls = extractor.deferred_calls();
+    let mut memo = ImportMemo { options, path: &path, resolved: FxHashMap::default() };
+    (graph.imports, graph.externals) = extractor.imports(program, &mut memo, &mut graph.closure);
+    let scopes = Scopes::new(&tree);
+    (graph.exports, graph.stars) = scope::export_table(program, &mut |specifier| memo.source(specifier));
+    let imported = imported_by_expression(&tree);
+    extractor.link_edges(program, &mut memo, &graph.exports, &imported);
+    let mut text = Shared::default();
+    graph.calls = extractor.deferred_calls(&scopes, &mut memo, &mut text);
     let derived = extractor.derived();
+    graph.values = extractor.values(&derived);
+    let bound = graph.imports.iter().flat_map(|group| group.bindings.iter().map(|binding| &*binding.local));
+    let bound = bound.filter(|local| !graph.externals.contains_key(*local)).collect();
+    graph.type_uses = extractor.type_uses(&scopes, &mut memo, &bound, &graph.values, &mut text);
+    graph.call_text = text.finish();
+    graph.uses = uses::collect(program, &graph.exports, &graph.values, &imported, &mut |specifier| memo.key(specifier));
     graph.unresolved_fetches = extractor.code_contracts(&derived);
     let mut marks = [started; 7];
     marks[1] = Instant::now();
     extractor.schemas(&derived);
     marks[2] = Instant::now();
-    extractor.framework_edges();
+    extractor.framework_edges(&scopes, &mut memo);
     marks[3] = Instant::now();
-    extractor.string_literals();
+    extractor.string_literals(&scopes, &mut memo);
     marks[4] = Instant::now();
     extractor.param_flow();
     marks[5] = Instant::now();
@@ -206,6 +271,10 @@ pub fn extract_file(allocator: &Allocator, path: Arc<str>, package: Arc<str>, by
     }
     graph.nodes = keep_last_by_id(extractor.nodes);
     graph.edges = extractor.edges;
+    graph.edges.shrink_to_fit();
+    graph.references = extractor.references;
+    graph.references.shrink_to_fit();
+    graph.types = extractor.types;
     graph.lookups = extractor.lookups;
     graph.owners = extractor.owners;
     Ok(graph)
@@ -236,6 +305,43 @@ fn keep_last_by_id(nodes: Vec<Node>) -> Vec<Node> {
         }
     }
     out
+}
+
+/// The names that the calls and type uses of one file share. One buffer needs much less memory than a string for each.
+#[derive(Default)]
+struct Shared<'a> {
+    text: String,
+    places: FxHashMap<&'a str, std::ops::Range<u32>>,
+}
+
+impl<'a> Shared<'a> {
+    fn place(&mut self, name: &'a str) -> std::ops::Range<u32> {
+        let text = &mut self.text;
+        let place = self.places.entry(name).or_insert_with(|| {
+            let start = text.len() as u32;
+            text.push_str(name);
+            start..text.len() as u32
+        });
+        place.clone()
+    }
+
+    fn finish(mut self) -> String {
+        self.text.shrink_to_fit();
+        self.text
+    }
+}
+
+/// The specifiers of the `import()` calls and types of a module that name their module in the text.
+fn imported_by_expression<'a>(tree: &Tree<'a>) -> Vec<&'a str> {
+    let calls = tree.calls.iter().filter_map(|&index| match tree.kind(index) {
+        AstKind::ImportExpression(import) => Some(&import.source),
+        _ => None,
+    });
+    let types = tree.import_types.iter().filter_map(|&index| match tree.kind(index) {
+        AstKind::TSImportType(import) => Some(import.source.value.as_str()),
+        _ => None,
+    });
+    calls.filter_map(|source| tree::string_value(source).or_else(|| tree::plain_template_value(source))).chain(types).collect()
 }
 
 /// Names that a separate export statement makes public.
@@ -383,13 +489,13 @@ fn documentation(docs: &[jsdoc::Doc], form: &str) -> (String, String) {
 
 /// Build one forward edge.
 pub fn edge(source: &Arc<str>, target: impl Into<Arc<str>>, kind: &'static str, metadata: Option<String>) -> Edge {
-    Edge { source: source.clone(), target: target.into(), kind: Cow::Borrowed(kind), metadata }
+    Edge { source: source.clone(), target: target.into(), kind: Cow::Borrowed(kind), metadata: metadata.map(Into::into) }
 }
 
 struct ImportMemo<'m, 'r> {
     options: &'m Options<'r>,
     path: &'m str,
-    resolved: FxHashMap<String, Option<String>>,
+    resolved: FxHashMap<String, Option<(String, bool)>>,
 }
 
 const RESOLUTION_SUFFIXES: [&str; 10] = ["", ".d.ts", ".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.tsx", "/index.js", "/index.jsx"];
@@ -422,15 +528,82 @@ fn excluded_reason(path: &str) -> &'static str {
     }
 }
 
+impl FileGraph {
+    /// Files whose declarations calls can reach through this file.
+    ///
+    /// `is_caller` adds the files that only the calls of this file can reach.
+    pub fn context(&self, is_caller: bool) -> Vec<&str> {
+        let passed: FxHashSet<&str> = self
+            .exports
+            .values()
+            .filter_map(|export| if let Export::Local(name) = export { Some(&**name) } else { None })
+            .chain(self.values.values().filter_map(|value| value.class.as_deref()))
+            .collect();
+        let mut found: Vec<&str> = self
+            .imports
+            .iter()
+            .filter(|group| is_caller || group.bindings.iter().any(|binding| passed.contains(&*binding.local)))
+            .map(|group| &*group.target)
+            .collect();
+        found.extend(self.exports.values().filter_map(|export| match export {
+            Export::From(module, _) | Export::Namespace(module) => Some(&*module.path),
+            _ => None,
+        }));
+        found.extend(self.stars.iter().map(|module| &*module.path));
+        if is_caller {
+            let types = self.type_uses.iter().filter_map(|used| used.root.as_deref());
+            found.extend(self.calls.iter().map(|call| &call.root).chain(types).filter_map(|root| {
+                if let Root::Dynamic(dynamic) = root { Some(&*dynamic.0.path) } else { None }
+            }));
+        }
+        found
+    }
+}
+
 impl ImportMemo<'_, '_> {
     /// Resolution by the compiler alone, without the relative-path fallback.
     fn module(&mut self, specifier: &str) -> Option<String> {
         if let Some(found) = self.resolved.get(specifier) {
-            return found.clone();
+            return found.as_ref().map(|(file, _)| file.clone());
         }
-        let found = self.options.modules.resolver().resolve(specifier, self.path).map(|file| js::resolve(&file));
+        let found = self.options.modules.resolver().resolve_source(specifier, self.path).map(|(file, mapped)| (js::resolve(&file), mapped));
         self.resolved.insert(specifier.to_string(), found.clone());
-        found
+        found.map(|(file, _)| file)
+    }
+
+    /// Whether workspace source mapping gave the file of a specifier that was resolved before.
+    fn is_mapped(&self, specifier: &str) -> bool {
+        matches!(self.resolved.get(specifier), Some(Some((_, true))))
+    }
+
+    /// The file of the repository that a specifier names.
+    fn target(&mut self, specifier: &str) -> Option<Module> {
+        let path = self.imported(specifier).filter(|path| !path.contains("/node_modules/"))?;
+        Some(Module { path: path.into(), mapped: self.is_mapped(specifier) })
+    }
+
+    /// What a specifier names: a file of the repository, or a package.
+    fn source(&mut self, specifier: &str) -> Option<Source> {
+        match self.target(specifier) {
+            Some(module) => Some(Source::Module(module)),
+            None => self.external(specifier).map(Source::External),
+        }
+    }
+
+    /// The module of a package specifier, as the id of an external node spells it.
+    fn external(&mut self, specifier: &str) -> Option<Arc<str>> {
+        let is_local = is_path_specifier(specifier) || ["#", "@/", "~/"].iter().any(|prefix| specifier.starts_with(prefix));
+        if is_local || self.imported(specifier).is_some_and(|path| !path.contains("/node_modules/")) || self.is_own_package(specifier) {
+            return None;
+        }
+        // These built-in modules exist only with the prefix.
+        let name = specifier.strip_prefix("node:").filter(|name| !matches!(*name, "test" | "test/reporters" | "sea" | "sqlite"));
+        Some(name.unwrap_or(specifier).into())
+    }
+
+    /// A package of the repository is never external, also when its files are not found.
+    fn is_own_package(&self, specifier: &str) -> bool {
+        self.options.modules.resolver().is_own_package(specifier)
     }
 
     /// `resolveImportedPath`.
@@ -452,6 +625,12 @@ impl ImportMemo<'_, '_> {
         })
     }
 
+    /// The key of a specifier in [`Uses::from`]: the file of its edge target, or `!` and the specifier.
+    fn key(&mut self, specifier: &str) -> String {
+        let (target, _) = self.classify(specifier);
+        target.strip_prefix("file:").map_or_else(|| format!("!{specifier}"), str::to_string)
+    }
+
     /// `classifyImport`: edge target and serialized metadata.
     fn classify(&mut self, specifier: &str) -> (String, String) {
         let metadata = |resolution: &str, actionability: &str, target: Option<&str>, reason: Option<&str>| {
@@ -469,8 +648,20 @@ impl ImportMemo<'_, '_> {
             out.push('}');
             out
         };
-        if let Some(resolved) = self.imported(specifier) {
+        let is_own = !is_path_specifier(specifier) && self.is_own_package(specifier);
+        // An installed copy of a package of the repository is not that package.
+        let resolved = self.imported(specifier).filter(|file| !(is_own && file.contains("/node_modules/")));
+        if let Some(resolved) = resolved {
             let target = format!("file:{resolved}");
+            let is_mapped = self.is_mapped(specifier);
+            let metadata = |resolution: &str, actionability: &str, target: Option<&str>, reason: Option<&str>| {
+                let mut out = metadata(resolution, actionability, target, reason);
+                if is_mapped {
+                    out.pop();
+                    out.push_str(",\"mapped_source\":true}");
+                }
+                out
+            };
             if !is_path_specifier(specifier) && resolved.contains("/node_modules/") {
                 return (target, metadata("external", "non-actionable", Some(&resolved), Some("external-package")));
             }
@@ -485,7 +676,7 @@ impl ImportMemo<'_, '_> {
             return (target, metadata("intentionally-excluded", "non-actionable", Some(&resolved), Some(reason)));
         }
         if !is_path_specifier(specifier) {
-            if specifier.starts_with('#') {
+            if specifier.starts_with('#') || is_own {
                 let target = format!("unresolved-import:{}:{specifier}", self.path);
                 return (target, metadata("unresolved", "non-actionable", None, Some("unresolved-module")));
             }
@@ -549,7 +740,9 @@ pub fn derive<'a>(path: &str, source: &SourceText<'a>, tree: &Tree<'a>, items: &
     for item in items.iter().filter(|item| item.has_export) {
         let TopLevel::Variable(variable) = &item.declaration else { continue };
         for declarator in &variable.declarations {
-            if let Some(Expression::ObjectExpression(object)) = &declarator.init {
+            if let Some(Expression::ObjectExpression(object)) = &declarator.init
+                && is_object_schema(source, text(declarator.id.span()), object)
+            {
                 derived.add_schema(source, text(declarator.id.span()), object, lines(declarator.span), true);
             }
         }
@@ -582,6 +775,18 @@ pub fn derive<'a>(path: &str, source: &SourceText<'a>, tree: &Tree<'a>, items: &
     }
     derived.add_routes(path, source, tree, items);
     derived
+}
+
+/// Whether an exported object literal describes a shape: its name says so, or a validator of `z` or `v` gives a value.
+/// Any other object is plain data.
+fn is_object_schema(source: &SourceText, name: &str, object: &ObjectExpression) -> bool {
+    name.to_ascii_lowercase().contains("schema")
+        || object.properties.iter().any(|property| {
+            let ObjectPropertyKind::ObjectProperty(property) = property else { return false };
+            let value = property.value.span();
+            let text = source.slice(value.start, value.end);
+            text.starts_with("z.") || text.starts_with("v.")
+        })
 }
 
 /// Raw text of a property name, brackets included for a computed name.
@@ -873,21 +1078,18 @@ impl<'s, 'a> Extractor<'s, 'a> {
         self.nodes.push(Node {
             id: id.clone(),
             kind: Cow::Borrowed(symbol.kind),
-            name: name.clone(),
+            name: name.clone().into(),
             file_path: self.path.clone(),
             line_start: Some(line_start),
             line_end: Some(line_end),
-            summary: (!description.is_empty()).then_some(description),
-            documentation: Some(documentation),
-            tags: (!tags.is_empty()).then(|| js::json_array(&tags)),
+            summary: (!description.is_empty()).then_some(description.into()),
+            documentation: Some(documentation.into()),
+            tags: (!tags.is_empty()).then(|| js::json_array(&tags).into()),
             complexity: symbol.complexity,
             package_id: Some(self.package.clone()),
         });
         let owner = self.owners.len() as u32;
         self.registered.insert(symbol.index, owner);
-        if symbol.span.start == self.first_token {
-            self.first_token_owner = Some(owner);
-        }
         self.owners.push(Owner { id: id.clone(), name: name.as_str().into() });
         *self.families.entry(key(&name)).or_default() += 1;
         for (index, _) in name.match_indices('@') {
@@ -901,6 +1103,10 @@ impl<'s, 'a> Extractor<'s, 'a> {
                     self.lookups.insert(lookup.into(), id.clone());
                 }
             }
+        }
+        // Another declaration of the name, such as a function, can stand before a type in `lookups`.
+        if matches!(symbol.kind, "interface" | "type_alias") && !self.lookups.get(symbol.base_name).is_some_and(|known| link::is_type(known)) {
+            self.types.entry(symbol.base_name.into()).or_insert_with(|| id.clone());
         }
         self.edges.push(edge(&symbol.parent, id.clone(), "contains", None));
         id
@@ -981,10 +1187,6 @@ impl<'s, 'a> Extractor<'s, 'a> {
                 complexity: None,
                 extra_tag: None,
             });
-            let source: Arc<str> = format!("interface:{}:{name}", self.path).into();
-            for heritage in &interface.extends {
-                self.edges.push(edge(&source, format!("interface:*:{}", self.text(heritage.expression.span())), "extends", None));
-            }
         }
         for item in items {
             let TopLevel::TypeAlias(alias) = &item.declaration else { continue };
@@ -1001,16 +1203,6 @@ impl<'s, 'a> Extractor<'s, 'a> {
                 complexity: None,
                 extra_tag: None,
             });
-        }
-        for item in items {
-            let TopLevel::Class(class) = &item.declaration else { continue };
-            let source: Arc<str> = format!("class:{}:{}", self.path, class.id.as_ref().map_or("anonymous", |id| id.name.as_str())).into();
-            if let Some(parent) = &class.super_class {
-                self.edges.push(edge(&source, format!("class:*:{}", self.text(parent.span())), "extends", None));
-            }
-            for implemented in &class.implements {
-                self.edges.push(edge(&source, format!("interface:*:{}", self.text(implemented.expression.span())), "implements", None));
-            }
         }
     }
 
@@ -1093,34 +1285,123 @@ impl<'s, 'a> Extractor<'s, 'a> {
     }
 
     /// Emit import edges and collect call-resolution bindings and closure targets.
-    fn imports(&mut self, program: &Program<'a>, mut memo: ImportMemo, closure: &mut Vec<String>) -> Vec<ImportGroup> {
+    fn imports(
+        &mut self,
+        program: &Program<'a>,
+        memo: &mut ImportMemo,
+        closure: &mut Vec<String>,
+    ) -> (Vec<ImportGroup>, FxHashMap<Box<str>, External>) {
         let mut groups = Vec::new();
+        let mut externals = FxHashMap::default();
         for statement in &program.body {
             let Statement::ImportDeclaration(import) = statement else { continue };
             let specifier = import.source.value.as_str();
             let (target, metadata) = memo.classify(specifier);
             self.edges.push(edge(&self.file_id, target, "imports", Some(metadata)));
+            if let Some(module) = memo.external(specifier) {
+                for item in import.specifiers.iter().flatten() {
+                    let name = match item {
+                        ImportDeclarationSpecifier::ImportSpecifier(item) => Some(item.imported.name().as_str().into()),
+                        ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => Some("default".into()),
+                        ImportDeclarationSpecifier::ImportNamespaceSpecifier(_) => None,
+                    };
+                    externals.insert(item.local().name.as_str().into(), External { module: module.clone(), name });
+                }
+            }
             let Some(target) = memo.imported(specifier) else { continue };
             let mut bindings = Vec::new();
             for item in import.specifiers.iter().flatten() {
                 match item {
                     ImportDeclarationSpecifier::ImportSpecifier(item) => {
-                        bindings.push(Binding { is_default: false, local: item.local.name.as_str().into(), imported: item.imported.name().as_str().into() });
+                        let (local, imported) = (item.local.name.as_str().into(), item.imported.name().as_str().into());
+                        bindings.push(Binding { is_default: false, is_namespace: false, local, imported });
                     }
                     ImportDeclarationSpecifier::ImportDefaultSpecifier(item) => {
-                        bindings.push(Binding { is_default: true, local: item.local.name.as_str().into(), imported: "default".into() });
+                        let local = item.local.name.as_str().into();
+                        bindings.push(Binding { is_default: true, is_namespace: false, local, imported: "default".into() });
                     }
-                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(_) => {}
+                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(item) => {
+                        bindings.push(Binding { is_default: false, is_namespace: true, local: item.local.name.as_str().into(), imported: "*".into() });
+                    }
                 }
             }
             if !bindings.is_empty() {
-                groups.push(ImportGroup { target: target.into(), bindings });
+                groups.push(ImportGroup { target: target.into(), mapped: memo.is_mapped(specifier), bindings });
             }
         }
         if memo.options.closure {
-            self.closure(program, &mut memo, closure);
+            self.closure(program, memo, closure);
         }
-        groups
+        (groups, externals)
+    }
+
+    /// Edges from a module to the modules that it re-exports, and to the modules of its `import()` calls.
+    ///
+    /// No import edge records them, and an update follows them back to the files that a change can affect.
+    fn link_edges(&mut self, program: &Program<'a>, memo: &mut ImportMemo, exports: &FxHashMap<Box<str>, Export>, dynamic: &[&str]) {
+        let passed: FxHashSet<&str> =
+            exports.values().filter_map(|export| if let Export::Local(name) = export { Some(&**name) } else { None }).collect();
+        let mut links: Vec<(&'static str, &str)> = dynamic.iter().map(|specifier| ("depends_on", *specifier)).collect();
+        for statement in &program.body {
+            let source = match statement {
+                Statement::ExportNamedDeclaration(export) => export.source.as_ref(),
+                Statement::ExportAllDeclaration(export) => Some(&export.source),
+                Statement::ImportDeclaration(import) => {
+                    let is_passed = import.specifiers.iter().flatten().any(|item| passed.contains(item.local().name.as_str()));
+                    is_passed.then_some(&import.source)
+                }
+                _ => None,
+            };
+            links.extend(source.map(|source| ("exports", source.value.as_str())));
+        }
+        links.sort_unstable();
+        links.dedup();
+        for (kind, specifier) in links {
+            let (target, _) = memo.classify(specifier);
+            if target.starts_with("file:") && !target.contains("/node_modules/") {
+                self.edges.push(edge(&self.file_id, target, kind, None));
+            }
+        }
+    }
+
+    /// Nodes of the top-level exported variables that are not functions.
+    ///
+    /// A variable that declares a schema keeps the schema node, so that its name stays unique.
+    fn values(&mut self, derived: &Derived) -> FxHashMap<Box<str>, Value> {
+        let mut values = FxHashMap::default();
+        for item in self.items {
+            let TopLevel::Variable(variable) = &item.declaration else { continue };
+            for declarator in &variable.declarations {
+                let BindingPattern::BindingIdentifier(binding) = &declarator.id else { continue };
+                let name = binding.name.as_str();
+                let is_function = matches!(&declarator.init, Some(Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)));
+                if is_function || !self.is_exported(item, Some(name)) {
+                    continue;
+                }
+                let (line_start, line_end) = self.lines(declarator.span);
+                let is_schema = derived.schemas.iter().any(|schema| schema.name == name && schema.lines.0 >= line_start && schema.lines.1 <= line_end);
+                let id: Arc<str> = format!("{}:{}:{name}", if is_schema { "schema" } else { "variable" }, self.path).into();
+                if !is_schema {
+                    self.nodes.push(Node {
+                        id: id.clone(),
+                        kind: Cow::Borrowed("variable"),
+                        name: name.to_string().into(),
+                        file_path: self.path.clone(),
+                        line_start: Some(line_start),
+                        line_end: Some(line_end),
+                        tags: Some("[\"exported\"]".into()),
+                        package_id: Some(self.package.clone()),
+                        ..Node::default()
+                    });
+                    self.edges.push(edge(&self.file_id, id.clone(), "contains", None));
+                }
+                let class = declarator.init.as_ref().and_then(scope::constructed).map(Into::into);
+                self.variables.insert(tree::index_of(&declarator.node_id), self.owners.len() as u32);
+                self.owners.push(Owner { id: id.clone(), name: name.into() });
+                values.insert(name.into(), Value { id, class });
+            }
+        }
+        values
     }
 
     /// Local files that `ts.preProcessFile` and module resolution would add.
@@ -1134,7 +1415,7 @@ impl<'s, 'a> Extractor<'s, 'a> {
                 AstKind::ExportNamedDeclaration(export) => {
                     specifiers.extend(export.source.as_ref().map(|source| source.value.as_str()));
                 }
-                AstKind::ExportAllDeclaration(export) if export.exported.is_none() => {
+                AstKind::ExportAllDeclaration(export) => {
                     specifiers.insert(export.source.value.as_str());
                 }
                 AstKind::ImportExpression(import) => {
@@ -1196,27 +1477,226 @@ impl<'s, 'a> Extractor<'s, 'a> {
                 return Some(*owner);
             }
         }
-        // TypeScript reports a source file's start at its first token, so a
-        // declaration there also owns the top-level code.
-        self.first_token_owner
+        None
     }
 
-    fn callee_text(&self, index: u32) -> (&'a str, Span) {
-        match self.tree.kind(index) {
-            AstKind::CallExpression(call) => (self.text(call.callee.span()), call.span),
-            other => ("import", other.span()),
-        }
+    /// What the first name of an expression stands for at an entry.
+    fn root_of(&self, index: u32, expression: &str, scopes: &Scopes<'a>, memo: &mut ImportMemo) -> Root {
+        let mut source = |specifier: &str| memo.source(specifier);
+        link::root_name(expression).map_or_else(Root::default, |name| scopes.root(self.tree, index, name, &mut source))
     }
 
-    fn deferred_calls(&self) -> Vec<Call> {
+    fn deferred_calls(&self, scopes: &Scopes<'a>, memo: &mut ImportMemo, text: &mut Shared<'a>) -> Vec<Call> {
         let mut calls = Vec::with_capacity(self.tree.calls.len());
-        for &index in &self.tree.calls {
-            let Some(owner) = self.owner(index) else { continue };
-            let (expression, span) = self.callee_text(index);
-            let (line_start, line_end) = self.lines(span);
-            calls.push(Call { owner, start: self.source.utf16(span.start), line_start, line_end, expression: expression.into() });
+        // A repeated call of one owner gives the same row as the first one, which has the smallest line.
+        let mut seen = FxHashSet::default();
+        // The list of calls also holds `import()`, which calls nothing.
+        let called = self.tree.calls.iter().filter_map(|&index| match self.tree.kind(index) {
+            AstKind::CallExpression(call) => Some((index, call.callee.span(), call.span.start, Use::Call)),
+            _ => None,
+        });
+        for (index, span, start, used_as) in called.chain(self.other_uses(scopes)) {
+            let owner = self.owner(index).unwrap_or(FILE_OWNER);
+            let expression = self.text(span);
+            let line_start = self.source.line(start);
+            let root = self.root_of(index, expression, scopes, memo);
+            if !seen.insert((owner, expression, root.clone(), used_as)) {
+                continue;
+            }
+            calls.push(Call { used_as, owner, start: self.source.utf16(start), line_start, expression: text.place(expression), root });
         }
+        // The list is also sized for repeated calls and `import()` expressions, which give no entry.
+        calls.shrink_to_fit();
         calls
+    }
+
+    /// The owner of a type at an entry: the innermost declaration with a node that holds it, or the file.
+    fn type_owner(&self, index: u32) -> u32 {
+        let mut current = index;
+        loop {
+            if let Some(owner) = self.registered.get(&current) {
+                return *owner;
+            }
+            // The annotation of a variable that holds a function belongs to the function.
+            if let AstKind::VariableDeclarator(declarator) = self.tree.kind(current) {
+                let function = match &declarator.init {
+                    Some(Expression::ArrowFunctionExpression(arrow)) => self.registered.get(&tree::index_of(&arrow.node_id)),
+                    Some(Expression::FunctionExpression(function)) => self.registered.get(&tree::index_of(&function.node_id)),
+                    _ => None,
+                };
+                if let Some(owner) = function.or_else(|| self.variables.get(&current)) {
+                    return *owner;
+                }
+            }
+            if current == 0 {
+                return FILE_OWNER;
+            }
+            current = self.tree.entries[current as usize].parent;
+        }
+    }
+
+    /// The type uses that can give an edge or a row. `bound` holds the names that imports of the repository bind.
+    fn type_uses(
+        &self,
+        scopes: &Scopes<'a>,
+        memo: &mut ImportMemo,
+        bound: &FxHashSet<&str>,
+        values: &FxHashMap<Box<str>, Value>,
+        text: &mut Shared<'a>,
+    ) -> Vec<TypeUse> {
+        let hidden = typeuse::Hidden::new(self.tree);
+        let mut uses = Vec::new();
+        let mut seen = FxHashSet::default();
+        for site in typeuse::sites(self.tree) {
+            let name = self.text(site.name);
+            let first = link::root_name(name);
+            let is_heritage = site.position.is_heritage();
+            let mut root = None;
+            if let Some(specifier) = site.import {
+                let Some(module) = memo.target(specifier) else { continue };
+                root = Some(Root::Dynamic(Box::new((module, None))));
+            } else if site.position.is_value() {
+                match self.root_of(site.index, name, scopes, memo) {
+                    Root::Local => continue,
+                    Root::External(_) if !is_heritage => continue,
+                    Root::Module => {
+                        // Only a name of the repository, or a member of `this`, can give `typeof` a result.
+                        let is_known = |first: &str| {
+                            let is_value = |id: &Arc<str>| id.starts_with("function:") || id.starts_with("class:");
+                            bound.contains(first) || values.contains_key(first) || self.lookups.get(first).is_some_and(is_value)
+                        };
+                        if !is_heritage && !first.map_or_else(|| name.starts_with("this."), is_known) {
+                            continue;
+                        }
+                    }
+                    other => root = Some(other),
+                }
+            } else {
+                // `as const` is not a type.
+                let Some(first) = first.filter(|_| name != "const") else { continue };
+                if hidden.hides(self.tree, site.index, first) {
+                    continue;
+                }
+                let is_declared = || {
+                    !name.contains('.') && (self.types.contains_key(name) || self.lookups.get(name).is_some_and(|id| link::is_type(id)))
+                };
+                if !is_heritage && !bound.contains(first) && !is_declared() {
+                    continue;
+                }
+            }
+            let owner = self.type_owner(site.index);
+            if seen.insert((owner, name, site.position, root.clone())) {
+                uses.push(TypeUse { position: site.position, owner, name: text.place(name), root: root.map(Box::new) });
+            }
+        }
+        uses.shrink_to_fit();
+        uses
+    }
+
+    /// The `new` expressions, and the names that can stand for a function or a class and that the file passes on.
+    ///
+    /// Each one is an entry, the span of the called expression or of the name (or `namespace.name`), and the start of
+    /// the use.
+    fn other_uses(&self, scopes: &Scopes<'a>) -> Vec<(u32, Span, u32, Use)> {
+        // The names that an import or a top-level declaration of the file binds.
+        let mut names: FxHashSet<&str> = scopes.dynamic_names().collect();
+        let mut namespaces: FxHashSet<&str> = FxHashSet::default();
+        for (index, entry) in self.tree.entries.iter().enumerate() {
+            match entry.kind {
+                AstKind::ImportDefaultSpecifier(item) => {
+                    names.insert(item.local.name.as_str());
+                }
+                AstKind::ImportSpecifier(item) => {
+                    names.insert(item.local.name.as_str());
+                }
+                AstKind::ImportNamespaceSpecifier(item) => {
+                    namespaces.insert(item.local.name.as_str());
+                }
+                AstKind::Function(Function { id: Some(id), .. }) | AstKind::Class(Class { id: Some(id), .. }) if self.is_top_level(index as u32) => {
+                    names.insert(id.name.as_str());
+                }
+                AstKind::VariableDeclarator(VariableDeclarator {
+                    id: BindingPattern::BindingIdentifier(id),
+                    init: Some(Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)),
+                    ..
+                }) if self.is_top_level(index as u32) => {
+                    names.insert(id.name.as_str());
+                }
+                _ => {}
+            }
+        }
+        let mut found = Vec::new();
+        for (index, entry) in self.tree.entries.iter().enumerate() {
+            if let AstKind::NewExpression(new) = entry.kind {
+                found.push((index as u32, new.callee.span(), new.span.start, Use::New));
+            }
+            let AstKind::IdentifierReference(identifier) = entry.kind else { continue };
+            let name = identifier.name.as_str();
+            let (mut index, mut span) = (index as u32, identifier.span);
+            if namespaces.contains(name) {
+                let parent = self.tree.entries[index as usize].parent;
+                let AstKind::StaticMemberExpression(member) = self.tree.kind(parent) else { continue };
+                (index, span) = (parent, member.span);
+            } else if !names.contains(name) {
+                continue;
+            }
+            if self.is_value(index) {
+                found.push((index, span, span.start, Use::Value));
+            }
+        }
+        found
+    }
+
+    /// Whether only `export` can stand between an entry and the module.
+    fn is_top_level(&self, index: u32) -> bool {
+        let mut current = self.tree.entries[index as usize].parent;
+        while current != 0 {
+            if !matches!(
+                self.tree.kind(current),
+                AstKind::VariableDeclaration(_) | AstKind::ExportNamedDeclaration(_) | AstKind::ExportDefaultDeclaration(_)
+            ) {
+                return false;
+            }
+            current = self.tree.entries[current as usize].parent;
+        }
+        true
+    }
+
+    /// Whether the expression at an entry is used as a value: not called, not an element name, not a type, and not
+    /// only exported or extended.
+    fn is_value(&self, index: u32) -> bool {
+        let mut span = self.tree.kind(index).span();
+        let mut parent = self.tree.entries[index as usize].parent;
+        // Parentheses and type assertions do not change the value.
+        while matches!(
+            self.tree.kind(parent),
+            AstKind::ParenthesizedExpression(_)
+                | AstKind::TSNonNullExpression(_)
+                | AstKind::TSAsExpression(_)
+                | AstKind::TSSatisfiesExpression(_)
+                | AstKind::TSTypeAssertion(_)
+                | AstKind::TSInstantiationExpression(_)
+        ) {
+            span = self.tree.kind(parent).span();
+            parent = self.tree.entries[parent as usize].parent;
+        }
+        match self.tree.kind(parent) {
+            AstKind::CallExpression(call) => call.callee.span() != span,
+            AstKind::NewExpression(new) => new.callee.span() != span,
+            AstKind::Class(class) => class.super_class.as_ref().is_none_or(|super_class| super_class.span() != span),
+            AstKind::JSXOpeningElement(_)
+            | AstKind::JSXClosingElement(_)
+            | AstKind::JSXMemberExpression(_)
+            | AstKind::ExportSpecifier(_)
+            | AstKind::ExportDefaultDeclaration(_)
+            | AstKind::TSExportAssignment(_)
+            | AstKind::TSTypeReference(_)
+            | AstKind::TSQualifiedName(_)
+            | AstKind::TSTypeQuery(_)
+            | AstKind::TSInterfaceHeritage(_)
+            | AstKind::TSClassImplements(_) => false,
+            _ => true,
+        }
     }
 
     fn derived(&self) -> Derived {
@@ -1229,11 +1709,11 @@ impl<'s, 'a> Extractor<'s, 'a> {
             self.nodes.push(Node {
                 id: id.clone(),
                 kind: Cow::Borrowed("schema"),
-                name: schema.name.clone(),
+                name: schema.name.clone().into(),
                 file_path: self.path.clone(),
                 line_start: Some(schema.lines.0),
                 line_end: Some(schema.lines.1),
-                tags: schema.exported.then(|| "[\"exported\"]".to_string()),
+                tags: schema.exported.then(|| "[\"exported\"]".into()),
                 package_id: Some(self.package.clone()),
                 ..Node::default()
             });
@@ -1249,7 +1729,7 @@ impl<'s, 'a> Extractor<'s, 'a> {
             self.nodes.push(Node {
                 id: id.clone(),
                 kind: Cow::Borrowed("field"),
-                name: field.name.clone(),
+                name: field.name.clone().into(),
                 file_path: self.path.clone(),
                 line_start: Some(field.lines.0),
                 line_end: Some(field.lines.1),
@@ -1265,7 +1745,7 @@ impl<'s, 'a> Extractor<'s, 'a> {
         }
         for (field, target) in last {
             let source: Arc<str> = format!("field:{}:{field}", self.path).into();
-            self.edges.push(edge(&source, format!("schema:*:{target}"), "references", None));
+            self.references.push(Reference { source, kind: "references", expression: target.into(), root: Root::Module, fields: None });
         }
     }
 
@@ -1275,11 +1755,11 @@ impl<'s, 'a> Extractor<'s, 'a> {
             self.nodes.push(Node {
                 id: id.clone(),
                 kind: Cow::Borrowed("route"),
-                name: route.name,
+                name: route.name.into(),
                 file_path: self.path.clone(),
                 line_start: route.lines.map(|lines| lines.0),
                 line_end: route.lines.map(|lines| lines.1),
-                tags: (!route.tags.is_empty()).then(|| js::json_array(&route.tags)),
+                tags: (!route.tags.is_empty()).then(|| js::json_array(&route.tags).into()),
                 package_id: Some(self.package.clone()),
                 ..Node::default()
             });
@@ -1287,16 +1767,13 @@ impl<'s, 'a> Extractor<'s, 'a> {
         }
     }
 
-    /// Functions the enrichment passes inspect, with their body's tree index.
-    ///
-    /// The second value is the body: a block, or the expression of a concise arrow.
-    fn enriched_functions(&self) -> Vec<(Arc<str>, u32)> {
+    /// Tree indexes of the bodies that the enrichment passes inspect: a block, or the expression of a concise arrow.
+    fn enriched_functions(&self) -> Vec<u32> {
         let mut out = Vec::new();
         for item in self.items {
             let TopLevel::Function(function) = &item.declaration else { continue };
             if let Some(body) = &function.body {
-                let name = enriched_name(function);
-                out.push((format!("function:{}:{name}", self.path).into(), tree::index_of(&body.node_id)));
+                out.push(tree::index_of(&body.node_id));
             }
         }
         for item in self.items {
@@ -1311,57 +1788,66 @@ impl<'s, 'a> Extractor<'s, 'a> {
                         body += 1;
                     }
                 }
-                out.push((format!("function:{}:{}", self.path, self.text(declarator.id.span())).into(), body));
+                out.push(body);
             }
         }
         out
     }
 
-    fn framework_edges(&mut self) {
-        let mut edges = Vec::new();
-        for (source, body) in self.enriched_functions() {
-            for &index in self.tree.within(&self.tree.calls, body) {
-                let AstKind::CallExpression(call) = self.tree.kind(index) else { continue };
-                let callee = self.text(call.callee.span());
-                if !callee.starts_with("use") {
+    /// Hook calls and elements. The source is the declaration around one, or the file.
+    fn framework_edges(&mut self, scopes: &Scopes<'a>, memo: &mut ImportMemo) {
+        let mut found = Vec::new();
+        let mut add = |index: u32, kind: &'static str, expression: String| {
+            let root = self.root_of(index, &expression, scopes, memo);
+            found.push(Reference { source: self.owner_id(index), kind, expression: expression.into(), root, fields: None });
+        };
+        for &index in &self.tree.calls {
+            let AstKind::CallExpression(call) = self.tree.kind(index) else { continue };
+            let callee = self.text(call.callee.span());
+            if !callee.starts_with("use") {
+                continue;
+            }
+            let kind = match callee {
+                "useQuery" | "useSuspenseQuery" => "queries",
+                "useMutation" => "mutates",
+                _ if !callee.contains('.') => {
+                    add(index, "uses_hook", callee.to_string());
                     continue;
                 }
-                let kind = match callee {
-                    "useQuery" | "useSuspenseQuery" => "queries",
-                    "useMutation" => "mutates",
-                    _ if !callee.contains('.') => {
-                        edges.push(edge(&source, format!("function:*:{callee}"), "uses_hook", None));
-                        continue;
-                    }
-                    _ => continue,
-                };
-                let argument = call.arguments.first().and_then(Argument::as_expression);
-                if let Some((parts, Some(_))) = argument.and_then(tree::property_chain) {
-                    edges.push(edge(&source, format!("function:*:{}", parts.join(".")), kind, None));
-                }
-            }
-            for &index in self.tree.within(&self.tree.elements, body) {
-                let AstKind::JSXElement(element) = self.tree.kind(index) else { continue };
-                let tag = self.text(element.opening_element.name.span());
-                if tag.starts_with(|ch: char| ch.is_ascii_uppercase()) {
-                    edges.push(edge(&source, format!("function:*:{tag}"), "renders", None));
-                }
+                _ => continue,
+            };
+            let argument = call.arguments.first().and_then(Argument::as_expression);
+            if let Some((parts, Some(root))) = argument.and_then(tree::property_chain) {
+                add(index, kind, format!("{root}.{}", parts.join(".")));
             }
         }
-        self.edges.extend(edges);
+        for &index in &self.tree.elements {
+            let AstKind::JSXElement(element) = self.tree.kind(index) else { continue };
+            let tag = self.text(element.opening_element.name.span());
+            if tag.starts_with(|ch: char| ch.is_ascii_uppercase()) {
+                add(index, "renders", tag.to_string());
+            }
+        }
+        self.references.extend(found);
     }
 
-    fn string_literals(&mut self) {
-        let mut edges = Vec::new();
-        for (source, body) in self.enriched_functions() {
+    /// Calls whose literal arguments the graph keeps. The plain call of each one is recorded with all other calls.
+    fn string_literals(&mut self, scopes: &Scopes<'a>, memo: &mut ImportMemo) {
+        let mut found = Vec::new();
+        for body in self.enriched_functions() {
+            let source = self.owner_id(body);
+            let mut add = |index: u32, expression: &str, fields: String| {
+                let root = self.root_of(index, expression, scopes, memo);
+                found.push(Reference { source: source.clone(), kind: "calls", expression: expression.into(), root, fields: Some(fields) });
+            };
             for &index in self.tree.within(&self.tree.calls, body) {
                 let AstKind::CallExpression(call) = self.tree.kind(index) else { continue };
                 let argument = |position: usize| call.arguments.get(position).and_then(Argument::as_expression);
                 match self.text(call.callee.span()) {
                     callee @ ("fetch" | "router.push") if !call.arguments.is_empty() => {
-                        let literal = argument(0).and_then(tree::string_value).filter(|text| !text.is_empty());
-                        let metadata = literal.map(|text| format!("{{\"string_literal\":{}}}", js::json_string(text)));
-                        edges.push(edge(&source, format!("function:*:{callee}"), "calls", metadata));
+                        if let Some(text) = argument(0).and_then(tree::string_value).filter(|text| !text.is_empty()) {
+                            add(index, callee, format!("\"string_literal\":{}", js::json_string(text)));
+                        }
                     }
                     "eq" if call.arguments.len() >= 2 => {
                         let column = argument(0).and_then(tree::property_chain).map(|(parts, root)| {
@@ -1385,8 +1871,9 @@ impl<'s, 'a> Extractor<'s, 'a> {
                         if let Some(value) = value.filter(|text| !text.is_empty()) {
                             fields.push(format!("\"value_ref\":{}", js::json_string(value)));
                         }
-                        let metadata = (!fields.is_empty()).then(|| format!("{{{}}}", fields.join(",")));
-                        edges.push(edge(&source, "function:*:eq", "calls", metadata));
+                        if !fields.is_empty() {
+                            add(index, "eq", fields.join(","));
+                        }
                     }
                     _ => {}
                 }
@@ -1397,11 +1884,11 @@ impl<'s, 'a> Extractor<'s, 'a> {
                     // A template without its end loses its last character, as in the TypeScript version.
                     let mut query = self.text(tagged.quasi.span).chars();
                     let query = query.next().and(query.next_back()).map_or("", |_| query.as_str());
-                    edges.push(edge(&source, "function:*:sql", "calls", Some(format!("{{\"query_template\":{}}}", js::json_string(query)))));
+                    add(index, "sql", format!("\"query_template\":{}", js::json_string(query)));
                 }
             }
         }
-        self.edges.extend(edges);
+        self.references.extend(found);
     }
 
     fn param_flow(&mut self) {
@@ -1462,11 +1949,11 @@ impl<'s, 'a> Extractor<'s, 'a> {
         self.nodes.push(Node {
             id: id.clone(),
             kind: Cow::Borrowed("param"),
-            name: name.to_string(),
+            name: name.to_string().into(),
             file_path: self.path.clone(),
             line_start: Some(line_start),
             line_end: Some(line_end),
-            tags: destructured.then(|| "[\"destructured\"]".to_string()),
+            tags: destructured.then(|| "[\"destructured\"]".into()),
             package_id: Some(self.package.clone()),
             ..Node::default()
         });

@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "rootDir": "src", "outDir": "dist", "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler", "strict": true },
+  "include": ["src/**/*"]
+}

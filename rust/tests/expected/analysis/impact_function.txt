@@ -5,13 +5,14 @@ repo-graph impact graph.db buildProfile
 == stdout ==
 Impact: function:buildProfile
 
-Relationships (50):
+Relationships (47):
   calls → useProfile  ./src/hooks/useProfile.ts
   calls → formatName  ./src/utils.ts
   calls → greetGuest  ./src/profile.ts
   contains → profile.ts  ./src/profile.ts
   param_flow → first  ./src/profile.ts
   param_flow → last  ./src/profile.ts
+  uses_type → UserProfile  ./src/types.ts
   calls → ProfileCard  ./src/components/ProfileCard.tsx
   calls → buildProfile  ./src/profile.ts
   calls → buildProfile  ./src/profile.ts
@@ -19,17 +20,7 @@ Relationships (50):
   calls → describeProfile  ./src/profile.ts
   calls → ProfileService.summary  ./src/service.ts
   calls → testFormatName  ./src/utils.test.ts
-  contains → useProfile.ts  ./src/hooks/useProfile.ts
-  contains → buildProfile  ./src/profile.ts
-  contains → describeProfile  ./src/profile.ts
-  contains → profile.ts  ./src/profile.ts
-  contains → greetGuest  ./src/profile.ts
-  contains → unusedHelper  ./src/profile.ts
-  contains → utils.ts  ./src/utils.ts
-  imports → useProfile.ts  ./src/hooks/useProfile.ts
-  imports → types.ts  ./src/types.ts
-  imports → utils.ts  ./src/utils.ts
-  imports → service.ts  ./src/service.ts
+  extends → AdminProfile  ./src/types.ts
   param_flow → name  ./src/hooks/useProfile.ts
   param_flow → buildProfile  ./src/profile.ts
   param_flow → buildProfile  ./src/profile.ts
@@ -37,33 +28,41 @@ Relationships (50):
   param_flow → last  ./src/profile.ts
   param_flow → first  ./src/utils.ts
   param_flow → last  ./src/utils.ts
+  uses_hook → ProfileCard  ./src/components/ProfileCard.tsx
+  uses_type → buildProfile  ./src/profile.ts
+  uses_type → describeProfile  ./src/profile.ts
+  uses_type → UserID  ./src/types.ts
+  uses_type → UserRole  ./src/types.ts
   calls → useProfile  ./src/hooks/useProfile.ts
   calls → greetGuest  ./src/profile.ts
+  calls → ProfileService.load  ./src/service.ts
+  calls → greetGuest  ./src/profile.ts
   calls → formatName  ./src/utils.ts
-  contains → ProfileCard.tsx  ./src/components/ProfileCard.tsx
-  contains → useProfile  ./src/hooks/useProfile.ts
-  contains → utils.test.ts  ./src/utils.test.ts
-  contains → calculateSum  ./src/utils.ts
-  contains → formatName  ./src/utils.ts
-  imports → auth.ts  ./src/auth.ts
-  imports → ProfileCard.tsx  ./src/components/ProfileCard.tsx
-  imports → profile.ts  ./src/profile.ts
-  imports → profile.ts  ./src/profile.ts
-  imports → utils.test.ts  ./src/utils.test.ts
+  contains → ProfileService  ./src/service.ts
+  extends → UserProfile  ./src/types.ts
   param_flow → name  ./src/components/ProfileCard.tsx
   param_flow → useProfile  ./src/hooks/useProfile.ts
+  param_flow → profile  ./src/profile.ts
+  param_flow → greetGuest  ./src/profile.ts
+  param_flow → greetGuest  ./src/profile.ts
   param_flow → formatName  ./src/utils.ts
   param_flow → formatName  ./src/utils.ts
-  renders → Avatar  
-  uses_hook → useProfile  
+  renders → UsersPage  ./src/app/users/page.tsx
+  renders → Avatar  ./src/components/Avatar.tsx
+  uses_hook → useProfile  ./src/hooks/useProfile.ts
+  uses_type → UserProfile  ./src/types.ts
+  uses_type → UserProfile  ./src/types.ts
+  uses_type → UserProfile  ./src/types.ts
+
+Routes:
+  function:UsersPage  ./src/app/users/page.tsx
 
 Components:
-  file:ProfileCard.tsx  ./src/components/ProfileCard.tsx
+  function:Avatar  ./src/components/Avatar.tsx
   function:ProfileCard  ./src/components/ProfileCard.tsx
   param:name  ./src/components/ProfileCard.tsx
 
 Hooks:
-  function:useProfile  
   function:useProfile  ./src/hooks/useProfile.ts
 
 Param flow:
@@ -71,6 +70,7 @@ Param flow:
   param:name  ./src/hooks/useProfile.ts:useProfile → function:useProfile  ./src/hooks/useProfile.ts
   param:first  ./src/profile.ts:buildProfile → function:buildProfile  ./src/profile.ts
   param:last  ./src/profile.ts:buildProfile → function:buildProfile  ./src/profile.ts
+  param:profile  ./src/profile.ts:describeProfile → function:describeProfile  ./src/profile.ts
   param:first  ./src/profile.ts:greetGuest → function:greetGuest  ./src/profile.ts
   param:last  ./src/profile.ts:greetGuest → function:greetGuest  ./src/profile.ts
   param:first  ./src/utils.ts:formatName → function:formatName  ./src/utils.ts

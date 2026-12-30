@@ -5,32 +5,34 @@ repo-graph impact graph.db src/components/Avatar.tsx
 == stdout ==
 Impact: ./src/components/Avatar.tsx
 
-Relationships (20):
+Relationships (23):
   contains → Avatar  ./src/components/Avatar.tsx
   contains → Avatar.tsx  ./src/components/Avatar.tsx
   imports → ProfileCard.tsx  ./src/components/ProfileCard.tsx
   param_flow → name  ./src/components/Avatar.tsx
-  contains → ProfileCard  ./src/components/ProfileCard.tsx
+  renders → ProfileCard  ./src/components/ProfileCard.tsx
+  calls → useProfile  ./src/hooks/useProfile.ts
   imports → page.tsx  ./src/app/users/page.tsx
   imports → Avatar.tsx  ./src/components/Avatar.tsx
   imports → useProfile.ts  ./src/hooks/useProfile.ts
   param_flow → Avatar  ./src/components/Avatar.tsx
-  calls → useProfile  ./src/hooks/useProfile.ts
-  contains → UsersPage  ./src/app/users/page.tsx
-  contains → GET /users  ./src/app/users/page.tsx
-  contains → ProfileCard.tsx  ./src/components/ProfileCard.tsx
-  contains → useProfile  ./src/hooks/useProfile.ts
+  param_flow → name  ./src/components/ProfileCard.tsx
+  renders → UsersPage  ./src/app/users/page.tsx
+  renders → Avatar  ./src/components/Avatar.tsx
+  uses_hook → useProfile  ./src/hooks/useProfile.ts
+  calls → ProfileCard  ./src/components/ProfileCard.tsx
+  calls → buildProfile  ./src/profile.ts
   imports → ProfileCard.tsx  ./src/components/ProfileCard.tsx
   imports → ProfileCard.tsx  ./src/components/ProfileCard.tsx
   imports → profile.ts  ./src/profile.ts
-  param_flow → name  ./src/components/ProfileCard.tsx
-  renders → Avatar  
-  uses_hook → useProfile  
+  param_flow → ProfileCard  ./src/components/ProfileCard.tsx
+  param_flow → name  ./src/hooks/useProfile.ts
+  renders → ProfileCard  ./src/components/ProfileCard.tsx
+  uses_hook → ProfileCard  ./src/components/ProfileCard.tsx
 
 Routes:
   file:page.tsx  ./src/app/users/page.tsx
   function:UsersPage  ./src/app/users/page.tsx
-  route:GET /users  ./src/app/users/page.tsx
 
 Components:
   file:Avatar.tsx  ./src/components/Avatar.tsx
@@ -41,13 +43,10 @@ Components:
   param:name  ./src/components/ProfileCard.tsx
 
 Hooks:
-  function:useProfile  
   function:useProfile  ./src/hooks/useProfile.ts
 
 Param flow:
   param:name  ./src/components/Avatar.tsx:Avatar → function:Avatar  ./src/components/Avatar.tsx
   param:name  ./src/components/ProfileCard.tsx:ProfileCard → function:ProfileCard  ./src/components/ProfileCard.tsx
-
-Affected tests:
-  ./src/utils.test.ts
+  param:name  ./src/hooks/useProfile.ts:useProfile → function:useProfile  ./src/hooks/useProfile.ts
 == stderr ==

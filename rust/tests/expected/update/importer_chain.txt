@@ -10,45 +10,39 @@ repo-graph update graph.db --json src/c0.ts
   "metadataWritten": true,
   "filesUpdated": 1,
   "filesDeleted": 0,
-  "nodesDeleted": 8,
-  "nodesInserted": 9,
-  "edgesDeleted": 10,
-  "edgesInserted": 11,
-  "filesScanned": 4,
-  "affectedFileCount": 4,
+  "nodesDeleted": 2,
+  "nodesInserted": 3,
+  "edgesDeleted": 1,
+  "edgesInserted": 2,
+  "filesScanned": 1,
+  "affectedFileCount": 1,
   "mutations": {
-    "nodesDeleted": 8,
-    "nodesInserted": 9,
-    "edgesDeleted": 10,
-    "edgesInserted": 11,
+    "nodesDeleted": 2,
+    "nodesInserted": 3,
+    "edgesDeleted": 1,
+    "edgesInserted": 2,
     "filesUpdated": 1,
     "filesDeleted": 0,
-    "ftsRowsUpdated": 9,
-    "documentationRowsUpdated": 4,
+    "ftsRowsUpdated": 3,
+    "documentationRowsUpdated": 1,
     "placeholdersReconciled": 0,
-    "packageOwnershipUpdated": 9
+    "packageOwnershipUpdated": 3
   },
   "changedFiles": [
     "<ROOT>/src/c0.ts"
   ],
   "scannedFiles": [
-    "<ROOT>/src/c0.ts",
-    "<ROOT>/src/c1.ts",
-    "<ROOT>/src/c2.ts",
-    "<ROOT>/src/c3.ts"
+    "<ROOT>/src/c0.ts"
   ],
   "affectedFiles": [
-    "<ROOT>/src/c0.ts",
-    "<ROOT>/src/c1.ts",
-    "<ROOT>/src/c2.ts",
-    "<ROOT>/src/c3.ts"
+    "<ROOT>/src/c0.ts"
   ],
   "benchmark": {
     "repositoryFileCount": 7,
     "graphFileCount": 7,
     "changedFileCount": 1,
-    "affectedFileCount": 4,
-    "scannedFileCount": 4,
+    "affectedFileCount": 1,
+    "scannedFileCount": 1,
     "elapsedMs": <MS>,
     "peakRssBytes": <MEM>,
     "rowCounts": {
@@ -67,16 +61,16 @@ repo-graph update graph.db --json src/c0.ts
     "rollbackOnFailure": true,
     "preservesUnchangedRows": true,
     "mutationCounts": {
-      "nodesDeleted": 8,
-      "nodesInserted": 9,
-      "edgesDeleted": 10,
-      "edgesInserted": 11,
+      "nodesDeleted": 2,
+      "nodesInserted": 3,
+      "edgesDeleted": 1,
+      "edgesInserted": 2,
       "filesUpdated": 1,
       "filesDeleted": 0,
-      "ftsRowsUpdated": 9,
-      "documentationRowsUpdated": 4,
+      "ftsRowsUpdated": 3,
+      "documentationRowsUpdated": 1,
       "placeholdersReconciled": 0,
-      "packageOwnershipUpdated": 9
+      "packageOwnershipUpdated": 3
     }
   }
 }
@@ -89,94 +83,95 @@ Update persistence started
 Update persistence completed
 Update complete completed
 == schema ==
-index | idx_edges_source | CREATE INDEX idx_edges_source        ON edges(source)
-index | idx_edges_source_target | CREATE INDEX idx_edges_source_target ON edges(source, target)
 index | idx_edges_source_type | CREATE INDEX idx_edges_source_type ON edges(source, type)
-index | idx_edges_target | CREATE INDEX idx_edges_target        ON edges(target)
 index | idx_edges_target_type | CREATE INDEX idx_edges_target_type ON edges(target, type)
 index | idx_edges_type | CREATE INDEX idx_edges_type ON edges(type)
-index | idx_files_modified_at | CREATE INDEX idx_files_modified_at ON files(modified_at)
-index | idx_files_path | CREATE INDEX idx_files_path ON files(path)
 index | idx_nodes_file_path | CREATE INDEX idx_nodes_file_path     ON nodes(file_path)
-index | idx_nodes_layer_id | CREATE INDEX idx_nodes_layer_id      ON nodes(layer_id)
 index | idx_nodes_name | CREATE INDEX idx_nodes_name          ON nodes(name)
 index | idx_nodes_type | CREATE INDEX idx_nodes_type          ON nodes(type)
-index | idx_reach_source_depth | CREATE INDEX idx_reach_source_depth ON reach(source, depth)
 index | idx_reach_target_depth | CREATE INDEX idx_reach_target_depth ON reach(target, depth)
+index | idx_unresolved_source | CREATE INDEX idx_unresolved_source   ON unresolved(source)
 index | sqlite_autoindex_files_1 | NULL
-index | sqlite_autoindex_layers_1 | NULL
 index | sqlite_autoindex_meta_1 | NULL
 index | sqlite_autoindex_nodes_1 | NULL
-index | sqlite_autoindex_reach_1 | NULL
-table | edges | CREATE TABLE edges (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      source TEXT NOT NULL,\n      target TEXT NOT NULL,\n      type TEXT NOT NULL,\n      direction TEXT NOT NULL,\n      weight REAL DEFAULT 0.5,\n      metadata TEXT\n    )
-table | files | CREATE TABLE files (\n    path TEXT PRIMARY KEY,\n    content_hash TEXT NOT NULL,\n    size INTEGER NOT NULL,\n    modified_at INTEGER NOT NULL,\n    indexed_at INTEGER NOT NULL,\n    node_count INTEGER NOT NULL DEFAULT 0,\n    errors TEXT\n  )
-table | layers | CREATE TABLE layers (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      description TEXT,\n      node_ids TEXT\n    )
-table | meta | CREATE TABLE meta (\n      key TEXT PRIMARY KEY,\n      value TEXT\n    , schema_version TEXT, commit_sha TEXT)
-table | nodes | CREATE TABLE nodes (\n      id TEXT PRIMARY KEY,\n      type TEXT NOT NULL,\n      name TEXT NOT NULL,\n      file_path TEXT NOT NULL,\n      line_start INTEGER,\n      line_end INTEGER,\n      summary TEXT,\n      documentation TEXT,\n      tags TEXT,\n      complexity TEXT,\n      language_notes TEXT,\n      layer_id TEXT,\n      package_id TEXT\n    )
+table | edges | CREATE TABLE edges (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      source TEXT NOT NULL,\n      target TEXT NOT NULL,\n      type TEXT NOT NULL,\n      metadata TEXT\n    )
+table | files | CREATE TABLE files (\n    path TEXT PRIMARY KEY,\n    content_hash TEXT NOT NULL,\n    size INTEGER NOT NULL,\n    modified_at INTEGER NOT NULL,\n    indexed_at INTEGER NOT NULL\n  )
+table | meta | CREATE TABLE meta (\n      key TEXT PRIMARY KEY,\n      value TEXT\n    )
+table | nodes | CREATE TABLE nodes (\n      id TEXT PRIMARY KEY,\n      type TEXT NOT NULL,\n      name TEXT NOT NULL,\n      file_path TEXT NOT NULL,\n      line_start INTEGER,\n      line_end INTEGER,\n      summary TEXT,\n      documentation TEXT,\n      tags TEXT,\n      complexity TEXT,\n      package_id TEXT\n    )
 table | nodes_fts | CREATE VIRTUAL TABLE nodes_fts USING fts5(\n    id,\n    name,\n    file_path,\n    summary,\n    documentation,\n    tags,\n    content='nodes',\n    content_rowid='rowid'\n  )
 table | nodes_fts_config | CREATE TABLE 'nodes_fts_config'(k PRIMARY KEY, v) WITHOUT ROWID
 table | nodes_fts_data | CREATE TABLE 'nodes_fts_data'(id INTEGER PRIMARY KEY, block BLOB)
 table | nodes_fts_docsize | CREATE TABLE 'nodes_fts_docsize'(id INTEGER PRIMARY KEY, sz BLOB)
 table | nodes_fts_idx | CREATE TABLE 'nodes_fts_idx'(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID
-table | reach | CREATE TABLE reach (\n    source TEXT NOT NULL,\n    target TEXT NOT NULL,\n    depth INTEGER NOT NULL CHECK (depth BETWEEN 1 AND 3),\n    extra_paths TEXT,\n    PRIMARY KEY (source, target)\n  )
+table | reach | CREATE TABLE reach (\n    source INTEGER NOT NULL,\n    target INTEGER NOT NULL,\n    depth INTEGER NOT NULL CHECK (depth BETWEEN 1 AND 3),\n    extra_paths TEXT,\n    PRIMARY KEY (source, target)\n  ) WITHOUT ROWID
 table | sqlite_sequence | CREATE TABLE sqlite_sequence(name,seq)
-table | tour_steps | CREATE TABLE tour_steps (\n      order_index INTEGER PRIMARY KEY,\n      title TEXT NOT NULL,\n      description TEXT,\n      node_ids TEXT\n    )
+table | unresolved | CREATE TABLE unresolved (\n      source TEXT NOT NULL,\n      type TEXT NOT NULL,\n      expression TEXT NOT NULL,\n      line INTEGER,\n      metadata TEXT\n    )
 == table edges ==
-source | target | type | direction | weight | metadata
-file:<ROOT>/src/app.ts | class:<ROOT>/src/app.ts:App | contains | forward | 1.0 | NULL
-file:<ROOT>/src/app.ts | function:<ROOT>/src/app.ts:main | contains | forward | 1.0 | NULL
-file:<ROOT>/src/c0.ts | function:<ROOT>/src/c0.ts:c0 | contains | forward | 1.0 | NULL
-file:<ROOT>/src/c1.ts | file:<ROOT>/src/c0.ts | imports | forward | 1.0 | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./c0","targetPath":"<ROOT>/src/c0.ts"}
-file:<ROOT>/src/c1.ts | function:<ROOT>/src/c1.ts:c1 | contains | forward | 1.0 | NULL
-file:<ROOT>/src/c2.ts | file:<ROOT>/src/c1.ts | imports | forward | 1.0 | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./c1","targetPath":"<ROOT>/src/c1.ts"}
-file:<ROOT>/src/c2.ts | function:<ROOT>/src/c2.ts:c2 | contains | forward | 1.0 | NULL
-file:<ROOT>/src/c3.ts | file:<ROOT>/src/c2.ts | imports | forward | 1.0 | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./c2","targetPath":"<ROOT>/src/c2.ts"}
-file:<ROOT>/src/c3.ts | function:<ROOT>/src/c3.ts:c3 | contains | forward | 1.0 | NULL
-file:<ROOT>/src/c4.ts | file:<ROOT>/src/c3.ts | imports | forward | 1.0 | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./c3","targetPath":"<ROOT>/src/c3.ts"}
-file:<ROOT>/src/c4.ts | function:<ROOT>/src/c4.ts:c4 | contains | forward | 1.0 | NULL
-file:<ROOT>/src/c5.ts | file:<ROOT>/src/c4.ts | imports | forward | 1.0 | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./c4","targetPath":"<ROOT>/src/c4.ts"}
-file:<ROOT>/src/c5.ts | function:<ROOT>/src/c5.ts:c5 | contains | forward | 1.0 | NULL
-function:<ROOT>/src/c1.ts:c1 | function:<ROOT>/src/c0.ts:c0 | calls | forward | 1.0 | {"resolution":"resolved","expression":"c0"}
-function:<ROOT>/src/c2.ts:c2 | function:<ROOT>/src/c1.ts:c1 | calls | forward | 1.0 | {"resolution":"resolved","expression":"c1"}
-function:<ROOT>/src/c3.ts:c3 | function:<ROOT>/src/c2.ts:c2 | calls | forward | 1.0 | {"resolution":"resolved","expression":"c2"}
-function:<ROOT>/src/c4.ts:c4 | function:<ROOT>/src/c3.ts:c3 | calls | forward | 1.0 | {"resolution":"resolved","expression":"c3"}
-function:<ROOT>/src/c5.ts:c5 | function:<ROOT>/src/c4.ts:c4 | calls | forward | 1.0 | {"resolution":"resolved","expression":"c4"}
-param:<ROOT>/src/c0.ts:c0:value | function:<ROOT>/src/c0.ts:c0 | param_flow | forward | 1.0 | NULL
+source | target | type | metadata
+file:<ROOT>/src/app.ts | class:<ROOT>/src/app.ts:App | contains | NULL
+file:<ROOT>/src/app.ts | function:<ROOT>/src/app.ts:main | contains | NULL
+file:<ROOT>/src/c0.ts | function:<ROOT>/src/c0.ts:c0 | contains | NULL
+file:<ROOT>/src/c1.ts | file:<ROOT>/src/c0.ts | imports | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./c0","targetPath":"<ROOT>/src/c0.ts"}
+file:<ROOT>/src/c1.ts | function:<ROOT>/src/c1.ts:c1 | contains | NULL
+file:<ROOT>/src/c2.ts | file:<ROOT>/src/c1.ts | imports | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./c1","targetPath":"<ROOT>/src/c1.ts"}
+file:<ROOT>/src/c2.ts | function:<ROOT>/src/c2.ts:c2 | contains | NULL
+file:<ROOT>/src/c3.ts | file:<ROOT>/src/c2.ts | imports | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./c2","targetPath":"<ROOT>/src/c2.ts"}
+file:<ROOT>/src/c3.ts | function:<ROOT>/src/c3.ts:c3 | contains | NULL
+file:<ROOT>/src/c4.ts | file:<ROOT>/src/c3.ts | imports | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./c3","targetPath":"<ROOT>/src/c3.ts"}
+file:<ROOT>/src/c4.ts | function:<ROOT>/src/c4.ts:c4 | contains | NULL
+file:<ROOT>/src/c5.ts | file:<ROOT>/src/c4.ts | imports | {"resolution":"resolved-internal","actionability":"non-actionable","specifier":"./c4","targetPath":"<ROOT>/src/c4.ts"}
+file:<ROOT>/src/c5.ts | function:<ROOT>/src/c5.ts:c5 | contains | NULL
+function:<ROOT>/src/c1.ts:c1 | function:<ROOT>/src/c0.ts:c0 | calls | {"resolution":"resolved","expression":"c0"}
+function:<ROOT>/src/c2.ts:c2 | function:<ROOT>/src/c1.ts:c1 | calls | {"resolution":"resolved","expression":"c1"}
+function:<ROOT>/src/c3.ts:c3 | function:<ROOT>/src/c2.ts:c2 | calls | {"resolution":"resolved","expression":"c2"}
+function:<ROOT>/src/c4.ts:c4 | function:<ROOT>/src/c3.ts:c3 | calls | {"resolution":"resolved","expression":"c3"}
+function:<ROOT>/src/c5.ts:c5 | function:<ROOT>/src/c4.ts:c4 | calls | {"resolution":"resolved","expression":"c4"}
+param:<ROOT>/src/c0.ts:c0:value | function:<ROOT>/src/c0.ts:c0 | param_flow | NULL
 == table files ==
-path | content_hash | size | modified_at | indexed_at | node_count | errors
-<ROOT>/src/app.ts | sha256:f7191378abe2357d9c51915af9ffe20e09335b96b04a059d1d82cb9f5f6243b3 | 192 | <TIME> | <TIME> | 3 | NULL
-<ROOT>/src/c0.ts | sha256:d00eb1a59312ba8e7646bc346265cae69ba9c38d4e7816c73f82af31beb383af | 58 | <TIME> | <TIME> | 3 | NULL
-<ROOT>/src/c1.ts | sha256:35ee7cf0f61294989a15a8574a56f44aeaa0be5988668e652c0038ab9b249194 | 64 | <TIME> | <TIME> | 2 | NULL
-<ROOT>/src/c2.ts | sha256:8d113b5c913b6a2a959efbdabe5a85f12c93767fe49b9d4a5182fcabc1d4975c | 64 | <TIME> | <TIME> | 2 | NULL
-<ROOT>/src/c3.ts | sha256:9e4b40eea13c81708c73d726746a5e13990903b9483c09cff3de6b022f08e38e | 64 | <TIME> | <TIME> | 2 | NULL
-<ROOT>/src/c4.ts | sha256:fbca0b4bd2615cebae610378eb8ac35c8a4bd05449575d25a5868953c2914103 | 64 | <TIME> | <TIME> | 2 | NULL
-<ROOT>/src/c5.ts | sha256:428c796a2d0313e50be9ac86a43d47df98356e825f9332083ce9847672d09489 | 64 | <TIME> | <TIME> | 2 | NULL
-== table layers ==
-id | name | description | node_ids
+path | content_hash | size | modified_at | indexed_at
+<ROOT>/src/app.ts | sha256:f7191378abe2357d9c51915af9ffe20e09335b96b04a059d1d82cb9f5f6243b3 | 192 | <TIME> | <TIME>
+<ROOT>/src/c0.ts | sha256:d00eb1a59312ba8e7646bc346265cae69ba9c38d4e7816c73f82af31beb383af | 58 | <TIME> | <TIME>
+<ROOT>/src/c1.ts | sha256:35ee7cf0f61294989a15a8574a56f44aeaa0be5988668e652c0038ab9b249194 | 64 | <TIME> | <TIME>
+<ROOT>/src/c2.ts | sha256:8d113b5c913b6a2a959efbdabe5a85f12c93767fe49b9d4a5182fcabc1d4975c | 64 | <TIME> | <TIME>
+<ROOT>/src/c3.ts | sha256:9e4b40eea13c81708c73d726746a5e13990903b9483c09cff3de6b022f08e38e | 64 | <TIME> | <TIME>
+<ROOT>/src/c4.ts | sha256:fbca0b4bd2615cebae610378eb8ac35c8a4bd05449575d25a5868953c2914103 | 64 | <TIME> | <TIME>
+<ROOT>/src/c5.ts | sha256:428c796a2d0313e50be9ac86a43d47df98356e825f9332083ce9847672d09489 | 64 | <TIME> | <TIME>
 == table meta ==
-key | value | schema_version | commit_sha
-contract_layer_initialized | 1 | NULL | NULL
-graph | {"schemaVersion":"2.0.0","commitSha":null,"lastIndexedAt":<TIME>} | NULL | NULL
-project_root | <ROOT> | NULL | NULL
-reach_state | {"format":"2","reachRows":25,"depthSum":45,"nodes":16,"unsafe":false} | NULL | NULL
+key | value
+contract_layer_initialized | 1
+graph | {"schemaVersion":"4.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+interface:<ROOT>/src/app.ts | sha256:f7191378abe2357d9c51915af9ffe20e09335b96b04a059d1d82cb9f5f6243b3 e3b0c44298fc1c14 {"App":"4aabdf89425edb80","main":"0afbbf66b6b522ba"}
+interface:<ROOT>/src/c0.ts | sha256:d00eb1a59312ba8e7646bc346265cae69ba9c38d4e7816c73f82af31beb383af e3b0c44298fc1c14 {"c0":"03e09f9488a7d22b"}
+interface:<ROOT>/src/c1.ts | sha256:35ee7cf0f61294989a15a8574a56f44aeaa0be5988668e652c0038ab9b249194 e3b0c44298fc1c14 {"c1":"0922d0309e1c57e1"}
+interface:<ROOT>/src/c2.ts | sha256:8d113b5c913b6a2a959efbdabe5a85f12c93767fe49b9d4a5182fcabc1d4975c e3b0c44298fc1c14 {"c2":"61fa98d53ed0e96e"}
+interface:<ROOT>/src/c3.ts | sha256:9e4b40eea13c81708c73d726746a5e13990903b9483c09cff3de6b022f08e38e e3b0c44298fc1c14 {"c3":"222ed196d8e21c85"}
+interface:<ROOT>/src/c4.ts | sha256:fbca0b4bd2615cebae610378eb8ac35c8a4bd05449575d25a5868953c2914103 e3b0c44298fc1c14 {"c4":"fa0b17a3935003f0"}
+interface:<ROOT>/src/c5.ts | sha256:428c796a2d0313e50be9ac86a43d47df98356e825f9332083ce9847672d09489 e3b0c44298fc1c14 {"c5":"cff0326f3124e270"}
+project_root | <ROOT>
+reach_state | {"format":"2","reachRows":25,"depthSum":45,"nodes":16,"unsafe":false}
+uses:<ROOT>/src/c1.ts | [{"src/c0.ts":[["c0",true,null]]},[]]
+uses:<ROOT>/src/c2.ts | [{"src/c1.ts":[["c1",true,null]]},[]]
+uses:<ROOT>/src/c3.ts | [{"src/c2.ts":[["c2",true,null]]},[]]
+uses:<ROOT>/src/c4.ts | [{"src/c3.ts":[["c3",true,null]]},[]]
+uses:<ROOT>/src/c5.ts | [{"src/c4.ts":[["c4",true,null]]},[]]
 == table nodes ==
-id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | language_notes | layer_id | package_id
-class:<ROOT>/src/app.ts:App | class | App | <ROOT>/src/app.ts | 11 | 11 | Empty application fixture class. | {"version":1,"hasJsDoc":true,"description":"Empty application fixture class.","params":[],"tags":[],"declarationForm":"class"} | ["exported"] | NULL | NULL | NULL | root
-file:<ROOT>/src/app.ts | file | app.ts | <ROOT>/src/app.ts | 1 | 12 | NULL | NULL | NULL | NULL | NULL | NULL | root
-file:<ROOT>/src/c0.ts | file | c0.ts | <ROOT>/src/c0.ts | 1 | 4 | NULL | NULL | NULL | NULL | NULL | NULL | root
-file:<ROOT>/src/c1.ts | file | c1.ts | <ROOT>/src/c1.ts | 1 | 3 | NULL | NULL | NULL | NULL | NULL | NULL | root
-file:<ROOT>/src/c2.ts | file | c2.ts | <ROOT>/src/c2.ts | 1 | 3 | NULL | NULL | NULL | NULL | NULL | NULL | root
-file:<ROOT>/src/c3.ts | file | c3.ts | <ROOT>/src/c3.ts | 1 | 3 | NULL | NULL | NULL | NULL | NULL | NULL | root
-file:<ROOT>/src/c4.ts | file | c4.ts | <ROOT>/src/c4.ts | 1 | 3 | NULL | NULL | NULL | NULL | NULL | NULL | root
-file:<ROOT>/src/c5.ts | file | c5.ts | <ROOT>/src/c5.ts | 1 | 3 | NULL | NULL | NULL | NULL | NULL | NULL | root
-function:<ROOT>/src/app.ts:main | function | main | <ROOT>/src/app.ts | 6 | 8 | Return the fixture application value. | {"version":1,"hasJsDoc":true,"description":"Return the fixture application value.","params":[],"returns":"The fixture value.","tags":[{"name":"returns","text":"The fixture value."}],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | root
-function:<ROOT>/src/c0.ts:c0 | function | c0 | <ROOT>/src/c0.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | root
-function:<ROOT>/src/c1.ts:c1 | function | c1 | <ROOT>/src/c1.ts | 2 | 2 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | root
-function:<ROOT>/src/c2.ts:c2 | function | c2 | <ROOT>/src/c2.ts | 2 | 2 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | root
-function:<ROOT>/src/c3.ts:c3 | function | c3 | <ROOT>/src/c3.ts | 2 | 2 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | root
-function:<ROOT>/src/c4.ts:c4 | function | c4 | <ROOT>/src/c4.ts | 2 | 2 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | root
-function:<ROOT>/src/c5.ts:c5 | function | c5 | <ROOT>/src/c5.ts | 2 | 2 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | NULL | NULL | root
-param:<ROOT>/src/c0.ts:c0:value | param | value | <ROOT>/src/c0.ts | 1 | 1 | NULL | NULL | NULL | NULL | NULL | NULL | root
+id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | package_id
+class:<ROOT>/src/app.ts:App | class | App | <ROOT>/src/app.ts | 11 | 11 | Empty application fixture class. | {"version":1,"hasJsDoc":true,"description":"Empty application fixture class.","params":[],"tags":[],"declarationForm":"class"} | ["exported"] | NULL | root
+file:<ROOT>/src/app.ts | file | app.ts | <ROOT>/src/app.ts | 1 | 12 | NULL | NULL | NULL | NULL | root
+file:<ROOT>/src/c0.ts | file | c0.ts | <ROOT>/src/c0.ts | 1 | 4 | NULL | NULL | NULL | NULL | root
+file:<ROOT>/src/c1.ts | file | c1.ts | <ROOT>/src/c1.ts | 1 | 3 | NULL | NULL | NULL | NULL | root
+file:<ROOT>/src/c2.ts | file | c2.ts | <ROOT>/src/c2.ts | 1 | 3 | NULL | NULL | NULL | NULL | root
+file:<ROOT>/src/c3.ts | file | c3.ts | <ROOT>/src/c3.ts | 1 | 3 | NULL | NULL | NULL | NULL | root
+file:<ROOT>/src/c4.ts | file | c4.ts | <ROOT>/src/c4.ts | 1 | 3 | NULL | NULL | NULL | NULL | root
+file:<ROOT>/src/c5.ts | file | c5.ts | <ROOT>/src/c5.ts | 1 | 3 | NULL | NULL | NULL | NULL | root
+function:<ROOT>/src/app.ts:main | function | main | <ROOT>/src/app.ts | 6 | 8 | Return the fixture application value. | {"version":1,"hasJsDoc":true,"description":"Return the fixture application value.","params":[],"returns":"The fixture value.","tags":[{"name":"returns","text":"The fixture value."}],"declarationForm":"function"} | ["exported"] | simple | root
+function:<ROOT>/src/c0.ts:c0 | function | c0 | <ROOT>/src/c0.ts | 1 | 3 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | root
+function:<ROOT>/src/c1.ts:c1 | function | c1 | <ROOT>/src/c1.ts | 2 | 2 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | root
+function:<ROOT>/src/c2.ts:c2 | function | c2 | <ROOT>/src/c2.ts | 2 | 2 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | root
+function:<ROOT>/src/c3.ts:c3 | function | c3 | <ROOT>/src/c3.ts | 2 | 2 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | root
+function:<ROOT>/src/c4.ts:c4 | function | c4 | <ROOT>/src/c4.ts | 2 | 2 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | root
+function:<ROOT>/src/c5.ts:c5 | function | c5 | <ROOT>/src/c5.ts | 2 | 2 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"} | ["exported"] | simple | root
+param:<ROOT>/src/c0.ts:c0:value | param | value | <ROOT>/src/c0.ts | 1 | 1 | NULL | NULL | NULL | NULL | root
 == table nodes_fts ==
 id | name | file_path | summary | documentation | tags
 class:<ROOT>/src/app.ts:App | App | <ROOT>/src/app.ts | Empty application fixture class. | {"version":1,"hasJsDoc":true,"description":"Empty application fixture class.","params":[],"tags":[],"declarationForm":"class"} | ["exported"]
@@ -222,5 +217,5 @@ function:<ROOT>/src/c5.ts:c5 | function:<ROOT>/src/c2.ts:c2 | 3 | NULL
 function:<ROOT>/src/c5.ts:c5 | function:<ROOT>/src/c3.ts:c3 | 2 | NULL
 function:<ROOT>/src/c5.ts:c5 | function:<ROOT>/src/c4.ts:c4 | 1 | NULL
 param:<ROOT>/src/c0.ts:c0:value | function:<ROOT>/src/c0.ts:c0 | 1 | NULL
-== table tour_steps ==
-order_index | title | description | node_ids
+== table unresolved ==
+source | type | expression | line | metadata

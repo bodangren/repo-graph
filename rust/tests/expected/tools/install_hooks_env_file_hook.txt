@@ -1,0 +1,21 @@
+== command ==
+repo-graph install-hooks --path first
+== exit ==
+4
+== stdout ==
+== stderr ==
+No hook was installed: cannot save first/hooks/pre-commit as first/hooks/pre-commit.bak: it is a .env file
+== command ==
+repo-graph install-hooks --path second
+== exit ==
+4
+== stdout ==
+== stderr ==
+No hook was installed: cannot save second/hooks/post-checkout as second/hooks/post-checkout.bak: it is a .env file
+== command ==
+repo-graph install-hooks --path third
+== exit ==
+4
+== stdout ==
+== stderr ==
+No hook was installed: cannot save third/hooks/post-checkout as third/hooks/post-checkout.bak: it is a .env file

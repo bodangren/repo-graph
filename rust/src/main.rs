@@ -12,6 +12,7 @@ mod affected;
 mod audit;
 mod benchmark;
 mod cli;
+mod closure;
 mod commands;
 mod config;
 mod contract_orphans;
@@ -30,6 +31,7 @@ mod include;
 mod incremental;
 mod js;
 mod jsdoc;
+mod link;
 mod memory;
 mod meta;
 mod model;
@@ -41,7 +43,9 @@ mod reconcile;
 mod resolve;
 mod scan;
 mod schema;
+mod scope;
 mod search;
+mod sourcemap;
 mod table;
 mod text;
 mod tree;
@@ -49,17 +53,20 @@ mod tsconfig;
 mod tsparse;
 mod tspath;
 mod tsresolve;
+mod typeuse;
 mod update;
+mod uses;
 mod verify;
 
 use cli::Command;
-use model::{Error, Output, Result, exit};
+use model::{Error, Output, Result, exit, fail};
 use std::io::Write as _;
 
 /// Stack for commands that parse source files, whose syntax trees can nest deeply. Untouched stack pages cost no memory.
 pub const PARSER_STACK: usize = 256 * 1024 * 1024;
 
 fn main() {
+    memory::limit_arenas();
     let run = || {
         let args: Vec<String> = std::env::args_os().skip(1).map(|arg| arg.to_string_lossy().into_owned()).collect();
         let code = execute(&args).unwrap_or_else(|error| {
@@ -126,6 +133,26 @@ fn execute(args: &[String]) -> Result<i32> {
     }
 }
 
+/// The database that a command reads or changes, whether the command reports in JSON, and the exit code of a database that
+/// it refuses. `update` replaces a database of another version, and `scan` replaces every database.
+fn opened_database(command: &Command) -> Option<(&str, bool, i32)> {
+    match command {
+        Command::Update { .. } => None,
+        // `query` reads `--json` before the database only, but a refusal is JSON wherever the flag is.
+        Command::Query { db, json, .. } => Some((db, *json || std::env::args().any(|arg| arg == "--json"), exit::RUNTIME_ERROR)),
+        Command::Init { db } => Some((db, false, exit::RUNTIME_ERROR)),
+        Command::ExportDot(args) | Command::ExportHtml(args) => Some((&args.db, false, exit::RUNTIME_ERROR)),
+        Command::Verify(args) => Some((&args.db, args.json, exit::AMBIGUOUS)),
+        Command::Diff(args) => Some((&args.db, args.json, exit::AMBIGUOUS)),
+        _ => required_database(command).map(|(db, json)| (db, json, exit::RUNTIME_ERROR)),
+    }
+}
+
+/// Whether the file holds a graph of another version. The command itself reports a file that cannot be read.
+fn is_other_version(db: &str) -> bool {
+    files::exists(js::trim(db)) && db::open_readonly(db).and_then(|db| schema::is_other_version(&db)).unwrap_or(false)
+}
+
 /// The database that a command needs to exist, and whether the command reports in JSON. `verify`, `diff`, and the exports
 /// check it themselves.
 fn required_database(command: &Command) -> Option<(&str, bool)> {
@@ -157,6 +184,22 @@ fn run(command: Command) -> Result<Output> {
         }
         eprintln!("{message}");
         return Ok(Output::new("", exit::NOT_FOUND));
+    }
+    if let Some((db, json, code)) = opened_database(&command)
+        && is_other_version(db)
+    {
+        let message = format!("Database {db} was built by another version of repo-graph. Run repo-graph scan again.");
+        if json {
+            return Ok(Output::new(format!("{{\"error\":{}}}", js::json_string(&message)), code));
+        }
+        eprintln!("{message}");
+        return Ok(Output::new("", code));
+    }
+    // These two write a database over the file that they are given.
+    if let Command::Init { db } | Command::Scan { db, .. } = &command
+        && files::is_env_file(js::trim(db))
+    {
+        return fail(format!("Database {db} cannot be a .env file"));
     }
     match command {
         Command::Init { db } => {

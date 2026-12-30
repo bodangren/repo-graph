@@ -25,6 +25,8 @@ pub struct Tree<'a> {
     pub entries: Vec<Entry<'a>>,
     /// Call expressions, including dynamic imports, in pre-order.
     pub calls: Vec<u32>,
+    /// `import("...")` types in pre-order.
+    pub import_types: Vec<u32>,
     /// JSX elements in pre-order.
     pub elements: Vec<u32>,
     /// Tagged templates in pre-order.
@@ -97,6 +99,7 @@ impl<'a> Visit<'a> for Builder<'a> {
         self.stack.push(index);
         match kind {
             AstKind::CallExpression(_) | AstKind::ImportExpression(_) => self.tree.calls.push(index),
+            AstKind::TSImportType(_) => self.tree.import_types.push(index),
             AstKind::JSXElement(_) => self.tree.elements.push(index),
             AstKind::TaggedTemplateExpression(_) => self.tree.tagged.push(index),
             AstKind::StaticMemberExpression(_) | AstKind::PrivateFieldExpression(_) => self.tree.accesses.push(index),

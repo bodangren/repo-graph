@@ -1,0 +1,21 @@
+== command ==
+repo-graph benchmark --files 10 --update-baseline --output report.json
+== exit ==
+4
+== stdout ==
+== stderr ==
+Invalid baseline file <ROOT>/benchmark/baseline.json: it is a .env file
+== command ==
+repo-graph benchmark --files 10 --output .env
+== exit ==
+4
+== stdout ==
+== stderr ==
+Refused --output <ROOT>/.env: it is a .env file.
+== command ==
+repo-graph benchmark --files 10 --output benchmark/baseline.json
+== exit ==
+4
+== stdout ==
+== stderr ==
+Refused --output <ROOT>/benchmark/baseline.json: it is a .env file.

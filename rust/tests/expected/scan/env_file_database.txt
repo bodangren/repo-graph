@@ -1,0 +1,35 @@
+== command ==
+repo-graph init .env
+== exit ==
+4
+== stdout ==
+== stderr ==
+Database .env cannot be a .env file
+== command ==
+repo-graph init ' .env '
+== exit ==
+4
+== stdout ==
+== stderr ==
+Database  .env  cannot be a .env file
+== command ==
+repo-graph init linked.db
+== exit ==
+4
+== stdout ==
+== stderr ==
+Database linked.db cannot be a .env file
+== command ==
+repo-graph scan . .env
+== exit ==
+4
+== stdout ==
+== stderr ==
+Database .env cannot be a .env file
+== command ==
+repo-graph scan . linked.db
+== exit ==
+4
+== stdout ==
+== stderr ==
+Database linked.db cannot be a .env file

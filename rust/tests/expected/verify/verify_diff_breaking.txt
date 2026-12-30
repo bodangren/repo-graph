@@ -6,7 +6,7 @@ repo-graph verify graph.db buildProfile --diff HEAD
 Verify: buildProfile  ./src/profile.ts
 Change: breaking — Parameter last type no longer accepts the old type.
 
-Callers (11):
+Callers (12):
   depth 1  useProfile  ./src/hooks/useProfile.ts
   depth 1  first  ./src/profile.ts
   depth 1  greetGuest  ./src/profile.ts
@@ -16,16 +16,18 @@ Callers (11):
   depth 2  first  ./src/profile.ts
   depth 2  last  ./src/profile.ts
   depth 2  ProfileService.summary  ./src/service.ts
+  depth 3  UsersPage  ./src/app/users/page.tsx
   depth 3  name  ./src/components/ProfileCard.tsx
   depth 3  ProfileService.load  ./src/service.ts
 
 Uncovered direct callers and implementors (1):
   depth 1  useProfile  ./src/hooks/useProfile.ts
 
-Uncovered transitive callers, possible impact, not in the verdict (5):
+Uncovered transitive callers, possible impact, not in the verdict (6):
   depth 2  ProfileCard  ./src/components/ProfileCard.tsx
   depth 2  name  ./src/hooks/useProfile.ts
   depth 2  ProfileService.summary  ./src/service.ts
+  depth 3  UsersPage  ./src/app/users/page.tsx
   depth 3  name  ./src/components/ProfileCard.tsx
   depth 3  ProfileService.load  ./src/service.ts
 
@@ -42,5 +44,5 @@ repo-graph verify graph.db buildProfile --diff HEAD --json
 == exit ==
 1
 == stdout ==
-{"symbol":"buildProfile","file":"./src/profile.ts","change":"breaking","callers":[{"file":"./src/hooks/useProfile.ts","symbol":"useProfile","depth":1},{"file":"./src/profile.ts","symbol":"first","depth":1},{"file":"./src/profile.ts","symbol":"greetGuest","depth":1},{"file":"./src/profile.ts","symbol":"last","depth":1},{"file":"./src/components/ProfileCard.tsx","symbol":"ProfileCard","depth":2},{"file":"./src/hooks/useProfile.ts","symbol":"name","depth":2},{"file":"./src/profile.ts","symbol":"first","depth":2},{"file":"./src/profile.ts","symbol":"last","depth":2},{"file":"./src/service.ts","symbol":"ProfileService.summary","depth":2},{"file":"./src/components/ProfileCard.tsx","symbol":"name","depth":3},{"file":"./src/service.ts","symbol":"ProfileService.load","depth":3}],"uncovered":[{"file":"./src/hooks/useProfile.ts","symbol":"useProfile","depth":1}],"uncoveredTransitive":[{"file":"./src/components/ProfileCard.tsx","symbol":"ProfileCard","depth":2},{"file":"./src/hooks/useProfile.ts","symbol":"name","depth":2},{"file":"./src/service.ts","symbol":"ProfileService.summary","depth":2},{"file":"./src/components/ProfileCard.tsx","symbol":"name","depth":3},{"file":"./src/service.ts","symbol":"ProfileService.load","depth":3}],"guards":[],"verdict":"fail","freshness":{"stale":["./src/profile.ts"],"missing":[],"checkedAt":<TIME>}}
+{"symbol":"buildProfile","file":"./src/profile.ts","change":"breaking","callers":[{"file":"./src/hooks/useProfile.ts","symbol":"useProfile","depth":1},{"file":"./src/profile.ts","symbol":"first","depth":1},{"file":"./src/profile.ts","symbol":"greetGuest","depth":1},{"file":"./src/profile.ts","symbol":"last","depth":1},{"file":"./src/components/ProfileCard.tsx","symbol":"ProfileCard","depth":2},{"file":"./src/hooks/useProfile.ts","symbol":"name","depth":2},{"file":"./src/profile.ts","symbol":"first","depth":2},{"file":"./src/profile.ts","symbol":"last","depth":2},{"file":"./src/service.ts","symbol":"ProfileService.summary","depth":2},{"file":"./src/app/users/page.tsx","symbol":"UsersPage","depth":3},{"file":"./src/components/ProfileCard.tsx","symbol":"name","depth":3},{"file":"./src/service.ts","symbol":"ProfileService.load","depth":3}],"uncovered":[{"file":"./src/hooks/useProfile.ts","symbol":"useProfile","depth":1}],"uncoveredTransitive":[{"file":"./src/components/ProfileCard.tsx","symbol":"ProfileCard","depth":2},{"file":"./src/hooks/useProfile.ts","symbol":"name","depth":2},{"file":"./src/service.ts","symbol":"ProfileService.summary","depth":2},{"file":"./src/app/users/page.tsx","symbol":"UsersPage","depth":3},{"file":"./src/components/ProfileCard.tsx","symbol":"name","depth":3},{"file":"./src/service.ts","symbol":"ProfileService.load","depth":3}],"guards":[],"verdict":"fail","freshness":{"stale":["./src/profile.ts"],"missing":[],"checkedAt":<TIME>}}
 == stderr ==

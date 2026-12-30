@@ -3,7 +3,7 @@
 use crate::affected::{is_component_file, is_route_file};
 use crate::cli::Flags;
 use crate::explore::{Freshness, Snippet, push_snippets};
-use crate::model::{IMPACT_TRAVERSAL_EDGE_TYPES, Output, Result, exit};
+use crate::model::{IMPACT_TRAVERSAL_EDGE_TYPES, Output, Result, TYPE_EDGE_TYPES, exit};
 use crate::resolve::{NodeRef, Resolved, relative, resolve_node};
 use crate::{db, js, memory, meta, reach};
 use rusqlite::{Connection, Row, ToSql};
@@ -12,7 +12,11 @@ use serde_json::{Value, json};
 
 const DEFAULT_DEPTH: f64 = 3.0;
 
-const MAX_RELATIONSHIPS: usize = 50;
+/// Most relationships to list without `--limit`, and with `--limit 0`.
+const DEFAULT_LIMIT: usize = 50;
+
+/// Kinds with uses that no edge records, such as a property read. An interface or a type alias has recorded users.
+const UNRECORDED_KINDS: [&str; 5] = ["class", "interface", "schema", "type_alias", "variable"];
 
 const MAX_SNIPPETS: usize = 10;
 
@@ -34,7 +38,7 @@ pub fn run(db: &Connection, target: &str, edge_type: Option<&str>, include_sourc
         Resolved::Ambiguous(matches) => {
             eprintln!("Ambiguous name — multiple nodes match:");
             for node in matches {
-                eprintln!("  {}:{}  {}", node.kind, node.name, node.file_path);
+                eprintln!("  {}:{}  {}", node.kind, node.name, node.place());
             }
             let text = if flags.json { js::stringify(&json!({ "root": target, "ambiguous": true })) } else { String::new() };
             return Ok(Output::new(text, exit::AMBIGUOUS));
@@ -46,7 +50,10 @@ pub fn run(db: &Connection, target: &str, edge_type: Option<&str>, include_sourc
     };
 
     let symbols = contained_symbols(db, &node.id)?;
-    let (mut relationships, truncated) = walk(db, &node.id, &symbols, edge_type, flags)?;
+    // A type has no use but in type positions, so the importers of its file add nothing to its recorded users.
+    let is_recorded = matches!(node.kind.as_str(), "interface" | "type_alias") && has_type_user(db, &node.id)?;
+    let import_users = UNRECORDED_KINDS.contains(&node.kind.as_str()) && !is_recorded && is_exported(db, &node.id)?;
+    let (mut relationships, truncated) = walk(db, &node.id, &symbols, import_users, edge_type, flags)?;
     let flows = param_flows(&relationships);
     relationships.sort_by(|a, b| {
         a.depth
@@ -101,7 +108,12 @@ pub fn run(db: &Connection, target: &str, edge_type: Option<&str>, include_sourc
     if relationships.is_empty() {
         lines.push("(no relationships)".into());
     } else {
-        lines.push(format!("Relationships ({}):", relationships.len()));
+        let count = relationships.len();
+        lines.push(if truncated {
+            format!("Relationships (first {count}; --limit N lists more):")
+        } else {
+            format!("Relationships ({count}):")
+        });
         lines.extend(relationships.iter().map(|edge| format!("  {} → {}  {}", edge.edge_type, edge.name, relative(&edge.file_path, root))));
     }
     let flows = flows.iter().map(|(source, target)| format!("{} → {}", flow_end(source, root), flow_end(target, root))).collect();
@@ -130,7 +142,7 @@ fn node_ref(row: &Row) -> rusqlite::Result<NodeRef> {
 
 /// Resolve the target as a file, then as `type:name`, then as any node name.
 fn resolve_root(db: &Connection, target: &str, root: Option<&str>) -> Result<Resolved> {
-    let path = match root {
+    let absolute = |target: &str| match root {
         Some(root) if !target.starts_with('/') => {
             let joined = js::resolve_from(root, target);
             // `path.join` keeps a slash at the end, so a file name with one does not match.
@@ -138,12 +150,16 @@ fn resolve_root(db: &Connection, target: &str, root: Option<&str>) -> Result<Res
         }
         _ => target.to_string(),
     };
-    for (sql, key) in [
-        ("SELECT id, type, name, file_path FROM nodes WHERE id = ? AND type = 'file'", &format!("file:{path}")),
-        ("SELECT id, type, name, file_path FROM nodes WHERE file_path = ? AND type = 'file'", &path),
-    ] {
-        if let Some(node) = db::first(db, sql, [key], node_ref)? {
-            return Ok(Resolved::Single(node));
+    let path = absolute(target);
+    // `file:path` names the same file as `path`.
+    for path in std::iter::once(path.clone()).chain(target.strip_prefix("file:").map(absolute)) {
+        for (sql, key) in [
+            ("SELECT id, type, name, file_path FROM nodes WHERE id = ? AND type = 'file'", &format!("file:{path}")),
+            ("SELECT id, type, name, file_path FROM nodes WHERE file_path = ? AND type = 'file'", &path),
+        ] {
+            if let Some(node) = db::first(db, sql, [key], node_ref)? {
+                return Ok(Resolved::Single(node));
+            }
         }
     }
     if let Some(name) = file_name(&path) {
@@ -166,6 +182,17 @@ fn file_name(path: &str) -> Option<&str> {
     let (_, name) = path.rsplit_once('/')?;
     let (stem, extension) = name.rsplit_once('.')?;
     (!stem.is_empty() && matches!(extension, "ts" | "tsx" | "js" | "jsx" | "json" | "sql")).then_some(name)
+}
+
+fn is_exported(db: &Connection, id: &str) -> Result<bool> {
+    let exported = db::first(db, r#"SELECT 1 FROM nodes WHERE id = ? AND tags LIKE '%"exported"%'"#, [id], |_| Ok(()))?;
+    Ok(exported.is_some())
+}
+
+fn has_type_user(db: &Connection, id: &str) -> Result<bool> {
+    let sql = format!("SELECT 1 FROM edges WHERE target = ?1 AND +type IN ({}) LIMIT 1", db::placeholders(TYPE_EDGE_TYPES.len()));
+    let params = rusqlite::params_from_iter([id].into_iter().chain(TYPE_EDGE_TYPES));
+    Ok(db::first(db, &sql, params, |_| Ok(()))?.is_some())
 }
 
 /// Symbols of a file node, or nothing for other nodes.
@@ -215,12 +242,26 @@ impl Relationship {
 
 /// Follow edges in both directions, breadth first, from the root and the symbols it contains.
 ///
+/// Two symbols are not related because one file holds them. So `contains` and `has_field` edges go down only inside the
+/// target. They go up from a member to its class or schema, but to a file only from inside the target, and the walk does
+/// not continue from that file. The graph does not record each use of an exported declaration of the
+/// [`UNRECORDED_KINDS`], so for such a target the walk adds the files that import or re-export its file.
+///
 /// Stops at the depth of the flags or at the relationship limit, and tells whether the limit cut the walk short.
-fn walk(db: &Connection, id: &str, symbols: &[String], edge_type: Option<&str>, flags: &Flags) -> Result<(Vec<Relationship>, bool)> {
+fn walk(
+    db: &Connection,
+    id: &str,
+    symbols: &[String],
+    import_users: bool,
+    edge_type: Option<&str>,
+    flags: &Flags,
+) -> Result<(Vec<Relationship>, bool)> {
     let max_depth = flags.depth.unwrap_or(DEFAULT_DEPTH);
+    let limit = flags.limit.filter(|limit| *limit > 0.0).map_or(DEFAULT_LIMIT, |limit| limit as usize);
+    let all_types = edge_type.is_none_or(str::is_empty);
     let edge_types: Vec<&str> = match edge_type.filter(|edge_type| !edge_type.is_empty()) {
         Some(edge_type) => vec![edge_type],
-        None => IMPACT_TRAVERSAL_EDGE_TYPES.into_iter().chain(["has_field", "contains"]).collect(),
+        None => IMPACT_TRAVERSAL_EDGE_TYPES.into_iter().chain(TYPE_EDGE_TYPES).chain(["has_field", "contains", "exports"]).collect(),
     };
     // Without statistics SQLite would read every edge of each type; the `+` makes it start from the node instead.
     let sql = format!(
@@ -241,6 +282,10 @@ fn walk(db: &Connection, id: &str, symbols: &[String], edge_type: Option<&str>, 
     let mut frontier = vec![vec![id.to_string()]];
     frontier.extend(symbols.iter().map(|symbol| vec![id.to_string(), symbol.clone()]));
     let mut visited: FxHashSet<String> = symbols.iter().cloned().chain([id.to_string()]).collect();
+    // The target and everything inside it.
+    let mut target_nodes = visited.clone();
+    // Files of which the walk follows only the importers and the re-exporters.
+    let mut used_files: FxHashSet<String> = FxHashSet::default();
     let mut depth = 1;
     while !frontier.is_empty() && f64::from(depth - 1) < max_depth {
         memory::check("impact-depth")?;
@@ -254,23 +299,46 @@ fn walk(db: &Connection, id: &str, symbols: &[String], edge_type: Option<&str>, 
                 let (source, target) = (db::required(row, 1)?, db::required(row, 2)?);
                 let is_forward = source == *current;
                 let neighbour = if is_forward { &target } else { &source };
-                if neighbour == current || !crossed.insert((row.get::<_, i64>(0)?, is_forward)) {
+                let edge_type: String = db::required(row, 3)?;
+                let is_containment = matches!(edge_type.as_str(), "contains" | "has_field");
+                let offset = if is_forward { 7 } else { 4 };
+                let kind: String = db::required(row, offset + 1)?;
+                let holding_file = is_containment && !is_forward && kind == "file";
+                let outside_target = is_containment && (is_forward || holding_file) && !target_nodes.contains(current);
+                let imports_file = !is_forward && matches!(edge_type.as_str(), "imports" | "exports");
+                // Without `--type`, a re-export counts only as a use of an unrecorded target.
+                let other_export = all_types && edge_type == "exports" && !used_files.contains(current);
+                let outside_use = used_files.contains(current) && !imports_file;
+                if neighbour == current || outside_target || outside_use || other_export {
                     continue;
                 }
-                if relationships.len() >= MAX_RELATIONSHIPS {
+                if !crossed.insert((row.get::<_, i64>(0)?, is_forward)) {
+                    continue;
+                }
+                if relationships.len() >= limit {
                     return Ok((relationships, true));
+                }
+                if is_containment && is_forward {
+                    target_nodes.insert(neighbour.clone());
                 }
                 let mut path = route.clone();
                 path.push(neighbour.clone());
-                if visited.insert(neighbour.clone()) {
+                let unrecorded_use = holding_file && import_users && current == id;
+                // A file that imports only passes the use on when it re-exports.
+                let passes_on = used_files.contains(current) && edge_type == "imports";
+                let is_next = if unrecorded_use || (used_files.contains(current) && !passes_on) {
+                    used_files.insert(neighbour.clone())
+                } else {
+                    !holding_file && !passes_on && visited.insert(neighbour.clone()) && !reach::is_external(neighbour)
+                };
+                if is_next {
                     next.push(path.clone());
                 }
-                let offset = if is_forward { 7 } else { 4 };
                 relationships.push(Relationship {
-                    edge_type: db::required(row, 3)?,
+                    edge_type,
                     is_forward,
                     name: db::required(row, offset)?,
-                    kind: db::required(row, offset + 1)?,
+                    kind,
                     file_path: db::required(row, offset + 2)?,
                     path,
                     depth,
@@ -319,28 +387,27 @@ fn flow_end(id: &str, root: Option<&str>) -> String {
     }
 }
 
-/// Paths of the test files within [`MAX_TEST_HOPS`] traversal edges of the root or its symbols, in either direction.
+/// Paths of the test files that depend on the root or its symbols through at most [`MAX_TEST_HOPS`] traversal edges.
 fn affected_tests(db: &Connection, id: &str, symbols: Vec<String>) -> Result<Vec<String>> {
-    let reached = neighbourhood(db, symbols.into_iter().chain([id.to_string()]).collect())?;
-    let files = db::rows(db, "SELECT id, file_path FROM nodes WHERE type = 'file'", [], |row| Ok((db::required(row, 0)?, db::required(row, 1)?)))?;
-    let mut tests: Vec<String> = files
-        .into_iter()
-        .filter(|(id, path)| TEST_MARKERS.iter().any(|marker| path.contains(marker)) && reached.contains(id))
-        .map(|(_, path)| path)
-        .collect();
+    let reached = dependents(db, symbols.into_iter().chain([id.to_string()]).collect())?;
+    let marked = TEST_MARKERS.map(|marker| format!("instr(file_path, '{marker}')")).join(" OR ");
+    let nodes = db::rows(db, &format!("SELECT id, file_path FROM nodes WHERE {marked}"), [], |row| Ok((db::required(row, 0)?, db::required(row, 1)?)))?;
+    let mut tests: Vec<String> = nodes.into_iter().filter(|(id, _)| reached.contains(id)).map(|(_, path)| path).collect();
     tests.sort_by(|a, b| js::utf16_compare(a, b));
     tests.dedup();
     Ok(tests)
 }
 
-/// The roots and every node within [`MAX_TEST_HOPS`] traversal edges of them.
-fn neighbourhood(db: &Connection, roots: FxHashSet<String>) -> Result<FxHashSet<String>> {
+/// The roots and every node that depends on them through at most [`MAX_TEST_HOPS`] traversal edges.
+///
+/// The source of an edge depends on its target. A `tested_by` edge points the other way.
+fn dependents(db: &Connection, roots: FxHashSet<String>) -> Result<FxHashSet<String>> {
     let types = reach::traversal_types_sql();
     // Few edges meet at one node, so checking their types is cheaper than one index search for each type.
     let sql = format!(
-        "SELECT source FROM edges WHERE target = ?1 AND +type IN ({types})
+        "SELECT source FROM edges WHERE target = ?1 AND +type IN ({types}) AND +type <> 'tested_by'
              UNION ALL
-             SELECT target FROM edges WHERE source = ?1 AND +type IN ({types})"
+             SELECT target FROM edges WHERE source = ?1 AND +type = 'tested_by'"
     );
     let mut reached = roots.clone();
     let mut frontier: Vec<String> = roots.iter().cloned().collect();
@@ -348,12 +415,14 @@ fn neighbourhood(db: &Connection, roots: FxHashSet<String>) -> Result<FxHashSet<
         let mut next = Vec::new();
         for current in frontier {
             if reached.len() > MAX_QUERIED_NODES {
-                return scanned_neighbourhood(db, roots);
+                return scanned_dependents(db, roots);
             }
             for other in db::rows(db, &sql, [current], |row| db::required(row, 0))? {
                 if !reached.contains(&other) {
                     reached.insert(other.clone());
-                    next.push(other);
+                    if !reach::is_external(&other) {
+                        next.push(other);
+                    }
                 }
             }
         }
@@ -362,24 +431,31 @@ fn neighbourhood(db: &Connection, roots: FxHashSet<String>) -> Result<FxHashSet<
     Ok(reached)
 }
 
-/// The result of [`neighbourhood`] from one pass over the edges, which is faster when it covers much of the graph.
-fn scanned_neighbourhood(db: &Connection, roots: FxHashSet<String>) -> Result<FxHashSet<String>> {
+/// The result of [`dependents`] from one pass over the edges, which is faster when it covers much of the graph.
+fn scanned_dependents(db: &Connection, roots: FxHashSet<String>) -> Result<FxHashSet<String>> {
     let root_count = roots.len();
     let mut index: FxHashMap<String, usize> = roots.into_iter().zip(0..).collect();
     let mut intern = |id: String| {
         let next = index.len();
         *index.entry(id).or_insert(next)
     };
-    let sql = format!("SELECT source, target FROM edges WHERE +type IN ({})", reach::traversal_types_sql());
-    let edges = db::rows(db, &sql, [], |row| Ok((intern(db::required(row, 0)?), intern(db::required(row, 1)?))))?;
+    let sql = format!("SELECT source, target, type = 'tested_by' FROM edges WHERE +type IN ({})", reach::traversal_types_sql());
+    // Each pair is a node and a node that depends on it.
+    let edges = db::rows(db, &sql, [], |row| {
+        let (source, target) = (intern(db::required(row, 0)?), intern(db::required(row, 1)?));
+        Ok(if row.get(2)? { (source, target) } else { (target, source) })
+    })?;
+    let mut passes = vec![true; index.len()];
+    for (id, node) in &index {
+        passes[*node] = *node < root_count || !reach::is_external(id);
+    }
     let mut reached = vec![false; index.len()];
     reached[..root_count].fill(true);
     for _ in 0..MAX_TEST_HOPS {
         let before = reached.clone();
-        for (source, target) in &edges {
-            if before[*source] || before[*target] {
-                reached[*source] = true;
-                reached[*target] = true;
+        for &(node, dependent) in &edges {
+            if before[node] && passes[node] {
+                reached[dependent] = true;
             }
         }
     }

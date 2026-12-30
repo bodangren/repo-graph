@@ -608,7 +608,7 @@ describe("action.yml contract", () => {
     for (const step of steps) expect(step.with["restore-keys"]).toBeUndefined();
   });
 
-  it("AC-6e the base database key holds a hash of working-directory, which reaches the key step in its environment", () => {
+  it("AC-6f the base database key holds a hash of working-directory, which reaches the key step in its environment", () => {
     const action = asMapping(parseYaml(readActionYaml()), "action.yml");
     const steps = actionSteps(action);
     const key = one(keyStep(steps), "binary key");
@@ -949,6 +949,7 @@ describe("binary key and build scripts", () => {
       RUNNER_TEMP: fake.temp,
       RUNNER_ARCH: "X64",
       ImageOS: "ubuntu24",
+      WORKING_DIRECTORY: ".",
       ...extra,
     });
     if (result.status !== 0) throw new Error(`the key script failed: ${result.stderr}`);

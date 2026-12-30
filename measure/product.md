@@ -36,7 +36,7 @@ TypeScript source files
         ↓
    ts-morph (AST parsing)
         ↓
-    nodes, edges, layers
+    nodes, edges, unresolved names
         ↓
     bun:sqlite (graph.db)
         ↓

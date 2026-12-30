@@ -44,10 +44,10 @@ repo-graph update graph.db --json src/zebra.ts
     "elapsedMs": <MS>,
     "peakRssBytes": <MEM>,
     "rowCounts": {
-      "nodes": 85,
-      "edges": 93,
+      "nodes": 80,
+      "edges": 99,
       "files": 14,
-      "ftsRows": 85
+      "ftsRows": 80
     },
     "fallback": false,
     "batches": 1,

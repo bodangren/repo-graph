@@ -77,7 +77,11 @@ pub fn path(root: &str) -> String {
 
 /// Replace the baseline with the metrics of this run.
 pub fn write(root: &str, metrics: &Value, now: i64) -> Result<()> {
-    write_json(&path(root), &json!({ "host": report::hostname(), "date": report::iso_date(now), "metrics": metrics }))
+    let path = path(root);
+    if files::is_env_file(&path) {
+        return fail(format!("Invalid baseline file {path}: it is a .env file"));
+    }
+    write_json(&path, &json!({ "host": report::hostname(), "date": report::iso_date(now), "metrics": metrics }))
 }
 
 /// Read the baseline; `None` when there is no file.

@@ -50,7 +50,7 @@ repo-graph update <db> [<file> ...] [--json]
 repo-graph query [--json] <db> <sql>
 repo-graph search <db> <keyword> [--json] [--limit N] [--type=T]
 repo-graph deps <db> <node> [--downstream] [--json] [--depth N]
-repo-graph callers <db> <function> [--json] [--depth N]
+repo-graph callers <db> <name> [--json] [--depth N]
 repo-graph path <db> <from> <to> [--json]
 repo-graph stats <db> [--json]
 repo-graph files <db> [pattern] [--json] [--limit N]
@@ -104,6 +104,21 @@ actual endpoints, traversal direction, depth, and persisted node path.
 graph-connected files classified by path-anchored test/route/component/data
 access rules.
 
+## Type questions
+
+```bash
+repo-graph callers ./graph.db UserProfile   # who uses, extends, or implements the type
+repo-graph impact ./graph.db UserProfile
+repo-graph inspect ./graph.db buildProfile  # which types it uses
+```
+
+A `uses_type` edge goes from a declaration to a type that it names. `typeof x`
+gives a `uses_type` edge to the value `x`. `extends` and `implements` edges point
+at the base declaration. `new` and `instanceof` give `calls` and `references`
+edges. A global name, a local type, and a name from a package give no
+`uses_type` edge. `affected` does not follow type edges, so use `callers` or
+`impact` after a change of a type.
+
 ## Verify
 
 Run `verify` before a commit that changes an exported symbol. The verb reads
@@ -126,8 +141,8 @@ with every direct caller changed, and all guards pass. Exit code 1 means a fail
 verdict: an uncovered direct caller or implementor, or a failed guard. With the
 JSON error object, exit code 1 is a missing database. Exit code 2 means no
 verdict could be established: usage error, unknown symbol, ambiguity, unknown
-baseline, stale file, bad guard file, failed git diff, or type consumers not in
-the graph. The safe call is
+baseline, stale file, bad guard file, failed git diff, or type consumers that
+can be missing from the graph. The safe call is
 `repo-graph verify <db> <symbol> --diff <pre-edit-commit-sha> --json`. Only
 exit 0 allows the commit. Exit 2 is never a pass.
 
@@ -150,16 +165,16 @@ With `--json`, stdout is one JSON object with these stable keys:
 A usage error emits `{"error": "..."}`. An ambiguous name adds a `candidates`
 array.
 
-The verdict is `pass`, `fail`, or `unknown`. An `unknown` verdict means a
-breaking change to a class, interface, or type alias has no consumer edges in
-the graph. The scan records `implements` and `extends` edges but no type-use
-edges, so an empty caller list cannot prove coverage. The JSON adds a `message`
-field: `type consumers are not in the graph: coverage unknown. Check the type
-consumers with the compiler (tsc --noEmit)`. The exit code is 2.
+The verdict is `pass`, `fail`, or `unknown`. An `unknown` verdict means that the
+graph cannot show all consumers of a breaking change to a class, interface, or
+type alias. It applies when the graph holds no consumer, when a `.d.ts` file
+holds the declaration, or when a `uses_type` row has its name. The JSON adds a
+`message` field: `not all type consumers are in the graph: coverage unknown.
+Check the type consumers with the compiler (tsc --noEmit)`. The exit code is 2.
 
 Verify classifies by text. It reports `additive` or `none` only when it can show that every old use stays valid. All other changes are `breaking`. Additive changes are: a new optional trailing parameter or default value, a new export, an interface that gains an optional member, a type literal that gains an optional property, a wider parameter type, and a narrower return type. The rest of the declaration must be unchanged. Breaking changes include: a wider return type (a caller can assign the result to the old type), a changed generic or overload set, a removed return annotation, a class that gains a member, and a wider type alias. `none` means the declaration text is identical after comment and whitespace normalization. A TypeScript-compiler assignability check is the full fix.
 
-The verdict uses direct callers and implementors (depth 1). A direct caller outside the changed set is in `uncovered`. Callers at depth 2 and deeper outside the changed set are in `uncoveredTransitive` as possible impact. They never change the exit code. `callers` lists every caller to `--depth`. The scan records `implements` and `extends` edges, so an implementor or extender of a changed interface or class is a direct caller.
+The verdict uses direct callers, type users, implementors, and extenders (depth 1). A direct caller outside the changed set is in `uncovered`. Callers at depth 2 and deeper outside the changed set are in `uncoveredTransitive` as possible impact. They never change the exit code. `callers` lists every caller to `--depth`. A declaration with a `uses_type`, `implements`, or `extends` edge to the changed symbol is a direct caller.
 
 With `--new-sig`, the old declaration comes from git HEAD (or from the graph signature column when a scan stores one). The edited working tree is never the old declaration. When git has no copy and the file changed after the scan, verify exits 2 with `old signature unknown: use --diff <ref>`. A stale file outside the changed set also gives exit 2 and advises `repo-graph update`. The defining file always counts as changed.
 
@@ -240,20 +255,31 @@ Orphan output is not reliable for env contracts (next.config providers). Treat u
 ```sql
 nodes(
   id, type, name, file_path, line_start, line_end, summary,
-  documentation, tags, complexity, language_notes, layer_id, package_id
+  documentation, tags, complexity, package_id
 )
-edges(id, source, target, type, direction, weight, metadata)
-files(path, content_hash, size, modified_at, indexed_at, node_count, errors)
-layers(id, name, description, node_ids)
-tour_steps(order_index, title, description, node_ids)
+edges(id, source, target, type, metadata)
+unresolved(source, type, expression, line, metadata)
+files(path, content_hash, size, modified_at, indexed_at)
 meta(key, value)
 ```
 
 Node types include `file`, `function`, `class`, `interface`, `type_alias`,
-`variable`, `schema`, `field`, `route`, `param`, and `contract`. Edge types
-include `contains`, `imports`, `extends`, `implements`, `calls`, `has_field`,
-`references`, `renders`, `uses_hook`, `queries`, `mutates`, `param_flow`,
+`variable`, `schema`, `field`, `route`, `param`, `contract`, and `external`. Edge types
+include `contains`, `imports`, `extends`, `implements`, `uses_type`, `calls`,
+`has_field`, `references`, `renders`, `uses_hook`, `queries`, `mutates`, `param_flow`,
 `tested_by`, `provides`, and `consumes`.
+
+A function of a package is a node with the type `external`, an empty
+`file_path`, and the id `external:<module>:<export>`. `impact` and the exports
+do not pass through it to its other users. A name without a target
+is not an edge. It is a row of `unresolved`, with the edge type that it would
+have, the text of the name, the first line for a call, and the literal values
+of the call. `inspect` lists these rows. Only `verify` also reads them: the
+`extends`, `implements`, and `uses_type` rows.
+
+A database of another version of repo-graph is refused with `Database <path> was
+built by another version of repo-graph. Run repo-graph scan again.` `update`
+replaces such a database with a full scan.
 
 `documentation` is versioned JSON with normalized description, parameter
 descriptions, return description, supported tags, and declaration form. The
@@ -301,7 +327,7 @@ Import edges persist `ImportResolutionMetadata` in `edges.metadata`:
 | `intentionally-excluded` | `non-actionable` | `generated`, `declaration-only`, `non-typescript`, or `excluded-by-config`. |
 | `external` | `non-actionable` | `external-package` or another external module. |
 | `unresolved` | `actionable` | Missing internal target; `reason: missing-internal-target`. |
-| `unresolved` | `non-actionable` | Unresolved package alias/module; `reason: unresolved-module`. |
+| `unresolved` | `non-actionable` | Unresolved package alias/module, or a package of the repository without the files; `reason: unresolved-module`. |
 
 The complete reason vocabulary is `generated`, `declaration-only`,
 `non-typescript`, `excluded-by-config`, `external-package`,
@@ -310,8 +336,9 @@ when deciding whether an orphan import is actionable; do not infer it from
 paths. Generated declarations and CSS imports are non-actionable, while a
 missing internal TypeScript target remains an actionable audit failure.
 
-Expected external and unresolved call targets are represented explicitly and
-excluded from broken-internal-edge findings. Duplicate checks are scoped by
+Calls of package functions point to `external` nodes, and unknown calls are
+`unresolved` rows. Each edge without a target is therefore a broken internal
+edge. Duplicate checks are scoped by
 declaration identity, so parameters with the same name in different
 functions are not false positives.
 
@@ -353,7 +380,7 @@ changed/affected/scanned file denominators. `scannedFileCount` can exceed
 
 Only these stable reasons permit an explicit update to fall back to a full
 scan: `empty-input`, `missing-required-metadata`, `incompatible-schema`,
-`affected-closure-too-large`, and `unsafe-resolution`. A fallback result has
+`affected-closure-too-large`, `unsafe-resolution`, and `config-file-changed`. A fallback result has
 `mode: "full-rescan"`, `fallbackToFullScan: true`, `fallbackReason`, and
 `fallback.reason`/`fallback.message`. Its full-project file counts are not
 evidence that the normal incremental path was bounded.

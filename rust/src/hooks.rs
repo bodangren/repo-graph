@@ -37,6 +37,14 @@ pub fn run(git_dir: Option<&str>, force: bool, json: bool) -> Result<Output> {
 
     let (mut created, mut overwritten, mut warnings) = (Vec::new(), Vec::new(), Vec::new());
     let paths = HOOKS.map(|(name, _)| format!("{hooks_dir}/{name}"));
+    // Refused before any copy: a copy would take the text of a `.env*` file along, or write through a link to one.
+    if !force {
+        for path in paths.iter().filter(|path| files::exists(path) && !is_generated(path)) {
+            if files::is_env_file(path) || files::is_env_file(&format!("{path}.bak")) {
+                return fail(format!("No hook was installed: cannot save {path} as {path}.bak: it is a .env file"));
+            }
+        }
+    }
     // Every backup is made before the first hook is replaced.
     for ((name, _), path) in HOOKS.iter().zip(&paths) {
         if !files::exists(path) {
@@ -103,6 +111,13 @@ fn outside_repository(cwd: &str) -> Result<String> {
 fn repository_hooks(cwd: &str) -> Result<Option<String>> {
     let paths = |options: &[&str]| git::run(&[&["rev-parse", "--path-format=absolute"], options].concat(), cwd);
     let Some(found) = paths(&["--git-path", "hooks", "--git-common-dir"]) else { return Ok(None) };
+    // Git before 2.31 does not know `--path-format`: it prints the option back, and its paths are relative.
+    if found.starts_with("--path-format") {
+        return fail(
+            "No hook was installed: git 2.31 or later is needed to find the hooks directory, and this git is older. \
+             Update git, or name the git directory with --path.",
+        );
+    }
     let Some((hooks, common)) = found.trim_end_matches('\n').split_once('\n') else { return Ok(None) };
     // Only this repository uses its git directory, its main work tree, and the present work tree. A bare one has none.
     let work_tree = paths(&["--show-toplevel"]);

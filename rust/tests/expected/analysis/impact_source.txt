@@ -5,55 +5,36 @@ repo-graph impact graph.db describeProfile --include-source
 == stdout ==
 Impact: function:describeProfile
 
-Relationships (45):
+Relationships (29):
   calls → greetGuest  ./src/profile.ts
   contains → profile.ts  ./src/profile.ts
   param_flow → profile  ./src/profile.ts
+  uses_type → UserProfile  ./src/types.ts
   calls → buildProfile  ./src/profile.ts
   calls → describeProfile  ./src/profile.ts
   calls → ProfileService.summary  ./src/service.ts
-  contains → buildProfile  ./src/profile.ts
-  contains → describeProfile  ./src/profile.ts
-  contains → profile.ts  ./src/profile.ts
-  contains → greetGuest  ./src/profile.ts
-  contains → unusedHelper  ./src/profile.ts
-  imports → useProfile.ts  ./src/hooks/useProfile.ts
-  imports → types.ts  ./src/types.ts
-  imports → utils.ts  ./src/utils.ts
-  imports → service.ts  ./src/service.ts
+  extends → AdminProfile  ./src/types.ts
   param_flow → describeProfile  ./src/profile.ts
   param_flow → first  ./src/profile.ts
   param_flow → last  ./src/profile.ts
+  uses_type → buildProfile  ./src/profile.ts
+  uses_type → describeProfile  ./src/profile.ts
+  uses_type → UserID  ./src/types.ts
+  uses_type → UserRole  ./src/types.ts
   calls → useProfile  ./src/hooks/useProfile.ts
   calls → formatName  ./src/utils.ts
   calls → greetGuest  ./src/profile.ts
   calls → ProfileService.load  ./src/service.ts
   calls → greetGuest  ./src/profile.ts
   contains → ProfileService  ./src/service.ts
-  contains → useProfile  ./src/hooks/useProfile.ts
-  contains → profile.ts  ./src/profile.ts
-  contains → profile.ts  ./src/profile.ts
-  contains → ProfileService  ./src/service.ts
-  contains → AdminProfile  ./src/types.ts
-  contains → UserProfile  ./src/types.ts
-  contains → UserID  ./src/types.ts
-  contains → UserRole  ./src/types.ts
-  contains → calculateSum  ./src/utils.ts
-  contains → formatName  ./src/utils.ts
-  imports → auth.ts  ./src/auth.ts
-  imports → ProfileCard.tsx  ./src/components/ProfileCard.tsx
-  imports → profile.ts  ./src/profile.ts
-  imports → profile.ts  ./src/profile.ts
-  imports → profile.ts  ./src/profile.ts
-  imports → profile.ts  ./src/profile.ts
-  imports → utils.test.ts  ./src/utils.test.ts
+  extends → UserProfile  ./src/types.ts
   param_flow → first  ./src/profile.ts
   param_flow → last  ./src/profile.ts
   param_flow → greetGuest  ./src/profile.ts
   param_flow → greetGuest  ./src/profile.ts
-
-Components:
-  file:ProfileCard.tsx  ./src/components/ProfileCard.tsx
+  uses_type → UserProfile  ./src/types.ts
+  uses_type → UserProfile  ./src/types.ts
+  uses_type → UserProfile  ./src/types.ts
 
 Hooks:
   function:useProfile  ./src/hooks/useProfile.ts
@@ -87,6 +68,12 @@ Source snippets:
      */
   ./src/profile.ts:20-20
     export function describeProfile(profile: UserProfile): string {
+  ./src/types.ts:8-12
+    export interface UserProfile {
+      id: UserID;
+      role: UserRole;
+      name: string;
+    }
   ./src/profile.ts:11-13
     export function buildProfile(first: string, last: string): UserProfile {
       return { id: first, role: "guest", name: formatName(first, last) };
@@ -95,35 +82,12 @@ Source snippets:
       summary(name: string): string {
         return greetGuest(name, "Guest");
       }
-  ./src/profile.ts:28-28
-    function unusedHelper(): void {}
-  ./src/hooks/useProfile.ts:1-6
-    import { buildProfile } from "../profile";
-    
-    export function useProfile(name: string) {
-      return buildProfile(name, "Guest");
+  ./src/types.ts:15-17
+    export interface AdminProfile extends UserProfile {
+      permissions: string[];
     }
-    
-  ./src/types.ts:1-10
-    /** Stable user identifier. */
-    export type UserID = string;
-    
-    /** Supported user roles. */
-    export type UserRole = "admin" | "user" | "guest";
-    
-    /** Base user profile fixture. */
-    export interface UserProfile {
-      id: UserID;
-      role: UserRole;
-  ./src/utils.ts:1-10
-    /**
-     * Formats a user name for display.
-     * @param first - First name
-     * @param last - Last name
-     * @returns Full name string
-     */
-    export function formatName(first: string, last: string): string {
-      return `${first} ${last}`;
-    }
-    
+  ./src/profile.ts:24-24
+    export function greetGuest(first: string, last: string): string {
+  ./src/profile.ts:24-24
+    export function greetGuest(first: string, last: string): string {
 == stderr ==

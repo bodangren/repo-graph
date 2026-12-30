@@ -4,7 +4,7 @@ repo-graph export-html graph.db --from greetGuest --depth 1 -o out/graph.html
 0
 == stdout ==
 == stderr ==
-Dropped edges: dangling=0, filtered=12
+Dropped edges: dangling=0, filtered=14
 Wrote <ROOT>/out/graph.html: 7 nodes, 8 edges
 == file out/graph.html ==
 <!DOCTYPE html>

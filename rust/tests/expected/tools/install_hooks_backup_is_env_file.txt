@@ -1,0 +1,10 @@
+== command ==
+repo-graph install-hooks --path repository
+== exit ==
+4
+== stdout ==
+== stderr ==
+No hook was installed: cannot save repository/hooks/pre-commit as repository/hooks/pre-commit.bak: it is a .env file
+== file repository/hooks/pre-commit ==
+#!/bin/sh
+echo custom

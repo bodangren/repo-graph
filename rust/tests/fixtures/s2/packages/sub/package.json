@@ -1,0 +1,10 @@
+{
+  "name": "@s2/sub",
+  "version": "1.0.0",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./util": { "types": "./dist/util.d.ts", "default": "./dist/util.js" },
+    "./features/*": { "types": "./dist/features/*.d.ts", "default": "./dist/features/*.js" }
+  }
+}

@@ -5,7 +5,7 @@ use crate::cli::DiffArgs;
 use crate::db;
 use crate::files;
 use crate::git;
-use crate::incremental::{self, Budget};
+use crate::incremental::{self, Budget, Changes};
 use crate::js;
 use crate::meta::{self, Freshness};
 use crate::model::{Edge, Node, Output, Result, exit, fail};
@@ -175,8 +175,6 @@ struct StoredEdge {
     source: String,
     target: String,
     kind: String,
-    direction: String,
-    weight: f64,
     metadata: String,
 }
 
@@ -198,16 +196,14 @@ impl Stored {
                 tags: db::text(row, 4)?,
             })
         })?;
-        let sql = "SELECT e.source, e.target, e.type, e.direction, e.weight, e.metadata FROM edges e JOIN nodes n ON n.id = e.source
-          WHERE n.file_path = ? ORDER BY e.source, e.target, e.type, e.direction";
+        let sql = "SELECT e.source, e.target, e.type, e.metadata FROM edges e JOIN nodes n ON n.id = e.source
+          WHERE n.file_path = ? ORDER BY e.source, e.target, e.type";
         let edges = db::rows(db, sql, [path], |row| {
             Ok(StoredEdge {
                 source: db::required(row, 0)?,
                 target: db::required(row, 1)?,
                 kind: db::required(row, 2)?,
-                direction: db::required(row, 3)?,
-                weight: row.get::<_, Option<f64>>(4)?.unwrap_or(0.5),
-                metadata: db::required(row, 5)?,
+                metadata: db::required(row, 3)?,
             })
         })?;
         Ok(Self { nodes, edges })
@@ -228,11 +224,11 @@ impl Stored {
         let old: FxHashSet<_> = self
             .edges
             .iter()
-            .map(|edge| (&*edge.source, &*edge.target, &*edge.kind, &*edge.direction, edge.weight.to_bits(), &*edge.metadata))
+            .map(|edge| (&*edge.source, &*edge.target, &*edge.kind, &*edge.metadata))
             .collect();
         let fresh: FxHashSet<_> = edges
             .iter()
-            .map(|edge| (&*edge.source, &*edge.target, &*edge.kind, "forward", 1f64.to_bits(), edge.metadata.as_deref().unwrap_or_default()))
+            .map(|edge| (&*edge.source, &*edge.target, &*edge.kind, edge.metadata.as_deref().unwrap_or_default()))
             .collect();
         counts.edges_added = fresh.difference(&old).count();
         counts.edges_removed = old.difference(&fresh).count();
@@ -244,7 +240,9 @@ impl StoredNode {
     /// Compare everything but the position, so that moved code is not a change.
     fn matches(&self, node: &Node) -> bool {
         let span = node.line_start.zip(node.line_end).map(|(start, end)| i64::from(end) - i64::from(start));
-        self.span == span && self.summary == node.summary && self.documentation == node.documentation && self.tags == node.tags
+        self.span == span && self.summary.as_deref() == node.summary.as_deref()
+            && self.documentation.as_deref() == node.documentation.as_deref()
+            && self.tags.as_deref() == node.tags.as_deref()
     }
 }
 
@@ -315,7 +313,7 @@ fn classify(db: &Connection, root: &str, changes: Vec<Change>) -> Result<Result<
     }
 
     let changed: Vec<String> = pending.iter().map(|(index, _)| report.files[*index].absolute.clone()).collect();
-    let closure = incremental::discover(db, &changed, CLOSURE_BUDGET, root)?;
+    let closure = incremental::discover(db, &changed, CLOSURE_BUDGET, root, &Changes::default())?;
     if !closure.within_budget {
         let reason = closure.unsafe_reason.as_deref().unwrap_or("closure limit");
         return Ok(Err(format!("diff budget exceeded: 2000 files, depth 3, 1000 relationship owners ({reason})")));

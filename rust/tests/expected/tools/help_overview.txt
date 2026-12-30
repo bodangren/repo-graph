@@ -16,7 +16,7 @@ Commands:
   query    [--json] <db> <sql>          Run a SQL query
   search   <db> <keyword>               Search nodes by keyword
   deps     <db> <node> [--downstream]   Find dependents/dependencies
-  callers  <db> <function>              Find function callers
+  callers  <db> <name>                  Find callers and type users
   path     <db> <from> <to>             Trace dependency path
   stats    <db>                         Print codebase dashboard
   files    <db> [pattern]               List files with counts
@@ -60,7 +60,7 @@ Commands:
   query    [--json] <db> <sql>          Run a SQL query
   search   <db> <keyword>               Search nodes by keyword
   deps     <db> <node> [--downstream]   Find dependents/dependencies
-  callers  <db> <function>              Find function callers
+  callers  <db> <name>                  Find callers and type users
   path     <db> <from> <to>             Trace dependency path
   stats    <db>                         Print codebase dashboard
   files    <db> [pattern]               List files with counts
@@ -104,7 +104,7 @@ Commands:
   query    [--json] <db> <sql>          Run a SQL query
   search   <db> <keyword>               Search nodes by keyword
   deps     <db> <node> [--downstream]   Find dependents/dependencies
-  callers  <db> <function>              Find function callers
+  callers  <db> <name>                  Find callers and type users
   path     <db> <from> <to>             Trace dependency path
   stats    <db>                         Print codebase dashboard
   files    <db> [pattern]               List files with counts
@@ -148,7 +148,7 @@ Commands:
   query    [--json] <db> <sql>          Run a SQL query
   search   <db> <keyword>               Search nodes by keyword
   deps     <db> <node> [--downstream]   Find dependents/dependencies
-  callers  <db> <function>              Find function callers
+  callers  <db> <name>                  Find callers and type users
   path     <db> <from> <to>             Trace dependency path
   stats    <db>                         Print codebase dashboard
   files    <db> [pattern]               List files with counts

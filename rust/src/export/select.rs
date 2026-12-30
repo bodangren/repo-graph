@@ -5,6 +5,7 @@ use crate::db;
 use crate::js;
 use crate::meta;
 use crate::model::Result;
+use crate::reach;
 use crate::resolve::{NodeRef, Resolved, resolve_node};
 use rusqlite::Connection;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -122,6 +123,9 @@ impl Stored {
                 *known |= added;
             }
             frontier = next;
+            for (on_path, node) in frontier.iter_mut().zip(&self.nodes) {
+                *on_path &= !reach::is_external(&node.id);
+            }
             hop += 1.0;
         }
         pool

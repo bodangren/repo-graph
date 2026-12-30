@@ -1,27 +1,37 @@
 == command ==
 repo-graph impact graph.db countSides
 == exit ==
-2
+0
 == stdout ==
+Impact: function:countSides
+
+Relationships (7):
+  contains → shapes.ts  ./packages/core/src/shapes.ts
+  param_flow → shape  ./packages/core/src/shapes.ts
+  uses_type → Shape  ./packages/core/src/shapes.ts
+  implements → Box  ./packages/core/src/shapes.ts
+  param_flow → countSides  ./packages/core/src/shapes.ts
+  uses_type → countSides  ./packages/core/src/shapes.ts
+  implements → Shape  ./packages/core/src/shapes.ts
+
+Param flow:
+  param:shape  ./packages/core/src/shapes.ts:countSides → function:countSides  ./packages/core/src/shapes.ts
 == stderr ==
-Ambiguous name — multiple nodes match:
-  function:countSides  <ROOT>/packages/core/src/shapes.ts
-  function:countSides  
 == command ==
 repo-graph impact graph.db countSides --from-package=app
 == exit ==
-2
+0
 == stdout ==
+Impact: function:countSides
+
+(no relationships)
 == stderr ==
-Ambiguous name — multiple nodes match:
-  function:countSides  <ROOT>/packages/core/src/shapes.ts
-  function:countSides  
 == command ==
 repo-graph impact graph.db countSides --to-package=app
 == exit ==
-2
+0
 == stdout ==
+Impact: function:countSides
+
+(no relationships)
 == stderr ==
-Ambiguous name — multiple nodes match:
-  function:countSides  <ROOT>/packages/core/src/shapes.ts
-  function:countSides  

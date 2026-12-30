@@ -1,0 +1,14 @@
+== command ==
+repo-graph verify graph.db zebra
+== exit ==
+2
+== stdout ==
+Symbol not found: zebra. Only exported declarations can be verified.
+== stderr ==
+== command ==
+repo-graph verify graph.db zebra --json
+== exit ==
+2
+== stdout ==
+{"error":"Symbol not found: zebra. Only exported declarations can be verified."}
+== stderr ==

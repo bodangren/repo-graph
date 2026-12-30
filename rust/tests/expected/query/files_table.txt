@@ -1,0 +1,22 @@
+== command ==
+repo-graph files graph.db
+== exit ==
+0
+== stdout ==
+name            | path                             | functions | classes | interfaces | type_aliases
+----------------+----------------------------------+-----------+---------+------------+-------------
+route.ts        | ./src/app/practice/route.ts      | 1         | 0       | 0          | 0           
+page.tsx        | ./src/app/users/page.tsx         | 1         | 0       | 0          | 0           
+auth.ts         | ./src/auth.ts                    | 4         | 2       | 1          | 0           
+Avatar.tsx      | ./src/components/Avatar.tsx      | 1         | 0       | 0          | 0           
+ProfileCard.tsx | ./src/components/ProfileCard.tsx | 1         | 0       | 0          | 0           
+useProfile.ts   | ./src/hooks/useProfile.ts        | 1         | 0       | 0          | 0           
+profile.ts      | ./src/profile.ts                 | 4         | 0       | 0          | 0           
+html.ts         | ./src/render/html.ts             | 1         | 0       | 0          | 0           
+text.ts         | ./src/render/text.ts             | 1         | 0       | 0          | 0           
+schema.ts       | ./src/schema.ts                  | 1         | 0       | 0          | 0           
+service.ts      | ./src/service.ts                 | 2         | 1       | 0          | 0           
+types.ts        | ./src/types.ts                   | 0         | 0       | 2          | 2           
+utils.test.ts   | ./src/utils.test.ts              | 2         | 0       | 0          | 0           
+utils.ts        | ./src/utils.ts                   | 2         | 0       | 0          | 0           
+== stderr ==

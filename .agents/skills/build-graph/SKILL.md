@@ -8,8 +8,9 @@ description: |
 
 # build-graph
 
-`repo-graph` is the canonical executable. It scans TypeScript through the
-shared ts-morph AST pipeline and persists one deterministic SQLite graph.
+`repo-graph` is the canonical executable. It scans TypeScript and persists one
+deterministic SQLite graph. The Rust version of repo-graph is the only maintained version. The TypeScript version for Bun is
+deprecated.
 
 ## First-contact workflow
 

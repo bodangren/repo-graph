@@ -1,0 +1,58 @@
+== command ==
+repo-graph install-hooks
+== exit ==
+0
+== stdout ==
+== stderr ==
+Created hook: pre-commit
+Created hook: post-checkout
+== command ==
+.git/hooks/pre-commit
+== exit ==
+0
+== stdout ==
+== stderr ==
+Update closure_discovery started — discovering bounded update closure
+Update closure_discovery completed
+Update bounded_scan started
+Update bounded_scan completed
+Update persistence started
+Update persistence completed
+Update complete completed
+Updated 3 files (0 → 6 nodes, 0 → 3 edges)
+== command ==
+repo-graph query graph.db 'SELECT name FROM nodes WHERE type = '\''function'\'' AND name LIKE '\''%\_%'\'' ESCAPE '\''\'\'' ORDER BY name'
+== exit ==
+0
+== stdout ==
+name           
+---------------
+accented_staged
+spaced_staged  
+starred_staged 
+== stderr ==
+== command ==
+.git/hooks/post-checkout HEAD~1 HEAD
+== exit ==
+0
+== stdout ==
+== stderr ==
+Update closure_discovery started — discovering bounded update closure
+Update closure_discovery completed
+Update bounded_scan started
+Update bounded_scan completed
+Update persistence started
+Update persistence completed
+Update complete completed
+Updated 3 files (6 → 6 nodes, 3 → 3 edges)
+== command ==
+repo-graph query graph.db 'SELECT name FROM nodes WHERE type = '\''function'\'' AND name LIKE '\''%\_%'\'' ESCAPE '\''\'\'' ORDER BY name'
+== exit ==
+0
+== stdout ==
+name                
+--------------------
+accented_checked_out
+spaced_checked_out  
+starred_checked_out 
+== stderr ==

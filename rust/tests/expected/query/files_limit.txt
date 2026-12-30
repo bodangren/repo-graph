@@ -1,0 +1,19 @@
+== command ==
+repo-graph files graph.db --limit 3
+== exit ==
+0
+== stdout ==
+name     | path                        | functions | classes | interfaces | type_aliases
+---------+-----------------------------+-----------+---------+------------+-------------
+route.ts | ./src/app/practice/route.ts | 1         | 0       | 0          | 0           
+page.tsx | ./src/app/users/page.tsx    | 1         | 0       | 0          | 0           
+auth.ts  | ./src/auth.ts               | 4         | 2       | 1          | 0           
+… and 1 more (use --limit to raise cap, default 100)
+== stderr ==
+== command ==
+repo-graph files graph.db --limit 3 --json
+== exit ==
+0
+== stdout ==
+{"results":[{"name":"route.ts","path":"./src/app/practice/route.ts","functions":1,"classes":0,"interfaces":0,"type_aliases":0},{"name":"page.tsx","path":"./src/app/users/page.tsx","functions":1,"classes":0,"interfaces":0,"type_aliases":0},{"name":"auth.ts","path":"./src/auth.ts","functions":4,"classes":2,"interfaces":1,"type_aliases":0}],"truncated":true,"total":4}
+== stderr ==

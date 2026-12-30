@@ -1,0 +1,73 @@
+== command ==
+repo-graph verify graph.db formatName --depth 1
+== exit ==
+0
+== stdout ==
+Verify: formatName  ./src/utils.ts
+Change: none
+
+Callers (4):
+  depth 1  buildProfile  ./src/profile.ts
+  depth 1  testFormatName  ./src/utils.test.ts
+  depth 1  first  ./src/utils.ts
+  depth 1  last  ./src/utils.ts
+
+Uncovered direct callers and implementors (2):
+  depth 1  buildProfile  ./src/profile.ts
+  depth 1  testFormatName  ./src/utils.test.ts
+
+Uncovered transitive callers, possible impact, not in the verdict (0):
+  (none)
+
+Guards (0):
+  (none)
+
+Verdict: pass
+== stderr ==
+== command ==
+repo-graph verify graph.db formatName -d 5
+== exit ==
+0
+== stdout ==
+Verify: formatName  ./src/utils.ts
+Change: none
+
+Callers (15):
+  depth 1  buildProfile  ./src/profile.ts
+  depth 1  testFormatName  ./src/utils.test.ts
+  depth 1  first  ./src/utils.ts
+  depth 1  last  ./src/utils.ts
+  depth 2  useProfile  ./src/hooks/useProfile.ts
+  depth 2  first  ./src/profile.ts
+  depth 2  greetGuest  ./src/profile.ts
+  depth 2  last  ./src/profile.ts
+  depth 3  ProfileCard  ./src/components/ProfileCard.tsx
+  depth 3  name  ./src/hooks/useProfile.ts
+  depth 3  first  ./src/profile.ts
+  depth 3  last  ./src/profile.ts
+  depth 3  ProfileService.summary  ./src/service.ts
+  depth 4  name  ./src/components/ProfileCard.tsx
+  depth 4  ProfileService.load  ./src/service.ts
+
+Uncovered direct callers and implementors (2):
+  depth 1  buildProfile  ./src/profile.ts
+  depth 1  testFormatName  ./src/utils.test.ts
+
+Uncovered transitive callers, possible impact, not in the verdict (11):
+  depth 2  useProfile  ./src/hooks/useProfile.ts
+  depth 2  first  ./src/profile.ts
+  depth 2  greetGuest  ./src/profile.ts
+  depth 2  last  ./src/profile.ts
+  depth 3  ProfileCard  ./src/components/ProfileCard.tsx
+  depth 3  name  ./src/hooks/useProfile.ts
+  depth 3  first  ./src/profile.ts
+  depth 3  last  ./src/profile.ts
+  depth 3  ProfileService.summary  ./src/service.ts
+  depth 4  name  ./src/components/ProfileCard.tsx
+  depth 4  ProfileService.load  ./src/service.ts
+
+Guards (0):
+  (none)
+
+Verdict: pass
+== stderr ==

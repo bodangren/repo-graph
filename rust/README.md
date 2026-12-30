@@ -1,7 +1,11 @@
 # repo-graph in Rust
 
-A port of the repo-graph command line tool. It takes the same arguments, writes the same `graph.db`, prints the same
-output, and uses the same exit codes as the Bun version (commit `ae4836c`). Both versions can work on one database.
+The Rust version of repo-graph is the only maintained version. The TypeScript version for Bun is
+deprecated.
+
+This version began as a port of the Bun version at commit `ae4836c`. It keeps the arguments, the `graph.db` format, the
+output, and the exit codes of that commit, except for the differences below. It works on a database that the Bun version
+wrote.
 
 ## Build
 
@@ -44,4 +48,23 @@ scan can use all memory of the machine.
 - `audit` infers return types with a subset of TypeScript's checker. No known project gives a different result, but an
   unusual type could.
 - Expressions nested about 2000 levels deep overflow the stack of TypeScript. Rust reads them.
+- A command that reads or updates a database does not create a missing one. It reports `Database not found`.
+- `update` gives a new file the package id of a full scan, and `filesDeleted` counts only removed file records.
+- `update` checks both of its limit variables before any work.
+- `--limit` and `--depth` take a whole number of 0 or more. `--depth` takes 1 or more in `diff`, `verify`, and the exports.
+- `affected --filter` needs a pattern and names a bad one as a usage error. `install-hooks --path` needs a path.
+- A `--name=value` argument is a usage error, except `search --type=`, `--from-package=` and `--to-package=` of `deps`,
+  `callers`, and `impact`, and `scan --config=` and `--include=`. An option without its value or with an empty one is also
+  a usage error.
+- The generated hooks do nothing where `graph.db` is missing, for example in a new git worktree. To upgrade hooks that an
+  earlier version installed, run `repo-graph install-hooks` again in the repository, with the same `--path` if you used
+  one.
+- Without `--path`, `install-hooks` writes to the hooks directory that git uses: the shared one in a linked worktree, or
+  `core.hooksPath`. It refuses a directory outside the repository, because other repositories can use it. Outside a
+  repository it writes to `./.git/hooks`. It installs no hook when git cannot read the repository that holds the
+  directory, or when it cannot save the backup of a custom hook.
+- Where `--include-source` or the reason of `verify` would quote a `.env*` file, or a link to one, a note takes its place.
+  A `.env*` file cannot be the configuration or the benchmark baseline.
+- The generated hooks pass deleted files, and both names of a renamed file, to `update`.
+- `deps` and `callers` with `--depth` print each row once, and `install-hooks` warns once for each custom hook.
 - Not covered: a `__proto__` key in `tsconfig.json`, and unpaired surrogate escapes inside a configuration error message.

@@ -1,0 +1,17 @@
+== command ==
+repo-graph audit graph.db
+== exit ==
+1
+== stdout ==
+Audit Results
+=============
+
+contract_orphans (4):
+kind           | contract_id           | file                                                                                         | line
+---------------+-----------------------+----------------------------------------------------------------------------------------------+-----
+dead-route     | http:GET /api/orphan  | <ROOT>/src/app/api/orphan/route.ts | 1   
+unserved-fetch | http:GET /api/missing | <ROOT>/src/client.ts               | 14  
+unread-env     | env:UNUSED_FLAG       | <ROOT>/.env.example                | 2   
+unset-env      | env:MISSING_SECRET    | <ROOT>/src/env.ts                  | 4   
+
+== stderr ==

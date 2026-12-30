@@ -1,0 +1,44 @@
+== command ==
+repo-graph affected graph.db src/utils.ts --depth 1
+== exit ==
+0
+== stdout ==
+Affected files
+===============
+Changed (1):
+  ./src/utils.ts
+
+tests (1):
+  ./src/utils.test.ts
+
+other (2):
+  ./src/auth.ts
+  ./src/profile.ts
+
+== stderr ==
+== command ==
+repo-graph affected graph.db src/utils.ts --depth 6
+== exit ==
+0
+== stdout ==
+Affected files
+===============
+Changed (1):
+  ./src/utils.ts
+
+tests (1):
+  ./src/utils.test.ts
+
+routes (1):
+  ./src/app/users/page.tsx
+
+components (1):
+  ./src/components/ProfileCard.tsx
+
+other (4):
+  ./src/auth.ts
+  ./src/hooks/useProfile.ts
+  ./src/profile.ts
+  ./src/service.ts
+
+== stderr ==

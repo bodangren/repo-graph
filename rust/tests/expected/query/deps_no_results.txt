@@ -1,0 +1,14 @@
+== command ==
+repo-graph deps graph.db unusedHelper --downstream
+== exit ==
+1
+== stdout ==
+(no results)
+== stderr ==
+== command ==
+repo-graph deps graph.db unusedHelper --downstream --json
+== exit ==
+1
+== stdout ==
+{"results":[]}
+== stderr ==

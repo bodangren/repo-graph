@@ -1,0 +1,14 @@
+== command ==
+repo-graph deps missing.db
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph deps <db> <node-name> [--downstream] [--json] [--limit N] [--depth N] [--from-package=P] [--to-package=P]
+== command ==
+repo-graph deps missing.db a --depth
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --depth requires a number

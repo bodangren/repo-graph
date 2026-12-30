@@ -1,0 +1,22 @@
+== command ==
+repo-graph deps graph.db render
+== exit ==
+2
+== stdout ==
+== stderr ==
+Ambiguous name — multiple nodes match:
+type     | name   | file_path           
+---------+--------+---------------------
+function | render | ./src/render/html.ts
+function | render | ./src/render/text.ts
+== command ==
+repo-graph deps graph.db render --json
+== exit ==
+2
+== stdout ==
+== stderr ==
+Ambiguous name — multiple nodes match:
+type     | name   | file_path           
+---------+--------+---------------------
+function | render | ./src/render/html.ts
+function | render | ./src/render/text.ts

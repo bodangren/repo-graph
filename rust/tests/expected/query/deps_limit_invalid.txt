@@ -1,0 +1,21 @@
+== command ==
+repo-graph deps graph.db formatName --limit 1.5
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --limit requires a whole number of 0 or more
+== command ==
+repo-graph deps graph.db formatName --limit abc --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --limit requires a whole number of 0 or more
+== command ==
+repo-graph deps graph.db formatName --limit Infinity
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --limit requires a whole number of 0 or more

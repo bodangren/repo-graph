@@ -1,0 +1,13 @@
+== command ==
+repo-graph query graph.db 'SELECT type, name FROM nodes WHERE type = '\''interface'\'' ORDER BY name'
+== exit ==
+0
+== stdout ==
+type      | name           
+----------+----------------
+interface | AdminProfile   
+interface | Authenticatable
+interface | Authenticatable
+interface | UserProfile    
+interface | UserProfile    
+== stderr ==

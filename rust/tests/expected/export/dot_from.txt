@@ -1,0 +1,29 @@
+== command ==
+repo-graph export-dot graph.db --from formatName --depth 1
+== exit ==
+0
+== stdout ==
+digraph repo_graph {
+  subgraph cluster_0 {
+    label="./src/profile.ts";
+    "function:<ROOT>/src/profile.ts:buildProfile" [label="buildProfile", shape=box];
+  }
+  subgraph cluster_1 {
+    label="./src/utils.test.ts";
+    "function:<ROOT>/src/utils.test.ts:testFormatName" [label="testFormatName", shape=box];
+  }
+  subgraph cluster_2 {
+    label="./src/utils.ts";
+    "file:<ROOT>/src/utils.ts" [label="utils.ts"];
+    "function:<ROOT>/src/utils.ts:formatName" [label="formatName", shape=box];
+    "param:<ROOT>/src/utils.ts:formatName:first" [label="first"];
+    "param:<ROOT>/src/utils.ts:formatName:last" [label="last"];
+  }
+  "file:<ROOT>/src/utils.ts" -> "function:<ROOT>/src/utils.ts:formatName" [label="contains"];
+  "function:<ROOT>/src/profile.ts:buildProfile" -> "function:<ROOT>/src/utils.ts:formatName" [label="calls"];
+  "function:<ROOT>/src/utils.test.ts:testFormatName" -> "function:<ROOT>/src/utils.ts:formatName" [label="calls"];
+  "param:<ROOT>/src/utils.ts:formatName:first" -> "function:<ROOT>/src/utils.ts:formatName" [label="param_flow"];
+  "param:<ROOT>/src/utils.ts:formatName:last" -> "function:<ROOT>/src/utils.ts:formatName" [label="param_flow"];
+}
+== stderr ==
+Dropped edges: dangling=0, filtered=10

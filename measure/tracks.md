@@ -115,7 +115,7 @@ _No track is in progress._
 
 ## Upcoming Tracks
 
-- [ ] **Track: Graph quality and simpler commands (Rust version)**
+- [~] **Track: Graph quality and simpler commands (Rust version)**
   *Link: [./tracks/graph_quality_20261228/](./tracks/graph_quality_20261228/)*
   *Scope: tests and CI without Bun, calls that reach their real target, no placeholder nodes, uses of types, automatic freshness, and `explore` and `impact` as the main commands.*
 

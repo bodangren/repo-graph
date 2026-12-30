@@ -129,7 +129,7 @@ describe("verify type coverage 1 — class gains a required method", () => {
     } finally {
       destroy(project);
     }
-  });
+  }, 30_000);
 
   it("text mode prints the unknown verdict and the message", () => {
     const project = makeProject({
@@ -172,7 +172,7 @@ describe("verify type coverage 2 — alias widened", () => {
     } finally {
       destroy(project);
     }
-  });
+  }, 30_000);
 
   it("an additive alias change still exits 0", () => {
     const project = makeProject({

@@ -1,0 +1,21 @@
+== command ==
+repo-graph query graph.db 'SELECT FROM'
+== exit ==
+4
+== stdout ==
+== stderr ==
+near "FROM": syntax error
+== command ==
+repo-graph query graph.db 'SELECT * FROM absent'
+== exit ==
+4
+== stdout ==
+== stderr ==
+no such table: absent
+== command ==
+repo-graph query graph.db ''
+== exit ==
+4
+== stdout ==
+== stderr ==
+Invalid SQL statement

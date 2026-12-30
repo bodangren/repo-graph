@@ -1,0 +1,13 @@
+== command ==
+repo-graph deps graph.db formatName --limit 0 --depth 0
+== exit ==
+0
+== stdout ==
+type     | name           | file_path           | edge_type 
+---------+----------------+---------------------+-----------
+file     | utils.ts       | ./src/utils.ts      | contains  
+function | buildProfile   | ./src/profile.ts    | calls     
+function | testFormatName | ./src/utils.test.ts | calls     
+param    | first          | ./src/utils.ts      | param_flow
+param    | last           | ./src/utils.ts      | param_flow
+== stderr ==

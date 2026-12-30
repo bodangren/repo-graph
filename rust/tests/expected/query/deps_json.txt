@@ -1,0 +1,7 @@
+== command ==
+repo-graph deps graph.db formatName --json --depth 2 --limit 2
+== exit ==
+0
+== stdout ==
+{"node":{"id":"function:<ROOT>/src/utils.ts:formatName","type":"function","name":"formatName","file_path":"<ROOT>/src/utils.ts"},"results":[{"type":"function","name":"buildProfile","file_path":"./src/profile.ts","edge_type":"calls","depth":1},{"type":"param","name":"first","file_path":"./src/utils.ts","edge_type":"param_flow","depth":1}],"truncated":true,"total":14}
+== stderr ==

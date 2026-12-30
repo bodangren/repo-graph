@@ -1,0 +1,36 @@
+== command ==
+repo-graph export-html graph.db --from buildProfile --depth 1 --title 'A <b> & "title"'
+== exit ==
+0
+== stdout ==
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A &lt;b&gt; &amp; &quot;title&quot;</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#172033;font:14px system-ui,sans-serif}
+header{padding:16px 22px;background:#fff;border-bottom:1px solid #dbe3ef}h1{font-size:20px;margin:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;padding:12px}
+canvas{display:block;width:100%;height:min(76vh,760px);min-height:360px;background:#fff;border:1px solid #dbe3ef;border-radius:8px;touch-action:none}
+aside{display:flex;flex-direction:column;gap:12px}input{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:6px}
+#rg-details,#rg-legend{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid #dbe3ef;border-radius:8px;padding:12px}
+@media(max-width:760px){main{grid-template-columns:1fr}canvas{min-height:55vh}aside{display:grid;grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>A &lt;b&gt; &amp; &quot;title&quot;</h1></header>
+<main>
+<canvas id="rg-canvas" width="1200" height="800" aria-label="Interactive graph"></canvas>
+<aside>
+<input id="rg-search" type="search" placeholder="Search nodes by label" aria-label="Search nodes">
+<div id="rg-details" aria-live="polite"></div>
+<div id="rg-legend" aria-label="Node type legend"></div>
+</aside>
+</main>
+<script type="application/json" id="rg-data">{"nodes":[{"id":"file:<ROOT>/src/profile.ts","label":"profile.ts","type":"file","file":"./src/profile.ts","package":"project","x":18.8,"y":-8.1},{"id":"function:<ROOT>/src/hooks/useProfile.ts:useProfile","label":"useProfile","type":"function","file":"./src/hooks/useProfile.ts","package":"project","x":-17,"y":0.7},{"id":"function:<ROOT>/src/profile.ts:buildProfile","label":"buildProfile","type":"function","file":"./src/profile.ts","package":"project","x":0.7,"y":-4.9},{"id":"function:<ROOT>/src/profile.ts:greetGuest","label":"greetGuest","type":"function","file":"./src/profile.ts","package":"project","x":15.4,"y":6.1},{"id":"function:<ROOT>/src/utils.ts:formatName","label":"formatName","type":"function","file":"./src/utils.ts","package":"project","x":-12.5,"y":-18},{"id":"param:<ROOT>/src/profile.ts:buildProfile:first","label":"first","type":"param","file":"./src/profile.ts","package":"project","x":6.1,"y":-22.6},{"id":"param:<ROOT>/src/profile.ts:buildProfile:last","label":"last","type":"param","file":"./src/profile.ts","package":"project","x":-2.5,"y":13.3}],"edges":[[0,2,1],[0,3,1],[1,2,0],[2,4,0],[3,2,0],[5,2,2],[6,2,2]],"edgeTypes":["calls","contains","param_flow"]}</script>
+<script><CLIENT></script>
+</body>
+</html>
+== stderr ==
+Dropped edges: dangling=0, filtered=17

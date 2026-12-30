@@ -1,0 +1,103 @@
+== command ==
+repo-graph benchmark --files 10 --output report.json --update-baseline
+== exit ==
+0
+== stdout ==
+== stderr ==
+== file report.json ==
+{
+  "metrics": {
+    "scan": {
+      "durationMs": <METRIC>
+    },
+    "deps": {
+      "p50": <METRIC>,
+      "p95": <METRIC>,
+      "p99": <METRIC>,
+      "samples": 100
+    },
+    "callers": {
+      "p50": <METRIC>,
+      "p95": <METRIC>,
+      "p99": <METRIC>,
+      "samples": 100
+    },
+    "path": {
+      "p50": <METRIC>,
+      "p95": <METRIC>,
+      "p99": <METRIC>,
+      "samples": 20
+    },
+    "stats": {
+      "durationMs": <METRIC>
+    }
+  },
+  "seed": 20260528,
+  "fileCount": 10,
+  "host": "<METRIC>",
+  "bunVersion": "none (repo-graph 0.1.0, Rust)",
+  "date": "<METRIC>",
+  "baseline": {
+    "state": "updated",
+    "path": "<ROOT>/benchmark/baseline.json",
+    "tolerance": 2,
+    "comparisons": []
+  },
+  "startupExcludedMs": <METRIC>,
+  "totalDurationMs": <METRIC>,
+  "indexes": {
+    "missing": [],
+    "present": [
+      "idx_edges_source",
+      "idx_edges_source_target",
+      "idx_edges_source_type",
+      "idx_edges_target",
+      "idx_edges_target_type",
+      "idx_edges_type",
+      "idx_files_modified_at",
+      "idx_files_path",
+      "idx_nodes_file_path",
+      "idx_nodes_layer_id",
+      "idx_nodes_name",
+      "idx_nodes_type",
+      "idx_reach_source_depth",
+      "idx_reach_target_depth"
+    ]
+  },
+  "sizeReceipt": {
+    "beforeBytes": <METRIC>,
+    "afterBytes": <METRIC>,
+    "ratio": <METRIC>
+  }
+}
+== file benchmark/baseline.json ==
+{
+  "host": "<METRIC>",
+  "date": "<METRIC>",
+  "metrics": {
+    "scan": {
+      "durationMs": <METRIC>
+    },
+    "deps": {
+      "p50": <METRIC>,
+      "p95": <METRIC>,
+      "p99": <METRIC>,
+      "samples": 100
+    },
+    "callers": {
+      "p50": <METRIC>,
+      "p95": <METRIC>,
+      "p99": <METRIC>,
+      "samples": 100
+    },
+    "path": {
+      "p50": <METRIC>,
+      "p95": <METRIC>,
+      "p99": <METRIC>,
+      "samples": 20
+    },
+    "stats": {
+      "durationMs": <METRIC>
+    }
+  }
+}

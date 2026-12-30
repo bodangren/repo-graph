@@ -1,0 +1,33 @@
+== command ==
+repo-graph deps graph.db countSides
+== exit ==
+2
+== stdout ==
+== stderr ==
+Ambiguous name — multiple nodes match:
+type     | name       | file_path                    
+---------+------------+------------------------------
+function | countSides | ./packages/core/src/shapes.ts
+function | countSides |                              
+== command ==
+repo-graph deps graph.db countSides --from-package=app
+== exit ==
+2
+== stdout ==
+== stderr ==
+Ambiguous name — multiple nodes match:
+type     | name       | file_path                    
+---------+------------+------------------------------
+function | countSides | ./packages/core/src/shapes.ts
+function | countSides |                              
+== command ==
+repo-graph deps graph.db countSides --from-package=core
+== exit ==
+2
+== stdout ==
+== stderr ==
+Ambiguous name — multiple nodes match:
+type     | name       | file_path                    
+---------+------------+------------------------------
+function | countSides | ./packages/core/src/shapes.ts
+function | countSides |                              

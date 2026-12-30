@@ -28,7 +28,7 @@ fn open_with(path: &str, flags: OpenFlags) -> Result<Connection> {
         // Bun reports the SQLite message without the path that rusqlite appends.
         rusqlite::Error::SqliteFailure(code, Some(message)) => {
             Error::Message(message.strip_suffix(&format!(": {path}")).map(str::to_string).unwrap_or_else(|| {
-                rusqlite::ffi::code_to_str(code.extended_code.into()).to_string()
+                rusqlite::ffi::code_to_str(code.extended_code).to_string()
             }))
         }
         other => other.into(),

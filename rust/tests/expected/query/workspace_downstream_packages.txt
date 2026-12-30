@@ -1,0 +1,16 @@
+== command ==
+repo-graph deps graph.db main --downstream --to-package=app
+== exit ==
+0
+== stdout ==
+type     | name   | file_path                   | edge_type
+---------+--------+-----------------------------+----------
+function | helper | ./packages/app/src/local.ts | calls    
+== stderr ==
+== command ==
+repo-graph deps graph.db main --downstream --depth 2 --to-package=core
+== exit ==
+1
+== stdout ==
+(no results)
+== stderr ==

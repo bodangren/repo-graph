@@ -1,0 +1,15 @@
+== command ==
+repo-graph callers graph.db formatName --depth 4
+== exit ==
+0
+== stdout ==
+type     | name                   | file_path                        | edge_type | depth
+---------+------------------------+----------------------------------+-----------+------
+function | buildProfile           | ./src/profile.ts                 | calls     | 1    
+function | testFormatName         | ./src/utils.test.ts              | calls     | 1    
+function | greetGuest             | ./src/profile.ts                 | calls     | 2    
+function | useProfile             | ./src/hooks/useProfile.ts        | calls     | 2    
+function | ProfileCard            | ./src/components/ProfileCard.tsx | calls     | 3    
+function | ProfileService.summary | ./src/service.ts                 | calls     | 3    
+function | ProfileService.load    | ./src/service.ts                 | calls     | 4    
+== stderr ==

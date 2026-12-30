@@ -38,35 +38,81 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Stop on a Windows runner
+      if: runner.os == 'Windows'
+      run: |
+        echo "::error::repo-graph needs a Linux runner."
+        exit 1
+      shell: bash
     - name: Set up Bun
       uses: oven-sh/setup-bun@v2
       with:
         bun-version: 1.3.14
-      working-directory: ${{ github.action_path }}/../../..
     - name: Install the dependencies
       run: bun install --frozen-lockfile
       working-directory: ${{ github.action_path }}/../../..
       shell: bash
-    - id: build
-      name: Build the binary
+    # hashFiles() reads only the workspace, so this step hashes the build inputs of the action itself.
+    - id: key
+      name: Hash the cache key inputs
+      env:
+        WORKING_DIRECTORY: ${{ inputs.working-directory }}
       run: |
-        bun run build
-        if [ "${{ runner.os }}" = "Windows" ]; then
-          echo "binary-path=${{ github.action_path }}/../../../bin/repo-graph.exe" >> "$GITHUB_OUTPUT"
-        else
-          echo "binary-path=${{ github.action_path }}/../../../bin/repo-graph" >> "$GITHUB_OUTPUT"
-        fi
+        set -euo pipefail
+        # An earlier use of the action in this job can leave the database of another directory.
+        rm -f "$RUNNER_TEMP/repo-graph/base.db"
+        sources=(rust .github/actions/repo-graph-action/action.yml)
+        if [ -d .cargo ]; then sources+=(.cargo); fi
+        hash="$(
+          {
+            find "${sources[@]}" -path rust/target -prune -o \( -type f -o -type l \) -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
+            cc --version
+            getconf GNU_LIBC_VERSION || true
+            echo "$RUNNER_OS $RUNNER_ARCH ${ImageOS:-}"
+            env | { grep -E '^(RUSTFLAGS=|RUSTC|CARGO_|((HOST|TARGET)_)?(CC|CFLAGS)[=_]|LIBSQLITE3_|SQLITE_)' || true; } | LC_ALL=C sort
+          } | sha256sum | cut -d ' ' -f 1
+        )"
+        echo "hash=$hash" >> "$GITHUB_OUTPUT"
+        echo "directory=$(printf '%s' "$WORKING_DIRECTORY" | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       working-directory: ${{ github.action_path }}/../../..
       shell: bash
+    - id: binary
+      name: Restore the binary
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}/repo-graph/bin
+        key: repo-graph-bin-${{ runner.os }}-${{ steps.key.outputs.hash }}
+    # Cargo and rustup read configuration from the working directory upward, so this step stays in the action.
+    - name: Build the binary
+      if: steps.binary.outputs.cache-hit != 'true'
+      run: |
+        unset CARGO_BUILD_TARGET
+        rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+        rustup run "$RUSTUP_TOOLCHAIN" cargo build --release --locked --target-dir "$BUILD_DIR"
+        mkdir -p "$BINARY_DIR"
+        cp "$BUILD_DIR/release/repo-graph" "$BINARY_DIR/repo-graph"
+      working-directory: ${{ github.action_path }}/../../../rust
+      env:
+        RUSTUP_TOOLCHAIN: 1.94.0
+        BUILD_DIR: ${{ runner.temp }}/repo-graph/target
+        BINARY_DIR: ${{ runner.temp }}/repo-graph/bin
+      shell: bash
+    # Saved before the action reads the pull-request tree, not at the end of the job.
+    - name: Save the binary
+      if: steps.binary.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}/repo-graph/bin
+        key: repo-graph-bin-${{ runner.os }}-${{ steps.key.outputs.hash }}
     - id: cache
       name: Restore the base database
       uses: actions/cache/restore@v4
       with:
         path: ${{ runner.temp }}/repo-graph/base.db
-        key: repo-graph-${{ runner.os }}-${{ github.event.pull_request.base.sha }}
+        key: repo-graph-${{ runner.os }}-${{ steps.key.outputs.hash }}-${{ steps.key.outputs.directory }}-${{ github.event.pull_request.base.sha }}
     - id: entry
       name: Run the action
-      run: bun "${{ github.action_path }}/entry.ts"
+      run: bun ./entry.ts
       working-directory: ${{ github.action_path }}
       env:
         INPUT_BASE-REF: ${{ github.event.pull_request.base.sha }}
@@ -75,7 +121,7 @@ runs:
         INPUT_COMMENT-ON-PR: ${{ inputs.comment-on-pr }}
         INPUT_FAIL-ON-IMPACT: ${{ inputs.fail-on-impact }}
         INPUT_CRITICAL-PATHS: ${{ inputs.critical-paths }}
-        REPO_GRAPH_BINARY: ${{ steps.build.outputs.binary-path }}
+        REPO_GRAPH_BINARY: ${{ runner.temp }}/repo-graph/bin/repo-graph
         REPO_GRAPH_BASE_DB: ${{ runner.temp }}/repo-graph/base.db
       shell: bash
     - name: Save the base database
@@ -83,4 +129,4 @@ runs:
       uses: actions/cache/save@v4
       with:
         path: ${{ runner.temp }}/repo-graph/base.db
-        key: repo-graph-${{ runner.os }}-${{ github.event.pull_request.base.sha }}
+        key: repo-graph-${{ runner.os }}-${{ steps.key.outputs.hash }}-${{ steps.key.outputs.directory }}-${{ github.event.pull_request.base.sha }}

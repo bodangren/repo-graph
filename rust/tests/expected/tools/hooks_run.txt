@@ -1,0 +1,79 @@
+== command ==
+repo-graph install-hooks
+== exit ==
+0
+== stdout ==
+== stderr ==
+Created hook: pre-commit
+Created hook: post-checkout
+== command ==
+.git/hooks/pre-commit
+== exit ==
+0
+== stdout ==
+== stderr ==
+== created graph.db ==
+no
+== command ==
+.git/hooks/post-checkout HEAD HEAD
+== exit ==
+0
+== stdout ==
+== stderr ==
+== command ==
+.git/hooks/pre-commit
+== exit ==
+0
+== stdout ==
+== stderr ==
+Update closure_discovery started — discovering bounded update closure
+Update closure_discovery completed
+Update bounded_scan started
+Update bounded_scan completed
+Update persistence started
+Update persistence completed
+Update complete completed
+Updated 2 files (2 → 4 nodes, 1 → 2 edges)
+== command ==
+repo-graph search graph.db second --type=function
+== exit ==
+0
+== stdout ==
+type     | name         | file_path                                                                      | summary         
+---------+--------------+--------------------------------------------------------------------------------+-----------------
+function | second       | <ROOT>/src/second.ts | NULL            
+function | calculateSum | <ROOT>/src/utils.ts  | Add two numbers.
+== stderr ==
+== command ==
+.git/hooks/pre-commit
+== exit ==
+0
+== stdout ==
+== stderr ==
+== command ==
+.git/hooks/post-checkout HEAD HEAD
+== exit ==
+0
+== stdout ==
+== stderr ==
+== command ==
+.git/hooks/post-checkout HEAD~1 HEAD
+== exit ==
+0
+== stdout ==
+== stderr ==
+Update closure_discovery started — discovering bounded update closure
+Update closure_discovery completed
+Update bounded_scan started
+Update bounded_scan completed
+Update persistence started
+Update persistence completed
+Update complete completed
+Updated 2 files (4 → 4 nodes, 2 → 2 edges)
+== command ==
+.git/hooks/pre-commit
+== exit ==
+123
+== stdout ==
+== stderr ==
+file is not a database

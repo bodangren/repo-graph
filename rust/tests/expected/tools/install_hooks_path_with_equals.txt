@@ -1,0 +1,17 @@
+== command ==
+repo-graph install-hooks --path=repository
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: install-hooks does not take --path=value; see repo-graph help install-hooks
+== command ==
+repo-graph install-hooks --path= --force --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: install-hooks does not take --path=value; see repo-graph help install-hooks
+== file .git/hooks/pre-commit ==
+#!/bin/sh
+echo custom

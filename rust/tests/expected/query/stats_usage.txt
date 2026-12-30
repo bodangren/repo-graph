@@ -1,0 +1,7 @@
+== command ==
+repo-graph stats
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph stats <db> [--json]

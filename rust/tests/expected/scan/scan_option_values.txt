@@ -1,0 +1,63 @@
+== command ==
+repo-graph scan . new.db --config
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --config requires a path
+== created new.db ==
+no
+== command ==
+repo-graph scan . new.db --config ''
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --config requires a path
+== created new.db ==
+no
+== command ==
+repo-graph scan . new.db --config=
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --config requires a value
+== created new.db ==
+no
+== command ==
+repo-graph scan . new.db --include --docs
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --include requires a glob pattern
+== created new.db ==
+no
+== command ==
+repo-graph scan . new.db --include=
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --include requires a value
+== created new.db ==
+no
+== command ==
+repo-graph scan . new.db --depth=1
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: scan does not take --depth=value; see repo-graph help scan
+== created new.db ==
+no
+== command ==
+repo-graph init --path=new.db
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: init does not take --path=value; see repo-graph help init
+== created --path=new.db ==
+no

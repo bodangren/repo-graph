@@ -136,7 +136,7 @@ pub fn from_source(source: &str, name: &str) -> Option<Snapshot> {
     let allocator = Allocator::default();
     // Every source is read as `.ts`, also one with JSX.
     let parsed = tree::parse(&allocator, "source.ts", source);
-    Reader { source, full_starts: &parsed.full_starts }.declaration(&parsed.program, name, true)
+    Reader { source, full_starts: &parsed.full_starts }.declaration(parsed.program, name, true)
 }
 
 /// Read a proposed declaration: a function signature, a full declaration with an optional

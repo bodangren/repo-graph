@@ -1,0 +1,11 @@
+== command ==
+repo-graph search graph.db ofil --limit 3
+== exit ==
+0
+== stdout ==
+type  | name               | file_path                                                                       | summary                     
+------+--------------------+---------------------------------------------------------------------------------+-----------------------------
+class | ProfileService     | <ROOT>/src/service.ts | Summaries of guest profiles.
+field | profileSchema.name | <ROOT>/src/schema.ts  | NULL                        
+field | profileSchema.role | <ROOT>/src/schema.ts  | NULL                        
+== stderr ==

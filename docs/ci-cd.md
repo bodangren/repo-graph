@@ -1,5 +1,8 @@
 # CI/CD setup for the repo-graph GitHub Action
 
+The Rust version of repo-graph is the only maintained version. The TypeScript version for Bun is
+deprecated.
+
 This guide shows how to add the repo-graph GitHub Action to a repository. It
 also shows how to read the impact report and repair a failed run.
 
@@ -7,6 +10,8 @@ also shows how to read the impact report and repair a failed run.
 
 Copy `.github/workflows/repo-graph.yml` from this repository into the consumer
 repository. Replace the `<sha>` placeholder with a release commit sha.
+
+This repository tests the action from its own tree in `.github/workflows/action-self-test.yml`. Do not copy that file.
 
 Action reference: `bodangren/repo-graph/.github/actions/repo-graph-action@<sha>`
 
@@ -28,22 +33,37 @@ The job stops after 10 minutes.
 
 ## Install and build
 
-The action builds the binary on the runner in three steps.
+The action builds the Rust version of repo-graph on the runner.
+
+Runner: Use a Linux runner. The action stops on a Windows runner, because the Rust code uses Unix file APIs. A self-hosted runner needs `rustup` and a C compiler.
 
 Bun version: 1.3.14
 
-Install step: `oven-sh/setup-bun` installs Bun. `bun install --frozen-lockfile` installs the dependencies from the lockfile. `bun run build` compiles the binary.
+Rust version: 1.94.0
 
-Binary path: The build writes `bin/repo-graph`. It writes `bin/repo-graph.exe` on Windows.
+Install step: `oven-sh/setup-bun` installs Bun. `bun install --frozen-lockfile` installs the dependencies of the entry script. Bun runs `entry.ts`, which holds the GitHub logic.
 
-The build runs at the action repository root. The binary comes from the
+Build step: `rustup` installs the Rust version. `cargo build --release --locked` then builds the binary. A binary cache hit skips both.
+
+Binary path: The binary is at `$RUNNER_TEMP/repo-graph/bin/repo-graph`.
+
+The build runs in the `rust/` directory of the action. The binary comes from the
 committed action source. It does not come from the pull-request tree.
 
 ## Cache, first pull request, and forks
 
-Cache key: `repo-graph-<os>-<base-sha>`
+Binary cache key: `repo-graph-bin-<os>-<binary-hash>`
 
-The key holds the runner operating system. It also holds the base commit sha.
+The binary hash covers the Rust source, `Cargo.lock`, the vendored code,
+`action.yml`, the C compiler, the C library, the runner image and architecture,
+and the build variables. A change to one of them builds a new binary.
+
+Cache key: `repo-graph-<os>-<binary-hash>-<directory-hash>-<base-sha>`
+
+The key holds the runner operating system, the binary hash, a hash of
+`working-directory`, and the base commit sha. A new binary therefore never reads
+the database of another binary. A scan of one directory never reads the database
+of another directory.
 The action saves the base database after the scan. It saves the database only
 on a cache miss.
 
@@ -91,15 +111,13 @@ Failed base checkout: The checkout error names the base sha. The run stops befor
 
 ## Security posture
 
-Trusted posture: A same-repo `pull_request` branch can read the token. A fork `pull_request` cannot.
+Trusted posture: A same-repo `pull_request` branch can read the token. A fork `pull_request` gets a read-only token.
 
-Pull-request .env residual: The compiled scan and diff children read a .env file in their working directory. A .env file can set GIT_CONFIG_GLOBAL, GIT_DIR, GIT_WORK_TREE, or REPO_GRAPH_MAX_RSS_MB. A committed config can set `core.fsmonitor`, and git then runs that value as a hook. The child environment holds no token variable because `runProcess` drops every variable whose name matches `/TOKEN/i`. Injected child code can read the parent process environment through `/proc` on Linux. The token is therefore not isolated from a same-repo pull request.
-
-Later fix: Run the scan and diff children in a safe child working directory. Keep the directory outside the pull-request tree.
+Pull-request configuration: A scan reads `.env`, `.env.example`, and `.env.local` of the scanned directory for variable names only. It does not store the values, and it does not load them into the process environment. The binary reads no `bunfig.toml`. Cargo, rustup, and Bun run in the action directory, so they read no `.cargo/config.toml`, `rust-toolchain`, or `bunfig.toml` file of the pull request. `runProcess` drops every variable whose name matches `/TOKEN/i` from the child environment.
 
 Checkout credentials: The checkout holds `persist-credentials: false`. The pull-request tree therefore holds no token in `.git/config`.
 
-Build flag: The build uses `--no-compile-autoload-bunfig`. The compiled binary therefore loads no pull-request `bunfig.toml` preload.
+Build flag: The build uses `--locked`. Cargo therefore builds only the dependency versions in the committed `Cargo.lock`.
 
 ## Verification status
 

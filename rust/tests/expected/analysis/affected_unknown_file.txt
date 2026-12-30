@@ -1,0 +1,14 @@
+== command ==
+repo-graph affected graph.db src/zebra.ts
+== exit ==
+0
+== stdout ==
+Affected files
+===============
+Changed (1):
+  ./src/zebra.ts
+
+other (1):
+  ./src/zebra.ts
+
+== stderr ==

@@ -1,0 +1,27 @@
+== command ==
+repo-graph impact graph.db countSides
+== exit ==
+2
+== stdout ==
+== stderr ==
+Ambiguous name — multiple nodes match:
+  function:countSides  <ROOT>/packages/core/src/shapes.ts
+  function:countSides  
+== command ==
+repo-graph impact graph.db countSides --from-package=app
+== exit ==
+2
+== stdout ==
+== stderr ==
+Ambiguous name — multiple nodes match:
+  function:countSides  <ROOT>/packages/core/src/shapes.ts
+  function:countSides  
+== command ==
+repo-graph impact graph.db countSides --to-package=app
+== exit ==
+2
+== stdout ==
+== stderr ==
+Ambiguous name — multiple nodes match:
+  function:countSides  <ROOT>/packages/core/src/shapes.ts
+  function:countSides  

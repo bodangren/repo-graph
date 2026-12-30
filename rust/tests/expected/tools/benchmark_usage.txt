@@ -1,0 +1,49 @@
+== command ==
+repo-graph benchmark extra
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: unexpected argument extra. Usage: repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
+== command ==
+repo-graph benchmark --files 0
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --files needs a whole number of 1 or more. Usage: repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
+== command ==
+repo-graph benchmark --files
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --files needs a value. Usage: repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
+== command ==
+repo-graph benchmark --output=a.json
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --output does not take --flag=value; write --flag value. Usage: repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
+== command ==
+repo-graph benchmark --output ''
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --output needs a value. Usage: repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
+== command ==
+repo-graph benchmark --zebra
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: unknown option --zebra. Usage: repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
+== command ==
+repo-graph benchmark --update-baseline --update-baseline
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --update-baseline was given more than once. Usage: repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]

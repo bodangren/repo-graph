@@ -1,0 +1,14 @@
+== command ==
+repo-graph export-dot graph.db
+== exit ==
+0
+== stdout ==
+digraph repo_graph {
+  subgraph cluster_0 {
+    label="src/<a>.ts";
+    "a\"]; x [" [label="</script><img src=x onerror=alert(1)>", shape=box];
+  }
+  "b\\" [label="line\nbreak \\\" { }", shape=ellipse];
+  "a\"]; x [" -> "b\\" [label="calls\"<"];
+}
+== stderr ==

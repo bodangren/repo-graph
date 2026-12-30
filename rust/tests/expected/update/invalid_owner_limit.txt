@@ -1,0 +1,21 @@
+== command ==
+REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=-1 repo-graph update graph.db --json src/utils.ts
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: REPO_GRAPH_MAX_RELATIONSHIP_OWNERS must be a non-negative integer
+== command ==
+REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=1.5 repo-graph update graph.db --json src/utils.ts
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: REPO_GRAPH_MAX_RELATIONSHIP_OWNERS must be a non-negative integer
+== command ==
+REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=-1 repo-graph update graph.db --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: REPO_GRAPH_MAX_RELATIONSHIP_OWNERS must be a non-negative integer

@@ -6,6 +6,7 @@ use crate::extract;
 use crate::files;
 use crate::js;
 use crate::model::Result;
+use crate::scan;
 use regex::Regex;
 use rusqlite::Connection;
 use rustc_hash::FxHashSet;
@@ -197,36 +198,29 @@ pub fn leaves_stale_edges(db: &Connection, deleted: &[&String], closure: &Closur
     Ok(false)
 }
 
-/// Package id of every path: the stored one, else the deepest directory with a `tsconfig.json`.
+/// Package id of every path: the stored one, else the one that a full scan gives.
 pub fn package_map(db: &Connection, root: &str, paths: &[String]) -> Result<HashMap<String, String>> {
     // Files of one path share a package, so its first row answers for all.
     let mut stored = db.prepare_cached("SELECT package_id FROM nodes WHERE file_path = ? LIMIT 1")?;
     let mut packages = HashMap::with_capacity(paths.len());
+    // Only a path without stored rows needs the configurations.
+    let mut configs = None;
     for path in paths {
         let mut rows = stored.query([path])?;
         let package = match rows.next()? {
             Some(row) => db::text(row, 0)?.filter(|package| !package.is_empty()),
             None => None,
         };
-        packages.insert(path.clone(), package.unwrap_or_else(|| deepest_package(path, root)));
+        let package = package.unwrap_or_else(|| {
+            // Only `--include` gives a full scan a node for a file that is not a script, in the package `root`.
+            if !is_source(path) {
+                return "root".into();
+            }
+            extract::package_id(path, configs.get_or_insert_with(|| scan::package_configs(root)))
+        });
+        packages.insert(path.clone(), package);
     }
     Ok(packages)
-}
-
-fn deepest_package(path: &str, root: &str) -> String {
-    let mut directory = js::dirname(path);
-    loop {
-        let is_root = directory == root;
-        if files::exists(&js::join(directory, "tsconfig.json")) {
-            let name = if is_root { "root" } else { js::basename(directory) };
-            return if name.is_empty() { "root".into() } else { name.to_string() };
-        }
-        let parent = js::dirname(directory);
-        if is_root || parent == directory {
-            return "root".into();
-        }
-        directory = parent;
-    }
 }
 
 #[cfg(test)]

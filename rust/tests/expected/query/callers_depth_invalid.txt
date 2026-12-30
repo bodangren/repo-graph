@@ -1,0 +1,14 @@
+== command ==
+repo-graph callers graph.db formatName --depth 2.5
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --depth requires a whole number of 0 or more
+== command ==
+repo-graph callers graph.db formatName --depth -1
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --depth requires a whole number of 0 or more

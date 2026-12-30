@@ -1,0 +1,28 @@
+== command ==
+repo-graph query --json graph.db 'SELECT type, name FROM nodes WHERE type = '\''interface'\'' ORDER BY name'
+== exit ==
+0
+== stdout ==
+[
+  {
+    "type": "interface",
+    "name": "AdminProfile"
+  },
+  {
+    "type": "interface",
+    "name": "Authenticatable"
+  },
+  {
+    "type": "interface",
+    "name": "Authenticatable"
+  },
+  {
+    "type": "interface",
+    "name": "UserProfile"
+  },
+  {
+    "type": "interface",
+    "name": "UserProfile"
+  }
+]
+== stderr ==

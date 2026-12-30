@@ -1,0 +1,23 @@
+== command ==
+repo-graph inspect graph.db buildProfile
+== exit ==
+0
+== stdout ==
+function:buildProfile (./src/profile.ts:11–13)
+Tags: ["exported"]
+Summary: Build a profile from two name parts.
+Documentation: Build a profile from two name parts.
+Documented params: first, last
+Returns: A guest profile.
+
+Outgoing edges (1):
+  calls → function:formatName
+
+Incoming edges (5):
+  calls ← function:greetGuest
+  calls ← function:useProfile
+  contains ← file:profile.ts
+  param_flow ← param:first
+  param_flow ← param:last
+
+== stderr ==

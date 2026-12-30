@@ -1,0 +1,51 @@
+== command ==
+repo-graph verify graph.db buildProfile
+== exit ==
+2
+== stdout ==
+The graph is stale for 1 file(s) outside the changed set: ./src/service.ts. Run repo-graph update <db> <file...>, then verify again.
+== stderr ==
+== command ==
+repo-graph verify graph.db buildProfile --json
+== exit ==
+2
+== stdout ==
+{"error":"The graph is stale for 1 file(s) outside the changed set: ./src/service.ts. Run repo-graph update <db> <file...>, then verify again.","stale":["./src/service.ts"]}
+== stderr ==
+== command ==
+repo-graph verify graph.db buildProfile --changed src/service.ts
+== exit ==
+0
+== stdout ==
+Verify: buildProfile  ./src/profile.ts
+Change: none
+
+Callers (11):
+  depth 1  useProfile  ./src/hooks/useProfile.ts
+  depth 1  first  ./src/profile.ts
+  depth 1  greetGuest  ./src/profile.ts
+  depth 1  last  ./src/profile.ts
+  depth 2  ProfileCard  ./src/components/ProfileCard.tsx
+  depth 2  name  ./src/hooks/useProfile.ts
+  depth 2  first  ./src/profile.ts
+  depth 2  last  ./src/profile.ts
+  depth 2  ProfileService.summary  ./src/service.ts
+  depth 3  name  ./src/components/ProfileCard.tsx
+  depth 3  ProfileService.load  ./src/service.ts
+
+Uncovered direct callers and implementors (1):
+  depth 1  useProfile  ./src/hooks/useProfile.ts
+
+Uncovered transitive callers, possible impact, not in the verdict (3):
+  depth 2  ProfileCard  ./src/components/ProfileCard.tsx
+  depth 2  name  ./src/hooks/useProfile.ts
+  depth 3  name  ./src/components/ProfileCard.tsx
+
+Guards (0):
+  (none)
+
+Stale files (re-scan recommended):
+  ./src/service.ts
+
+Verdict: pass
+== stderr ==

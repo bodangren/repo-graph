@@ -1,0 +1,23 @@
+== command ==
+repo-graph install-hooks --path repository
+== exit ==
+4
+== stdout ==
+== stderr ==
+No hook was installed: cannot save repository/hooks/pre-commit as repository/hooks/pre-commit.bak: Is a directory (os error 21)
+== file repository/hooks/pre-commit ==
+#!/bin/sh
+echo custom
+== command ==
+repo-graph install-hooks --path other --json
+== exit ==
+4
+== stdout ==
+== stderr ==
+No hook was installed: cannot save other/hooks/post-checkout as other/hooks/post-checkout.bak: Is a directory (os error 21)
+== file other/hooks/pre-commit ==
+#!/bin/sh
+echo first
+== file other/hooks/post-checkout ==
+#!/bin/sh
+echo second

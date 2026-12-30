@@ -1,0 +1,32 @@
+== command ==
+repo-graph export-dot graph.db --from greetGuest --depth 1 --output out/graph.dot
+== exit ==
+0
+== stdout ==
+== stderr ==
+Dropped edges: dangling=0, filtered=12
+Wrote <ROOT>/out/graph.dot: 7 nodes, 8 edges
+== file out/graph.dot ==
+digraph repo_graph {
+  subgraph cluster_0 {
+    label="./src/profile.ts";
+    "file:<ROOT>/src/profile.ts" [label="profile.ts"];
+    "function:<ROOT>/src/profile.ts:buildProfile" [label="buildProfile", shape=box];
+    "function:<ROOT>/src/profile.ts:describeProfile" [label="describeProfile", shape=box];
+    "function:<ROOT>/src/profile.ts:greetGuest" [label="greetGuest", shape=box];
+    "param:<ROOT>/src/profile.ts:greetGuest:first" [label="first"];
+    "param:<ROOT>/src/profile.ts:greetGuest:last" [label="last"];
+  }
+  subgraph cluster_1 {
+    label="./src/service.ts";
+    "function:<ROOT>/src/service.ts:ProfileService.summary" [label="ProfileService.summary", shape=box];
+  }
+  "file:<ROOT>/src/profile.ts" -> "function:<ROOT>/src/profile.ts:buildProfile" [label="contains"];
+  "file:<ROOT>/src/profile.ts" -> "function:<ROOT>/src/profile.ts:describeProfile" [label="contains"];
+  "file:<ROOT>/src/profile.ts" -> "function:<ROOT>/src/profile.ts:greetGuest" [label="contains"];
+  "function:<ROOT>/src/profile.ts:greetGuest" -> "function:<ROOT>/src/profile.ts:buildProfile" [label="calls"];
+  "function:<ROOT>/src/profile.ts:greetGuest" -> "function:<ROOT>/src/profile.ts:describeProfile" [label="calls"];
+  "function:<ROOT>/src/service.ts:ProfileService.summary" -> "function:<ROOT>/src/profile.ts:greetGuest" [label="calls"];
+  "param:<ROOT>/src/profile.ts:greetGuest:first" -> "function:<ROOT>/src/profile.ts:greetGuest" [label="param_flow"];
+  "param:<ROOT>/src/profile.ts:greetGuest:last" -> "function:<ROOT>/src/profile.ts:greetGuest" [label="param_flow"];
+}

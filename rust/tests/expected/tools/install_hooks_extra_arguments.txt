@@ -1,0 +1,8 @@
+== command ==
+repo-graph install-hooks extra --zebra
+== exit ==
+0
+== stdout ==
+== stderr ==
+Created hook: pre-commit
+Created hook: post-checkout

@@ -1,0 +1,7 @@
+== command ==
+repo-graph
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph <command> [options]

@@ -1,5 +1,8 @@
 # build-graph Feature Requests
 
+The Rust version of repo-graph is the only maintained version. The TypeScript version for Bun is
+deprecated.
+
 Concrete asks ranked by how much they would have helped audit Track 3's Prisma→Drizzle migration, where the recurring bug was `eq(scienceLessons.id, lessonSlug)` — querying a UUID column with a slug-shaped URL param.
 
 ## 1. String-literal tracking on edges (biggest win)

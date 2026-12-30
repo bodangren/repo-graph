@@ -1,0 +1,11 @@
+== command ==
+repo-graph scan . graph.db
+== exit ==
+4
+== stdout ==
+== stderr ==
+Stage project_discovery: <MS>; <MEM>
+Stage project_discovery: <MS>; <MEM>
+Could not scan TypeScript configuration <ROOT>/tsconfig.json: Expected the module specifier to be a string literal.
+== created graph.db ==
+no

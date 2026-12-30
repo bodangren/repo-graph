@@ -1,0 +1,9 @@
+== command ==
+repo-graph impact graph.db 'http:GET /api/users'
+== exit ==
+0
+== stdout ==
+Impact: contract:http:GET /api/users
+
+(no relationships)
+== stderr ==

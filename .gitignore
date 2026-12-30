@@ -4,3 +4,5 @@ node_modules/
 .DS_Store
 bin/
 benchmark/results/
+# Runtime files of the goals plugin
+.opencode/goals/

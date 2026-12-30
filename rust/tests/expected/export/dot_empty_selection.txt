@@ -1,0 +1,9 @@
+== command ==
+repo-graph export-dot graph.db --package zebra
+== exit ==
+0
+== stdout ==
+digraph repo_graph {
+}
+== stderr ==
+Note: the selection is empty; the document holds no nodes and no edges

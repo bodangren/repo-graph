@@ -1,0 +1,56 @@
+== command ==
+repo-graph export-dot
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: a database is required. Usage: repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]
+== command ==
+repo-graph export-dot a.db b.db
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: unexpected argument b.db. Usage: repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]
+== command ==
+repo-graph export-dot a.db --depth 2
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --depth requires --from. Usage: repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]
+== command ==
+repo-graph export-dot a.db --from x --depth 0
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --depth needs a whole number of 1 or more. Usage: repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]
+== command ==
+repo-graph export-dot a.db --from x --from y
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --from was given more than once. Usage: repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]
+== command ==
+repo-graph export-dot a.db --output
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --output needs a value. Usage: repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]
+== command ==
+repo-graph export-dot a.db --title t
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: unknown option --title. Usage: repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]
+== command ==
+repo-graph export-dot a.db --package=core
+== exit ==
+2
+== stdout ==
+== stderr ==
+Usage error: --package does not take --flag=value. Usage: repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]

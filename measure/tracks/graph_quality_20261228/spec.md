@@ -12,7 +12,7 @@ the only maintained version. The Bun version is deprecated, stays frozen, and is
 | Fact | Value |
 |---|---|
 | Call edges | 78,274, of which 5,210 (7%) point to a real node |
-| Placeholder nodes | 62,528 of 94,610 nodes (66%); one for each unresolved call |
+| Placeholder nodes | 62,528 of 94,610 nodes (66%); one for each distinct unresolved target, shared by all calls to it |
 | Unresolved calls to code in the repository, by import | about 6,100: 4,650 through workspace packages that resolve to built `.d.ts` files, 1,400 through resolved local imports |
 | Unresolved calls to external packages, by import | about 9,900 |
 | Other unresolved calls | about 45,000: globals, methods of local values, and local names such as `t` and `setLoading` |

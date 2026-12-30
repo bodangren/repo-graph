@@ -1,0 +1,31 @@
+== command ==
+repo-graph deps graph.db formatName --depth 3
+== exit ==
+0
+== stdout ==
+type     | name                   | file_path                        | edge_type  | depth
+---------+------------------------+----------------------------------+------------+------
+function | buildProfile           | ./src/profile.ts                 | calls      | 1    
+param    | first                  | ./src/utils.ts                   | param_flow | 1    
+param    | last                   | ./src/utils.ts                   | param_flow | 1    
+function | testFormatName         | ./src/utils.test.ts              | calls      | 1    
+file     | utils.ts               | ./src/utils.ts                   | contains   | 1    
+file     | auth.ts                | ./src/auth.ts                    | imports    | 2    
+param    | first                  | ./src/profile.ts                 | param_flow | 2    
+function | greetGuest             | ./src/profile.ts                 | calls      | 2    
+param    | last                   | ./src/profile.ts                 | param_flow | 2    
+file     | profile.ts             | ./src/profile.ts                 | imports    | 2    
+file     | profile.ts             | ./src/profile.ts                 | contains   | 2    
+function | useProfile             | ./src/hooks/useProfile.ts        | calls      | 2    
+file     | utils.test.ts          | ./src/utils.test.ts              | imports    | 2    
+file     | utils.test.ts          | ./src/utils.test.ts              | contains   | 2    
+function | ProfileCard            | ./src/components/ProfileCard.tsx | calls      | 3    
+function | ProfileService.summary | ./src/service.ts                 | calls      | 3    
+param    | first                  | ./src/profile.ts                 | param_flow | 3    
+param    | last                   | ./src/profile.ts                 | param_flow | 3    
+param    | name                   | ./src/hooks/useProfile.ts        | param_flow | 3    
+file     | profile.ts             | ./src/profile.ts                 | contains   | 3    
+file     | service.ts             | ./src/service.ts                 | imports    | 3    
+file     | useProfile.ts          | ./src/hooks/useProfile.ts        | imports    | 3    
+file     | useProfile.ts          | ./src/hooks/useProfile.ts        | contains   | 3    
+== stderr ==

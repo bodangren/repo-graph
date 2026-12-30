@@ -1,0 +1,14 @@
+== command ==
+repo-graph install-hooks --path ../elsewhere
+== exit ==
+4
+== stdout ==
+== stderr ==
+Path traversal rejected: gitDir must not contain ".." segments. Got "../elsewhere".
+== command ==
+repo-graph install-hooks --path file
+== exit ==
+4
+== stdout ==
+== stderr ==
+ENOTDIR: not a directory, mkdir 'file/hooks'

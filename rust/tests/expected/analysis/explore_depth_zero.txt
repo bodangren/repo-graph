@@ -1,0 +1,13 @@
+== command ==
+repo-graph explore graph.db formatName --depth 0
+== exit ==
+0
+== stdout ==
+Explore: formatName
+
+Matches (3):
+  function:formatName  ./src/utils.ts
+    Formats a user name for display.
+  param:first  ./src/utils.ts
+  param:last  ./src/utils.ts
+== stderr ==

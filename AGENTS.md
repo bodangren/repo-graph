@@ -1,5 +1,13 @@
 # Agent Guidelines for repo-graph
 
+## Versions
+
+The Rust version of repo-graph is the only maintained version. The TypeScript version for Bun is
+deprecated.
+
+The Rust version is in `rust/`. Change behavior there, and test it with `cargo test` in `rust/`. The Bun version is in
+`graphing-tools/`. It gets no updates, and it is not the reference for behavior.
+
 ## Measure Workflow
 
 Load the `measure` skill and read `measure/index.md` before starting work.

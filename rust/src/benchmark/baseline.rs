@@ -87,6 +87,10 @@ pub fn read(root: &str) -> Result<Option<Value>> {
         return Ok(None);
     }
     let invalid = |problem: String| fail(format!("Invalid baseline file {path}: {problem}"));
+    // A JSON parse error quotes the text.
+    if files::is_env_file(&path) {
+        return invalid("it is a .env file".into());
+    }
     let text = match fs::read(&path) {
         Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
         // A directory opens and then fails to read; that message has no path.

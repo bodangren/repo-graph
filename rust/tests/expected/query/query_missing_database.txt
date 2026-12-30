@@ -1,0 +1,9 @@
+== command ==
+repo-graph query missing.db 'SELECT 1'
+== exit ==
+4
+== stdout ==
+== stderr ==
+unable to open database file
+== created missing.db ==
+no

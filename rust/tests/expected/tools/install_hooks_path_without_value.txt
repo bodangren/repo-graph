@@ -1,0 +1,24 @@
+== command ==
+repo-graph install-hooks --path
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --path requires a path
+== command ==
+repo-graph install-hooks --path --force
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --path requires a path
+== command ==
+repo-graph install-hooks --path '' --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --path requires a path
+== file .git/hooks/pre-commit ==
+#!/bin/sh
+echo custom

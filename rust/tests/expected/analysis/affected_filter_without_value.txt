@@ -1,0 +1,28 @@
+== command ==
+repo-graph affected graph.db src/utils.ts --filter
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --filter requires a pattern
+== command ==
+repo-graph affected graph.db src/utils.ts --filter --tests-only
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --filter requires a pattern
+== command ==
+repo-graph affected graph.db src/utils.ts --filter '' --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --filter requires a pattern
+== command ==
+repo-graph affected graph.db src/utils.ts '--filter=*components*'
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: affected does not take --filter=value; see repo-graph help affected

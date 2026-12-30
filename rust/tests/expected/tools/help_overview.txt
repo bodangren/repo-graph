@@ -1,0 +1,176 @@
+== command ==
+repo-graph help
+== exit ==
+0
+== stdout ==
+repo-graph — Knowledge graph builder for TypeScript codebases
+
+Usage: repo-graph <command> [options]
+
+Commands:
+  init     <db>                         Create a new graph database
+  scan     <project-dir> <db>           Scan a TypeScript project
+  config                                 Show config file schema and examples
+  update   <db> [file...] [--json]      Incrementally update changed files
+  install-hooks [--path <git-dir>]      Install pre-commit/post-checkout hooks
+  query    [--json] <db> <sql>          Run a SQL query
+  search   <db> <keyword>               Search nodes by keyword
+  deps     <db> <node> [--downstream]   Find dependents/dependencies
+  callers  <db> <function>              Find function callers
+  path     <db> <from> <to>             Trace dependency path
+  stats    <db>                         Print codebase dashboard
+  files    <db> [pattern]               List files with counts
+  inspect  <db> <name> [--json]         Inspect a node and its relationships
+  audit    <db> [--json]                Audit graph integrity against source
+  explore  <db> <query> [--json]        Agent graph query with relationships + snippets
+  affected <db> [file...] [--stdin]     Downstream impact from changed files
+  impact   <db> <node-or-file> [--json] Bidirectional blast radius of a symbol
+  verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards
+  diff     <db> <git-ref>                Discover changed TypeScript files from git
+  benchmark [--output <file>]          Run benchmark suite and compare baseline
+  export-dot <db> [options]            Export a graph as Graphviz DOT
+  export-html <db> [options]           Export a graph as interactive HTML
+  version                               Print the executable version
+  help     [command]                    Show help for a command
+
+Options:
+  --version, -v    Show version
+  --help, -h       Show this help
+
+Feedback:
+  Found a repo-graph or build-graph skill problem, or have a feature request?
+  Create an issue with:
+  gh issue create --repo bodangren/repo-graph --title "..." --body "..."
+== stderr ==
+== command ==
+repo-graph --help
+== exit ==
+0
+== stdout ==
+repo-graph — Knowledge graph builder for TypeScript codebases
+
+Usage: repo-graph <command> [options]
+
+Commands:
+  init     <db>                         Create a new graph database
+  scan     <project-dir> <db>           Scan a TypeScript project
+  config                                 Show config file schema and examples
+  update   <db> [file...] [--json]      Incrementally update changed files
+  install-hooks [--path <git-dir>]      Install pre-commit/post-checkout hooks
+  query    [--json] <db> <sql>          Run a SQL query
+  search   <db> <keyword>               Search nodes by keyword
+  deps     <db> <node> [--downstream]   Find dependents/dependencies
+  callers  <db> <function>              Find function callers
+  path     <db> <from> <to>             Trace dependency path
+  stats    <db>                         Print codebase dashboard
+  files    <db> [pattern]               List files with counts
+  inspect  <db> <name> [--json]         Inspect a node and its relationships
+  audit    <db> [--json]                Audit graph integrity against source
+  explore  <db> <query> [--json]        Agent graph query with relationships + snippets
+  affected <db> [file...] [--stdin]     Downstream impact from changed files
+  impact   <db> <node-or-file> [--json] Bidirectional blast radius of a symbol
+  verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards
+  diff     <db> <git-ref>                Discover changed TypeScript files from git
+  benchmark [--output <file>]          Run benchmark suite and compare baseline
+  export-dot <db> [options]            Export a graph as Graphviz DOT
+  export-html <db> [options]           Export a graph as interactive HTML
+  version                               Print the executable version
+  help     [command]                    Show help for a command
+
+Options:
+  --version, -v    Show version
+  --help, -h       Show this help
+
+Feedback:
+  Found a repo-graph or build-graph skill problem, or have a feature request?
+  Create an issue with:
+  gh issue create --repo bodangren/repo-graph --title "..." --body "..."
+== stderr ==
+== command ==
+repo-graph -h
+== exit ==
+0
+== stdout ==
+repo-graph — Knowledge graph builder for TypeScript codebases
+
+Usage: repo-graph <command> [options]
+
+Commands:
+  init     <db>                         Create a new graph database
+  scan     <project-dir> <db>           Scan a TypeScript project
+  config                                 Show config file schema and examples
+  update   <db> [file...] [--json]      Incrementally update changed files
+  install-hooks [--path <git-dir>]      Install pre-commit/post-checkout hooks
+  query    [--json] <db> <sql>          Run a SQL query
+  search   <db> <keyword>               Search nodes by keyword
+  deps     <db> <node> [--downstream]   Find dependents/dependencies
+  callers  <db> <function>              Find function callers
+  path     <db> <from> <to>             Trace dependency path
+  stats    <db>                         Print codebase dashboard
+  files    <db> [pattern]               List files with counts
+  inspect  <db> <name> [--json]         Inspect a node and its relationships
+  audit    <db> [--json]                Audit graph integrity against source
+  explore  <db> <query> [--json]        Agent graph query with relationships + snippets
+  affected <db> [file...] [--stdin]     Downstream impact from changed files
+  impact   <db> <node-or-file> [--json] Bidirectional blast radius of a symbol
+  verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards
+  diff     <db> <git-ref>                Discover changed TypeScript files from git
+  benchmark [--output <file>]          Run benchmark suite and compare baseline
+  export-dot <db> [options]            Export a graph as Graphviz DOT
+  export-html <db> [options]           Export a graph as interactive HTML
+  version                               Print the executable version
+  help     [command]                    Show help for a command
+
+Options:
+  --version, -v    Show version
+  --help, -h       Show this help
+
+Feedback:
+  Found a repo-graph or build-graph skill problem, or have a feature request?
+  Create an issue with:
+  gh issue create --repo bodangren/repo-graph --title "..." --body "..."
+== stderr ==
+== command ==
+repo-graph help zebra
+== exit ==
+0
+== stdout ==
+repo-graph — Knowledge graph builder for TypeScript codebases
+
+Usage: repo-graph <command> [options]
+
+Commands:
+  init     <db>                         Create a new graph database
+  scan     <project-dir> <db>           Scan a TypeScript project
+  config                                 Show config file schema and examples
+  update   <db> [file...] [--json]      Incrementally update changed files
+  install-hooks [--path <git-dir>]      Install pre-commit/post-checkout hooks
+  query    [--json] <db> <sql>          Run a SQL query
+  search   <db> <keyword>               Search nodes by keyword
+  deps     <db> <node> [--downstream]   Find dependents/dependencies
+  callers  <db> <function>              Find function callers
+  path     <db> <from> <to>             Trace dependency path
+  stats    <db>                         Print codebase dashboard
+  files    <db> [pattern]               List files with counts
+  inspect  <db> <name> [--json]         Inspect a node and its relationships
+  audit    <db> [--json]                Audit graph integrity against source
+  explore  <db> <query> [--json]        Agent graph query with relationships + snippets
+  affected <db> [file...] [--stdin]     Downstream impact from changed files
+  impact   <db> <node-or-file> [--json] Bidirectional blast radius of a symbol
+  verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards
+  diff     <db> <git-ref>                Discover changed TypeScript files from git
+  benchmark [--output <file>]          Run benchmark suite and compare baseline
+  export-dot <db> [options]            Export a graph as Graphviz DOT
+  export-html <db> [options]           Export a graph as interactive HTML
+  version                               Print the executable version
+  help     [command]                    Show help for a command
+
+Options:
+  --version, -v    Show version
+  --help, -h       Show this help
+
+Feedback:
+  Found a repo-graph or build-graph skill problem, or have a feature request?
+  Create an issue with:
+  gh issue create --repo bodangren/repo-graph --title "..." --body "..."
+== stderr ==

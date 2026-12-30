@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { spawnSync } from "child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
-import { join } from "path";
+import { dirname, join } from "path";
 
 /**
  * Phase 3 Red — contract tests for the action, the workflow, and the wiring
@@ -34,28 +34,36 @@ import { join } from "path";
  *     `required: false` and the literal default; the three outputs
  *     `nodes-changed`, `edges-changed`, `impact-report`, each with a `value:`
  *     that reads the entrypoint step output. The composite steps, in this
- *     order: `oven-sh/setup-bun` with `bun-version: 1.3.14`, a `run:` step
- *     with `bun install --frozen-lockfile`, a `run:` step with
- *     `bun run build`, the cache restore, one entrypoint call, and the cache
- *     save after the entrypoint. The restore step holds an `id`; the save
- *     step runs only on a cache miss (`steps.<restore id>.outputs.cache-hit
- *     != 'true'`). The setup-bun, install, and build steps hold
- *     `working-directory: ${{ github.action_path }}/../../..`. The entrypoint
- *     step holds `working-directory: ${{ github.action_path }}`, so bun reads
- *     the action's own bunfig and never a pull-request bunfig. The build
- *     step writes the binary path to one step output, with the `.exe` name on
- *     Windows. The cache restore path, the cache save path, and the
+ *     order: a stop on a Windows runner, `oven-sh/setup-bun` with
+ *     `bun-version: 1.3.14`, a `run:` step with
+ *     `bun install --frozen-lockfile`, the binary key step, the binary cache
+ *     restore, the Rust build, the binary cache save, the base database
+ *     restore, one entrypoint call, and the base database save after the
+ *     entrypoint. A `uses:` step holds no `working-directory`, because the
+ *     runner rejects it. The install and key steps run at
+ *     `${{ github.action_path }}/../../..`, and the build step at its `rust`
+ *     directory, so Cargo and rustup never read the pull-request tree. The
+ *     entrypoint step holds `working-directory: ${{ github.action_path }}`,
+ *     so bun reads the action's own bunfig and never a pull-request bunfig.
+ *     The build step runs `cargo build --release --locked` with the exact
+ *     toolchain of `RUSTUP_TOOLCHAIN`. The build and the binary save run only
+ *     on a binary cache miss, and the save comes before the entrypoint. The
+ *     binary cache holds no `restore-keys`. The binary key is a hash of the
+ *     action's `rust/` tree without `target`, `action.yml`, the C compiler,
+ *     the C library, and the build environment variables. The base database
+ *     key holds that hash, `${{ runner.os }}`, a hash of the
+ *     `working-directory` input that the key step reads from its environment,
+ *     and `${{ github.event.pull_request.base.sha }}`, and its save runs only
+ *     on a cache miss. The cache restore path, the cache save path, and the
  *     entrypoint step env `REPO_GRAPH_BASE_DB` are the same string:
- *     `${{ runner.temp }}/repo-graph/base.db`. The cache key holds
- *     `${{ runner.os }}` and `${{ github.event.pull_request.base.sha }}`.
- *     The entrypoint step env holds `INPUT_BASE-REF`, `INPUT_WORKING-DIRECTORY`,
- *     `REPO_GRAPH_BINARY`, and `REPO_GRAPH_BASE_DB`. The output descriptions
- *     name the `unknown` sentinel. The `github-token` description names the
- *     default workflow token and says a personal token never matches its own
- *     comment. Every `run:` step holds `shell: bash`. No `run:` script
- *     interpolates `${{ inputs.* }}` or the pull-request title. The action
- *     holds no checkout step, no `run:` step that scans or diffs, and no
- *     `secrets.` reference.
+ *     `${{ runner.temp }}/repo-graph/base.db`. The entrypoint step env holds
+ *     `INPUT_BASE-REF`, `INPUT_WORKING-DIRECTORY`, `REPO_GRAPH_BINARY`, and
+ *     `REPO_GRAPH_BASE_DB`. The output descriptions name the `unknown`
+ *     sentinel. The `github-token` description names the default workflow
+ *     token and says a personal token never matches its own comment. Every
+ *     `run:` step holds `shell: bash`. No `run:` script holds a `${{ }}`
+ *     expression. The action holds no checkout step, no `run:` step that
+ *     scans or diffs, and no `secrets.` reference.
  *   workflow: `on.pull_request.types` is exactly `[opened, synchronize]` and
  *     no other trigger; `permissions` is exactly `contents: read` and
  *     `pull-requests: write`; `timeout-minutes: 10`;
@@ -104,6 +112,8 @@ const REPORT_MODULE = join(REPO_ROOT, "graphing-tools", "action-report.ts");
 
 const BASE_DB_PATH = "${{ runner.temp }}/repo-graph/base.db";
 const ACTION_ROOT = "${{ github.action_path }}/../../..";
+const BINARY_DIR = "${{ runner.temp }}/repo-graph/bin";
+const BINARY_PATH = `${BINARY_DIR}/repo-graph`;
 const SETUP_BUN_VERSION = "1.3.14";
 const REPORT_CAP = 60000;
 
@@ -429,17 +439,33 @@ function entrypointStep(steps: StepView[]): StepView | null {
   return calls.length === 1 ? calls[0] : null;
 }
 
-/** The one step that writes the binary path to a step output, or null. */
-function buildStep(steps: StepView[]): StepView | null {
-  const calls = steps.filter((step) => step.run.includes("bun run build"));
-  return calls.length === 1 ? calls[0] : null;
+/** The one step whose script holds a text, or null. */
+function runStep(steps: StepView[], needle: string): StepView | null {
+  const found = steps.filter((step) => step.run.includes(needle));
+  return found.length === 1 ? found[0] : null;
 }
 
-/** The step output key that holds the binary path. */
-function binaryOutputKey(build: StepView): string {
-  const match = /([A-Za-z0-9_-]+)=/.exec(build.run.split("$GITHUB_OUTPUT")[0] ?? "");
-  if (match === null) throw new Error("the build step writes no step output key");
-  return match[1];
+/** The one step that builds the Rust binary, or null. */
+function buildStep(steps: StepView[]): StepView | null {
+  return runStep(steps, "cargo build");
+}
+
+/** The one step that writes the binary cache key, or null. */
+function keyStep(steps: StepView[]): StepView | null {
+  return runStep(steps, "$GITHUB_OUTPUT");
+}
+
+/** The cache steps of one action and one cached path. */
+function cacheSteps(steps: StepView[], action: "restore" | "save", path: string): StepView[] {
+  return steps.filter(
+    (step) => step.uses.startsWith(`actions/cache/${action}@`) && step.with["path"] === path
+  );
+}
+
+/** Require one step, with a named error. */
+function one(step: StepView | null | undefined, label: string): StepView {
+  if (!step) throw new Error(`missing step: ${label}`);
+  return step;
 }
 
 /** Every `run:` script of a step list. */
@@ -498,47 +524,51 @@ describe("action.yml contract", () => {
     }
   });
 
-  it("AC-4 the composite steps run setup-bun, install, build, the cache restore, one entrypoint call, and the cache save after the entrypoint", () => {
+  it("AC-4 the composite steps build the Rust binary behind its cache, then restore the base database, call the entrypoint, and save", () => {
     const action = asMapping(parseYaml(readActionYaml()), "action.yml");
     const steps = actionSteps(action);
     const setupBun = steps.filter((step) => step.uses.startsWith("oven-sh/setup-bun"));
-    const install = steps.filter((step) => step.run.includes("bun install --frozen-lockfile"));
-    const build = buildStep(steps);
-    const restore = steps.filter(
-      (step) => step.uses.startsWith("actions/cache") && !step.uses.startsWith("actions/cache/save")
-    );
-    const save = steps.filter((step) => step.uses.startsWith("actions/cache/save"));
-    const entry = entrypointStep(steps);
     expect(setupBun.length).toBe(1);
     expect(setupBun[0].with["bun-version"]).toBe(SETUP_BUN_VERSION);
-    expect(install.length).toBe(1);
-    expect(build).not.toBeNull();
-    expect(restore.length).toBe(1);
-    expect(save.length).toBe(1);
-    expect(entry).not.toBeNull();
-    const buildIndex = build?.index ?? -1;
-    expect(setupBun[0].index).toBeLessThan(install[0].index);
-    expect(install[0].index).toBeLessThan(buildIndex);
-    expect(buildIndex).toBeLessThan(restore[0].index);
-    expect(restore[0].index).toBeLessThan(entry?.index ?? -1);
-    expect(entry?.index ?? -1).toBeLessThan(save[0].index);
-    const writers = steps.filter((step) => step.run.includes("$GITHUB_OUTPUT"));
-    expect(writers.length).toBe(1);
-    expect(writers[0].index).toBe(buildIndex);
-    expect(build?.run ?? "").toContain("bin/repo-graph");
-    expect(build?.id ?? "").not.toBe("");
-    const key = binaryOutputKey(build as StepView);
-    expect(entry?.env["REPO_GRAPH_BINARY"] ?? "").toContain(`steps.${build?.id}.outputs.${key}`);
+    const order = [
+      one(setupBun[0], "setup-bun"),
+      one(runStep(steps, "bun install --frozen-lockfile"), "install"),
+      one(keyStep(steps), "binary key"),
+      one(cacheSteps(steps, "restore", BINARY_DIR)[0], "binary restore"),
+      one(buildStep(steps), "build"),
+      one(cacheSteps(steps, "save", BINARY_DIR)[0], "binary save"),
+      one(cacheSteps(steps, "restore", BASE_DB_PATH)[0], "base database restore"),
+      one(entrypointStep(steps), "entrypoint"),
+      one(cacheSteps(steps, "save", BASE_DB_PATH)[0], "base database save"),
+    ].map((step) => step.index);
+    expect(order).toEqual([...order].sort((left, right) => left - right));
+    expect(steps.filter((step) => step.uses.startsWith("actions/cache")).length).toBe(4);
+    expect(runScripts(steps).filter((script) => script.includes("bun run build"))).toEqual([]);
   });
 
-  it("AC-5 the build steps run at the action root, the entrypoint receives the working directory, and no run step scans or diffs", () => {
+  it("AC-4b the action uses no third-party action beyond setup-bun and the cache", () => {
+    const action = asMapping(parseYaml(readActionYaml()), "action.yml");
+    const used = actionSteps(action)
+      .filter((step) => step.uses !== "")
+      .map((step) => step.uses);
+    expect([...new Set(used)].sort()).toEqual([
+      "actions/cache/restore@v4",
+      "actions/cache/save@v4",
+      "oven-sh/setup-bun@v2",
+    ]);
+  });
+
+  it("AC-5 the build runs inside the action directory, the entrypoint receives the working directory, and no run step scans or diffs", () => {
     const action = asMapping(parseYaml(readActionYaml()), "action.yml");
     const steps = actionSteps(action);
-    const setupBun = steps.filter((step) => step.uses.startsWith("oven-sh/setup-bun"));
-    const install = steps.filter((step) => step.run.includes("bun install --frozen-lockfile"));
-    const build = buildStep(steps);
-    for (const step of [setupBun[0], install[0], build as StepView]) {
-      expect(step.workingDirectory).toBe(ACTION_ROOT);
+    expect(one(runStep(steps, "bun install --frozen-lockfile"), "install").workingDirectory).toBe(ACTION_ROOT);
+    expect(one(keyStep(steps), "binary key").workingDirectory).toBe(ACTION_ROOT);
+    expect(one(buildStep(steps), "build").workingDirectory).toBe(`${ACTION_ROOT}/rust`);
+    for (const step of steps) {
+      if (/\b(?:cargo|rustup|rustc)\b/.test(step.run)) {
+        expect(step.workingDirectory.startsWith(ACTION_ROOT)).toBe(true);
+      }
+      if (step.uses !== "") expect(step.workingDirectory).toBe("");
     }
     const entry = entrypointStep(steps);
     expect(entry?.env["INPUT_WORKING-DIRECTORY"] ?? "").toContain("inputs.working-directory");
@@ -552,20 +582,69 @@ describe("action.yml contract", () => {
   it("AC-6 the cache path, the scan output, and the diff positional are the same base database path", () => {
     const action = asMapping(parseYaml(readActionYaml()), "action.yml");
     const steps = actionSteps(action);
-    const restore = steps.filter(
-      (step) => step.uses.startsWith("actions/cache") && !step.uses.startsWith("actions/cache/save")
-    );
-    const save = steps.filter((step) => step.uses.startsWith("actions/cache/save"));
+    const restore = cacheSteps(steps, "restore", BASE_DB_PATH);
+    const save = cacheSteps(steps, "save", BASE_DB_PATH);
     const entry = entrypointStep(steps);
     expect(restore.length).toBe(1);
     expect(save.length).toBe(1);
-    expect(restore[0].with["path"]).toBe(BASE_DB_PATH);
-    expect(save[0].with["path"]).toBe(BASE_DB_PATH);
     expect(entry?.env["REPO_GRAPH_BASE_DB"] ?? "").toBe(BASE_DB_PATH);
     const key = restore[0].with["key"] ?? "";
     expect(key).toContain("runner.os");
     expect(key).toContain("github.event.pull_request.base.sha");
     expect(save[0].with["key"] ?? "").toBe(key);
+  });
+
+  it("AC-6c the base database key holds the binary hash, so another binary never reads the database", () => {
+    const action = asMapping(parseYaml(readActionYaml()), "action.yml");
+    const steps = actionSteps(action);
+    const id = one(keyStep(steps), "binary key").id;
+    expect(id).not.toBe("");
+    const hash = `\${{ steps.${id}.outputs.hash }}`;
+    const base = one(cacheSteps(steps, "restore", BASE_DB_PATH)[0], "base database restore");
+    const binary = one(cacheSteps(steps, "restore", BINARY_DIR)[0], "binary restore");
+    expect(base.with["key"]).toContain(hash);
+    expect(binary.with["key"]).toContain(hash);
+    expect(binary.with["key"]).not.toBe(base.with["key"]);
+    for (const step of steps) expect(step.with["restore-keys"]).toBeUndefined();
+  });
+
+  it("AC-6e the base database key holds a hash of working-directory, which reaches the key step in its environment", () => {
+    const action = asMapping(parseYaml(readActionYaml()), "action.yml");
+    const steps = actionSteps(action);
+    const key = one(keyStep(steps), "binary key");
+    expect(key.env["WORKING_DIRECTORY"]).toBe("${{ inputs.working-directory }}");
+    const hash = `\${{ steps.${key.id}.outputs.directory }}`;
+    const base = one(cacheSteps(steps, "restore", BASE_DB_PATH)[0], "base database restore");
+    const binary = one(cacheSteps(steps, "restore", BINARY_DIR)[0], "binary restore");
+    expect(base.with["key"]).toContain(hash);
+    expect(binary.with["key"]).not.toContain(hash);
+  });
+
+  it("AC-6d the build and the binary save run only on a binary cache miss, and the entrypoint runs the cached path", () => {
+    const action = asMapping(parseYaml(readActionYaml()), "action.yml");
+    const steps = actionSteps(action);
+    const restore = one(cacheSteps(steps, "restore", BINARY_DIR)[0], "binary restore");
+    const save = one(cacheSteps(steps, "save", BINARY_DIR)[0], "binary save");
+    const build = one(buildStep(steps), "build");
+    const miss = `steps.${restore.id}.outputs.cache-hit != 'true'`;
+    expect(restore.id).not.toBe("");
+    expect(build.condition).toBe(miss);
+    expect(save.condition).toBe(miss);
+    expect(save.with["key"]).toBe(restore.with["key"] ?? "");
+    expect(build.env["BINARY_DIR"]).toBe(BINARY_DIR);
+    expect(build.run).toContain('"$BINARY_DIR/repo-graph"');
+    expect(entrypointStep(steps)?.env["REPO_GRAPH_BINARY"]).toBe(BINARY_PATH);
+  });
+
+  it("AC-6e the build pins an exact toolchain that satisfies rust-version, and builds in release mode from the lock", () => {
+    const action = asMapping(parseYaml(readActionYaml()), "action.yml");
+    const build = one(buildStep(actionSteps(action)), "build");
+    const manifest = readRepoFile(join(REPO_ROOT, "rust", "Cargo.toml"), "rust/Cargo.toml");
+    const required = /^rust-version\s*=\s*"([0-9]+\.[0-9]+)"/m.exec(manifest)?.[1] ?? "";
+    expect(required).not.toBe("");
+    expect(build.env["RUSTUP_TOOLCHAIN"]).toBe(`${required}.0`);
+    expect(build.run).toContain('rustup toolchain install "$RUSTUP_TOOLCHAIN"');
+    expect(build.run).toContain('rustup run "$RUSTUP_TOOLCHAIN" cargo build --release --locked');
   });
 
   it("AC-6b the entrypoint receives the event base sha as INPUT_BASE-REF (PA2)", () => {
@@ -588,18 +667,15 @@ describe("action.yml contract", () => {
     expect(readEntrySource()).toContain("full_name");
   });
 
-  it("AC-9 every run step uses bash, no input or pull-request title reaches a run script, and the Windows binary name is present", () => {
-    const actionText = readActionYaml();
-    const workflowText = readWorkflowYaml();
-    const action = asMapping(parseYaml(actionText), "action.yml");
-    const workflow = asMapping(parseYaml(workflowText), "workflow.yml");
+  it("AC-9 every run step uses bash, and no expression or pull-request title reaches a run script", () => {
+    const action = asMapping(parseYaml(readActionYaml()), "action.yml");
+    const workflow = asMapping(parseYaml(readWorkflowYaml()), "workflow.yml");
     for (const step of [...actionSteps(action), ...workflowSteps(workflow)]) {
       if (step.run === "") continue;
       expect(step.shell).toBe("bash");
-      expect(step.run).not.toContain("${{ inputs.");
+      expect(step.run).not.toContain("${{");
       expect(step.run).not.toContain("pull_request.title");
     }
-    expect(`${actionText}${readEntrySource()}`).toContain("repo-graph.exe");
   });
 
   it("AC-10 the report cap is 60000 and the action and the workflow hold no second cap", () => {
@@ -655,6 +731,28 @@ describe("workflow template contract", () => {
     for (const step of steps) {
       expect(step.with["ref"] ?? "").not.toContain("base.sha");
     }
+  });
+});
+
+describe("self-test workflow contract", () => {
+  const SELF_TEST_REL = ".github/workflows/action-self-test.yml";
+  const selfTest = () =>
+    asMapping(parseYaml(readRepoFile(join(REPO_ROOT, SELF_TEST_REL), SELF_TEST_REL)), "action-self-test.yml");
+
+  it("AC-19 the template job does not run in this repository, where its placeholder cannot resolve", () => {
+    const workflow = asMapping(parseYaml(readWorkflowYaml()), "workflow.yml");
+    expect(workflowJob(workflow)["if"]).toBe("github.repository != 'bodangren/repo-graph'");
+  });
+
+  it("AC-19b this repository runs the action from the pull-request head with the template permissions", () => {
+    const workflow = selfTest();
+    expect(Object.keys(asMapping(workflow["on"], "on"))).toEqual(["pull_request"]);
+    expect(workflow["permissions"]).toEqual(asMapping(parseYaml(readWorkflowYaml()), "workflow.yml")["permissions"]);
+    expect(workflowJob(workflow)["if"]).toBe("github.repository == 'bodangren/repo-graph'");
+    const steps = workflowSteps(workflow);
+    expect(steps.map((step) => step.uses)).toEqual(["actions/checkout@v4", "./.github/actions/repo-graph-action"]);
+    expect(steps[0].with["persist-credentials"]).toBe("false");
+    expect(steps[0].with["fetch-depth"]).toBe("0");
   });
 });
 
@@ -720,13 +818,11 @@ describe("wiring contract", () => {
  * ------------------------------------------------------------------ */
 
 describe("phase 3 fix round contract", () => {
-  it("AC-13 the cache save runs only on a cache miss, conditional on the restore step cache-hit output", () => {
+  it("AC-13 the base database save runs only on a cache miss, conditional on the restore step cache-hit output", () => {
     const action = asMapping(parseYaml(readActionYaml()), "action.yml");
     const steps = actionSteps(action);
-    const restore = steps.filter(
-      (step) => step.uses.startsWith("actions/cache") && !step.uses.startsWith("actions/cache/save")
-    );
-    const save = steps.filter((step) => step.uses.startsWith("actions/cache/save"));
+    const restore = cacheSteps(steps, "restore", BASE_DB_PATH);
+    const save = cacheSteps(steps, "save", BASE_DB_PATH);
     expect(restore.length).toBe(1);
     expect(save.length).toBe(1);
     expect(restore[0].id).not.toBe("");
@@ -749,12 +845,12 @@ describe("phase 3 fix round contract", () => {
     expect(checkouts[0].with["persist-credentials"]).toBe("false");
   });
 
-  it("AC-16 the build step emits the .exe binary path on Windows", () => {
+  it("AC-16 the action stops on a Windows runner before any other step", () => {
     const action = asMapping(parseYaml(readActionYaml()), "action.yml");
-    const build = buildStep(actionSteps(action));
-    expect(build).not.toBeNull();
-    expect(build?.run ?? "").toMatch(/RUNNER_OS|runner\.os/);
-    expect(build?.run ?? "").toContain(".exe");
+    const first = one(actionSteps(action)[0], "first step");
+    expect(first.condition).toBe("runner.os == 'Windows'");
+    expect(first.run).toContain("::error::");
+    expect(first.run).toContain("exit 1");
   });
 
   it("AC-17 the workflow comments explain the <sha> placeholder, the default token, and the fork note", () => {
@@ -783,11 +879,192 @@ describe("phase 3 fix round contract", () => {
     expect(description).toMatch(/personal/i);
   });
 
-  it("AC-19 the build command disables bunfig autoload for the compiled binary", () => {
-    const pkg = JSON.parse(readRepoFile(join(REPO_ROOT, "package.json"), "package.json")) as {
-      scripts?: Record<string, string>;
+  it("AC-19 the action runs no compiled Bun binary", () => {
+    const text = readActionYaml();
+    expect(text).not.toContain("bun run build");
+    expect(text).not.toContain("bun build");
+    expect(text).not.toContain("graphing-tools/repo-graph.ts");
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * Binary key and build scripts, run for real against stub tools.
+ * ------------------------------------------------------------------ */
+
+/** A throwaway copy of the parts of the action root that the scripts read. */
+function fakeActionRoot(): { root: string; bin: string; temp: string } {
+  const dir = mkdtempSync(join(tmpdir(), "rg-action-key-"));
+  const root = join(dir, "action");
+  const bin = join(dir, "stubs");
+  const temp = join(dir, "temp");
+  const files: Record<string, string> = {
+    "rust/Cargo.toml": "[package]\n",
+    "rust/Cargo.lock": "version = 4\n",
+    "rust/src/main.rs": "fn main() {}\n",
+    "rust/vendor/lib/sqlite3.c": "int a;\n",
+    "rust/target/release/stale": "old\n",
+    ".github/actions/repo-graph-action/action.yml": "name: repo-graph\n",
+  };
+  for (const [name, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), body);
+  }
+  mkdirSync(bin, { recursive: true });
+  mkdirSync(temp, { recursive: true });
+  return { root, bin, temp };
+}
+
+/** Write one stub executable. */
+function stub(bin: string, name: string, body: string): void {
+  writeFileSync(join(bin, name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
+}
+
+/** Run one `run:` script of the action the way the runner runs a bash step. */
+function runActionScript(
+  script: string,
+  cwd: string,
+  env: Record<string, string>
+): { status: number | null; stderr: string } {
+  const result = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
+    cwd,
+    env,
+    encoding: "utf8",
+    timeout: 30000,
+  });
+  return { status: result.status, stderr: result.stderr ?? "" };
+}
+
+describe("binary key and build scripts", () => {
+  /** The `hash` output of the key step for one fake action root. */
+  function hashOf(fake: ReturnType<typeof fakeActionRoot>, extra: Record<string, string> = {}): string {
+    const action = asMapping(parseYaml(readActionYaml()), "action.yml");
+    const step = one(keyStep(actionSteps(action)), "binary key");
+    stub(fake.bin, "cc", 'echo "cc ${FAKE_CC_VERSION:-13}"');
+    const output = join(fake.temp, "output");
+    writeFileSync(output, "");
+    const result = runActionScript(step.run, fake.root, {
+      PATH: `${fake.bin}:${process.env.PATH ?? ""}`,
+      GITHUB_OUTPUT: output,
+      RUNNER_OS: "Linux",
+      RUNNER_TEMP: fake.temp,
+      RUNNER_ARCH: "X64",
+      ImageOS: "ubuntu24",
+      ...extra,
+    });
+    if (result.status !== 0) throw new Error(`the key script failed: ${result.stderr}`);
+    const hash = /^hash=([0-9a-f]{64})$/m.exec(readFileSync(output, "utf8"))?.[1];
+    if (!hash) throw new Error("the key step writes no hash output");
+    return hash;
+  }
+
+  it("KEY-1 the hash is stable and ignores the target directory", () => {
+    const fake = fakeActionRoot();
+    const first = hashOf(fake);
+    writeFileSync(join(fake.root, "rust/target/release/stale"), "new\n");
+    expect(hashOf(fake)).toBe(first);
+    expect(hashOf(fakeActionRoot())).toBe(first);
+  });
+
+  it("KEY-2 the hash changes with every build input", () => {
+    const fake = fakeActionRoot();
+    const seen = new Set([hashOf(fake)]);
+    const expectNew = (hash: string): void => {
+      expect(seen.has(hash)).toBe(false);
+      seen.add(hash);
     };
-    expect(pkg.scripts?.["build"] ?? "").toContain("--no-compile-autoload-bunfig");
+    for (const name of [
+      "rust/Cargo.toml",
+      "rust/Cargo.lock",
+      "rust/src/main.rs",
+      "rust/vendor/lib/sqlite3.c",
+      ".github/actions/repo-graph-action/action.yml",
+    ]) {
+      writeFileSync(join(fake.root, name), "changed\n");
+      expectNew(hashOf(fake));
+    }
+    writeFileSync(join(fake.root, "rust/src/added.rs"), "\n");
+    expectNew(hashOf(fake));
+    mkdirSync(join(fake.root, ".cargo"));
+    writeFileSync(join(fake.root, ".cargo/config.toml"), "[build]\n");
+    expectNew(hashOf(fake));
+    renameSync(join(fake.root, "rust/src/added.rs"), join(fake.root, "rust/src/renamed.rs"));
+    expectNew(hashOf(fake));
+    expectNew(hashOf(fake, { RUNNER_ARCH: "ARM64" }));
+    expectNew(hashOf(fake, { ImageOS: "ubuntu22" }));
+    expectNew(hashOf(fake, { FAKE_CC_VERSION: "14" }));
+    expectNew(hashOf(fake, { RUSTFLAGS: "-C target-cpu=native" }));
+    expectNew(hashOf(fake, { LIBSQLITE3_FLAGS: "SQLITE_OMIT_JSON" }));
+    expectNew(hashOf(fake, { TARGET_CFLAGS: "-O1" }));
+  });
+
+  /** The `directory` output of the key step, and the directory in which the step ran. */
+  function directoryHashOf(workingDirectory: string): { hash: string; root: string } {
+    const fake = fakeActionRoot();
+    hashOf(fake, { WORKING_DIRECTORY: workingDirectory });
+    const output = readFileSync(join(fake.temp, "output"), "utf8");
+    const hash = /^directory=([0-9a-f]{64})$/m.exec(output)?.[1];
+    if (!hash) throw new Error("the key step writes no directory output");
+    expect(output.trim().split("\n").length).toBe(2);
+    return { hash, root: fake.root };
+  }
+
+  it("KEY-3 the directory hash follows working-directory, and the binary hash does not", () => {
+    expect(directoryHashOf("web").hash).toBe(directoryHashOf("web").hash);
+    expect(directoryHashOf("api").hash).not.toBe(directoryHashOf("web").hash);
+    const fake = fakeActionRoot();
+    expect(hashOf(fake, { WORKING_DIRECTORY: "web" })).toBe(hashOf(fake, { WORKING_DIRECTORY: "api" }));
+  });
+
+  it("KEY-4 a hostile working-directory is only hashed", () => {
+    const value = `x"; touch quoted; "$(touch substituted)\n\`touch backquoted\`\nhash=0`;
+    const { root } = directoryHashOf(value);
+    for (const name of ["quoted", "substituted", "backquoted"]) {
+      expect(existsSync(join(root, name))).toBe(false);
+    }
+  });
+
+  it("KEY-5 the key step removes the base database that an earlier use of the action left in the job", () => {
+    const fake = fakeActionRoot();
+    const database = join(fake.temp, "repo-graph/base.db");
+    mkdirSync(dirname(database), { recursive: true });
+    writeFileSync(database, "the database of another directory\n");
+    hashOf(fake);
+    expect(existsSync(database)).toBe(false);
+  });
+
+  it("BUILD-1 the build installs the pinned toolchain, builds in the action's rust directory, and copies the binary", () => {
+    const fake = fakeActionRoot();
+    const action = asMapping(parseYaml(readActionYaml()), "action.yml");
+    const step = one(buildStep(actionSteps(action)), "build");
+    const log = join(fake.temp, "log");
+    stub(
+      fake.bin,
+      "rustup",
+      [
+        'echo "$PWD|${CARGO_BUILD_TARGET:-unset}|$*" >> "$STUB_LOG"',
+        'if [ "$1" = run ]; then',
+        '  mkdir -p "$BUILD_DIR/release"',
+        '  echo built > "$BUILD_DIR/release/repo-graph"',
+        "fi",
+      ].join("\n")
+    );
+    const cwd = join(fake.root, "rust");
+    const binaryDir = join(fake.temp, "bin with space");
+    const buildDir = join(fake.temp, "target with space");
+    const result = runActionScript(step.run, cwd, {
+      PATH: `${fake.bin}:${process.env.PATH ?? ""}`,
+      STUB_LOG: log,
+      RUSTUP_TOOLCHAIN: "1.94.0",
+      BINARY_DIR: binaryDir,
+      BUILD_DIR: buildDir,
+      CARGO_BUILD_TARGET: "wasm32-unknown-unknown",
+    });
+    expect(result.status).toBe(0);
+    expect(readFileSync(log, "utf8").trim().split("\n")).toEqual([
+      `${cwd}|unset|toolchain install 1.94.0 --profile minimal --no-self-update`,
+      `${cwd}|unset|run 1.94.0 cargo build --release --locked --target-dir ${buildDir}`,
+    ]);
+    expect(readFileSync(join(binaryDir, "repo-graph"), "utf8")).toBe("built\n");
   });
 });
 

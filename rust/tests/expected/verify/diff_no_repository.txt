@@ -1,0 +1,7 @@
+== command ==
+repo-graph diff graph.db HEAD
+== exit ==
+2
+== stdout ==
+== stderr ==
+not inside a git work tree: <ROOT>

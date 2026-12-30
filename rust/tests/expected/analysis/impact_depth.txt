@@ -1,0 +1,18 @@
+== command ==
+repo-graph impact graph.db formatName --depth 1
+== exit ==
+0
+== stdout ==
+Impact: function:formatName
+
+Relationships (5):
+  calls → buildProfile  ./src/profile.ts
+  calls → testFormatName  ./src/utils.test.ts
+  contains → utils.ts  ./src/utils.ts
+  param_flow → first  ./src/utils.ts
+  param_flow → last  ./src/utils.ts
+
+Param flow:
+  param:first  ./src/utils.ts:formatName → function:formatName  ./src/utils.ts
+  param:last  ./src/utils.ts:formatName → function:formatName  ./src/utils.ts
+== stderr ==

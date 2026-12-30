@@ -1,0 +1,7 @@
+== command ==
+repo-graph audit graph.db --docs
+== exit ==
+0
+== stdout ==
+Audit complete. No issues found.
+== stderr ==

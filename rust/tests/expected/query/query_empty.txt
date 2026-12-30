@@ -1,0 +1,14 @@
+== command ==
+repo-graph query graph.db 'SELECT name FROM nodes WHERE 0'
+== exit ==
+0
+== stdout ==
+(no results)
+== stderr ==
+== command ==
+repo-graph query -j graph.db 'SELECT name FROM nodes WHERE 0'
+== exit ==
+0
+== stdout ==
+[]
+== stderr ==

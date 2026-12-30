@@ -1,0 +1,28 @@
+== command ==
+repo-graph verify graph.db buildProfile
+== exit ==
+2
+== stdout ==
+Guard file is not valid JSON: verify-guards.json.
+== stderr ==
+== command ==
+repo-graph verify graph.db buildProfile
+== exit ==
+2
+== stdout ==
+Guard file needs a rules array: verify-guards.json.
+== stderr ==
+== command ==
+repo-graph verify graph.db buildProfile
+== exit ==
+2
+== stdout ==
+Each guard rule needs a text id and a when pattern.
+== stderr ==
+== command ==
+repo-graph verify graph.db buildProfile
+== exit ==
+2
+== stdout ==
+Guard rule x has an unknown kind.
+== stderr ==

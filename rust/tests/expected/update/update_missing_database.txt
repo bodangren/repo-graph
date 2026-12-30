@@ -1,0 +1,9 @@
+== command ==
+repo-graph update graph.db --json src/app.ts
+== exit ==
+1
+== stdout ==
+{"error":"Database not found: graph.db"}
+== stderr ==
+== created graph.db ==
+no

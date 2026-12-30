@@ -1,0 +1,7 @@
+== command ==
+repo-graph inspect missing.db
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph inspect <db> <node-id-or-name> [--json]

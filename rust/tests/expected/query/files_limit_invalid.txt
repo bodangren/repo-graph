@@ -1,0 +1,21 @@
+== command ==
+repo-graph files graph.db --limit -1
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --limit requires a whole number of 0 or more
+== command ==
+repo-graph files graph.db -l abc --json
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --limit requires a whole number of 0 or more
+== command ==
+repo-graph files graph.db --limit ''
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: --limit requires a whole number of 0 or more

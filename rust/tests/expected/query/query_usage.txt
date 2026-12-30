@@ -1,0 +1,21 @@
+== command ==
+repo-graph query
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph query <db> <sql>
+== command ==
+repo-graph query missing.db
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph query <db> <sql>
+== command ==
+repo-graph query --json missing.db
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph query <db> <sql>

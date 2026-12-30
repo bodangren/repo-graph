@@ -60,7 +60,7 @@ impl<'a> Declaration<'a> {
 }
 
 /// Pick the overload on the stored line, or the first one.
-fn on_line<'a, T: Copy>(candidates: impl Iterator<Item = (u32, T)>, line: Option<i64>) -> Option<T> {
+fn on_line<T: Copy>(candidates: impl Iterator<Item = (u32, T)>, line: Option<i64>) -> Option<T> {
     let mut first = None;
     for (start, candidate) in candidates {
         if Some(i64::from(start)) == line {

@@ -1,0 +1,7 @@
+== command ==
+repo-graph audit
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph audit <db> [--json] [--docs] [--include-internal]

@@ -1,0 +1,7 @@
+== command ==
+repo-graph verify graph.db buildProfile --new-sig string
+== exit ==
+2
+== stdout ==
+The new signature is not a function signature.
+== stderr ==

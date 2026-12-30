@@ -1,0 +1,18 @@
+== command ==
+repo-graph deps missing.db a
+== exit ==
+1
+== stdout ==
+== stderr ==
+Database not found: missing.db
+== created missing.db ==
+no
+== command ==
+repo-graph deps missing.db a --json
+== exit ==
+1
+== stdout ==
+{"error":"Database not found: missing.db"}
+== stderr ==
+== created missing.db ==
+no

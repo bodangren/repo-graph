@@ -1,0 +1,16 @@
+== command ==
+repo-graph audit graph.db
+== exit ==
+0
+== stdout ==
+Audit complete. No issues found.
+
+contract_orphans: contract layer not initialized: run a full scan before trusting contract orphan reports
+== stderr ==
+== command ==
+repo-graph audit graph.db --json
+== exit ==
+0
+== stdout ==
+{"missingFiles":[],"staleSymbols":[],"orphanEdges":[],"duplicateNodes":[],"unauditedSymbols":[],"contractOrphans":{"matched":0,"unresolved":0,"deadRoutes":[],"unservedFetches":[],"unreadEnvs":[],"unsetEnvs":[],"initialized":false,"diagnostic":"contract layer not initialized: run a full scan before trusting contract orphan reports"},"derivedNodes":{"current":[],"stale":[],"unsupported":[]}}
+== stderr ==

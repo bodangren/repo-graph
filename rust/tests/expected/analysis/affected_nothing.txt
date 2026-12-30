@@ -1,0 +1,11 @@
+== command ==
+repo-graph affected graph.db
+== exit ==
+0
+== stdout ==
+Affected files
+===============
+Changed (0):
+
+(no affected files)
+== stderr ==

@@ -1,0 +1,18 @@
+== command ==
+repo-graph inspect graph.db ProfileService
+== exit ==
+0
+== stdout ==
+class:ProfileService (./src/service.ts:4–14)
+Tags: ["exported"]
+Summary: Summaries of guest profiles.
+Documentation: Summaries of guest profiles.
+
+Outgoing edges (2):
+  contains → function:ProfileService.load
+  contains → function:ProfileService.summary
+
+Incoming edges (1):
+  contains ← file:service.ts
+
+== stderr ==

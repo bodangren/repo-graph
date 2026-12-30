@@ -496,6 +496,21 @@ impl<'c> PackageNames<'c> {
     }
 }
 
+/// The configurations whose directories name the packages in a full scan of `root`, chosen as [`run`] chooses them.
+pub fn package_configs(root: &str) -> Vec<String> {
+    let host = Host::new();
+    let root_config = js::join(root, "tsconfig.json");
+    let has_root = std::fs::metadata(&root_config).is_ok_and(|metadata| metadata.is_file());
+    if has_root && load_project(&host, &root_config).is_ok_and(|project| !project.files.is_empty()) {
+        return vec![root_config];
+    }
+    let configs = discover_configs(root);
+    if !has_root && configs.len() > 1 {
+        return configs;
+    }
+    project_files(&host, root).1
+}
+
 /// Files that a single in-memory Project loads, and the configurations they came from.
 fn project_files(host: &Host, root: &str) -> (Vec<String>, Vec<String>) {
     let configs = discover_configs(root);

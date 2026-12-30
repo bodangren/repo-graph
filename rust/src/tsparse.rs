@@ -153,7 +153,7 @@ const j = <a b={c} {...d}>\u{e9}{/* */}<e.f /></a>, k = /[/]\\//g, l = { m() {},
 import r, { type s as t } from 'u' with { v: 'w' }; label: do { x ||= y } while (z) if (1) {} else try {} catch {} finally {}";
         let check = |text: &str| {
             let allocator = Allocator::default();
-            Tree::new(&parse(&allocator, text, Script { jsx: text.len() % 2 == 0, ..Script::TS }).program);
+            Tree::new(&parse(&allocator, text, Script { jsx: text.len().is_multiple_of(2), ..Script::TS }).program);
         };
         for (index, ch) in text.char_indices() {
             check(&text[..index]);

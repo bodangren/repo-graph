@@ -3,6 +3,10 @@ set -euo pipefail
 
 echo "=== Measure Doctor ==="
 
+# The maintained implementation
+echo "→ Running clippy on the Rust code..."
+cargo clippy --manifest-path rust/Cargo.toml --locked --all-targets -j 2 -- -D warnings
+
 # Run architectural linter
 echo "→ Running ESLint with boundary checks..."
 bun run lint

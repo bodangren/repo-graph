@@ -714,7 +714,7 @@ impl Lookup<'_> {
                     return self.resolve(extensions, &name, &format!("{scope}/")).map(Some);
                 }
                 let is_forbidden = |part: &&str| matches!(*part, ".." | "." | "node_modules");
-                if path::components(target)[1..].iter().skip(1).any(|part| is_forbidden(&part)) || path::components(subpath).iter().any(|part| is_forbidden(&part)) {
+                if path::components(target)[1..].iter().skip(1).any(is_forbidden) || path::components(subpath).iter().any(is_forbidden) {
                     return None;
                 }
                 let resolved = path::combine(scope, target);
@@ -823,7 +823,7 @@ impl Lookup<'_> {
         let root_package = if rest.is_empty() { None } else { self.package(&package_directory) };
         if !rest.is_empty()
             && let Some(own) = &own_package
-            && (self.features & EXPORTS == 0 || !root_package.as_ref().is_some_and(|root| root.exports.is_some()))
+            && (self.features & EXPORTS == 0 || root_package.as_ref().is_none_or(|root| root.exports.is_none()))
         {
             return self.load_file(extensions, &candidate).or_else(|| self.load_directory(extensions, &candidate, Some((&candidate, own))));
         }

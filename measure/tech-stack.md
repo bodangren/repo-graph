@@ -22,6 +22,21 @@ and gets no updates.
 | `oxc` | 0.139 | Parser for valid source files |
 | `rusqlite` | 0.40 | SQLite driver, with the SQLite 3.53.0 of Bun 1.3.14 in `rust/vendor/` |
 
+**Checks:** `cargo test` and `cargo clippy --all-targets -- -D warnings`. `measure/gates.json` runs them together with the
+Bun commands, which stay because the GitHub Action and the documentation tests run on Bun. `measure/doctor.sh` runs
+clippy and ESLint and checks the generated files. The code is not yet in `cargo fmt` form, so no gate checks the format.
+
+### GitHub Action
+
+2026-12-28 (track `graph_quality_20261228`, story S1): the action builds the Rust binary on the runner.
+
+- **Build:** `cargo build --release --locked` from the action's own source, with Rust 1.94.0 from `rustup`. A release
+  binary with a checksum was not chosen, because it needs a public release.
+- **Cache:** the binary is cached under a hash of its build inputs. The base database key holds the same hash.
+- **Entry script:** `entry.ts` stays TypeScript on Bun. It holds the GitHub logic (inputs, base checkout, comment,
+  outputs) and calls the binary as a process, so no part of it depends on which implementation the binary is.
+- **Platform:** Linux. The Rust code uses `std::os::unix`, so it does not build on Windows.
+
 ### Conventions of the deprecated TypeScript implementation
 
 - **Module system:** ES modules (`.ts`)

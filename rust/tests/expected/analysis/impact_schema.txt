@@ -1,0 +1,52 @@
+== command ==
+repo-graph impact graph.db profileSchema
+== exit ==
+0
+== stdout ==
+Impact: schema:profileSchema
+
+Relationships (22):
+  contains → schema.ts  ./src/schema.ts
+  has_field → profileSchema.name  ./src/schema.ts
+  has_field → profileSchema.role  ./src/schema.ts
+  contains → parseTeam  ./src/schema.ts
+  contains → profileSchema  ./src/schema.ts
+  contains → teams  ./src/schema.ts
+  contains → teamSchema  ./src/schema.ts
+  has_field → profileSchema  ./src/schema.ts
+  has_field → profileSchema  ./src/schema.ts
+  imports → route.ts  ./src/app/practice/route.ts
+  calls → teamSchema.parse  
+  contains → POST  ./src/app/practice/route.ts
+  contains → POST /practice  ./src/app/practice/route.ts
+  contains → schema.ts  ./src/schema.ts
+  contains → schema.ts  ./src/schema.ts
+  contains → schema.ts  ./src/schema.ts
+  has_field → teams.ownerId  ./src/schema.ts
+  has_field → teams.title  ./src/schema.ts
+  has_field → teamSchema.lead  ./src/schema.ts
+  has_field → teamSchema.size  ./src/schema.ts
+  imports → schema.ts  ./src/schema.ts
+  param_flow → input  ./src/schema.ts
+
+Routes:
+  file:route.ts  ./src/app/practice/route.ts
+  function:POST  ./src/app/practice/route.ts
+  route:POST /practice  ./src/app/practice/route.ts
+
+Schemas:
+  schema:profileSchema  ./src/schema.ts
+  schema:teamSchema  ./src/schema.ts
+  schema:teams  ./src/schema.ts
+
+Fields:
+  field:profileSchema.name  ./src/schema.ts
+  field:profileSchema.role  ./src/schema.ts
+  field:teamSchema.lead  ./src/schema.ts
+  field:teamSchema.size  ./src/schema.ts
+  field:teams.ownerId  ./src/schema.ts
+  field:teams.title  ./src/schema.ts
+
+Param flow:
+  param:input  ./src/schema.ts:parseTeam → function:parseTeam  ./src/schema.ts
+== stderr ==

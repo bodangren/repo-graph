@@ -1,0 +1,35 @@
+== command ==
+repo-graph verify graph.db buildProfile --new-sig '(first: string) => UserProfile' --changed src/profile.ts src/hooks/useProfile.ts
+== exit ==
+0
+== stdout ==
+Verify: buildProfile  ./src/profile.ts
+Change: breaking — A parameter was removed.
+
+Callers (11):
+  depth 1  useProfile  ./src/hooks/useProfile.ts
+  depth 1  first  ./src/profile.ts
+  depth 1  greetGuest  ./src/profile.ts
+  depth 1  last  ./src/profile.ts
+  depth 2  ProfileCard  ./src/components/ProfileCard.tsx
+  depth 2  name  ./src/hooks/useProfile.ts
+  depth 2  first  ./src/profile.ts
+  depth 2  last  ./src/profile.ts
+  depth 2  ProfileService.summary  ./src/service.ts
+  depth 3  name  ./src/components/ProfileCard.tsx
+  depth 3  ProfileService.load  ./src/service.ts
+
+Uncovered direct callers and implementors (0):
+  (none)
+
+Uncovered transitive callers, possible impact, not in the verdict (4):
+  depth 2  ProfileCard  ./src/components/ProfileCard.tsx
+  depth 2  ProfileService.summary  ./src/service.ts
+  depth 3  name  ./src/components/ProfileCard.tsx
+  depth 3  ProfileService.load  ./src/service.ts
+
+Guards (0):
+  (none)
+
+Verdict: pass
+== stderr ==

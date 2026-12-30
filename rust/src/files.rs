@@ -3,6 +3,16 @@
 use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
 use std::os::unix::fs::MetadataExt;
+use std::path::Path;
+
+/// What a command prints in place of the text of a `.env*` file.
+pub const ENV_TEXT: &str = "(text of a .env file is not shown)";
+
+/// Whether a path, or the file that it links to, is a `.env*` file. No command prints the text of such a file.
+pub fn is_env_file(path: &str) -> bool {
+    let is_named = |path: &Path| path.file_name().is_some_and(|name| name.as_encoded_bytes().to_ascii_lowercase().starts_with(b".env"));
+    is_named(Path::new(path)) || std::fs::canonicalize(path).is_ok_and(|real| is_named(&real))
+}
 
 /// `sha256:<hex>` of a byte string.
 pub fn hash_bytes(bytes: &[u8]) -> String {

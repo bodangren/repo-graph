@@ -1,0 +1,7 @@
+== command ==
+repo-graph impact missing.db
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: repo-graph impact <db> <node-or-file> [--json] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]

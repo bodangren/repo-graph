@@ -1,0 +1,18 @@
+== command ==
+repo-graph files graph.db components
+== exit ==
+0
+== stdout ==
+name            | path                             | functions | classes | interfaces | type_aliases
+----------------+----------------------------------+-----------+---------+------------+-------------
+Avatar.tsx      | ./src/components/Avatar.tsx      | 1         | 0       | 0          | 0           
+ProfileCard.tsx | ./src/components/ProfileCard.tsx | 1         | 0       | 0          | 0           
+== stderr ==
+== command ==
+repo-graph files graph.db zebra
+== exit ==
+0
+== stdout ==
+name | path | functions | classes | interfaces | type_aliases
+-----+------+-----------+---------+------------+-------------
+== stderr ==

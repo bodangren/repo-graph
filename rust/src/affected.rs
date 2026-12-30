@@ -69,6 +69,12 @@ pub struct Options<'a> {
 
 /// Run the `affected` command.
 pub fn run(db: &Connection, files: &[String], stdin: bool, tests_only: bool, filter: Option<&str>, flags: &Flags) -> Result<Output> {
+    // The pattern is compiled only when a file depends on a change, so a bad one is refused here.
+    if let Some(pattern) = filter
+        && let Err(error) = filter_regex(pattern)
+    {
+        return fail(format!("Usage: --filter '{pattern}' is not a valid pattern: {error}"));
+    }
     let text = if stdin { read_stdin()? } else { String::new() };
     let raw: Vec<&str> =
         if stdin { text.split('\n').map(js::trim).filter(|line| !line.is_empty()).collect() } else { files.iter().map(String::as_str).collect() };
@@ -290,7 +296,7 @@ fn filter_regex(pattern: &str) -> Result<Regex> {
     let mut repeats = 0;
     for ch in pattern.chars() {
         match ch {
-            '?' if repeats == 0 => return fail("Invalid regular expression: nothing to repeat"),
+            '?' if repeats == 0 => return fail("a `?` has no character to make optional"),
             '?' => {
                 repeats -= 1;
                 if last.len_utf16() == 1 {
@@ -313,10 +319,13 @@ fn filter_regex(pattern: &str) -> Result<Regex> {
     Regex::new(&source).or_else(|error| fail(error.to_string()))
 }
 
+/// Files with their routes, as `(file path, route)` in discovery order.
+type Routes = Vec<(String, Option<String>)>;
+
 /// Routes of the files that depend on the seeds, from the reach table: `(file path, route)` in discovery order.
 ///
 /// `None` means that a stored pair has no real route, so the edges must answer instead.
-fn stored_routes(db: &Connection, seeds: &[Seed], options: &Options) -> Result<Option<Vec<(String, Option<String>)>>> {
+fn stored_routes(db: &Connection, seeds: &[Seed], options: &Options) -> Result<Option<Routes>> {
     memory::check("affected-depth")?;
     let ids: Vec<String> = seeds.iter().map(|seed| seed.id.clone()).collect();
     let derivations = reach::read(db, Side::Target, &ids, options.depth)?;
@@ -592,7 +601,7 @@ mod tests {
         assert!(matches("/[id].ts", "/[id].ts") && !matches("/[id].ts", "/i.ts"));
         assert!(!matches("/a*", "/a\nb"));
         for pattern in ["?a", "a???", "*??"] {
-            assert_eq!(filter_regex(pattern).unwrap_err().to_string(), "Invalid regular expression: nothing to repeat");
+            assert_eq!(filter_regex(pattern).unwrap_err().to_string(), "a `?` has no character to make optional");
         }
     }
 

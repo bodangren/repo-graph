@@ -1,5 +1,8 @@
 # Incremental updates and large scans
 
+The Rust version of repo-graph is the only maintained version. The TypeScript version for Bun is
+deprecated.
+
 ## Bounded incremental updates
 
 An explicit changed-file update discovers a bounded closure from the existing
@@ -42,6 +45,8 @@ inside a memory-capped wrapper.
 `REPO_GRAPH_UPDATE_MAX_FILES` sets the update closure limit (default `10000`).
 An update above the limit exits with code `4`, leaves the database unchanged;
 run repo-graph scan.
+`REPO_GRAPH_UPDATE_MAX_FILES` takes a positive whole number. `REPO_GRAPH_MAX_RELATIONSHIP_OWNERS` takes a whole number
+of 0 or more. Any other value that is not blank is a usage error with exit code `3`.
 
 `REPO_GRAPH_MAX_RSS_MB` sets the process RSS limit in MiB (default `4096`).
 Set it to `0` or `off` to disable the guard. An empty value uses the default;

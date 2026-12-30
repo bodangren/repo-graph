@@ -1,0 +1,10 @@
+== command ==
+repo-graph query graph.db '-- a comment = kept
+SELECT 1 AS one'
+== exit ==
+0
+== stdout ==
+one
+---
+1  
+== stderr ==

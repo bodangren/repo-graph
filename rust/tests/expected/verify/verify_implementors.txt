@@ -1,0 +1,46 @@
+== command ==
+repo-graph verify graph.db Authenticatable --new-sig 'interface Authenticatable { isAuthenticated(): string }'
+== exit ==
+1
+== stdout ==
+Verify: Authenticatable  ./src/auth.ts
+Change: breaking — Member isAuthenticated was removed or changed.
+
+Callers (2):
+  depth 1  User  ./src/auth.ts
+  depth 1  Guest  ./src/guest.ts
+
+Uncovered direct callers and implementors (1):
+  depth 1  Guest  ./src/guest.ts
+
+Uncovered transitive callers, possible impact, not in the verdict (0):
+  (none)
+
+Guards (0):
+  (none)
+
+Verdict: fail
+== stderr ==
+== command ==
+repo-graph verify graph.db Authenticatable --new-sig 'interface Authenticatable { isAuthenticated(): string }' --changed src/guest.ts
+== exit ==
+0
+== stdout ==
+Verify: Authenticatable  ./src/auth.ts
+Change: breaking — Member isAuthenticated was removed or changed.
+
+Callers (2):
+  depth 1  User  ./src/auth.ts
+  depth 1  Guest  ./src/guest.ts
+
+Uncovered direct callers and implementors (0):
+  (none)
+
+Uncovered transitive callers, possible impact, not in the verdict (0):
+  (none)
+
+Guards (0):
+  (none)
+
+Verdict: pass
+== stderr ==

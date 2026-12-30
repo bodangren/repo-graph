@@ -1,0 +1,38 @@
+== command ==
+repo-graph audit graph.db --docs
+== exit ==
+1
+== stdout ==
+Audit Results
+=============
+
+documentation_issues (20):
+category        | type     | name                   | file_path                                                                                       | message                                               
+----------------+----------+------------------------+-------------------------------------------------------------------------------------------------+-------------------------------------------------------
+missing_jsdoc   | function | POST                   | <ROOT>/src/app/practice/route.ts      | No JSDoc block was persisted for this public API node.
+missing_jsdoc   | function | UsersPage              | <ROOT>/src/app/users/page.tsx         | No JSDoc block was persisted for this public API node.
+missing_jsdoc   | function | Avatar                 | <ROOT>/src/components/Avatar.tsx      | No JSDoc block was persisted for this public API node.
+missing_jsdoc   | function | ProfileCard            | <ROOT>/src/components/ProfileCard.tsx | No JSDoc block was persisted for this public API node.
+missing_jsdoc   | function | useProfile             | <ROOT>/src/hooks/useProfile.ts        | No JSDoc block was persisted for this public API node.
+missing_param   | function | describeProfile        | <ROOT>/src/profile.ts                 | Missing @param profile.                               
+extra_tag       | function | describeProfile        | <ROOT>/src/profile.ts                 | Extra @param person.                                  
+missing_returns | function | describeProfile        | <ROOT>/src/profile.ts                 | Missing @returns for a value-returning function.      
+missing_jsdoc   | function | greetGuest             | <ROOT>/src/profile.ts                 | No JSDoc block was persisted for this public API node.
+missing_param   | function | render                 | <ROOT>/src/render/html.ts             | Missing @param value.                                 
+missing_returns | function | render                 | <ROOT>/src/render/html.ts             | Missing @returns for a value-returning function.      
+missing_param   | function | render                 | <ROOT>/src/render/text.ts             | Missing @param value.                                 
+missing_returns | function | render                 | <ROOT>/src/render/text.ts             | Missing @returns for a value-returning function.      
+missing_jsdoc   | function | parseTeam              | <ROOT>/src/schema.ts                  | No JSDoc block was persisted for this public API node.
+missing_param   | function | ProfileService.load    | <ROOT>/src/service.ts                 | Missing @param names.                                 
+missing_returns | function | ProfileService.load    | <ROOT>/src/service.ts                 | Missing @returns for a value-returning function.      
+missing_param   | function | ProfileService.summary | <ROOT>/src/service.ts                 | Missing @param name.                                  
+missing_returns | function | ProfileService.summary | <ROOT>/src/service.ts                 | Missing @returns for a value-returning function.      
+missing_jsdoc   | function | testCalculateSum       | <ROOT>/src/utils.test.ts              | No JSDoc block was persisted for this public API node.
+missing_jsdoc   | function | testFormatName         | <ROOT>/src/utils.test.ts              | No JSDoc block was persisted for this public API node.
+
+contract_orphans (1):
+kind       | contract_id         | file                                                                                       | line
+-----------+---------------------+--------------------------------------------------------------------------------------------+-----
+dead-route | http:POST /practice | <ROOT>/src/app/practice/route.ts | 5   
+
+== stderr ==

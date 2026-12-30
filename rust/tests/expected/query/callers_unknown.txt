@@ -1,0 +1,14 @@
+== command ==
+repo-graph callers graph.db zebra
+== exit ==
+1
+== stdout ==
+(no matches)
+== stderr ==
+== command ==
+repo-graph callers graph.db zebra --json
+== exit ==
+1
+== stdout ==
+{"results":[]}
+== stderr ==

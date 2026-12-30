@@ -1,0 +1,31 @@
+== command ==
+repo-graph diff graph.db HEAD --depth 3 --scope src/components
+== exit ==
+0
+== stdout ==
+src/extra.ts: added
+src/render/html.ts: removed
+src/render/plain.ts: added (renamed from src/render/text.ts)
+src/render/text.ts: removed
+src/utils.ts: modified
+Ignored: 1
+Unknown: 0
+Totals: nodes added 6, removed 6, changed 1; edges added 5, removed 4
+src/utils.ts: 1 dependents
+source (1):
+  src/components/ProfileCard.tsx
+src/extra.ts: 0 dependents
+src/render/html.ts: 0 dependents
+src/render/plain.ts: 0 dependents
+src/render/text.ts: 0 dependents
+== stderr ==
+Diff stale file src/utils.ts; counts: nodes added 1, removed 0, changed 1; edges added 2, removed 0. The graph may miss other changes. Refresh with repo-graph update 'graph.db' '<ROOT>/src/utils.ts'.
+== command ==
+repo-graph diff graph.db HEAD --depth 11 --json
+== exit ==
+0
+== stdout ==
+{"ref":"HEAD","committed":false,"files":[{"path":"src/extra.ts","gitStatus":"A","status":"added","nodes":{"added":2,"removed":0,"changed":0},"edges":{"added":1,"removed":0}},{"path":"src/render/html.ts","gitStatus":"D","status":"removed","nodes":{"added":0,"removed":3,"changed":0},"edges":{"added":0,"removed":2}},{"path":"src/render/plain.ts","gitStatus":"A","renamedFrom":"src/render/text.ts","status":"added","nodes":{"added":3,"removed":0,"changed":0},"edges":{"added":2,"removed":0}},{"path":"src/render/text.ts","gitStatus":"D","status":"removed","nodes":{"added":0,"removed":3,"changed":0},"edges":{"added":0,"removed":2}},{"path":"src/utils.ts","gitStatus":"M","status":"modified","nodes":{"added":1,"removed":0,"changed":1},"edges":{"added":2,"removed":0}}],"unknown":0,"ignored":1,"totals":{"nodes":{"added":6,"removed":6,"changed":1},"edges":{"added":5,"removed":4}},"blastRadius":[{"file":"src/utils.ts","dependentCount":7,"dependents":[{"path":"src/app/users/page.tsx","group":"source"},{"path":"src/auth.ts","group":"source"},{"path":"src/components/ProfileCard.tsx","group":"source"},{"path":"src/hooks/useProfile.ts","group":"source"},{"path":"src/profile.ts","group":"source"},{"path":"src/service.ts","group":"source"},{"path":"src/utils.test.ts","group":"test"}]},{"file":"src/extra.ts","dependentCount":0,"dependents":[]},{"file":"src/render/html.ts","dependentCount":0,"dependents":[]},{"file":"src/render/plain.ts","dependentCount":0,"dependents":[]},{"file":"src/render/text.ts","dependentCount":0,"dependents":[]}],"depth":10,"warnings":["Diff depth exceeds 10; clamped to 10.","Diff stale file src/utils.ts; counts: nodes added 1, removed 0, changed 1; edges added 2, removed 0. The graph may miss other changes. Refresh with repo-graph update 'graph.db' '<ROOT>/src/utils.ts'."]}
+== stderr ==
+Diff depth exceeds 10; clamped to 10.
+Diff stale file src/utils.ts; counts: nodes added 1, removed 0, changed 1; edges added 2, removed 0. The graph may miss other changes. Refresh with repo-graph update 'graph.db' '<ROOT>/src/utils.ts'.

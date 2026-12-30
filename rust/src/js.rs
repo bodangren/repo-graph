@@ -684,6 +684,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::excessive_precision, reason = "the exact halves show that the last digit rounds to even")]
     fn numbers_match_javascript() {
         assert_eq!(number_to_string(1.0), "1");
         assert_eq!(number_to_string(0.5), "0.5");

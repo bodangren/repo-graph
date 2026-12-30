@@ -1,0 +1,18 @@
+== command ==
+repo-graph path missing.db a b
+== exit ==
+1
+== stdout ==
+== stderr ==
+Database not found: missing.db
+== created missing.db ==
+no
+== command ==
+repo-graph path missing.db a b --json
+== exit ==
+1
+== stdout ==
+{"error":"Database not found: missing.db"}
+== stderr ==
+== created missing.db ==
+no

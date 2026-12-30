@@ -1,0 +1,14 @@
+== command ==
+repo-graph deps graph.db zebra
+== exit ==
+1
+== stdout ==
+(no matches)
+== stderr ==
+== command ==
+repo-graph deps graph.db zebra --json
+== exit ==
+1
+== stdout ==
+{"results":[]}
+== stderr ==

@@ -1,0 +1,42 @@
+== command ==
+repo-graph callers graph.db formatName --limit=1
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: callers does not take --limit=value; see repo-graph help callers
+== command ==
+repo-graph files graph.db --limit=1
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: files does not take --limit=value; see repo-graph help files
+== command ==
+repo-graph stats graph.db --from-package=app
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: stats does not take --from-package=value; see repo-graph help stats
+== command ==
+repo-graph path graph.db formatName buildProfile --depth=1
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: path does not take --depth=value; see repo-graph help path
+== command ==
+repo-graph inspect graph.db formatName --type=function
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: inspect does not take --type=value; see repo-graph help inspect
+== command ==
+repo-graph query --json=1 graph.db 'SELECT 1'
+== exit ==
+3
+== stdout ==
+== stderr ==
+Usage: query does not take --json=value; see repo-graph help query

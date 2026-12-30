@@ -1,0 +1,9 @@
+== command ==
+repo-graph callers graph.db ProfileService.summary
+== exit ==
+0
+== stdout ==
+type     | name                | file_path        | edge_type
+---------+---------------------+------------------+----------
+function | ProfileService.load | ./src/service.ts | calls    
+== stderr ==

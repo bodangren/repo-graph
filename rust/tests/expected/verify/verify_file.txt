@@ -1,0 +1,22 @@
+== command ==
+repo-graph verify graph.db render --file src/render/html.ts
+== exit ==
+0
+== stdout ==
+Verify: render  ./src/render/html.ts
+Change: none
+
+Callers (1):
+  depth 1  value  ./src/render/html.ts
+
+Uncovered direct callers and implementors (0):
+  (none)
+
+Uncovered transitive callers, possible impact, not in the verdict (0):
+  (none)
+
+Guards (0):
+  (none)
+
+Verdict: pass
+== stderr ==

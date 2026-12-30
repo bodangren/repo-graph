@@ -1,5 +1,8 @@
 # Knowledge Graph Query Layer
 
+**Versions (2026-12-28):** the Rust version in `rust/` is the only maintained version. The TypeScript version for Bun in
+`graphing-tools/` is deprecated. Parts of this page that name Bun or ts-morph describe the old version.
+
 ## Problem
 
 AI agents working on large TypeScript codebases — legacy monorepos, enterprise applications, long-lived projects — have no persistent map of the code. Every task starts from zero context. Agents resort to `grep` for discovery, which is:

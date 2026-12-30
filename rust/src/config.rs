@@ -40,6 +40,10 @@ pub fn load(project_dir: &str, config_path: Option<&str>) -> Result<Option<Confi
     if !files::exists(&path) {
         return Ok(None);
     }
+    // The errors and warnings of a configuration quote its text.
+    if files::is_env_file(&path) {
+        return fail(format!("Config file {path} cannot be a .env file"));
+    }
     let Ok(bytes) = std::fs::read(&path) else { return Ok(None) };
     let raw = String::from_utf8_lossy(&bytes);
     let parsed: Value = match js::parse_json(&raw) {

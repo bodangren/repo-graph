@@ -1,0 +1,161 @@
+== command ==
+repo-graph benchmark --files 10 --output report.json
+== exit ==
+1
+== stdout ==
+== stderr ==
+scan.durationMs exceeded
+deps.p50 exceeded
+deps.p95 exceeded
+deps.p99 exceeded
+callers.p50 exceeded
+callers.p95 exceeded
+callers.p99 exceeded
+path.p50 exceeded
+path.p95 exceeded
+path.p99 exceeded
+stats.durationMs exceeded
+== file report.json ==
+{
+  "metrics": {
+    "scan": {
+      "durationMs": <METRIC>
+    },
+    "deps": {
+      "p50": <METRIC>,
+      "p95": <METRIC>,
+      "p99": <METRIC>,
+      "samples": 100
+    },
+    "callers": {
+      "p50": <METRIC>,
+      "p95": <METRIC>,
+      "p99": <METRIC>,
+      "samples": 100
+    },
+    "path": {
+      "p50": <METRIC>,
+      "p95": <METRIC>,
+      "p99": <METRIC>,
+      "samples": 20
+    },
+    "stats": {
+      "durationMs": <METRIC>
+    }
+  },
+  "seed": 20260528,
+  "fileCount": 10,
+  "host": "<METRIC>",
+  "bunVersion": "none (repo-graph 0.1.0, Rust)",
+  "date": "<METRIC>",
+  "baseline": {
+    "state": "exceeded",
+    "path": "<ROOT>/benchmark/baseline.json",
+    "tolerance": 2,
+    "comparisons": [
+      {
+        "metric": "scan.durationMs",
+        "value": <METRIC>,
+        "baseline": 1e-7,
+        "ratio": <METRIC>,
+        "status": "exceeded"
+      },
+      {
+        "metric": "deps.p50",
+        "value": <METRIC>,
+        "baseline": 1e-7,
+        "ratio": <METRIC>,
+        "status": "exceeded"
+      },
+      {
+        "metric": "deps.p95",
+        "value": <METRIC>,
+        "baseline": 1e-7,
+        "ratio": <METRIC>,
+        "status": "exceeded"
+      },
+      {
+        "metric": "deps.p99",
+        "value": <METRIC>,
+        "baseline": 1e-7,
+        "ratio": <METRIC>,
+        "status": "exceeded"
+      },
+      {
+        "metric": "callers.p50",
+        "value": <METRIC>,
+        "baseline": 1e-7,
+        "ratio": <METRIC>,
+        "status": "exceeded"
+      },
+      {
+        "metric": "callers.p95",
+        "value": <METRIC>,
+        "baseline": 1e-7,
+        "ratio": <METRIC>,
+        "status": "exceeded"
+      },
+      {
+        "metric": "callers.p99",
+        "value": <METRIC>,
+        "baseline": 1e-7,
+        "ratio": <METRIC>,
+        "status": "exceeded"
+      },
+      {
+        "metric": "path.p50",
+        "value": <METRIC>,
+        "baseline": 1e-7,
+        "ratio": <METRIC>,
+        "status": "exceeded"
+      },
+      {
+        "metric": "path.p95",
+        "value": <METRIC>,
+        "baseline": 1e-7,
+        "ratio": <METRIC>,
+        "status": "exceeded"
+      },
+      {
+        "metric": "path.p99",
+        "value": <METRIC>,
+        "baseline": 1e-7,
+        "ratio": <METRIC>,
+        "status": "exceeded"
+      },
+      {
+        "metric": "stats.durationMs",
+        "value": <METRIC>,
+        "baseline": 1e-7,
+        "ratio": <METRIC>,
+        "status": "exceeded"
+      }
+    ]
+  },
+  "startupExcludedMs": <METRIC>,
+  "totalDurationMs": <METRIC>,
+  "indexes": {
+    "missing": [],
+    "present": [
+      "idx_edges_source",
+      "idx_edges_source_target",
+      "idx_edges_source_type",
+      "idx_edges_target",
+      "idx_edges_target_type",
+      "idx_edges_type",
+      "idx_files_modified_at",
+      "idx_files_path",
+      "idx_nodes_file_path",
+      "idx_nodes_layer_id",
+      "idx_nodes_name",
+      "idx_nodes_type",
+      "idx_reach_source_depth",
+      "idx_reach_target_depth"
+    ]
+  },
+  "sizeReceipt": {
+    "beforeBytes": <METRIC>,
+    "afterBytes": <METRIC>,
+    "ratio": <METRIC>
+  }
+}

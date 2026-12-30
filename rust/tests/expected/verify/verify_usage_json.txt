@@ -1,0 +1,7 @@
+== command ==
+repo-graph verify a.db --json
+== exit ==
+2
+== stdout ==
+{"error":"Usage error: a database and a symbol are required. Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]"}
+== stderr ==

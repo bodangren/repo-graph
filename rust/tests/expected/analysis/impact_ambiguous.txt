@@ -1,0 +1,19 @@
+== command ==
+repo-graph impact graph.db render
+== exit ==
+2
+== stdout ==
+== stderr ==
+Ambiguous name — multiple nodes match:
+  function:render  <ROOT>/src/render/html.ts
+  function:render  <ROOT>/src/render/text.ts
+== command ==
+repo-graph impact graph.db render --json
+== exit ==
+2
+== stdout ==
+{"root":"render","ambiguous":true}
+== stderr ==
+Ambiguous name — multiple nodes match:
+  function:render  <ROOT>/src/render/html.ts
+  function:render  <ROOT>/src/render/text.ts

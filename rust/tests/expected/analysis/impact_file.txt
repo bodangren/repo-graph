@@ -1,0 +1,73 @@
+== command ==
+repo-graph impact graph.db src/utils.ts
+== exit ==
+0
+== stdout ==
+Impact: ./src/utils.ts
+
+Relationships (50):
+  calls → buildProfile  ./src/profile.ts
+  calls → testCalculateSum  ./src/utils.test.ts
+  calls → testFormatName  ./src/utils.test.ts
+  contains → calculateSum  ./src/utils.ts
+  contains → utils.ts  ./src/utils.ts
+  contains → formatName  ./src/utils.ts
+  contains → utils.ts  ./src/utils.ts
+  imports → auth.ts  ./src/auth.ts
+  imports → profile.ts  ./src/profile.ts
+  imports → utils.test.ts  ./src/utils.test.ts
+  param_flow → a  ./src/utils.ts
+  param_flow → b  ./src/utils.ts
+  param_flow → first  ./src/utils.ts
+  param_flow → last  ./src/utils.ts
+  calls → useProfile  ./src/hooks/useProfile.ts
+  calls → formatName  ./src/utils.ts
+  calls → greetGuest  ./src/profile.ts
+  calls → calculateSum  ./src/utils.ts
+  calls → formatName  ./src/utils.ts
+  contains → Admin  ./src/auth.ts
+  contains → User  ./src/auth.ts
+  contains → Authenticatable  ./src/auth.ts
+  contains → buildProfile  ./src/profile.ts
+  contains → profile.ts  ./src/profile.ts
+  contains → describeProfile  ./src/profile.ts
+  contains → greetGuest  ./src/profile.ts
+  contains → unusedHelper  ./src/profile.ts
+  contains → testCalculateSum  ./src/utils.test.ts
+  contains → utils.test.ts  ./src/utils.test.ts
+  contains → testFormatName  ./src/utils.test.ts
+  contains → utils.test.ts  ./src/utils.test.ts
+  imports → utils.ts  ./src/utils.ts
+  imports → useProfile.ts  ./src/hooks/useProfile.ts
+  imports → types.ts  ./src/types.ts
+  imports → utils.ts  ./src/utils.ts
+  imports → service.ts  ./src/service.ts
+  imports → utils.ts  ./src/utils.ts
+  param_flow → first  ./src/profile.ts
+  param_flow → last  ./src/profile.ts
+  param_flow → calculateSum  ./src/utils.ts
+  param_flow → calculateSum  ./src/utils.ts
+  param_flow → formatName  ./src/utils.ts
+  param_flow → formatName  ./src/utils.ts
+  contains → Admin.constructor  ./src/auth.ts
+  contains → Admin.isAuthenticated  ./src/auth.ts
+  contains → User.constructor  ./src/auth.ts
+  contains → User.isAuthenticated  ./src/auth.ts
+  contains → auth.ts  ./src/auth.ts
+  contains → auth.ts  ./src/auth.ts
+  contains → auth.ts  ./src/auth.ts
+
+Hooks:
+  function:useProfile  ./src/hooks/useProfile.ts
+
+Param flow:
+  param:first  ./src/profile.ts:buildProfile → function:buildProfile  ./src/profile.ts
+  param:last  ./src/profile.ts:buildProfile → function:buildProfile  ./src/profile.ts
+  param:a  ./src/utils.ts:calculateSum → function:calculateSum  ./src/utils.ts
+  param:b  ./src/utils.ts:calculateSum → function:calculateSum  ./src/utils.ts
+  param:first  ./src/utils.ts:formatName → function:formatName  ./src/utils.ts
+  param:last  ./src/utils.ts:formatName → function:formatName  ./src/utils.ts
+
+Affected tests:
+  ./src/utils.test.ts
+== stderr ==

@@ -1155,8 +1155,6 @@ impl<'a> Parser<'a> {
             if !parser.optional_doc(Token::At) {
                 return None;
             }
-            let saved = parser.state;
-            parser.state = saved;
             let tag = parser.parse_tag(margin)?;
             (tag.name == "return" || tag.name == "returns").then_some(())
         });

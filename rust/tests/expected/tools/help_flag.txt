@@ -13,7 +13,7 @@ Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>
   --depth N            Caller depth, 1 to 3 uses the reach table. Default: 3.
   Change classes: additive, breaking, none. Verdicts: pass, fail, unknown.
   Exit codes: 0 pass; 1 fail verdict (an uncovered direct caller or implementor, or a failed guard), or a missing database with a JSON error object;
-  2 no verdict could be established (usage error, unknown symbol, ambiguity, unknown baseline, stale file, or type consumers not in the graph).
+  2 no verdict could be established (usage error, unknown symbol, ambiguity, unknown baseline, stale file, or type consumers that can be missing from the graph).
   Only exit 0 allows the commit. Exit 2 is never a pass.
 == stderr ==
 == command ==
@@ -44,7 +44,7 @@ Commands:
   query    [--json] <db> <sql>          Run a SQL query
   search   <db> <keyword>               Search nodes by keyword
   deps     <db> <node> [--downstream]   Find dependents/dependencies
-  callers  <db> <function>              Find function callers
+  callers  <db> <name>                  Find callers and type users
   path     <db> <from> <to>             Trace dependency path
   stats    <db>                         Print codebase dashboard
   files    <db> [pattern]               List files with counts

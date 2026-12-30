@@ -231,9 +231,6 @@ fn orphan_edges(db: &Connection) -> Result<Vec<OrphanEdge>> {
         if edge.missing_side != "target" {
             return true;
         }
-        if edge.target.contains(":*:") || edge.target.starts_with("unresolved-call:") {
-            return false;
-        }
         if edge.kind == "imports" {
             return recorded("actionability") != Some("non-actionable");
         }

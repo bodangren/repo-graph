@@ -4,20 +4,27 @@
 //! configuration is scanned, the import closure grows the queue while the files
 //! are extracted.
 
+use crate::closure;
 use crate::config;
 use crate::contracts;
-use crate::extract::{self, FileGraph, Modules, Options};
+use crate::extract::{self, Call, FileGraph, Modules, Options, Use};
+use crate::files;
 use crate::include;
+use crate::incremental;
 use crate::js;
+use crate::link::{self, Function, Linker, Target, TypeTarget};
 use crate::memory;
-use crate::model::{Edge, Error, Node, Result, Snapshot, fail};
+use crate::meta;
+use crate::model::{Edge, Error, Node, Result, Snapshot, Texts, Unresolved, fail};
 use crate::persist::{self, ScannedFile};
 use crate::tsconfig::{self, CompilerOptions};
 use crate::tsresolve::{Host, Resolver};
 use oxc_allocator::Allocator;
+use rusqlite::Connection;
 use rustc_hash::{FxHashMap, FxHashSet};
+use serde_json::{Value, json};
 use std::borrow::Cow;
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Instant;
@@ -122,11 +129,20 @@ impl Drop for AbortOnPanic {
     }
 }
 
+/// The files that the extraction of one file adds to the queue.
+type Follow<'f> = dyn Fn(usize, &mut FileGraph) -> Vec<Job> + Sync + 'f;
+
+/// A full scan adds the import closure that the file gives.
+fn follow_closure(group: usize, graph: &mut FileGraph) -> Vec<Job> {
+    graph.closure.iter().map(|path| Job { path: path.as_str().into(), group }).collect()
+}
+
 /// Extract every queued file; `Err` names the options group that failed.
 fn extract_all(
     groups: &[Options],
     jobs: Vec<Job>,
     package_of: &(dyn Fn(&str) -> Arc<str> + Sync),
+    follow: &Follow,
 ) -> Result<Vec<(usize, FileGraph)>, (usize, Error)> {
     let first_group = jobs.first().map_or(0, |job| job.group);
     memory::check("scan-batch").map_err(|error| (first_group, error))?;
@@ -165,10 +181,9 @@ fn extract_all(
             state.active -= 1;
             match result {
                 Ok(mut graph) => {
-                    for path in std::mem::take(&mut graph.closure) {
-                        let path: Arc<str> = path.into();
-                        if state.seen.insert(path.clone()) {
-                            state.jobs.push_back(Job { path, group: job.group });
+                    for next in follow(job.group, &mut graph) {
+                        if state.seen.insert(next.path.clone()) {
+                            state.jobs.push_back(next);
                         }
                     }
                     done.push((job.group, graph));
@@ -224,16 +239,43 @@ enum EdgeOrder {
     Locale,
 }
 
-/// Merge per-file graphs, resolve calls, and add placeholder nodes.
-fn assemble(graphs: &mut [FileGraph], root: &str, order: EdgeOrder, observe: &mut dyn FnMut(&str, u64)) -> Snapshot {
+/// Takes the unresolved rows of one file at a time, so that the rows of all files need not be in memory.
+type Sink<'s> = dyn FnMut(&mut Vec<Unresolved>) -> Result<()> + 's;
+
+/// [`assemble`] with the unresolved rows kept in the snapshot.
+fn assemble_kept(graphs: &mut [FileGraph], root: &str, order: EdgeOrder, has_files: bool) -> Result<Snapshot> {
+    let mut kept = Vec::new();
+    let mut keep = |rows: &mut Vec<Unresolved>| {
+        kept.append(rows);
+        Ok(())
+    };
+    let mut snapshot = assemble(graphs, root, order, has_files, &mut keep, &mut |_, _| {})?;
+    snapshot.unresolved = kept;
+    Ok(snapshot)
+}
+
+/// Merge per-file graphs and resolve every name that they use.
+///
+/// `has_files` tells whether the full scan of this root reads any file, not only the files in `graphs`.
+fn assemble(
+    graphs: &mut [FileGraph],
+    root: &str,
+    order: EdgeOrder,
+    has_files: bool,
+    rows: &mut Sink,
+    observe: &mut dyn FnMut(&str, u64),
+) -> Result<Snapshot> {
     let started = Instant::now();
-    let calls = resolve_calls(graphs);
-    observe("call_resolution", elapsed_ms(started));
-    let started = Instant::now();
-    let (env_nodes, env_edges) = if graphs.is_empty() && order == EdgeOrder::Binary { Default::default() } else { contracts::env_file_contracts(root) };
-    let mut nodes: Vec<Node> = Vec::with_capacity(graphs.iter().map(|graph| graph.nodes.len()).sum::<usize>() + calls.0.len());
-    let mut edges: Vec<Edge> = Vec::with_capacity(graphs.iter().map(|graph| graph.edges.len()).sum::<usize>() + calls.1.len());
+    let (env_nodes, env_edges) = if !has_files && order == EdgeOrder::Binary { Default::default() } else { contracts::env_file_contracts(root) };
+    // Each call, reference, or type use gives at most one edge and one node. The rows are sized once, so no copy of them
+    // exists at the peak.
+    let calls: usize = graphs.iter().map(|graph| graph.calls.len() + graph.references.len() + graph.type_uses.len()).sum();
+    let mut nodes: Vec<Node> = Vec::with_capacity(graphs.iter().map(|graph| graph.nodes.len()).sum::<usize>() + env_nodes.len() + calls);
+    let mut edges: Vec<Edge> = Vec::with_capacity(graphs.iter().map(|graph| graph.edges.len()).sum::<usize>() + env_edges.len() + calls);
     let mut unresolved = Vec::new();
+    let mut interfaces = Vec::with_capacity(graphs.len());
+    let mut uses = Vec::new();
+    let mut closures = Vec::new();
     // Plain project files win over a scanned file of the same path.
     let env_files: FxHashSet<Arc<str>> = env_nodes.iter().filter(|node| node.kind == "file").map(|node| node.id.clone()).collect();
     let mut contract_ids: FxHashSet<Arc<str>> = FxHashSet::default();
@@ -242,15 +284,24 @@ fn assemble(graphs: &mut [FileGraph], root: &str, order: EdgeOrder, observe: &mu
             nodes.push(node);
         }
     };
-    for graph in graphs.iter_mut() {
-        // Calls are resolved, so the lookup tables of the file can go before the sorts below.
-        let mut graph = std::mem::take(graph);
-        for node in std::mem::take(&mut graph.nodes) {
+    let mut texts = Texts::default();
+    for (file, graph) in graphs.iter_mut().enumerate() {
+        release_between(file);
+        interfaces.push((graph.path.clone(), link::interface(graph, root)));
+        if !graph.closure.is_empty() {
+            closures.push((graph.path.clone(), std::mem::take(&mut graph.closure)));
+        }
+        uses.extend(graph.uses.take().map(|found| (graph.path.clone(), found.serialize(root))));
+        for mut node in std::mem::take(&mut graph.nodes) {
             if !env_files.contains(&node.id) {
+                texts.node(&mut node);
                 add(node, &mut nodes);
             }
         }
-        edges.append(&mut graph.edges);
+        edges.extend(std::mem::take(&mut graph.edges).into_iter().map(|mut edge| {
+            texts.edge(&mut edge);
+            edge
+        }));
         if graph.unresolved_fetches > 0 {
             unresolved.push((graph.path.to_string(), graph.unresolved_fetches));
         }
@@ -268,15 +319,22 @@ fn assemble(graphs: &mut [FileGraph], root: &str, order: EdgeOrder, observe: &mu
         add(node, &mut nodes);
     }
     edges.extend(env_edges);
-    nodes.extend(calls.0);
-    edges.extend(calls.1);
+    let merged = started.elapsed();
+    // The merged file rows are freed, and call resolution is the peak of a scan.
+    crate::memory::release_freed();
+    let started = Instant::now();
+    resolve_names(graphs, &mut nodes, &mut edges, &mut texts, rows)?;
+    drop(texts);
+    // Calls are resolved, so the lookup tables of the files can go before the sorts below.
+    graphs.iter_mut().for_each(|graph| *graph = FileGraph::default());
+    observe("call_resolution", elapsed_ms(started));
+    let started = Instant::now() - merged;
     let edges = sort_edges(edges, order);
-    add_placeholders(&mut nodes, &edges);
     nodes.sort_unstable_by(|left, right| {
         left.file_path.is_empty().cmp(&right.file_path.is_empty()).then_with(|| js::locale_compare(&left.id, &right.id)).then_with(|| left.id.cmp(&right.id))
     });
     observe("deduplication", elapsed_ms(started));
-    Snapshot { nodes, edges, contract_unresolved: unresolved }
+    Ok(Snapshot { nodes, edges, unresolved: Vec::new(), contract_unresolved: unresolved, interfaces, uses, closures, configured: config::Generator::default() })
 }
 
 fn edge_key(edge: &Edge) -> (&str, &str, &str, &str) {
@@ -306,110 +364,187 @@ fn sort_edges(mut edges: Vec<Edge>, order: EdgeOrder) -> Vec<Edge> {
     kept.into_iter().filter_map(|index| edges[index as usize].take()).collect()
 }
 
-/// Add a node for every edge target that names a symbol without a file.
-fn add_placeholders(nodes: &mut Vec<Node>, edges: &[Edge]) {
-    let mut known: FxHashSet<&Arc<str>> = FxHashSet::default();
-    let mut added = Vec::new();
-    for edge in edges.iter().filter(|edge| edge.target.contains(":*:")) {
-        if !known.insert(&edge.target) {
-            continue;
-        }
-        let mut parts = edge.target.splitn(3, ':');
-        let kind = parts.next().unwrap_or_default().to_string();
-        added.push(Node {
-            id: edge.target.clone(),
-            kind: Cow::Owned(kind),
-            name: parts.nth(1).unwrap_or_default().to_string(),
-            tags: Some("[\"unresolved\"]".into()),
-            ..Node::default()
-        });
+/// The id of the node of a function of a package; the node is added on first use.
+fn external_node(function: Function, known: &mut FxHashSet<Arc<str>>, nodes: &mut Vec<Node>, texts: &mut Texts) -> Arc<str> {
+    let id = format!("external:{}:{}", function.module, function.export);
+    if let Some(id) = known.get(id.as_str()) {
+        return id.clone();
     }
-    nodes.extend(added);
+    let id: Arc<str> = id.into();
+    let name = if function.export == "default" { function.module } else { texts.get(&function.export) };
+    let tags = Some(texts.get("[\"external\"]"));
+    nodes.push(Node { id: id.clone(), kind: Cow::Borrowed("external"), name, tags, ..Node::default() });
+    known.insert(id.clone());
+    id
 }
 
-/// Resolve every call site against the symbols and imports of all files.
-fn resolve_calls(graphs: &mut [FileGraph]) -> (Vec<Node>, Vec<Edge>) {
-    let mut nodes = Vec::new();
-    let mut edges = Vec::new();
-    let mut calls: Vec<Vec<extract::Call>> = graphs.iter_mut().map(|graph| std::mem::take(&mut graph.calls)).collect();
-    let by_path: FxHashMap<&str, usize> = graphs.iter().enumerate().map(|(index, graph)| (&*graph.path, index)).collect();
-    let lookup = |path: &str, name: &str| by_path.get(path).and_then(|index| graphs[*index].lookups.get(name));
-    for (graph, calls) in graphs.iter().zip(&mut calls) {
-        calls.sort_by(|left, right| {
-            left.start.cmp(&right.start).then_with(|| js::locale_compare(&graph.owners[left.owner as usize].id, &graph.owners[right.owner as usize].id))
-        });
-        let mut last_unresolved = None;
-        for call in calls.drain(..) {
-            let owner = &graph.owners[call.owner as usize];
-            let target = call_target(graph, &call.expression, &owner.name, &lookup);
-            let mut metadata = String::with_capacity(call.expression.len() + 48);
-            metadata.push_str("{\"resolution\":\"");
-            metadata.push_str(if target.is_some() { "resolved" } else { "unresolved" });
-            metadata.push_str("\",\"expression\":");
-            js::push_json_string(&mut metadata, &call.expression);
-            metadata.push('}');
-            let target = target.cloned().unwrap_or_else(|| {
-                let id: Arc<str> = format!("unresolved-call:{}:{}", graph.path, call.start).into();
-                if last_unresolved != Some(call.start) {
-                    last_unresolved = Some(call.start);
-                    nodes.push(Node {
-                        id: id.clone(),
-                        kind: Cow::Borrowed("function"),
-                        name: call.expression.to_string(),
-                        line_start: Some(call.line_start),
-                        line_end: Some(call.line_end),
-                        tags: Some("[\"unresolved\",\"dynamic\"]".into()),
-                        ..Node::default()
-                    });
+/// Metadata of a `calls` edge. `fields` are the members of the literal values of the call.
+fn call_metadata(metadata: &mut String, resolution: &str, expression: &str, rule: Option<(&str, bool)>, fields: Option<&str>) {
+    metadata.clear();
+    metadata.push_str("{\"resolution\":\"");
+    metadata.push_str(resolution);
+    metadata.push_str("\",\"expression\":");
+    js::push_json_string(metadata, expression);
+    if let Some((rule, mapped)) = rule {
+        metadata.push_str(",\"rule\":\"");
+        metadata.push_str(rule);
+        metadata.push('"');
+        if mapped {
+            metadata.push_str(",\"mapped_source\":true");
+        }
+    }
+    if let Some(fields) = fields {
+        metadata.push(',');
+        metadata.push_str(fields);
+    }
+    metadata.push('}');
+}
+
+/// Metadata of a type edge that a rule gave.
+fn rule_metadata<'m>(metadata: &'m mut String, (rule, mapped): (&str, bool)) -> &'m str {
+    metadata.clear();
+    metadata.push_str("{\"rule\":\"");
+    metadata.push_str(rule);
+    metadata.push('"');
+    if mapped {
+        metadata.push_str(",\"mapped_source\":true");
+    }
+    metadata.push('}');
+    metadata
+}
+
+/// Files between two releases of freed memory. The extraction threads allocated what a loop over the files frees, so
+/// the thread of the loop does not use that memory again.
+const FILES_PER_RELEASE: usize = 256;
+
+fn release_between(file: usize) {
+    if file % FILES_PER_RELEASE == FILES_PER_RELEASE - 1 {
+        memory::release_freed();
+    }
+}
+
+/// The order of unresolved rows. Rows with the same first four values are one row, and the first one has the line.
+fn row_key(row: &Unresolved) -> (&str, &str, &str, Option<&str>) {
+    (&row.source, &row.kind, &row.expression, row.metadata.as_deref())
+}
+
+/// Resolve every call and reference against the symbols, imports, and exports of all files. A target is a declaration
+/// of the repository or a function of a package; a name without one gives an unresolved row.
+fn resolve_names(
+    graphs: &mut [FileGraph],
+    nodes: &mut Vec<Node>,
+    edges: &mut Vec<Edge>,
+    texts: &mut Texts,
+    rows: &mut Sink,
+) -> Result<()> {
+    let found: Vec<_> = graphs
+        .iter_mut()
+        .map(|graph| {
+            let calls = (std::mem::take(&mut graph.calls), std::mem::take(&mut graph.call_text));
+            (calls, std::mem::take(&mut graph.references), std::mem::take(&mut graph.type_uses))
+        })
+        .collect();
+    let linker = Linker::new(graphs);
+    let mut externals = FxHashSet::default();
+    let mut metadata = String::new();
+    let mut types: Vec<Edge> = Vec::new();
+    for (file, (graph, ((mut calls, call_text), references, type_uses))) in graphs.iter().zip(found).enumerate() {
+        let mut unresolved = Vec::new();
+        // The source of a call, and the name that `this` can refer to.
+        let owner_of = |call: &Call| graph.owners.get(call.owner as usize).map_or((&graph.file_id, ""), |owner| (&owner.id, &*owner.name));
+        calls.sort_by(|left, right| left.start.cmp(&right.start).then_with(|| js::locale_compare(owner_of(left).0, owner_of(right).0)));
+        for call in calls {
+            let (source, name) = owner_of(&call);
+            let expression = &call_text[call.expression.start as usize..call.expression.end as usize];
+            let target = linker.target(file, expression, name, &call.root);
+            // A name that is passed on counts only as a function or a class of the repository. `new` also counts as a
+            // class of a package. Neither gives a row for a name that is not known.
+            let is_counted = match &target {
+                Target::Repository(answer) => {
+                    let is_declaration = answer.target.starts_with("function:") || answer.target.starts_with("class:");
+                    call.used_as == Use::Call || (is_declaration && answer.target != source)
                 }
-                id
-            });
-            edges.push(extract::edge(&owner.id, target, "calls", Some(metadata)));
+                Target::External(_) => call.used_as != Use::Value,
+                Target::Unknown => call.used_as == Use::Call,
+            };
+            if !is_counted {
+                continue;
+            }
+            let target = match target {
+                Target::Repository(answer) => {
+                    call_metadata(&mut metadata, "resolved", expression, answer.rule, None);
+                    answer.target.clone()
+                }
+                Target::External(function) => {
+                    call_metadata(&mut metadata, "external", expression, None, None);
+                    external_node(function, &mut externals, nodes, texts)
+                }
+                Target::Unknown => {
+                    let (expression, line) = (expression.into(), Some(call.line_start));
+                    unresolved.push(Unresolved { source: source.clone(), kind: Cow::Borrowed("calls"), expression, line, metadata: None });
+                    continue;
+                }
+            };
+            let (kind, metadata) = match call.used_as {
+                Use::Value => ("references", None),
+                Use::Call | Use::New => ("calls", Some(texts.get(&metadata))),
+            };
+            edges.push(Edge { source: source.clone(), target, kind: Cow::Borrowed(kind), metadata });
         }
+        for reference in references {
+            let braced = |fields: &String| Arc::<str>::from(format!("{{{fields}}}"));
+            let (target, metadata) = match linker.target(file, &reference.expression, "", &reference.root) {
+                Target::Repository(answer) => (answer.target.clone(), reference.fields.as_ref().map(braced)),
+                Target::External(function) => {
+                    // Only a `calls` edge says how its target was found.
+                    let found = (reference.kind == "calls").then(|| {
+                        call_metadata(&mut metadata, "external", &reference.expression, None, reference.fields.as_deref());
+                        texts.get(&metadata)
+                    });
+                    (external_node(function, &mut externals, nodes, texts), found)
+                }
+                Target::Unknown => {
+                    let metadata = reference.fields.as_ref().map(braced);
+                    let (source, expression) = (reference.source, reference.expression.into());
+                    unresolved.push(Unresolved { source, kind: Cow::Borrowed(reference.kind), expression, line: None, metadata });
+                    continue;
+                }
+            };
+            edges.push(Edge { source: reference.source, target, kind: Cow::Borrowed(reference.kind), metadata });
+        }
+        for used in type_uses {
+            let (source, name) = graph.owners.get(used.owner as usize).map_or((&graph.file_id, ""), |owner| (&owner.id, &*owner.name));
+            let written = &call_text[used.name.start as usize..used.name.end as usize];
+            let kind = used.position.edge();
+            let (target, metadata) = match linker.type_target(file, used.position, written, name, used.root.as_deref()) {
+                TypeTarget::Repository(answer) => {
+                    (answer.target.clone(), answer.rule.map(|rule| texts.get(rule_metadata(&mut metadata, rule))))
+                }
+                TypeTarget::External(function) => (external_node(function, &mut externals, nodes, texts), None),
+                TypeTarget::Missing => {
+                    let (source, expression) = (source.clone(), written.into());
+                    unresolved.push(Unresolved { source, kind: Cow::Borrowed(kind), expression, line: None, metadata: None });
+                    continue;
+                }
+                TypeTarget::Nothing => continue,
+            };
+            // A declaration that names itself does not use another one.
+            if target != *source {
+                types.push(Edge { source: source.clone(), target, kind: Cow::Borrowed(kind), metadata });
+            }
+        }
+        // One edge for each pair of nodes and type: without metadata if a use is direct, else with the smallest text.
+        types.sort_unstable_by(|left, right| edge_key(left).cmp(&edge_key(right)));
+        types.dedup_by(|next, first| next.source == first.source && next.target == first.target && next.kind == first.kind);
+        edges.append(&mut types);
+        unresolved.sort_by(|left, right| {
+            row_key(left).cmp(&row_key(right)).then_with(|| left.line.unwrap_or(u32::MAX).cmp(&right.line.unwrap_or(u32::MAX)))
+        });
+        unresolved.dedup_by(|next, first| row_key(next) == row_key(first));
+        rows(&mut unresolved)?;
+        release_between(file);
     }
-    (nodes, edges)
-}
-
-/// `resolveDeferredCallTarget`: local symbols first, then the first import that binds the name.
-fn call_target<'g>(
-    graph: &'g FileGraph,
-    expression: &str,
-    owner: &str,
-    lookup: &dyn Fn(&str, &str) -> Option<&'g Arc<str>>,
-) -> Option<&'g Arc<str>> {
-    let mut parts = expression.rsplit('.');
-    let called = parts.next().unwrap_or(expression);
-    let qualifier = parts.next();
-    let local = |name: &str| graph.lookups.get(name);
-    let named = qualifier.filter(|qualifier| !qualifier.is_empty());
-    if named.is_none_or(|qualifier| qualifier == "this")
-        && let Some(target) = local(called)
-    {
-        return Some(target);
-    }
-    if let Some(qualifier) = named {
-        if let Some(target) = local(&format!("{qualifier}.{called}")) {
-            return Some(target);
-        }
-        if qualifier == "this"
-            && let Some((class, _)) = owner.split_once('.')
-            && let Some(target) = local(&format!("{class}.{called}"))
-        {
-            return Some(target);
-        }
-    }
-    let requested = qualifier.unwrap_or(called);
-    for group in &graph.imports {
-        if let Some(binding) =
-            group.bindings.iter().find(|binding| !binding.is_default && (&*binding.local == requested || &*binding.imported == requested))
-        {
-            return lookup(&group.target, &binding.imported);
-        }
-        if group.bindings.iter().any(|binding| binding.is_default && &*binding.local == requested) {
-            return lookup(&group.target, "default").or_else(|| lookup(&group.target, requested));
-        }
-    }
-    None
+    Ok(())
 }
 
 fn sum_times<'g>(graphs: impl Iterator<Item = &'g FileGraph>) -> [u64; 6] {
@@ -452,23 +587,24 @@ struct Scanned {
     files: Vec<ScannedFile>,
 }
 
-fn finish(graphs: Vec<FileGraph>, root: &str, order: EdgeOrder) -> Scanned {
+fn finish(graphs: Vec<FileGraph>, root: &str, order: EdgeOrder, rows: &mut Sink) -> Result<Scanned> {
     let mut graphs = graphs;
     let files =
-        graphs.iter_mut().map(|graph| ScannedFile { path: graph.path.clone(), content_hash: std::mem::take(&mut graph.content_hash) }).collect();
-    let snapshot = assemble(&mut graphs, root, order, &mut |stage, elapsed| stage_line(stage, None, elapsed));
-    Scanned { snapshot, files }
+        graphs.iter_mut().map(|graph| ScannedFile { path: graph.path.clone(), content_hash: graph.content_hash.clone() }).collect();
+    let has_files = !graphs.is_empty();
+    let snapshot = assemble(&mut graphs, root, order, has_files, rows, &mut |stage, elapsed| stage_line(stage, None, elapsed))?;
+    Ok(Scanned { snapshot, files })
 }
 
-fn scan_batched(host: &Host, root: &str, projects: &[Project], closure: bool) -> Result<Scanned> {
-    let resolvers: Vec<Resolver> = projects.iter().map(|project| Resolver::new(host, &project.options)).collect();
+fn scan_batched(host: &Host, root: &str, projects: &[Project], closure: bool, rows: &mut Sink) -> Result<Scanned> {
+    let resolvers: Vec<Resolver> = projects.iter().map(|project| Resolver::new(host, &project.options).in_workspace(root)).collect();
     let groups: Vec<Options> = resolvers.iter().map(|resolver| Options { modules: Modules::Planned(resolver), closure }).collect();
     let configs: Vec<String> = projects.iter().map(|project| project.config_path.clone()).collect();
     let packages = PackageNames::new(&configs);
-    let graphs = extract_all(&groups, assign_owners(projects), &|path| packages.of(path))
+    let graphs = extract_all(&groups, assign_owners(projects), &|path| packages.of(path), &follow_closure)
         .map_err(|(group, error)| Error::Message(format!("Could not scan TypeScript configuration {}: {error}", projects[group].config_path)))?;
     report_batches(&graphs, projects);
-    let scanned = finish(graphs.into_iter().map(|(_, graph)| graph).collect(), root, EdgeOrder::Binary);
+    let scanned = finish(graphs.into_iter().map(|(_, graph)| graph).collect(), root, EdgeOrder::Binary, rows)?;
     eprintln!("Scanned {} TypeScript configurations with at most 1 active Project", projects.len());
     Ok(scanned)
 }
@@ -494,21 +630,6 @@ impl<'c> PackageNames<'c> {
         names.insert(directory.to_string(), name.clone());
         name
     }
-}
-
-/// The configurations whose directories name the packages in a full scan of `root`, chosen as [`run`] chooses them.
-pub fn package_configs(root: &str) -> Vec<String> {
-    let host = Host::new();
-    let root_config = js::join(root, "tsconfig.json");
-    let has_root = std::fs::metadata(&root_config).is_ok_and(|metadata| metadata.is_file());
-    if has_root && load_project(&host, &root_config).is_ok_and(|project| !project.files.is_empty()) {
-        return vec![root_config];
-    }
-    let configs = discover_configs(root);
-    if !has_root && configs.len() > 1 {
-        return configs;
-    }
-    project_files(&host, root).1
 }
 
 /// Files that a single in-memory Project loads, and the configurations they came from.
@@ -541,19 +662,19 @@ fn project_files(host: &Host, root: &str) -> (Vec<String>, Vec<String>) {
     (files, Vec::new())
 }
 
-fn scan_project(host: &Host, root: &str) -> Result<Scanned> {
-    let (files, configs) = project_files(host, root);
-    let packages = PackageNames::new(&configs);
-    let graphs = extract_project(host, files, &CompilerOptions::default(), &|path| packages.of(path))?;
+fn scan_project(host: &Host, root: &str, files: Vec<String>, configs: &[String], rows: &mut Sink) -> Result<Scanned> {
+    let packages = PackageNames::new(configs);
+    let graphs = extract_project(host, root, files, &CompilerOptions::default(), &|path| packages.of(path))?;
     for (stage, time) in STAGES.iter().zip(sum_times(graphs.iter())) {
         stage_line(stage, None, to_ms(time));
     }
-    Ok(finish(graphs, root, EdgeOrder::Locale))
+    finish(graphs, root, EdgeOrder::Locale, rows)
 }
 
 /// Extract files with the import rules of one in-memory Project.
 fn extract_project(
     host: &Host,
+    root: &str,
     mut files: Vec<String>,
     options: &CompilerOptions,
     package_of: &(dyn Fn(&str) -> Arc<str> + Sync),
@@ -562,20 +683,10 @@ fn extract_project(
     files.dedup();
     let jobs: Vec<Job> = files.into_iter().map(|path| Job { path: path.into(), group: 0 }).collect();
     let indexed: FxHashSet<Arc<str>> = jobs.iter().map(|job| job.path.clone()).collect();
-    let resolver = Resolver::new(host, options);
+    let resolver = Resolver::new(host, options).in_workspace(root);
     let groups = [Options { modules: Modules::Project { resolver: &resolver, indexed: &indexed }, closure: false }];
-    let graphs = extract_all(&groups, jobs, package_of).map_err(|(_, error)| error)?;
+    let graphs = extract_all(&groups, jobs, package_of, &follow_closure).map_err(|(_, error)| error)?;
     Ok(graphs.into_iter().map(|(_, graph)| graph).collect())
-}
-
-/// Scan exactly the given files as one in-memory Project (`scanProject` in a bounded update).
-///
-/// `packages` maps absolute paths to package ids; a missing entry is `root`.
-pub fn scan_bounded(files: &[String], root: &str, packages: &HashMap<String, String>) -> Result<Snapshot> {
-    let host = Host::new();
-    let package_of = |path: &str| -> Arc<str> { packages.get(path).map_or("root", String::as_str).into() };
-    let mut graphs = extract_project(&host, files.to_vec(), &CompilerOptions::default(), &package_of)?;
-    Ok(assemble(&mut graphs, root, EdgeOrder::Locale, &mut |_, _| {}))
 }
 
 /// Scan one in-memory Project that takes its options from a configuration, without stage output.
@@ -587,10 +698,11 @@ pub fn scan_configured(config_path: Option<&str>, files: Option<Vec<String>>) ->
     let (listed, options) = parsed.map(|parsed| (parsed.file_names, parsed.options)).unwrap_or_default();
     let files = files.unwrap_or_else(|| listed.iter().map(|file| js::resolve(file)).filter(|file| host.is_file(file)).collect());
     let root = config_path.map_or_else(|| common_directory(&files), js::dirname).to_string();
-    let mut graphs = extract_project(&host, files, &options, &|_| "root".into())?;
+    let mut graphs = extract_project(&host, &root, files, &options, &|_| "root".into())?;
     let scanned =
-        graphs.iter_mut().map(|graph| ScannedFile { path: graph.path.clone(), content_hash: std::mem::take(&mut graph.content_hash) }).collect();
-    Ok((assemble(&mut graphs, &root, EdgeOrder::Locale, &mut |_, _| {}), scanned))
+        graphs.iter_mut().map(|graph| ScannedFile { path: graph.path.clone(), content_hash: graph.content_hash.clone() }).collect();
+    let has_files = !graphs.is_empty();
+    Ok((assemble_kept(&mut graphs, &root, EdgeOrder::Locale, has_files)?, scanned))
 }
 
 /// Deepest directory that holds every file.
@@ -602,43 +714,233 @@ fn common_directory(files: &[String]) -> &str {
     directory
 }
 
-/// Scan exactly the given files with their own configurations (`scanSourceFilesInBatches`).
-///
-/// Returns the snapshot and the number of batches the Bun version would run.
-pub fn scan_files(files: &[String], root: &str, packages: &HashMap<String, String>) -> Result<(Snapshot, usize)> {
-    let host = Host::new();
-    let mut configs = discover_configs(&js::resolve(root));
+/// How a full scan of a root reads its files.
+enum Layout {
+    /// One Project for each configuration; `closure` adds the files that the imports of a root configuration reach.
+    Batched { projects: Vec<Project>, closure: bool },
+    /// One in-memory Project.
+    Single { files: Vec<String>, configs: Vec<String> },
+}
+
+fn layout(host: &Host, root: &str) -> Result<Layout> {
+    let mut configs = discover_configs(root);
     configs.sort_by(|left, right| js::utf16_compare(left, right));
-    let mut projects = configs.iter().map(|path| load_project(&host, path)).collect::<Result<Vec<_>>>()?;
-    let default_group = projects.len();
-    let mut selected: Vec<String> = files.iter().map(|path| js::resolve(path)).collect();
+    let root_config = js::join(root, "tsconfig.json");
+    if std::fs::metadata(&root_config).is_ok_and(|metadata| metadata.is_file()) {
+        let project = load_project(host, &root_config)?;
+        if !project.files.is_empty() {
+            return Ok(Layout::Batched { projects: vec![project], closure: true });
+        }
+    } else if configs.len() > 1 {
+        let projects = configs.iter().map(|path| load_project(host, path)).collect::<Result<Vec<_>>>()?;
+        return Ok(Layout::Batched { projects, closure: false });
+    }
+    let (files, configs) = project_files(host, root);
+    Ok(Layout::Single { files, configs })
+}
+
+/// The files that an update reads.
+pub struct Subset<'a> {
+    /// Files to scan. The declarations that their calls can reach are added.
+    pub files: &'a [String],
+    /// Files whose rows the update replaces.
+    pub affected: &'a [String],
+    /// Files that the graph holds.
+    pub stored: &'a FxHashSet<String>,
+    /// Scan every file that a full scan reads, because a configuration changed.
+    pub is_everything: bool,
+}
+
+/// The rows that an update publishes.
+pub struct Partial {
+    pub snapshot: Snapshot,
+    /// Files that were read. Only they get a freshness record.
+    pub read: Vec<Arc<str>>,
+    pub batches: usize,
+}
+
+/// What a plan compares of one file.
+pub struct Surface {
+    pub path: Arc<str>,
+    pub interface: String,
+    /// Ids of the nodes of the file.
+    pub nodes: FxHashSet<Arc<str>>,
+}
+
+/// The files of a root, read as a full scan of the root reads them.
+///
+/// A file that a full scan skips is skipped here too.
+pub struct Reader {
+    host: Host,
+    root: String,
+    layout: Layout,
+}
+
+/// The graphs of the files that a [`Reader`] read.
+struct Extracted {
+    graphs: Vec<FileGraph>,
+    order: EdgeOrder,
+    has_files: bool,
+    batches: usize,
+}
+
+impl Reader {
+    /// Find the projects of `root`.
+    pub fn open(root: &str) -> Result<Self> {
+        let host = Host::new();
+        let root = js::resolve(root);
+        let layout = layout(&host, &root)?;
+        Ok(Self { host, root, layout })
+    }
+
+    /// Scan a part of the files.
+    pub fn scan_subset(&self, subset: &Subset) -> Result<Partial> {
+        let Extracted { mut graphs, order, has_files, batches } = self.extract(subset, true)?;
+        let read = graphs.iter().map(|graph| graph.path.clone()).collect();
+        let snapshot = assemble_kept(&mut graphs, &self.root, order, has_files)?;
+        Ok(Partial { snapshot, read, batches })
+    }
+
+    /// The files of `specifiers` with a specifier that resolves to one of `targets`.
+    pub fn importers_of(&self, specifiers: &[(String, Vec<String>)], targets: &FxHashSet<&str>) -> Vec<String> {
+        let Self { host, root, layout } = self;
+        let projects: &[Project] = match layout {
+            Layout::Batched { projects, .. } => projects,
+            Layout::Single { .. } => &[],
+        };
+        let owners: FxHashMap<Arc<str>, usize> = assign_owners(projects).into_iter().map(|job| (job.path, job.group)).collect();
+        let default = CompilerOptions::default();
+        let options: Vec<&CompilerOptions> =
+            if projects.is_empty() { vec![&default] } else { projects.iter().map(|project| &project.options).collect() };
+        let resolvers: Vec<Resolver> = options.iter().map(|options| Resolver::new(host, options).in_workspace(root)).collect();
+        // Files of one directory resolve a specifier alike.
+        let mut known: FxHashMap<(usize, &str, &str), bool> = FxHashMap::default();
+        let mut found = Vec::new();
+        for (path, specifiers) in specifiers {
+            let group = owners.get(path.as_str()).copied().unwrap_or(0);
+            let is_named = specifiers.iter().any(|specifier| {
+                *known.entry((group, js::dirname(path), specifier)).or_insert_with(|| {
+                    resolvers[group].resolve_source(specifier, path).is_some_and(|(file, _)| targets.contains(js::resolve(&file).as_str()))
+                })
+            });
+            if is_named {
+                found.push(path.clone());
+            }
+        }
+        found
+    }
+
+    /// Whether a configuration of the root lists the file.
+    pub fn listed(&self) -> FxHashSet<Arc<str>> {
+        match &self.layout {
+            Layout::Batched { projects, .. } => assign_owners(projects).into_iter().map(|job| job.path).collect(),
+            Layout::Single { files, .. } => files.iter().map(|path| path.as_str().into()).collect(),
+        }
+    }
+
+    /// Whether a scan also reads the files that the imports of the listed files reach.
+    pub fn follows_imports(&self) -> bool {
+        matches!(self.layout, Layout::Batched { closure: true, .. })
+    }
+
+    /// The [`Surface`] of each named file that a full scan reads, without the files that it imports.
+    pub fn interfaces(&self, subset: &Subset) -> Result<Vec<Surface>> {
+        let extracted = self.extract(subset, false)?;
+        let surface = |graph: &FileGraph| Surface {
+            path: graph.path.clone(),
+            interface: link::interface(graph, &self.root),
+            nodes: graph.nodes.iter().map(|node| node.id.clone()).collect(),
+        };
+        Ok(extracted.graphs.iter().map(surface).collect())
+    }
+
+    /// Read the files of `subset`, and with `is_following` the files that resolution needs.
+    fn extract(&self, subset: &Subset, is_following: bool) -> Result<Extracted> {
+    let Self { host, root, layout } = self;
+    let (projects, closure, listed, configs): (&[Project], bool, &[String], Vec<String>) = match layout {
+        Layout::Batched { projects, closure } => (projects, *closure, &[], projects.iter().map(|project| project.config_path.clone()).collect()),
+        Layout::Single { files, configs } => (&[], false, files, configs.clone()),
+    };
+    let is_batched = matches!(layout, Layout::Batched { .. });
+    let owners: FxHashMap<Arc<str>, usize> = if is_batched {
+        assign_owners(projects).into_iter().map(|job| (job.path, job.group)).collect()
+    } else {
+        listed.iter().map(|path| (path.as_str().into(), 0)).collect()
+    };
+    // The closure of a root configuration reaches files that it does not list. A scan stored them.
+    let group_of = |path: &str| {
+        owners.get(path).copied().or_else(|| (closure && subset.stored.contains(path) && files::exists(path)).then_some(0))
+    };
+    let mut selected: Vec<&str> = subset.files.iter().map(String::as_str).collect();
+    if subset.is_everything {
+        selected.extend(owners.keys().map(|path| &**path));
+    }
     selected.sort_unstable();
     selected.dedup();
-    let owners: FxHashMap<Arc<str>, usize> = assign_owners(&projects).into_iter().map(|job| (job.path, job.group)).collect();
-    projects.push(Project { config_path: String::new(), files: Vec::new(), options: CompilerOptions::default() });
-    let resolvers: Vec<Resolver> = projects.iter().map(|project| Resolver::new(&host, &project.options)).collect();
-    let groups: Vec<Options> = resolvers.iter().map(|resolver| Options { modules: Modules::Planned(resolver), closure: false }).collect();
-    let mut sizes = vec![0usize; projects.len()];
-    let jobs: Vec<Job> = selected
+    let jobs: Vec<Job> = selected.iter().filter_map(|path| Some(Job { path: (*path).into(), group: group_of(path)? })).collect();
+    let mut sizes = vec![0usize; projects.len().max(1)];
+    for job in &jobs {
+        sizes[job.group] += 1;
+    }
+
+    let indexed: FxHashSet<Arc<str>> = owners.keys().cloned().collect();
+    let default = CompilerOptions::default();
+    let options: Vec<&CompilerOptions> =
+        if is_batched { projects.iter().map(|project| &project.options).collect() } else { vec![&default] };
+    let resolvers: Vec<Resolver> = options.iter().map(|options| Resolver::new(host, options).in_workspace(root)).collect();
+    let groups: Vec<Options> = resolvers
         .iter()
-        .map(|path| {
-            let group = owners.get(path.as_str()).copied().unwrap_or(default_group);
-            sizes[group] += 1;
-            Job { path: path.as_str().into(), group }
+        .map(|resolver| {
+            let modules = if is_batched { Modules::Planned(resolver) } else { Modules::Project { resolver, indexed: &indexed } };
+            Options { modules, closure }
         })
         .collect();
-    let planned = PackageNames::new(&configs);
-    let package_of = |path: &str| -> Arc<str> {
-        match packages.get(path) {
-            Some(name) => name.as_str().into(),
-            None if owners.contains_key(path) => planned.of(path),
-            None => "root".into(),
+
+    let affected: FxHashSet<&str> = subset.affected.iter().map(String::as_str).collect();
+    let follow = |group: usize, graph: &mut FileGraph| {
+        if !is_following {
+            return Vec::new();
         }
+        // A file that the graph does not hold is new, so all its rows are written.
+        let is_caller = affected.contains(&*graph.path) || !subset.stored.contains(&*graph.path);
+        let mut next = follow_closure(group, graph);
+        if !is_caller {
+            next.clear();
+        }
+        next.extend(graph.context(is_caller).into_iter().filter_map(|path| Some(Job { path: path.into(), group: group_of(path)? })));
+        next
     };
-    let graphs = extract_all(&groups, jobs, &package_of).map_err(|(_, error)| error)?;
-    let mut graphs: Vec<FileGraph> = graphs.into_iter().map(|(_, graph)| graph).collect();
-    let snapshot = assemble(&mut graphs, root, EdgeOrder::Locale, &mut |_, _| {});
-    Ok((snapshot, sizes.iter().map(|size| size.div_ceil(BATCH_FILES)).sum()))
+    let packages = PackageNames::new(&configs);
+    let graphs = extract_all(&groups, jobs, &|path| packages.of(path), &follow).map_err(|(_, error)| error)?;
+    let graphs: Vec<FileGraph> = graphs.into_iter().map(|(_, graph)| graph).collect();
+    let order = if is_batched { EdgeOrder::Binary } else { EdgeOrder::Locale };
+    let batches = sizes.iter().map(|size| size.div_ceil(BATCH_FILES)).sum();
+    Ok(Extracted { graphs, order, has_files: !owners.is_empty(), batches })
+    }
+}
+
+/// What a scan was asked for beyond the files of the project. An update repeats it.
+#[derive(Default)]
+pub struct ScanOptions {
+    /// Absolute path of `--config`.
+    pub config: Option<String>,
+    /// Patterns of `--include`.
+    pub include: Vec<String>,
+}
+
+impl ScanOptions {
+    /// The options that a database records; none when it records none.
+    pub fn stored(db: &Connection) -> Self {
+        let stored = meta::get(db, persist::OPTIONS_KEY).ok().flatten();
+        let value: Value = stored.and_then(|text| js::parse_json(&text).ok()).unwrap_or_default();
+        let include = value["include"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
+        Self { config: value["config"].as_str().map(str::to_string), include }
+    }
+
+    fn to_meta(&self) -> Option<String> {
+        let is_empty = self.config.is_none() && self.include.is_empty();
+        (!is_empty).then(|| js::stringify(&json!({ "config": self.config, "include": self.include })))
+    }
 }
 
 /// Run the `scan` command.
@@ -646,53 +948,73 @@ pub fn run(project_dir: &str, db_path: &str, config_path: Option<&str>, include_
     let started = Instant::now();
     let root = js::resolve(project_dir);
     let host = Host::new();
-    let mut configs = discover_configs(&root);
-    configs.sort_by(|left, right| js::utf16_compare(left, right));
     stage_line("project_discovery", None, elapsed_ms(started));
-    let root_config = js::join(&root, "tsconfig.json");
-    let has_root = std::fs::metadata(&root_config).is_ok_and(|metadata| metadata.is_file());
     let planning = Instant::now();
-    let projects = if has_root {
-        Some(vec![load_project(&host, &root_config)?]).filter(|projects| !projects[0].files.is_empty())
-    } else if configs.len() > 1 {
-        Some(configs.iter().map(|path| load_project(&host, path)).collect::<Result<Vec<_>>>()?)
-    } else {
-        None
-    };
-    let Scanned { mut snapshot, files } = match projects {
-        Some(projects) => {
+    let mut spill = persist::Spill::create(db_path)?;
+    let rows: &mut Sink = &mut |rows| spill.write(rows);
+    // The files that a configuration lists, when the scan also reads the files that their imports reach.
+    let mut listed: FxHashSet<Arc<str>> = FxHashSet::default();
+    let Scanned { mut snapshot, files } = match layout(&host, &root)? {
+        Layout::Batched { projects, closure } => {
             stage_line("project_discovery", None, elapsed_ms(planning));
-            scan_batched(&host, &root, &projects, has_root)?
+            if closure {
+                listed.extend(assign_owners(&projects).into_iter().map(|job| job.path));
+            }
+            scan_batched(&host, &root, &projects, closure, rows)?
         }
-        None => scan_project(&host, &root)?,
+        Layout::Single { files, configs } => scan_project(&host, &root, files, &configs, rows)?,
     };
     drop(host);
+    // Taken before the file is read, so a change during the scan is found by the next update.
+    let config_hash = config::content_hash(&root, config_path);
     if let Some(config) = config::load(&root, config_path)?.filter(|config| !config.custom_edges.is_empty()) {
-        let candidates: Vec<config::Candidate> = snapshot.nodes.iter().map(config::Candidate::from).collect();
-        let imports: Vec<(Arc<str>, Arc<str>)> =
-            snapshot.edges.iter().filter(|edge| edge.kind == "imports").map(|edge| (edge.source.clone(), edge.target.clone())).collect();
-        let edges = config::apply(&candidates, &config.custom_edges, &imports)?;
-        eprintln!("Applied {} custom edge(s) from config", edges.len());
-        snapshot.edges.extend(edges);
+        snapshot.configured = config::Generator::new(config.custom_edges, &snapshot.nodes, &snapshot.edges);
     }
-    let extra = add_included(&mut snapshot, &root, include_patterns);
+    let extra = add_included(&mut snapshot, include::discover(&root, include_patterns), include_patterns);
     let (node_count, edge_count) = (snapshot.nodes.len(), snapshot.edges.len());
+    let known: FxHashSet<&str> = files.iter().map(|file| &*file.path).chain(extra.iter().map(String::as_str)).collect();
+    let unknown = include::unknown_typescript(&root, &known);
+    drop(known);
     memory::check("reach-rebuild")?;
     let persistence = Instant::now();
-    persist::write_atomically(db_path, snapshot, files, &extra, &root)?;
+    let options = ScanOptions { config: config_path.map(js::resolve), include: include_patterns.to_vec() };
+    let records = [
+        (persist::CLOSURE_KEY, closure::to_meta(&closure::unlisted(snapshot.closures.iter(), &listed), &root)),
+        (persist::OPTIONS_KEY, options.to_meta()),
+        (persist::INCLUDED_KEY, included_meta(extra.clone())),
+        (persist::CONFIG_HASH_KEY, config_hash),
+    ];
+    let records: Vec<(&str, String)> = records.into_iter().filter_map(|(key, value)| Some((key, value?))).collect();
+    let added = persist::write_atomically(db_path, snapshot, Some(spill), files, &extra, &root, &records)?;
     stage_line("persistence", None, elapsed_ms(persistence));
-    eprintln!("Scanned {node_count} nodes, {edge_count} edges in {}ms", elapsed_ms(started));
+    eprintln!("Scanned {node_count} nodes, {} edges in {}ms", edge_count + added, elapsed_ms(started));
+    if unknown > 0 {
+        eprintln!("{unknown} TypeScript files are in no tsconfig.json and are not in the graph.");
+    }
     Ok(())
 }
 
-/// Add a file node for every `--include` match that is not in the graph.
-fn add_included(snapshot: &mut Snapshot, root: &str, patterns: &[String]) -> Vec<String> {
+/// The value of [`persist::INCLUDED_KEY`]; `None` when no file is only a file node.
+pub fn included_meta(mut files: Vec<String>) -> Option<String> {
+    incremental::sort_unique(&mut files);
+    (!files.is_empty()).then(|| js::stringify(&json!(files)))
+}
+
+/// The files that the graph holds as `--include` file nodes.
+pub fn stored_included(db: &Connection) -> FxHashSet<String> {
+    let stored = meta::get(db, persist::INCLUDED_KEY).ok().flatten();
+    let value: Value = stored.and_then(|text| js::parse_json(&text).ok()).unwrap_or_default();
+    value.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect()
+}
+
+/// Add a file node for every match of the `--include` patterns that is not in the snapshot, and return those files.
+pub fn add_included(snapshot: &mut Snapshot, matches: Vec<String>, patterns: &[String]) -> Vec<String> {
     if patterns.is_empty() {
         return Vec::new();
     }
     let known: FxHashSet<Arc<str>> = snapshot.nodes.iter().filter(|node| node.kind == "file").map(|node| node.id.clone()).collect();
     let mut extra = Vec::new();
-    for path in include::discover(root, patterns) {
+    for path in matches {
         let id: Arc<str> = format!("file:{path}").into();
         if known.contains(&id) {
             continue;
@@ -700,7 +1022,7 @@ fn add_included(snapshot: &mut Snapshot, root: &str, patterns: &[String]) -> Vec
         snapshot.nodes.push(Node {
             id,
             kind: Cow::Borrowed("file"),
-            name: js::basename(&path).to_string(),
+            name: js::basename(&path).to_string().into(),
             file_path: path.as_str().into(),
             line_start: Some(1),
             line_end: Some(1),

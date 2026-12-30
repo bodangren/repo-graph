@@ -1,0 +1,21 @@
+== command ==
+repo-graph export-dot graph.db --output .env
+== exit ==
+2
+== stdout ==
+== stderr ==
+Refused --output <ROOT>/.env: it is a .env file.
+== command ==
+repo-graph export-html graph.db --output .env
+== exit ==
+2
+== stdout ==
+== stderr ==
+Refused --output <ROOT>/.env: it is a .env file.
+== command ==
+repo-graph export-html graph.db --output linked.html
+== exit ==
+2
+== stdout ==
+== stderr ==
+Refused --output <ROOT>/linked.html: it is a .env file.

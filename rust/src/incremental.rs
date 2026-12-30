@@ -5,12 +5,14 @@ use crate::db;
 use crate::extract;
 use crate::files;
 use crate::js;
+use crate::meta;
 use crate::model::Result;
-use crate::scan;
+use crate::persist;
+use crate::uses::{self, Change, Uses};
 use regex::Regex;
-use rusqlite::Connection;
-use rustc_hash::FxHashSet;
-use std::collections::{BTreeSet, HashMap, VecDeque};
+use rusqlite::{Connection, params};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::{BTreeSet, VecDeque};
 use std::sync::LazyLock;
 
 /// Safety limits of one closure.
@@ -52,8 +54,17 @@ pub fn sort_unique(paths: &mut Vec<String>) {
     paths.dedup();
 }
 
+// The importers of a file that the graph does not hold yet, or no longer holds.
+const IMPORTERS: &str = "SELECT DISTINCT s.file_path FROM edges e JOIN nodes s ON s.id = e.source
+  WHERE e.target = 'file:' || ?1 AND (?2 OR e.type <> 'exports') AND s.file_path <> '' ORDER BY s.file_path";
+// The files with an edge to one node.
+const NODE_USERS: &str = "SELECT DISTINCT s.file_path FROM edges e JOIN nodes s ON s.id = e.source
+  WHERE e.target = ? AND s.file_path <> '' ORDER BY s.file_path";
+// The files that take names from a module or pass them on.
+const MODULE_USERS: &str = "SELECT DISTINCT s.file_path FROM edges e JOIN nodes s ON s.id = e.source
+  WHERE e.target = 'file:' || ? AND e.type IN ('imports', 'exports', 'depends_on') AND s.file_path <> '' ORDER BY s.file_path";
 const OWNERS: &str = "SELECT DISTINCT s.file_path FROM nodes t JOIN edges e ON e.target = t.id JOIN nodes s ON s.id = e.source
-  WHERE t.file_path = ? AND s.file_path <> '' ORDER BY s.file_path";
+  WHERE t.file_path = ?1 AND (?2 OR e.type <> 'exports') AND s.file_path <> '' ORDER BY s.file_path";
 // `CROSS JOIN` fixes the join order. SQLite would otherwise read every import of the graph for each file.
 const IMPORTS: &str = "SELECT DISTINCT t.file_path FROM nodes s CROSS JOIN edges e ON e.source = s.id CROSS JOIN nodes t ON t.id = e.target
   WHERE s.file_path = ? AND e.type = 'imports' AND t.file_path <> '' ORDER BY t.file_path";
@@ -62,20 +73,140 @@ fn related(db: &Connection, sql: &str, path: &str) -> Result<Vec<String>> {
     db::rows(db, sql, [path], |row| db::required(row, 0))
 }
 
+/// The files with an edge into `path`; without `has_reexports`, not those that only re-export it.
+fn dependents(db: &Connection, sql: &str, path: &str, has_reexports: bool) -> Result<Vec<String>> {
+    db::rows(db, sql, params![path, has_reexports], |row| db::required(row, 0))
+}
+
+/// How the changed files differ from the files that the graph holds.
+#[derive(Default)]
+pub struct Changes {
+    /// The names of each changed file that can have another meaning. A file without an entry can change every name.
+    pub names: FxHashMap<String, Change>,
+    /// Files that name a new file by a specifier that is not a relative path.
+    pub renamed: Vec<String>,
+    /// Ids of stored nodes that the changed files no longer have.
+    pub removed: Vec<String>,
+}
+
+fn uses_of(db: &Connection, path: &str) -> Result<Option<Uses>> {
+    Ok(meta::get(db, &persist::uses_key(path))?.and_then(|stored| Uses::parse(&stored)))
+}
+
+/// The files that a changed name reaches through imports and re-exports, up to `limit` of them.
+///
+/// `replaced` holds the modules that gain or lose their file. Every importer of one is found, since its import edge changes.
+fn name_users(db: &Connection, root: &str, changes: &Changes, seeds: Vec<(String, Change)>, replaced: &FxHashSet<String>, limit: usize) -> Result<Vec<String>> {
+    let mut users: Vec<String> = Vec::new();
+    let mut found: FxHashSet<String> = FxHashSet::default();
+    let mut user = |path: &str| {
+        if found.insert(path.to_string()) {
+            users.push(path.to_string());
+        }
+        found.len()
+    };
+    let mut sent: FxHashMap<String, Change> = FxHashMap::default();
+    let mut queue: VecDeque<(String, Change)> = VecDeque::new();
+    let mut pass = |queue: &mut VecDeque<(String, Change)>, path: &str, change: Change| {
+        let added = sent.entry(path.to_string()).or_insert_with(|| Change::Names(BTreeSet::new())).add(change);
+        if !added.is_empty() {
+            queue.push_back((path.to_string(), added));
+        }
+    };
+    for path in &changes.renamed {
+        user(path);
+        if uses_of(db, path)?.is_none_or(|uses| uses.passes()) {
+            pass(&mut queue, path, Change::Every);
+        }
+    }
+    queue.extend(seeds);
+    while let Some((module, change)) = queue.pop_front() {
+        let is_replaced = replaced.contains(&module);
+        let relative = js::relative(root, &module);
+        for path in related(db, MODULE_USERS, &module)? {
+            if is_replaced && user(&path) > limit {
+                return Ok(users);
+            }
+            let Some(uses) = uses_of(db, &path)? else {
+                if user(&path) > limit {
+                    return Ok(users);
+                }
+                pass(&mut queue, &path, Change::Every);
+                continue;
+            };
+            for (name, is_used, passed) in uses.from.get(&relative).into_iter().flatten() {
+                if !change.takes(name) {
+                    continue;
+                }
+                if *is_used && user(&path) > limit {
+                    return Ok(users);
+                }
+                match passed.as_deref() {
+                    Some(uses::EVERY) => pass(&mut queue, &path, change.starred()),
+                    Some(passed) => pass(&mut queue, &path, Change::Names(BTreeSet::from([passed.to_string()]))),
+                    None => {}
+                }
+            }
+        }
+    }
+    Ok(users)
+}
+
+/// The other file names that an import of a new file can use, or that the new file takes the place of.
+fn aliases(path: &str) -> Vec<String> {
+    if !is_source(path) {
+        return Vec::new();
+    }
+    let Some((mut stem, _)) = path.rsplit_once('.') else { return Vec::new() };
+    stem = stem.strip_suffix(".d").unwrap_or(stem);
+    let mut bases = vec![stem.to_string(), format!("{stem}/index")];
+    if js::basename(stem) == "index" {
+        bases.push(js::dirname(stem).to_string());
+    }
+    let names = bases.iter().flat_map(|base| [".ts", ".tsx", ".js", ".jsx"].iter().map(move |extension| format!("{base}{extension}")));
+    names.filter(|name| name != path).collect()
+}
+
 /// Find the files that an update of `changed` must rewrite and scan.
 ///
-/// Reverse edges give the files to rewrite. Stored imports and the imports in
-/// the current source text give the files that are only read.
-pub fn discover(db: &Connection, changed: &[String], budget: Budget, root: &str) -> Result<Closure> {
+/// The [changed names](name_users) and the edges to removed nodes give the files to rewrite. A changed file whose
+/// names are not known takes every file with a reverse edge instead. Stored imports and the imports in the current
+/// source text give the files that are only read.
+pub fn discover(db: &Connection, changed: &[String], budget: Budget, root: &str, changes: &Changes) -> Result<Closure> {
     let mut affected: BTreeSet<String> = changed.iter().cloned().collect();
     let mut order: Vec<String> = changed.to_vec();
-    let mut queue: VecDeque<(String, usize)> = changed.iter().map(|path| (path.clone(), 0)).collect();
+    let mut queue: VecDeque<(String, usize)> = changed.iter().filter(|path| !changes.names.contains_key(*path)).map(|path| (path.clone(), 0)).collect();
     let mut owners: FxHashSet<String> = FxHashSet::default();
+    let mut replaced: FxHashSet<String> = FxHashSet::default();
+    let mut seeds: Vec<(String, Change)> = Vec::new();
+    let is_stored = |path: &str| -> Result<bool> { Ok(db::count(db, "SELECT COUNT(*) FROM nodes WHERE file_path = ?", [path])? > 0) };
+    for path in changed {
+        let change = changes.names.get(path).cloned().unwrap_or(Change::Every);
+        let exists = files::exists(path);
+        let was_stored = is_stored(path)?;
+        if !exists || !was_stored {
+            replaced.insert(path.clone());
+        }
+        if exists && !was_stored {
+            for alias in aliases(path) {
+                // A new file that takes the place of another one gives the importers of that file all of its own names.
+                let change = if is_stored(&alias)? { Change::Every } else { change.clone() };
+                replaced.insert(alias.clone());
+                if !changes.names.contains_key(path) {
+                    queue.push_back((alias.clone(), 0));
+                }
+                seeds.push((alias, change));
+            }
+        }
+        seeds.push((path.clone(), change));
+    }
     'search: while let Some((path, depth)) = queue.pop_front() {
         if depth >= budget.max_depth {
             continue;
         }
-        for owner in related(db, OWNERS, &path)? {
+        let is_replaced = replaced.contains(&path);
+        let owned = dependents(db, OWNERS, &path, is_replaced)?;
+        for owner in owned.into_iter().chain(dependents(db, IMPORTERS, &path, is_replaced)?) {
             if owner == path || !owners.insert(owner.clone()) {
                 continue;
             }
@@ -86,6 +217,20 @@ pub fn discover(db: &Connection, changed: &[String], budget: Budget, root: &str)
                 order.push(owner.clone());
                 queue.push_back((owner, depth + 1));
             }
+        }
+    }
+    // Files taken for a name are relationship owners like the others.
+    let limit = budget.max_relationship_owners;
+    let mut users = name_users(db, root, changes, seeds, &replaced, limit)?;
+    for id in &changes.removed {
+        users.extend(related(db, NODE_USERS, id)?);
+    }
+    for path in users {
+        if !changed.contains(&path) {
+            owners.insert(path.clone());
+        }
+        if affected.insert(path.clone()) {
+            order.push(path);
         }
     }
 
@@ -196,31 +341,6 @@ pub fn leaves_stale_edges(db: &Connection, deleted: &[&String], closure: &Closur
         }
     }
     Ok(false)
-}
-
-/// Package id of every path: the stored one, else the one that a full scan gives.
-pub fn package_map(db: &Connection, root: &str, paths: &[String]) -> Result<HashMap<String, String>> {
-    // Files of one path share a package, so its first row answers for all.
-    let mut stored = db.prepare_cached("SELECT package_id FROM nodes WHERE file_path = ? LIMIT 1")?;
-    let mut packages = HashMap::with_capacity(paths.len());
-    // Only a path without stored rows needs the configurations.
-    let mut configs = None;
-    for path in paths {
-        let mut rows = stored.query([path])?;
-        let package = match rows.next()? {
-            Some(row) => db::text(row, 0)?.filter(|package| !package.is_empty()),
-            None => None,
-        };
-        let package = package.unwrap_or_else(|| {
-            // Only `--include` gives a full scan a node for a file that is not a script, in the package `root`.
-            if !is_source(path) {
-                return "root".into();
-            }
-            extract::package_id(path, configs.get_or_insert_with(|| scan::package_configs(root)))
-        });
-        packages.insert(path.clone(), package);
-    }
-    Ok(packages)
 }
 
 #[cfg(test)]

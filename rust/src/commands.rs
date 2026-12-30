@@ -23,7 +23,19 @@ const DOWNSTREAM: &str = "
     WHERE e.source = ?
       AND (?2 IS NULL OR ns.package_id = ?2)
       AND (?3 IS NULL OR n.package_id = ?3)
-    ORDER BY n.type, n.name";
+
+    UNION ALL
+
+    -- A module of a package has no node, also when its declarations are in `node_modules`. It is in no package of the
+    -- repository.
+    SELECT 'external', json_extract(e.metadata, '$.specifier'), '', e.type, 1
+    FROM edges e
+    JOIN nodes ns ON ns.id = e.source
+    WHERE e.source = ?1
+      AND (e.target GLOB 'external-module:*' OR e.target GLOB 'file:*/node_modules/*')
+      AND (?2 IS NULL OR ns.package_id = ?2)
+      AND ?3 IS NULL
+    ORDER BY 1, 2";
 
 const DOWNSTREAM_DEEP: &str = "
     WITH RECURSIVE traverse(id, type, name, file_path, edge_type, hops, path) AS (
@@ -32,9 +44,19 @@ const DOWNSTREAM_DEEP: &str = "
       FROM edges e
       JOIN nodes n ON n.id = e.target
       JOIN nodes ns ON ns.id = e.source
-      WHERE e.source = ?
+      WHERE e.source = ?1
         AND (?2 IS NULL OR ns.package_id = ?2)
         AND (?3 IS NULL OR n.package_id = ?3)
+
+      UNION ALL
+
+      SELECT e.target, 'external', json_extract(e.metadata, '$.specifier'), '', e.type, 1, e.source || ' → ' || e.target
+      FROM edges e
+      JOIN nodes ns ON ns.id = e.source
+      WHERE e.source = ?1
+        AND (e.target GLOB 'external-module:*' OR e.target GLOB 'file:*/node_modules/*')
+        AND (?2 IS NULL OR ns.package_id = ?2)
+        AND ?3 IS NULL
 
       UNION ALL
 
@@ -44,10 +66,21 @@ const DOWNSTREAM_DEEP: &str = "
       JOIN nodes n ON n.id = e.target
       JOIN nodes ns ON ns.id = e.source
       JOIN traverse t ON e.source = t.id
-      WHERE t.hops < ?
+      WHERE t.hops < ?4
         AND (?2 IS NULL OR ns.package_id = ?2)
         AND (?3 IS NULL OR n.package_id = ?3)
         AND INSTR(' → ' || t.path || ' → ', ' → ' || e.target || ' → ') = 0
+
+      UNION ALL
+
+      SELECT e.target, 'external', json_extract(e.metadata, '$.specifier'), '', e.type, t.hops + 1, t.path || ' → ' || e.target
+      FROM edges e
+      JOIN nodes ns ON ns.id = e.source
+      JOIN traverse t ON e.source = t.id
+      WHERE t.hops < ?4
+        AND (e.target GLOB 'external-module:*' OR e.target GLOB 'file:*/node_modules/*')
+        AND (?2 IS NULL OR ns.package_id = ?2)
+        AND ?3 IS NULL
     )
     SELECT type, name, file_path, edge_type, hops AS depth, id
     FROM traverse
@@ -97,8 +130,8 @@ const CALLERS: &str = "
     FROM edges e
     JOIN nodes n ON n.id = e.source
     JOIN nodes nt ON nt.id = e.target
-    WHERE e.target = ? AND (n.type = 'function' OR n.type = 'file')
-      AND e.type IN ('calls', 'imports', 'depends_on')
+    WHERE e.target = ? AND (n.type = 'function' OR n.type = 'file' OR e.type IN ('uses_type', 'extends', 'implements'))
+      AND e.type IN ('calls', 'imports', 'depends_on', 'references', 'renders', 'uses_type', 'extends', 'implements')
       AND (?2 IS NULL OR n.package_id = ?2)
       AND (?3 IS NULL OR nt.package_id = ?3)
     ORDER BY n.type, n.name";
@@ -112,8 +145,8 @@ const CALLERS_DEEP: &str = "
       FROM edges e
       JOIN nodes n ON n.id = e.source
       JOIN nodes nt ON nt.id = e.target
-      WHERE e.target = ? AND (n.type = 'function' OR n.type = 'file')
-        AND e.type IN ('calls', 'imports', 'depends_on')
+      WHERE e.target = ? AND (n.type = 'function' OR n.type = 'file' OR e.type IN ('uses_type', 'extends', 'implements'))
+        AND e.type IN ('calls', 'imports', 'depends_on', 'references', 'renders', 'uses_type', 'extends', 'implements')
         AND (?2 IS NULL OR n.package_id = ?2)
         AND (?3 IS NULL OR nt.package_id = ?3)
 
@@ -127,7 +160,7 @@ const CALLERS_DEEP: &str = "
       JOIN nodes nt ON nt.id = e.target
       WHERE t.hops < ?
         AND INSTR(' → ' || t.path || ' → ', ' → ' || e.source || ' → ') = 0
-        AND e.type IN ('calls', 'imports', 'depends_on')
+        AND e.type IN ('calls', 'imports', 'depends_on', 'references', 'renders', 'uses_type', 'extends', 'implements')
         AND (?2 IS NULL OR n.package_id = ?2)
         AND (?3 IS NULL OR nt.package_id = ?3)
     )
@@ -141,7 +174,8 @@ pub fn deps(db: &Connection, name: &str, downstream: bool, flags: &Flags) -> Res
     relations(db, name, flags, direct, deep)
 }
 
-/// Run the `callers` command: functions and files that call, import, or depend on a node.
+/// Run the `callers` command: functions and files that call, import, render, pass on, or depend on a node, and
+/// declarations that use it as a type, extend it, or implement it.
 pub fn callers(db: &Connection, name: &str, flags: &Flags) -> Result<Output> {
     relations(db, name, flags, CALLERS, CALLERS_DEEP)
 }
@@ -473,7 +507,6 @@ struct Link {
     id: String,
     node_kind: String,
     node_name: String,
-    is_unresolved: bool,
 }
 
 fn links(db: &Connection, sql: &str, id: &str) -> Result<Vec<Link>> {
@@ -483,18 +516,23 @@ fn links(db: &Connection, sql: &str, id: &str) -> Result<Vec<Link>> {
             id: db::required(row, 1)?,
             node_kind: db::required(row, 2)?,
             node_name: db::required(row, 3)?,
-            is_unresolved: db::text(row, 4)?.is_some_and(|tags| is_unresolved(&tags)),
         })
     })
 }
 
-/// `JSON.parse(tags).includes("unresolved")`, which a tag list and a plain string both support.
-fn is_unresolved(tags: &str) -> bool {
-    match js::parse_json(tags) {
-        Ok(Value::Array(tags)) => tags.iter().any(|tag| tag == "unresolved"),
-        Ok(Value::String(text)) => text.contains("unresolved"),
-        _ => false,
-    }
+/// A name that the node uses and that has no target.
+struct Unknown {
+    kind: String,
+    expression: String,
+    line: Option<i64>,
+    metadata: Option<String>,
+}
+
+fn unknowns(db: &Connection, id: &str) -> Result<Vec<Unknown>> {
+    let sql = "SELECT type, expression, line, metadata FROM unresolved WHERE source = ? ORDER BY type, expression, line, metadata";
+    db::rows(db, sql, [id], |row| {
+        Ok(Unknown { kind: db::required(row, 0)?, expression: db::required(row, 1)?, line: row.get(2)?, metadata: db::text(row, 3)? })
+    })
 }
 
 /// Run the `inspect` command.
@@ -514,7 +552,7 @@ pub fn inspect(db: &Connection, name: &str, json: bool) -> Result<Output> {
     let tags = tags.filter(|tags| !tags.is_empty());
     let outgoing = links(
         db,
-        "SELECT e.type, e.target, n.type AS target_type, n.name AS target_name, n.tags AS target_tags
+        "SELECT e.type, e.target, n.type AS target_type, n.name AS target_name
     FROM edges e
     JOIN nodes n ON n.id = e.target
     WHERE e.source = ?
@@ -523,14 +561,14 @@ pub fn inspect(db: &Connection, name: &str, json: bool) -> Result<Output> {
     )?;
     let incoming = links(
         db,
-        "SELECT e.type, e.source, n.type AS source_type, n.name AS source_name, n.tags AS source_tags
+        "SELECT e.type, e.source, n.type AS source_type, n.name AS source_name
     FROM edges e
     JOIN nodes n ON n.id = e.source
     WHERE e.target = ?
     ORDER BY e.type, n.name",
         &node.id,
     )?;
-    let (unresolved, outgoing): (Vec<Link>, Vec<Link>) = outgoing.into_iter().partition(|link| link.is_unresolved);
+    let unresolved = unknowns(db, &node.id)?;
     let file_path = relative(&node.file_path, root);
 
     if json {
@@ -563,7 +601,15 @@ pub fn inspect(db: &Connection, name: &str, json: bool) -> Result<Output> {
         payload.insert("node".into(), details.into());
         payload.insert("outgoing".into(), targets(outgoing));
         payload.insert("incoming".into(), incoming.into_iter().map(source).collect());
-        payload.insert("unresolved".into(), targets(unresolved));
+        let unknown = |row: Unknown| {
+            let mut out = Map::new();
+            out.insert("type".into(), row.kind.into());
+            out.insert("expression".into(), row.expression.into());
+            out.extend(row.line.map(|line| ("line".into(), line.into())));
+            out.extend(row.metadata.and_then(|metadata| js::parse_json::<Value>(&metadata).ok()).map(|value| ("metadata".into(), value)));
+            Value::Object(out)
+        };
+        payload.insert("unresolved".into(), unresolved.into_iter().map(unknown).collect());
         if root.is_some() {
             payload.insert("freshness".into(), meta::freshness_block(db, &[node.file_path])?);
         }
@@ -599,8 +645,12 @@ pub fn inspect(db: &Connection, name: &str, json: bool) -> Result<Output> {
     section("Outgoing", "→", &outgoing);
     section("Incoming", "←", &incoming);
     if !unresolved.is_empty() {
-        section("Unresolved", "→", &unresolved);
-        lines.pop();
+        lines.push(format!("Unresolved edges ({}):", unresolved.len()));
+        lines.extend(unresolved.iter().map(|row| {
+            let line = row.line.map(|line| format!(" (line {line})")).unwrap_or_default();
+            let metadata = row.metadata.as_ref().map(|metadata| format!(" {metadata}")).unwrap_or_default();
+            format!("  {} → {}{line}{metadata}", row.kind, row.expression)
+        }));
     }
     Ok(Output::success(lines.join("\n")))
 }

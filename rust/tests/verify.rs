@@ -15,7 +15,10 @@ cases! { "verify", "small";
     ];
     verify_json => ["verify", "graph.db", "buildProfile", "--new-sig", "(first: string) => UserProfile", "--json"];
     verify_depth => ["verify", "graph.db", "formatName", "--depth", "1"] ["verify", "graph.db", "formatName", "-d", "5"];
-    verify_extender_same_file => ["verify", "graph.db", "UserProfile", "--new-sig", "interface UserProfile { id: string }"];
+    // `AdminProfile` is in the defining file, so it counts as changed. `profile.ts` uses the type.
+    verify_extender_same_file =>
+        ["verify", "graph.db", "UserProfile", "--new-sig", "interface UserProfile { id: string }"]
+        ["verify", "graph.db", "UserProfile", "--new-sig", "interface UserProfile { id: string }", "--changed", "src/profile.ts"];
     verify_type_unknown => ["verify", "graph.db", "AdminProfile", "--new-sig", "interface AdminProfile { id: string }"];
     verify_not_a_function => ["verify", "graph.db", "buildProfile", "--new-sig", "string"];
     verify_ambiguous => ["verify", "graph.db", "render"] ["verify", "graph.db", "render", "--json"];
@@ -92,7 +95,7 @@ fn verify_unknown_baseline() {
 #[test]
 fn verify_old_schema() {
     let mut case = Case::scanned("verify", "verify_old_schema", "small");
-    case.sql("graph.db", "UPDATE meta SET value = replace(value, '\"2.0.0\"', '\"1.0.0\"') WHERE key = 'graph'");
+    case.sql("graph.db", "UPDATE meta SET value = replace(value, '\"4.0.0\"', '\"1.0.0\"') WHERE key = 'graph'");
     case.run(&["verify", "graph.db", "buildProfile"]);
     case.check();
 }

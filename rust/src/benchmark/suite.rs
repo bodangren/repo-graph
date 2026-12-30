@@ -20,7 +20,7 @@ pub fn run(project: &str, db_path: &str, seed: u32) -> Result<Value> {
     let started = Instant::now();
     let config = js::join(project, "tsconfig.json");
     let (snapshot, files) = scan::scan_configured(Some(&config), None)?;
-    persist::write_atomically(db_path, snapshot, files, &[], project)?;
+    persist::write_atomically(db_path, snapshot, None, files, &[], project, &[])?;
     let scan_ms = milliseconds(started.elapsed());
 
     let db = db::open_readonly(db_path)?;

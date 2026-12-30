@@ -10,8 +10,9 @@ Documentation: Build a profile from two name parts.
 Documented params: first, last
 Returns: A guest profile.
 
-Outgoing edges (1):
+Outgoing edges (2):
   calls → function:formatName
+  uses_type → interface:UserProfile
 
 Incoming edges (5):
   calls ← function:greetGuest

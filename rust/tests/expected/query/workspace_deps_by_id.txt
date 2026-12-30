@@ -18,7 +18,9 @@ repo-graph deps graph.db function:<ROOT>/packages/core/src/shapes.ts:countSides 
 == command ==
 repo-graph deps graph.db function:<ROOT>/packages/core/src/shapes.ts:countSides --downstream --to-package=core
 == exit ==
-1
+0
 == stdout ==
-(no results)
+type      | name  | file_path                     | edge_type
+----------+-------+-------------------------------+----------
+interface | Shape | ./packages/core/src/shapes.ts | uses_type
 == stderr ==

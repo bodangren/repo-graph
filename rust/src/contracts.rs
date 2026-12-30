@@ -40,9 +40,9 @@ pub fn is_env_name(name: &str) -> bool {
 /// Add a contract node and one `provides` or `consumes` edge.
 pub fn add_contract(nodes: &mut Vec<Node>, edges: &mut Vec<Edge>, source: &Arc<str>, contract: &str, kind: &'static str, file: &str, line: u32) {
     let id: Arc<str> = contract.into();
-    nodes.push(Node { id: id.clone(), kind: Cow::Borrowed("contract"), name: contract.to_string(), ..Node::default() });
+    nodes.push(Node { id: id.clone(), kind: Cow::Borrowed("contract"), name: contract.to_string().into(), ..Node::default() });
     let metadata = format!("{{\"file\":{},\"line\":{line}}}", js::json_string(file));
-    edges.push(Edge { source: source.clone(), target: id, kind: Cow::Borrowed(kind), metadata: Some(metadata) });
+    edges.push(Edge { source: source.clone(), target: id, kind: Cow::Borrowed(kind), metadata: Some(metadata.into()) });
 }
 
 /// Reduce a URL literal to a path without query, fragment, scheme, or authority.
@@ -163,7 +163,7 @@ impl EnvFiles {
         self.nodes.push(Node {
             id: id.clone(),
             kind: Cow::Borrowed("file"),
-            name: js::basename(path).to_string(),
+            name: js::basename(path).to_string().into(),
             file_path: path.into(),
             line_start: Some(1),
             line_end: Some(line_end as u32),

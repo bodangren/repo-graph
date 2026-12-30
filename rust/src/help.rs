@@ -104,8 +104,8 @@ pub fn text(subcommand: Option<&str>) -> String {
             "  Find nodes that depend on the target (--downstream for reverse).",
         ],
         "callers" => &[
-            "Usage: repo-graph callers <db> <function-name>",
-            "  Find functions/files that reference the target function.",
+            "Usage: repo-graph callers <db> <name>",
+            "  Find what calls, imports, or references the target, and what uses, extends, or implements it as a type.",
         ],
         "path" => &[
             "Usage: repo-graph path <db> <from> <to>",
@@ -145,7 +145,7 @@ pub fn text(subcommand: Option<&str>) -> String {
             "  tests, routes, components, data-access, and other affected files.",
         ],
         "impact" => &[
-            "Usage: repo-graph impact <db> <node-or-file> [--json] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]",
+            "Usage: repo-graph impact <db> <node-or-file> [--json] [--limit N] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]",
             "  Show the bidirectional blast radius of a single node or file.",
         ],
         "verify" => &[
@@ -159,7 +159,7 @@ pub fn text(subcommand: Option<&str>) -> String {
             "  --depth N            Caller depth, 1 to 3 uses the reach table. Default: 3.",
             "  Change classes: additive, breaking, none. Verdicts: pass, fail, unknown.",
             "  Exit codes: 0 pass; 1 fail verdict (an uncovered direct caller or implementor, or a failed guard), or a missing database with a JSON error object;",
-            "  2 no verdict could be established (usage error, unknown symbol, ambiguity, unknown baseline, stale file, or type consumers not in the graph).",
+            "  2 no verdict could be established (usage error, unknown symbol, ambiguity, unknown baseline, stale file, or type consumers that can be missing from the graph).",
             "  Only exit 0 allows the commit. Exit 2 is never a pass.",
         ],
         "version" => &[
@@ -180,7 +180,7 @@ pub fn text(subcommand: Option<&str>) -> String {
             "  query    [--json] <db> <sql>          Run a SQL query",
             "  search   <db> <keyword>               Search nodes by keyword",
             "  deps     <db> <node> [--downstream]   Find dependents/dependencies",
-            "  callers  <db> <function>              Find function callers",
+            "  callers  <db> <name>                  Find callers and type users",
             "  path     <db> <from> <to>             Trace dependency path",
             "  stats    <db>                         Print codebase dashboard",
             "  files    <db> [pattern]               List files with counts",

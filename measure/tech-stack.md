@@ -75,9 +75,9 @@ CREATE TABLE nodes (
   line_end    INTEGER,          -- line number where node ends
   summary     TEXT,             -- JSDoc comment or empty
   tags        TEXT,             -- JSON array: '["public","deprecated","async"]'
+  documentation TEXT,           -- versioned JSON of the JSDoc comment
   complexity  TEXT,             -- simple, moderate, complex (derived from AST metrics)
-  language_notes TEXT,          -- e.g. "generic", "overloaded", "decorated"
-  layer_id    TEXT              -- FK to layers.id, computed from import patterns
+  package_id  TEXT
 );
 
 CREATE TABLE edges (
@@ -85,32 +85,26 @@ CREATE TABLE edges (
   source      TEXT NOT NULL,    -- node id
   target      TEXT NOT NULL,    -- node id
   type        TEXT NOT NULL,    -- imports, calls, contains, extends, implements, exports, depends_on, tested_by
-  direction   TEXT NOT NULL,    -- forward, backward, bidirectional
-  weight      REAL DEFAULT 0.5
+  metadata    TEXT              -- JSON
 );
 
-CREATE TABLE layers (
-  id          TEXT PRIMARY KEY,  -- e.g. "layer:data-access"
-  name        TEXT NOT NULL,
-  description TEXT,
-  node_ids    TEXT               -- JSON array of node ids
-);
-
-CREATE TABLE tour_steps (
-  order_index INTEGER PRIMARY KEY,
-  title       TEXT NOT NULL,
-  description TEXT,
-  node_ids    TEXT               -- JSON array
+-- Names that a node uses and that have no target
+CREATE TABLE unresolved (
+  source      TEXT NOT NULL,    -- node id
+  type        TEXT NOT NULL,    -- the edge type that the name would have
+  expression  TEXT NOT NULL,
+  line        INTEGER,          -- calls only
+  metadata    TEXT
 );
 
 -- Indexes for common query patterns
 CREATE INDEX idx_nodes_type      ON nodes(type);
 CREATE INDEX idx_nodes_name      ON nodes(name);
 CREATE INDEX idx_nodes_file_path ON nodes(file_path);
-CREATE INDEX idx_nodes_layer_id  ON nodes(layer_id);
-CREATE INDEX idx_edges_source    ON edges(source);
-CREATE INDEX idx_edges_target    ON edges(target);
+CREATE INDEX idx_edges_source_type ON edges(source, type);
+CREATE INDEX idx_edges_target_type ON edges(target, type);
 CREATE INDEX idx_edges_type      ON edges(type);
+CREATE INDEX idx_unresolved_source ON unresolved(source);
 ```
 
 ---
@@ -180,15 +174,6 @@ ORDER BY depth
 LIMIT 1;
 ```
 
-### get_layer_nodes — all nodes in an architectural layer
-
-```sql
-SELECT n.*
-FROM nodes n
-JOIN layers l ON n.layer_id = l.id
-WHERE l.id = :layer_id;
-```
-
 ### get_file_tree — all nodes for a given file path
 
 ```sql
@@ -243,7 +228,7 @@ export async function scanProject(projectRoot: string, dbPath: string) {
       const funcId = `function:${filePath}:${func.getName() || "anonymous"}`;
       insertNode(db, funcId, "function", func.getName() || "anonymous", filePath,
         func.getStartLineNumber(), func.getEndLineNumber());
-      insertEdge(db, fileNodeId, funcId, "contains", "forward");
+      insertEdge(db, fileNodeId, funcId, "contains");
     }
 
     // Extract classes
@@ -251,24 +236,23 @@ export async function scanProject(projectRoot: string, dbPath: string) {
       const clsId = `class:${filePath}:${cls.getName() || "anonymous"}`;
       insertNode(db, clsId, "class", cls.getName() || "anonymous", filePath,
         cls.getStartLineNumber(), cls.getEndLineNumber());
-      insertEdge(db, fileNodeId, clsId, "contains", "forward");
+      insertEdge(db, fileNodeId, clsId, "contains");
 
       // Class inheritance
       const ext = cls.getExtends();
       if (ext) {
         const baseName = ext.getExpression().getText();
-        insertEdge(db, clsId, `class:*:${baseName}`, "extends", "forward");
+        insertUnresolved(db, clsId, "extends", baseName);
       }
     }
 
     // Extract imports
     for (const imp of sourceFile.getImportDeclarations()) {
       const modulePath = imp.getModuleSpecifierValue();
-      insertEdge(db, fileNodeId, `file:${resolveImport(projectRoot, modulePath)}`, "imports", "forward");
+      insertEdge(db, fileNodeId, `file:${resolveImport(projectRoot, modulePath)}`, "imports");
     }
   }
 
-  resolveLayerIds(db);
   db.close();
 }
 ```
@@ -298,10 +282,9 @@ Use `sqlite3` or write SQL directly via `bun:sqlite`.
 ### Schema
 
 ```sql
-nodes(id, type, name, file_path, line_start, line_end, summary, tags, complexity, language_notes, layer_id)
-edges(id, source, target, type, direction, weight)
-layers(id, name, description, node_ids)
-tour_steps(order_index, title, description, node_ids)
+nodes(id, type, name, file_path, line_start, line_end, summary, tags, complexity, package_id)
+edges(id, source, target, type, metadata)
+unresolved(source, type, expression, line, metadata)
 ```
 
 ### Query Templates
@@ -327,11 +310,6 @@ WITH RECURSIVE path(current_id, depth, path) AS (
   WHERE p.depth < 5 AND p.path NOT LIKE '%'||e.target||'%'
 )
 SELECT path FROM path WHERE current_id=:end ORDER BY depth LIMIT 1;
-```
-
-**Layer membership:**
-```sql
-SELECT n.* FROM nodes n JOIN layers l ON n.layer_id=l.id WHERE l.id=:layer_id;
 ```
 ```
 

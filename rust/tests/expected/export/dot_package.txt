@@ -28,9 +28,8 @@ digraph repo_graph {
   }
   subgraph cluster_4 {
     label="./packages/core/src/logger.ts";
-    "field:<ROOT>/packages/core/src/logger.ts:logger.info" [label="logger.info"];
     "file:<ROOT>/packages/core/src/logger.ts" [label="logger.ts"];
-    "schema:<ROOT>/packages/core/src/logger.ts:logger" [label="logger"];
+    "variable:<ROOT>/packages/core/src/logger.ts:logger" [label="logger"];
   }
   subgraph cluster_5 {
     label="./packages/core/src/shapes.ts";
@@ -41,19 +40,25 @@ digraph repo_graph {
     "param:<ROOT>/packages/core/src/shapes.ts:countSides:shape" [label="shape"];
     "type_alias:<ROOT>/packages/core/src/shapes.ts:Size" [label="Size", shape=hexagon];
   }
+  "class:<ROOT>/packages/core/src/shapes.ts:Box" -> "interface:<ROOT>/packages/core/src/shapes.ts:Shape" [label="implements"];
+  "file:<ROOT>/packages/core/src/cycle-a.ts" -> "file:<ROOT>/packages/core/src/cycle-b.ts" [label="exports"];
   "file:<ROOT>/packages/core/src/cycle-a.ts" -> "function:<ROOT>/packages/core/src/cycle-a.ts:fromA" [label="contains"];
+  "file:<ROOT>/packages/core/src/cycle-b.ts" -> "file:<ROOT>/packages/core/src/cycle-a.ts" [label="exports"];
   "file:<ROOT>/packages/core/src/cycle-b.ts" -> "function:<ROOT>/packages/core/src/cycle-b.ts:fromB" [label="contains"];
   "file:<ROOT>/packages/core/src/format.ts" -> "function:<ROOT>/packages/core/src/format.ts:formatDate" [label="contains"];
   "file:<ROOT>/packages/core/src/format.ts" -> "function:<ROOT>/packages/core/src/format.ts:formatTitle" [label="contains"];
-  "file:<ROOT>/packages/core/src/logger.ts" -> "schema:<ROOT>/packages/core/src/logger.ts:logger" [label="contains"];
+  "file:<ROOT>/packages/core/src/index.ts" -> "file:<ROOT>/packages/core/src/cycle-a.ts" [label="exports"];
+  "file:<ROOT>/packages/core/src/index.ts" -> "file:<ROOT>/packages/core/src/format.ts" [label="exports"];
+  "file:<ROOT>/packages/core/src/index.ts" -> "file:<ROOT>/packages/core/src/logger.ts" [label="exports"];
+  "file:<ROOT>/packages/core/src/index.ts" -> "file:<ROOT>/packages/core/src/shapes.ts" [label="exports"];
+  "file:<ROOT>/packages/core/src/logger.ts" -> "variable:<ROOT>/packages/core/src/logger.ts:logger" [label="contains"];
   "file:<ROOT>/packages/core/src/shapes.ts" -> "class:<ROOT>/packages/core/src/shapes.ts:Box" [label="contains"];
   "file:<ROOT>/packages/core/src/shapes.ts" -> "function:<ROOT>/packages/core/src/shapes.ts:countSides" [label="contains"];
   "file:<ROOT>/packages/core/src/shapes.ts" -> "interface:<ROOT>/packages/core/src/shapes.ts:Shape" [label="contains"];
   "file:<ROOT>/packages/core/src/shapes.ts" -> "type_alias:<ROOT>/packages/core/src/shapes.ts:Size" [label="contains"];
+  "function:<ROOT>/packages/core/src/shapes.ts:countSides" -> "interface:<ROOT>/packages/core/src/shapes.ts:Shape" [label="uses_type"];
   "param:<ROOT>/packages/core/src/format.ts:formatDate:value" -> "function:<ROOT>/packages/core/src/format.ts:formatDate" [label="param_flow"];
   "param:<ROOT>/packages/core/src/format.ts:formatTitle:title" -> "function:<ROOT>/packages/core/src/format.ts:formatTitle" [label="param_flow"];
   "param:<ROOT>/packages/core/src/shapes.ts:countSides:shape" -> "function:<ROOT>/packages/core/src/shapes.ts:countSides" [label="param_flow"];
-  "schema:<ROOT>/packages/core/src/logger.ts:logger" -> "field:<ROOT>/packages/core/src/logger.ts:logger.info" [label="has_field"];
 }
 == stderr ==
-Dropped edges: dangling=0, filtered=3

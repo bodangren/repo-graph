@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T03:11:07.989Z",
+  "generated_at": "2026-12-30T23:19:22.088Z",
   "project_root": ".",
   "measure_zone": "rust",
   "deprecated": [
@@ -29,7 +29,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 4308
+        "size": 4610
       },
       {
         "type": "directory",
@@ -67,7 +67,7 @@
                 "type": "file",
                 "path": "src/audit/live.rs",
                 "extension": "rs",
-                "size": 7970
+                "size": 8221
               },
               {
                 "type": "directory",
@@ -129,7 +129,7 @@
             "type": "file",
             "path": "src/audit.rs",
             "extension": "rs",
-            "size": 17798
+            "size": 17674
           },
           {
             "type": "directory",
@@ -139,7 +139,7 @@
                 "type": "file",
                 "path": "src/benchmark/baseline.rs",
                 "extension": "rs",
-                "size": 6548
+                "size": 6691
               },
               {
                 "type": "file",
@@ -151,13 +151,13 @@
                 "type": "file",
                 "path": "src/benchmark/report.rs",
                 "extension": "rs",
-                "size": 3342
+                "size": 3340
               },
               {
                 "type": "file",
                 "path": "src/benchmark/suite.rs",
                 "extension": "rs",
-                "size": 4567
+                "size": 4578
               }
             ]
           },
@@ -165,25 +165,31 @@
             "type": "file",
             "path": "src/benchmark.rs",
             "extension": "rs",
-            "size": 5508
+            "size": 5761
           },
           {
             "type": "file",
             "path": "src/cli.rs",
             "extension": "rs",
-            "size": 26148
+            "size": 26160
+          },
+          {
+            "type": "file",
+            "path": "src/closure.rs",
+            "extension": "rs",
+            "size": 3846
           },
           {
             "type": "file",
             "path": "src/commands.rs",
             "extension": "rs",
-            "size": 29221
+            "size": 31679
           },
           {
             "type": "file",
             "path": "src/config.rs",
             "extension": "rs",
-            "size": 8428
+            "size": 11014
           },
           {
             "type": "file",
@@ -195,7 +201,7 @@
             "type": "file",
             "path": "src/contracts.rs",
             "extension": "rs",
-            "size": 11934
+            "size": 11955
           },
           {
             "type": "file",
@@ -207,13 +213,13 @@
             "type": "file",
             "path": "src/diff.rs",
             "extension": "rs",
-            "size": 24134
+            "size": 23990
           },
           {
             "type": "file",
             "path": "src/explore.rs",
             "extension": "rs",
-            "size": 10092
+            "size": 10185
           },
           {
             "type": "directory",
@@ -247,7 +253,7 @@
                 "type": "file",
                 "path": "src/export/select.rs",
                 "extension": "rs",
-                "size": 10276
+                "size": 10441
               }
             ]
           },
@@ -255,19 +261,19 @@
             "type": "file",
             "path": "src/export.rs",
             "extension": "rs",
-            "size": 3494
+            "size": 3564
           },
           {
             "type": "file",
             "path": "src/extract.rs",
             "extension": "rs",
-            "size": 69797
+            "size": 93910
           },
           {
             "type": "file",
             "path": "src/files.rs",
             "extension": "rs",
-            "size": 1395
+            "size": 1417
           },
           {
             "type": "file",
@@ -279,31 +285,31 @@
             "type": "file",
             "path": "src/help.rs",
             "extension": "rs",
-            "size": 12312
+            "size": 12386
           },
           {
             "type": "file",
             "path": "src/hooks.rs",
             "extension": "rs",
-            "size": 7295
+            "size": 8129
           },
           {
             "type": "file",
             "path": "src/impact.rs",
             "extension": "rs",
-            "size": 19800
+            "size": 24370
           },
           {
             "type": "file",
             "path": "src/include.rs",
             "extension": "rs",
-            "size": 3285
+            "size": 5918
           },
           {
             "type": "file",
             "path": "src/incremental.rs",
             "extension": "rs",
-            "size": 10565
+            "size": 16359
           },
           {
             "type": "file",
@@ -319,15 +325,21 @@
           },
           {
             "type": "file",
+            "path": "src/link.rs",
+            "extension": "rs",
+            "size": 36150
+          },
+          {
+            "type": "file",
             "path": "src/main.rs",
             "extension": "rs",
-            "size": 7769
+            "size": 9862
           },
           {
             "type": "file",
             "path": "src/memory.rs",
             "extension": "rs",
-            "size": 2114
+            "size": 2652
           },
           {
             "type": "file",
@@ -339,7 +351,7 @@
             "type": "file",
             "path": "src/model.rs",
             "extension": "rs",
-            "size": 3840
+            "size": 6316
           },
           {
             "type": "file",
@@ -351,7 +363,7 @@
             "type": "file",
             "path": "src/persist.rs",
             "extension": "rs",
-            "size": 6298
+            "size": 12021
           },
           {
             "type": "file",
@@ -363,37 +375,49 @@
             "type": "file",
             "path": "src/reach.rs",
             "extension": "rs",
-            "size": 19206
+            "size": 26644
           },
           {
             "type": "file",
             "path": "src/reconcile.rs",
             "extension": "rs",
-            "size": 19658
+            "size": 25555
           },
           {
             "type": "file",
             "path": "src/resolve.rs",
             "extension": "rs",
-            "size": 2252
+            "size": 2712
           },
           {
             "type": "file",
             "path": "src/scan.rs",
             "extension": "rs",
-            "size": 32343
+            "size": 47796
           },
           {
             "type": "file",
             "path": "src/schema.rs",
             "extension": "rs",
-            "size": 5036
+            "size": 4143
+          },
+          {
+            "type": "file",
+            "path": "src/scope.rs",
+            "extension": "rs",
+            "size": 13808
           },
           {
             "type": "file",
             "path": "src/search.rs",
             "extension": "rs",
             "size": 5216
+          },
+          {
+            "type": "file",
+            "path": "src/sourcemap.rs",
+            "extension": "rs",
+            "size": 4378
           },
           {
             "type": "file",
@@ -411,7 +435,7 @@
             "type": "file",
             "path": "src/tree.rs",
             "extension": "rs",
-            "size": 18432
+            "size": 18584
           },
           {
             "type": "file",
@@ -567,13 +591,25 @@
             "type": "file",
             "path": "src/tsresolve.rs",
             "extension": "rs",
-            "size": 42380
+            "size": 46430
+          },
+          {
+            "type": "file",
+            "path": "src/typeuse.rs",
+            "extension": "rs",
+            "size": 6486
           },
           {
             "type": "file",
             "path": "src/update.rs",
             "extension": "rs",
-            "size": 13935
+            "size": 31914
+          },
+          {
+            "type": "file",
+            "path": "src/uses.rs",
+            "extension": "rs",
+            "size": 7668
           },
           {
             "type": "directory",
@@ -603,7 +639,7 @@
             "type": "file",
             "path": "src/verify.rs",
             "extension": "rs",
-            "size": 27307
+            "size": 28160
           }
         ]
       },
@@ -615,13 +651,19 @@
             "type": "file",
             "path": "tests/README.md",
             "extension": "md",
-            "size": 10433
+            "size": 10627
           },
           {
             "type": "file",
             "path": "tests/analysis.rs",
             "extension": "rs",
             "size": 9972
+          },
+          {
+            "type": "file",
+            "path": "tests/answers.rs",
+            "extension": "rs",
+            "size": 25655
           },
           {
             "type": "directory",
@@ -631,20 +673,20 @@
                 "type": "file",
                 "path": "tests/common/mod.rs",
                 "extension": "rs",
-                "size": 25153
+                "size": 26081
               }
             ]
           },
           {
             "type": "directory",
             "path": "tests/expected",
-            "files": 283
+            "files": 289
           },
           {
             "type": "file",
             "path": "tests/export.rs",
             "extension": "rs",
-            "size": 3337
+            "size": 3839
           },
           {
             "type": "directory",
@@ -973,6 +1015,666 @@
                     ]
                   }
                 ]
+              },
+              {
+                "type": "directory",
+                "path": "tests/fixtures/s2",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "tests/fixtures/s2/package.json",
+                    "extension": "json",
+                    "size": 69
+                  },
+                  {
+                    "type": "directory",
+                    "path": "tests/fixtures/s2/packages",
+                    "children": [
+                      {
+                        "type": "directory",
+                        "path": "tests/fixtures/s2/packages/app",
+                        "children": [
+                          {
+                            "type": "file",
+                            "path": "tests/fixtures/s2/packages/app/package.json",
+                            "extension": "json",
+                            "size": 88
+                          },
+                          {
+                            "type": "directory",
+                            "path": "tests/fixtures/s2/packages/app/src",
+                            "children": [
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/joiner.ts",
+                                "extension": "ts",
+                                "size": 90
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/mail-service.ts",
+                                "extension": "ts",
+                                "size": 72
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/mailer.ts",
+                                "extension": "ts",
+                                "size": 72
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/negative-objects.ts",
+                                "extension": "ts",
+                                "size": 243
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/negatives.ts",
+                                "extension": "ts",
+                                "size": 655
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/pass-on-lib.ts",
+                                "extension": "ts",
+                                "size": 60
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/reexport-lib.ts",
+                                "extension": "ts",
+                                "size": 33
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/same-name.ts",
+                                "extension": "ts",
+                                "size": 134
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/total.ts",
+                                "extension": "ts",
+                                "size": 56
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-ambig.ts",
+                                "extension": "ts",
+                                "size": 92
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-app-pass-on.ts",
+                                "extension": "ts",
+                                "size": 103
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-app-reexport.ts",
+                                "extension": "ts",
+                                "size": 108
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-cycle.ts",
+                                "extension": "ts",
+                                "size": 109
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-default.ts",
+                                "extension": "ts",
+                                "size": 112
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-dynamic-destruct.ts",
+                                "extension": "ts",
+                                "size": 132
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-dynamic.ts",
+                                "extension": "ts",
+                                "size": 122
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-glue.ts",
+                                "extension": "ts",
+                                "size": 90
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-instance.ts",
+                                "extension": "ts",
+                                "size": 121
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-local-instance.ts",
+                                "extension": "ts",
+                                "size": 129
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-local-unknown.ts",
+                                "extension": "ts",
+                                "size": 125
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-namespace.ts",
+                                "extension": "ts",
+                                "size": 103
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-nosrc.ts",
+                                "extension": "ts",
+                                "size": 94
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-object.ts",
+                                "extension": "ts",
+                                "size": 118
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-pass-on.ts",
+                                "extension": "ts",
+                                "size": 96
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-subpath.ts",
+                                "extension": "ts",
+                                "size": 160
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-total.ts",
+                                "extension": "ts",
+                                "size": 84
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-value.ts",
+                                "extension": "ts",
+                                "size": 97
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/app/src/use-workspace.ts",
+                                "extension": "ts",
+                                "size": 96
+                              }
+                            ]
+                          },
+                          {
+                            "type": "file",
+                            "path": "tests/fixtures/s2/packages/app/tsconfig.json",
+                            "extension": "json",
+                            "size": 142
+                          }
+                        ]
+                      },
+                      {
+                        "type": "directory",
+                        "path": "tests/fixtures/s2/packages/lib",
+                        "children": [
+                          {
+                            "type": "directory",
+                            "path": "tests/fixtures/s2/packages/lib/dist",
+                            "children": [
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/dist/ambig-a.d.ts",
+                                "extension": "ts",
+                                "size": 41
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/dist/ambig-b.d.ts",
+                                "extension": "ts",
+                                "size": 41
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/dist/ambig-barrel.d.ts",
+                                "extension": "ts",
+                                "size": 54
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/dist/cycle-a.d.ts",
+                                "extension": "ts",
+                                "size": 68
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/dist/cycle-b.d.ts",
+                                "extension": "ts",
+                                "size": 68
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/dist/default-fn.d.ts",
+                                "extension": "ts",
+                                "size": 60
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/dist/greet-formal.d.ts",
+                                "extension": "ts",
+                                "size": 53
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/dist/greet.d.ts",
+                                "extension": "ts",
+                                "size": 53
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/dist/index.d.ts",
+                                "extension": "ts",
+                                "size": 258
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/dist/logger.d.ts",
+                                "extension": "ts",
+                                "size": 96
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/dist/pass-on.d.ts",
+                                "extension": "ts",
+                                "size": 42
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/dist/value.d.ts",
+                                "extension": "ts",
+                                "size": 61
+                              }
+                            ]
+                          },
+                          {
+                            "type": "file",
+                            "path": "tests/fixtures/s2/packages/lib/package.json",
+                            "extension": "json",
+                            "size": 170
+                          },
+                          {
+                            "type": "directory",
+                            "path": "tests/fixtures/s2/packages/lib/src",
+                            "children": [
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/src/ambig-a.ts",
+                                "extension": "ts",
+                                "size": 50
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/src/ambig-b.ts",
+                                "extension": "ts",
+                                "size": 50
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/src/ambig-barrel.ts",
+                                "extension": "ts",
+                                "size": 54
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/src/cycle-a.ts",
+                                "extension": "ts",
+                                "size": 78
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/src/cycle-b.ts",
+                                "extension": "ts",
+                                "size": 78
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/src/default-fn.ts",
+                                "extension": "ts",
+                                "size": 78
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/src/greet-formal.ts",
+                                "extension": "ts",
+                                "size": 73
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/src/greet.ts",
+                                "extension": "ts",
+                                "size": 63
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/src/index.ts",
+                                "extension": "ts",
+                                "size": 258
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/src/logger.ts",
+                                "extension": "ts",
+                                "size": 155
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/src/pass-on.ts",
+                                "extension": "ts",
+                                "size": 60
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/lib/src/value.ts",
+                                "extension": "ts",
+                                "size": 133
+                              }
+                            ]
+                          },
+                          {
+                            "type": "file",
+                            "path": "tests/fixtures/s2/packages/lib/tsconfig.json",
+                            "extension": "json",
+                            "size": 178
+                          }
+                        ]
+                      },
+                      {
+                        "type": "directory",
+                        "path": "tests/fixtures/s2/packages/nosrc",
+                        "children": [
+                          {
+                            "type": "directory",
+                            "path": "tests/fixtures/s2/packages/nosrc/dist",
+                            "children": [
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/nosrc/dist/index.d.ts",
+                                "extension": "ts",
+                                "size": 41
+                              }
+                            ]
+                          },
+                          {
+                            "type": "file",
+                            "path": "tests/fixtures/s2/packages/nosrc/package.json",
+                            "extension": "json",
+                            "size": 166
+                          },
+                          {
+                            "type": "directory",
+                            "path": "tests/fixtures/s2/packages/nosrc/src",
+                            "children": [
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/nosrc/src/other.ts",
+                                "extension": "ts",
+                                "size": 51
+                              }
+                            ]
+                          },
+                          {
+                            "type": "file",
+                            "path": "tests/fixtures/s2/packages/nosrc/tsconfig.json",
+                            "extension": "json",
+                            "size": 87
+                          }
+                        ]
+                      },
+                      {
+                        "type": "directory",
+                        "path": "tests/fixtures/s2/packages/sub",
+                        "children": [
+                          {
+                            "type": "directory",
+                            "path": "tests/fixtures/s2/packages/sub/dist",
+                            "children": [
+                              {
+                                "type": "directory",
+                                "path": "tests/fixtures/s2/packages/sub/dist/features",
+                                "children": [
+                                  {
+                                    "type": "file",
+                                    "path": "tests/fixtures/s2/packages/sub/dist/features/flag.d.ts",
+                                    "extension": "ts",
+                                    "size": 42
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/sub/dist/index.d.ts",
+                                "extension": "ts",
+                                "size": 42
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/sub/dist/util.d.ts",
+                                "extension": "ts",
+                                "size": 42
+                              }
+                            ]
+                          },
+                          {
+                            "type": "file",
+                            "path": "tests/fixtures/s2/packages/sub/package.json",
+                            "extension": "json",
+                            "size": 340
+                          },
+                          {
+                            "type": "directory",
+                            "path": "tests/fixtures/s2/packages/sub/src",
+                            "children": [
+                              {
+                                "type": "directory",
+                                "path": "tests/fixtures/s2/packages/sub/src/features",
+                                "children": [
+                                  {
+                                    "type": "file",
+                                    "path": "tests/fixtures/s2/packages/sub/src/features/flag.ts",
+                                    "extension": "ts",
+                                    "size": 52
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/sub/src/index.ts",
+                                "extension": "ts",
+                                "size": 52
+                              },
+                              {
+                                "type": "file",
+                                "path": "tests/fixtures/s2/packages/sub/src/util.ts",
+                                "extension": "ts",
+                                "size": 52
+                              }
+                            ]
+                          },
+                          {
+                            "type": "file",
+                            "path": "tests/fixtures/s2/packages/sub/tsconfig.json",
+                            "extension": "json",
+                            "size": 174
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "directory",
+                "path": "tests/fixtures/s3",
+                "children": [
+                  {
+                    "type": "file",
+                    "path": "tests/fixtures/s3/package.json",
+                    "extension": "json",
+                    "size": 42
+                  },
+                  {
+                    "type": "directory",
+                    "path": "tests/fixtures/s3/src",
+                    "children": [
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/builtins.ts",
+                        "extension": "ts",
+                        "size": 615
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/card.tsx",
+                        "extension": "tsx",
+                        "size": 45
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/chain-user.ts",
+                        "extension": "ts",
+                        "size": 93
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/chain.ts",
+                        "extension": "ts",
+                        "size": 90
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/heritage.ts",
+                        "extension": "ts",
+                        "size": 295
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/hooks.ts",
+                        "extension": "ts",
+                        "size": 51
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/lazy.ts",
+                        "extension": "ts",
+                        "size": 219
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/literals.ts",
+                        "extension": "ts",
+                        "size": 444
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/mixed.ts",
+                        "extension": "ts",
+                        "size": 94
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/names.ts",
+                        "extension": "ts",
+                        "size": 280
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/orm-more.ts",
+                        "extension": "ts",
+                        "size": 85
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/orm.ts",
+                        "extension": "ts",
+                        "size": 428
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/page.tsx",
+                        "extension": "tsx",
+                        "size": 624
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/shape.ts",
+                        "extension": "ts",
+                        "size": 40
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/square.ts",
+                        "extension": "ts",
+                        "size": 163
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/tables.ts",
+                        "extension": "ts",
+                        "size": 144
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/unknown.ts",
+                        "extension": "ts",
+                        "size": 874
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/use-vendor.ts",
+                        "extension": "ts",
+                        "size": 212
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/validate.ts",
+                        "extension": "ts",
+                        "size": 454
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/vendor.ts",
+                        "extension": "ts",
+                        "size": 192
+                      },
+                      {
+                        "type": "file",
+                        "path": "tests/fixtures/s3/src/web.ts",
+                        "extension": "ts",
+                        "size": 443
+                      }
+                    ]
+                  },
+                  {
+                    "type": "file",
+                    "path": "tests/fixtures/s3/tsconfig.json",
+                    "extension": "json",
+                    "size": 149
+                  }
+                ]
+              },
+              {
+                "type": "file",
+                "path": "tests/fixtures/s3_version2.sql",
+                "extension": "sql",
+                "size": 3619
               },
               {
                 "type": "directory",
@@ -1308,27 +2010,99 @@
           },
           {
             "type": "file",
+            "path": "tests/reach_keys.rs",
+            "extension": "rs",
+            "size": 2986
+          },
+          {
+            "type": "file",
+            "path": "tests/s2_resolution.rs",
+            "extension": "rs",
+            "size": 20516
+          },
+          {
+            "type": "file",
+            "path": "tests/s2_update.rs",
+            "extension": "rs",
+            "size": 25775
+          },
+          {
+            "type": "file",
+            "path": "tests/s3_closure.rs",
+            "extension": "rs",
+            "size": 9712
+          },
+          {
+            "type": "file",
+            "path": "tests/s3_custom_edges.rs",
+            "extension": "rs",
+            "size": 6354
+          },
+          {
+            "type": "file",
+            "path": "tests/s3_external.rs",
+            "extension": "rs",
+            "size": 17369
+          },
+          {
+            "type": "file",
+            "path": "tests/s3_readers.rs",
+            "extension": "rs",
+            "size": 10523
+          },
+          {
+            "type": "file",
+            "path": "tests/s3_scan_options.rs",
+            "extension": "rs",
+            "size": 12768
+          },
+          {
+            "type": "file",
+            "path": "tests/s3_schema.rs",
+            "extension": "rs",
+            "size": 9800
+          },
+          {
+            "type": "file",
+            "path": "tests/s3_update.rs",
+            "extension": "rs",
+            "size": 7014
+          },
+          {
+            "type": "file",
+            "path": "tests/s3_workspace.rs",
+            "extension": "rs",
+            "size": 12181
+          },
+          {
+            "type": "file",
+            "path": "tests/s4_type_uses.rs",
+            "extension": "rs",
+            "size": 52516
+          },
+          {
+            "type": "file",
             "path": "tests/scan.rs",
             "extension": "rs",
-            "size": 7039
+            "size": 7725
           },
           {
             "type": "file",
             "path": "tests/tools.rs",
             "extension": "rs",
-            "size": 19470
+            "size": 23494
           },
           {
             "type": "file",
             "path": "tests/update.rs",
             "extension": "rs",
-            "size": 12250
+            "size": 15928
           },
           {
             "type": "file",
             "path": "tests/verify.rs",
             "extension": "rs",
-            "size": 10548
+            "size": 10786
           }
         ]
       },
@@ -1349,7 +2123,7 @@
         "type": "file",
         "path": "action-contract.test.ts",
         "extension": "ts",
-        "size": 66002
+        "size": 67297
       },
       {
         "type": "file",
@@ -3101,13 +3875,13 @@
             "type": "file",
             "path": "generated/architecture.json",
             "extension": "json",
-            "size": 279371
+            "size": 312350
           },
           {
             "type": "file",
             "path": "generated/routes.md",
             "extension": "md",
-            "size": 5354
+            "size": 6019
           }
         ]
       },
@@ -3133,7 +3907,7 @@
         "type": "file",
         "path": "product.md",
         "extension": "md",
-        "size": 2979
+        "size": 2989
       },
       {
         "type": "file",
@@ -5755,6 +6529,12 @@
             "children": [
               {
                 "type": "file",
+                "path": "runs/graph_quality_20261228/s1-review-58ef0f5.json",
+                "extension": "json",
+                "size": 1972
+              },
+              {
+                "type": "file",
                 "path": "runs/graph_quality_20261228/spec-review-4832db3.json",
                 "extension": "json",
                 "size": 4958
@@ -7903,13 +8683,13 @@
         "type": "file",
         "path": "tech-debt.md",
         "extension": "md",
-        "size": 35641
+        "size": 35612
       },
       {
         "type": "file",
         "path": "tech-stack.md",
         "extension": "md",
-        "size": 11414
+        "size": 10835
       },
       {
         "type": "directory",
@@ -7935,7 +8715,7 @@
                 "type": "file",
                 "path": "tracks/graph_quality_20261228/plan.md",
                 "extension": "md",
-                "size": 10272
+                "size": 10980
               },
               {
                 "type": "file",

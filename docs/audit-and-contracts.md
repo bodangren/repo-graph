@@ -11,7 +11,7 @@ how every import was resolved.
 Audit reads the current source for files already represented in the graph; it
 does not require a full graph rescan. Field and route identities are derived
 with the same extractor used by scanning, so supported `defineTable`, `z.object`,
-supported object-schema, and recognized route declaration forms are checked
+supported object-schema (an exported object literal with `schema` in its name, or with a `z.` or `v.` value), and recognized route declaration forms are checked
 directly against persisted IDs.
 
 ```bash

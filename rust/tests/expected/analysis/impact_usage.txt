@@ -4,4 +4,4 @@ repo-graph impact missing.db
 3
 == stdout ==
 == stderr ==
-Usage: repo-graph impact <db> <node-or-file> [--json] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]
+Usage: repo-graph impact <db> <node-or-file> [--json] [--limit N] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]

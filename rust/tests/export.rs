@@ -59,6 +59,19 @@ fn html_output() {
     case.check();
 }
 
+/// `--output` does not write over a `.env*` file, and refuses a link to one.
+#[test]
+fn env_file_output() {
+    let mut case = Case::scanned("export", "env_file_output", "small");
+    case.write(".env", "API_KEY=canary-value\n");
+    case.link("linked.html", ".env");
+    for args in [["export-dot", ".env"], ["export-html", ".env"], ["export-html", "linked.html"]] {
+        case.run(&[args[0], "graph.db", "--output", args[1]]);
+        assert_eq!(case.read(".env"), "API_KEY=canary-value\n");
+    }
+    case.check();
+}
+
 /// A graph whose names try to leave a DOT string or an HTML script.
 fn hostile(name: &'static str) -> Case {
     let case = Case::new("export", name, "");
@@ -68,7 +81,7 @@ fn hostile(name: &'static str) -> Case {
         "INSERT INTO nodes (id, type, name, file_path, package_id) VALUES
            ('a\"]; x [', 'function', '</script><img src=x onerror=alert(1)>', 'src/<a>.ts', 'p\"q'),
            ('b\\', 'class', 'line' || char(10) || 'break \\\" { }', '', NULL);
-         INSERT INTO edges (source, target, type, direction) VALUES ('a\"]; x [', 'b\\', 'calls\"<', 'forward');",
+         INSERT INTO edges (source, target, type) VALUES ('a\"]; x [', 'b\\', 'calls\"<');",
     );
     case
 }

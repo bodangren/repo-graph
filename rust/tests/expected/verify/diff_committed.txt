@@ -10,7 +10,7 @@ src/render/text.ts: removed
 src/utils.ts: modified
 Ignored: 1
 Unknown: 0
-Totals: nodes added 6, removed 6, changed 1; edges added 5, removed 4
+Totals: nodes added 6, removed 6, changed 1; edges added 4, removed 4
 src/utils.ts: 3 dependents
 source (2):
   src/auth.ts
@@ -22,4 +22,4 @@ src/render/html.ts: 0 dependents
 src/render/plain.ts: 0 dependents
 src/render/text.ts: 0 dependents
 == stderr ==
-Diff stale file src/utils.ts; counts: nodes added 1, removed 0, changed 1; edges added 2, removed 0. The graph may miss other changes. Refresh with repo-graph update 'graph.db' '<ROOT>/src/utils.ts'.
+Diff stale file src/utils.ts; counts: nodes added 1, removed 0, changed 1; edges added 1, removed 0. The graph may miss other changes. Refresh with repo-graph update 'graph.db' '<ROOT>/src/utils.ts'.

@@ -5,7 +5,7 @@ repo-graph impact graph.db formatName
 == stdout ==
 Impact: function:formatName
 
-Relationships (50):
+Relationships (30):
   calls → buildProfile  ./src/profile.ts
   calls → testFormatName  ./src/utils.test.ts
   contains → utils.ts  ./src/utils.ts
@@ -15,47 +15,27 @@ Relationships (50):
   calls → formatName  ./src/utils.ts
   calls → greetGuest  ./src/profile.ts
   calls → formatName  ./src/utils.ts
-  contains → profile.ts  ./src/profile.ts
-  contains → utils.test.ts  ./src/utils.test.ts
-  contains → calculateSum  ./src/utils.ts
-  contains → formatName  ./src/utils.ts
-  imports → auth.ts  ./src/auth.ts
-  imports → profile.ts  ./src/profile.ts
-  imports → utils.test.ts  ./src/utils.test.ts
   param_flow → first  ./src/profile.ts
   param_flow → last  ./src/profile.ts
   param_flow → formatName  ./src/utils.ts
   param_flow → formatName  ./src/utils.ts
+  uses_type → UserProfile  ./src/types.ts
   calls → ProfileCard  ./src/components/ProfileCard.tsx
   calls → buildProfile  ./src/profile.ts
   calls → buildProfile  ./src/profile.ts
   calls → describeProfile  ./src/profile.ts
   calls → ProfileService.summary  ./src/service.ts
-  calls → testCalculateSum  ./src/utils.test.ts
-  contains → Admin  ./src/auth.ts
-  contains → User  ./src/auth.ts
-  contains → Authenticatable  ./src/auth.ts
-  contains → useProfile.ts  ./src/hooks/useProfile.ts
-  contains → buildProfile  ./src/profile.ts
-  contains → describeProfile  ./src/profile.ts
-  contains → profile.ts  ./src/profile.ts
-  contains → greetGuest  ./src/profile.ts
-  contains → unusedHelper  ./src/profile.ts
-  contains → testCalculateSum  ./src/utils.test.ts
-  contains → testFormatName  ./src/utils.test.ts
-  contains → utils.ts  ./src/utils.ts
-  imports → useProfile.ts  ./src/hooks/useProfile.ts
-  imports → types.ts  ./src/types.ts
-  imports → utils.ts  ./src/utils.ts
-  imports → service.ts  ./src/service.ts
-  imports → utils.ts  ./src/utils.ts
+  extends → AdminProfile  ./src/types.ts
   param_flow → name  ./src/hooks/useProfile.ts
   param_flow → buildProfile  ./src/profile.ts
   param_flow → buildProfile  ./src/profile.ts
   param_flow → first  ./src/profile.ts
   param_flow → last  ./src/profile.ts
-  param_flow → a  ./src/utils.ts
-  param_flow → b  ./src/utils.ts
+  uses_hook → ProfileCard  ./src/components/ProfileCard.tsx
+  uses_type → buildProfile  ./src/profile.ts
+  uses_type → describeProfile  ./src/profile.ts
+  uses_type → UserID  ./src/types.ts
+  uses_type → UserRole  ./src/types.ts
 
 Components:
   function:ProfileCard  ./src/components/ProfileCard.tsx
@@ -69,10 +49,11 @@ Param flow:
   param:last  ./src/profile.ts:buildProfile → function:buildProfile  ./src/profile.ts
   param:first  ./src/profile.ts:greetGuest → function:greetGuest  ./src/profile.ts
   param:last  ./src/profile.ts:greetGuest → function:greetGuest  ./src/profile.ts
-  param:a  ./src/utils.ts:calculateSum → function:calculateSum  ./src/utils.ts
-  param:b  ./src/utils.ts:calculateSum → function:calculateSum  ./src/utils.ts
   param:first  ./src/utils.ts:formatName → function:formatName  ./src/utils.ts
   param:last  ./src/utils.ts:formatName → function:formatName  ./src/utils.ts
+
+Affected tests:
+  ./src/utils.test.ts
 
 Stale files (re-scan recommended):
   ./src/service.ts
@@ -83,5 +64,5 @@ repo-graph impact graph.db formatName --depth 1 --json
 == exit ==
 0
 == stdout ==
-{"root":"function:formatName","relationships":[{"sourceId":"function:<ROOT>/src/profile.ts:buildProfile","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"buildProfile","targetFilePath":"./src/profile.ts","targetType":"function","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","function:<ROOT>/src/profile.ts:buildProfile"]},{"sourceId":"function:<ROOT>/src/utils.test.ts:testFormatName","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"testFormatName","targetFilePath":"./src/utils.test.ts","targetType":"function","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","function:<ROOT>/src/utils.test.ts:testFormatName"]},{"sourceId":"file:<ROOT>/src/utils.ts","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"contains","direction":"backward","targetName":"utils.ts","targetFilePath":"./src/utils.ts","targetType":"file","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","file:<ROOT>/src/utils.ts"]},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:first","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"first","targetFilePath":"./src/utils.ts","targetType":"param","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","param:<ROOT>/src/utils.ts:formatName:first"]},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:last","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"last","targetFilePath":"./src/utils.ts","targetType":"param","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","param:<ROOT>/src/utils.ts:formatName:last"]}],"upstream":[{"sourceId":"function:<ROOT>/src/profile.ts:buildProfile","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"buildProfile","targetFilePath":"./src/profile.ts","targetType":"function","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","function:<ROOT>/src/profile.ts:buildProfile"]},{"sourceId":"function:<ROOT>/src/utils.test.ts:testFormatName","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"testFormatName","targetFilePath":"./src/utils.test.ts","targetType":"function","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","function:<ROOT>/src/utils.test.ts:testFormatName"]},{"sourceId":"file:<ROOT>/src/utils.ts","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"contains","direction":"backward","targetName":"utils.ts","targetFilePath":"./src/utils.ts","targetType":"file","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","file:<ROOT>/src/utils.ts"]},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:first","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"first","targetFilePath":"./src/utils.ts","targetType":"param","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","param:<ROOT>/src/utils.ts:formatName:first"]},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:last","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"last","targetFilePath":"./src/utils.ts","targetType":"param","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","param:<ROOT>/src/utils.ts:formatName:last"]}],"downstream":[],"routes":[],"components":[],"hooks":[],"schemas":[],"fields":[],"paramFlow":[{"source":"param:<ROOT>/src/utils.ts:formatName:first","target":"function:<ROOT>/src/utils.ts:formatName","tainted":true},{"source":"param:<ROOT>/src/utils.ts:formatName:last","target":"function:<ROOT>/src/utils.ts:formatName","tainted":true}],"affectedTests":[],"freshness":{"stale":["./src/service.ts","./src/utils.ts"],"missing":["./src/service.ts"],"checkedAt":<TIME>},"truncated":false}
+{"root":"function:formatName","relationships":[{"sourceId":"function:<ROOT>/src/profile.ts:buildProfile","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"buildProfile","targetFilePath":"./src/profile.ts","targetType":"function","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","function:<ROOT>/src/profile.ts:buildProfile"]},{"sourceId":"function:<ROOT>/src/utils.test.ts:testFormatName","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"testFormatName","targetFilePath":"./src/utils.test.ts","targetType":"function","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","function:<ROOT>/src/utils.test.ts:testFormatName"]},{"sourceId":"file:<ROOT>/src/utils.ts","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"contains","direction":"backward","targetName":"utils.ts","targetFilePath":"./src/utils.ts","targetType":"file","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","file:<ROOT>/src/utils.ts"]},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:first","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"first","targetFilePath":"./src/utils.ts","targetType":"param","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","param:<ROOT>/src/utils.ts:formatName:first"]},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:last","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"last","targetFilePath":"./src/utils.ts","targetType":"param","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","param:<ROOT>/src/utils.ts:formatName:last"]}],"upstream":[{"sourceId":"function:<ROOT>/src/profile.ts:buildProfile","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"buildProfile","targetFilePath":"./src/profile.ts","targetType":"function","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","function:<ROOT>/src/profile.ts:buildProfile"]},{"sourceId":"function:<ROOT>/src/utils.test.ts:testFormatName","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"testFormatName","targetFilePath":"./src/utils.test.ts","targetType":"function","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","function:<ROOT>/src/utils.test.ts:testFormatName"]},{"sourceId":"file:<ROOT>/src/utils.ts","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"contains","direction":"backward","targetName":"utils.ts","targetFilePath":"./src/utils.ts","targetType":"file","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","file:<ROOT>/src/utils.ts"]},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:first","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"first","targetFilePath":"./src/utils.ts","targetType":"param","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","param:<ROOT>/src/utils.ts:formatName:first"]},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:last","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"last","targetFilePath":"./src/utils.ts","targetType":"param","depth":1,"path":["function:<ROOT>/src/utils.ts:formatName","param:<ROOT>/src/utils.ts:formatName:last"]}],"downstream":[],"routes":[],"components":[],"hooks":[],"schemas":[],"fields":[],"paramFlow":[{"source":"param:<ROOT>/src/utils.ts:formatName:first","target":"function:<ROOT>/src/utils.ts:formatName","tainted":true},{"source":"param:<ROOT>/src/utils.ts:formatName:last","target":"function:<ROOT>/src/utils.ts:formatName","tainted":true}],"affectedTests":["./src/utils.test.ts"],"freshness":{"stale":["./src/service.ts","./src/utils.ts"],"missing":["./src/service.ts"],"checkedAt":<TIME>},"truncated":false}
 == stderr ==

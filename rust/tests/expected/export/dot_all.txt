@@ -10,6 +10,7 @@ digraph repo_graph {
     "function:<ROOT>/src/app/practice/route.ts:POST" [label="POST", shape=box];
     "param:<ROOT>/src/app/practice/route.ts:POST:request" [label="request"];
     "route:<ROOT>/src/app/practice/route.ts:POST:/practice" [label="POST /practice"];
+    "variable:<ROOT>/src/app/practice/route.ts:mode" [label="mode"];
   }
   subgraph cluster_1 {
     label="./src/app/users/page.tsx";
@@ -116,17 +117,27 @@ digraph repo_graph {
     "param:<ROOT>/src/utils.ts:calculateSum:b" [label="b"];
     "param:<ROOT>/src/utils.ts:formatName:first" [label="first"];
     "param:<ROOT>/src/utils.ts:formatName:last" [label="last"];
+    "variable:<ROOT>/src/utils.ts:MAX_RETRIES" [label="MAX_RETRIES"];
   }
+  "external:convex/server:defineTable" [label="defineTable"];
+  "external:convex/values:v.id" [label="v.id"];
+  "external:convex/values:v.string" [label="v.string"];
+  "external:zod:z.number" [label="z.number"];
+  "external:zod:z.object" [label="z.object"];
+  "external:zod:z.string" [label="z.string"];
   "http:POST /practice" [label="http:POST /practice"];
+  "class:<ROOT>/src/auth.ts:Admin" -> "class:<ROOT>/src/auth.ts:User" [label="extends"];
   "class:<ROOT>/src/auth.ts:Admin" -> "function:<ROOT>/src/auth.ts:Admin.constructor" [label="contains"];
   "class:<ROOT>/src/auth.ts:Admin" -> "function:<ROOT>/src/auth.ts:Admin.isAuthenticated" [label="contains"];
   "class:<ROOT>/src/auth.ts:User" -> "function:<ROOT>/src/auth.ts:User.constructor" [label="contains"];
   "class:<ROOT>/src/auth.ts:User" -> "function:<ROOT>/src/auth.ts:User.isAuthenticated" [label="contains"];
+  "class:<ROOT>/src/auth.ts:User" -> "interface:<ROOT>/src/auth.ts:Authenticatable" [label="implements"];
   "class:<ROOT>/src/service.ts:ProfileService" -> "function:<ROOT>/src/service.ts:ProfileService.load" [label="contains"];
   "class:<ROOT>/src/service.ts:ProfileService" -> "function:<ROOT>/src/service.ts:ProfileService.summary" [label="contains"];
   "file:<ROOT>/src/app/practice/route.ts" -> "file:<ROOT>/src/schema.ts" [label="imports"];
   "file:<ROOT>/src/app/practice/route.ts" -> "function:<ROOT>/src/app/practice/route.ts:POST" [label="contains"];
   "file:<ROOT>/src/app/practice/route.ts" -> "route:<ROOT>/src/app/practice/route.ts:POST:/practice" [label="contains"];
+  "file:<ROOT>/src/app/practice/route.ts" -> "variable:<ROOT>/src/app/practice/route.ts:mode" [label="contains"];
   "file:<ROOT>/src/app/users/page.tsx" -> "file:<ROOT>/src/components/ProfileCard.tsx" [label="imports"];
   "file:<ROOT>/src/app/users/page.tsx" -> "function:<ROOT>/src/app/users/page.tsx:UsersPage" [label="contains"];
   "file:<ROOT>/src/app/users/page.tsx" -> "route:<ROOT>/src/app/users/page.tsx:GET:/users" [label="contains"];
@@ -148,6 +159,12 @@ digraph repo_graph {
   "file:<ROOT>/src/profile.ts" -> "function:<ROOT>/src/profile.ts:unusedHelper" [label="contains"];
   "file:<ROOT>/src/render/html.ts" -> "function:<ROOT>/src/render/html.ts:render" [label="contains"];
   "file:<ROOT>/src/render/text.ts" -> "function:<ROOT>/src/render/text.ts:render" [label="contains"];
+  "file:<ROOT>/src/schema.ts" -> "external:convex/server:defineTable" [label="calls"];
+  "file:<ROOT>/src/schema.ts" -> "external:convex/values:v.id" [label="calls"];
+  "file:<ROOT>/src/schema.ts" -> "external:convex/values:v.string" [label="calls"];
+  "file:<ROOT>/src/schema.ts" -> "external:zod:z.number" [label="calls"];
+  "file:<ROOT>/src/schema.ts" -> "external:zod:z.object" [label="calls"];
+  "file:<ROOT>/src/schema.ts" -> "external:zod:z.string" [label="calls"];
   "file:<ROOT>/src/schema.ts" -> "function:<ROOT>/src/schema.ts:parseTeam" [label="contains"];
   "file:<ROOT>/src/schema.ts" -> "schema:<ROOT>/src/schema.ts:profileSchema" [label="contains"];
   "file:<ROOT>/src/schema.ts" -> "schema:<ROOT>/src/schema.ts:teamSchema" [label="contains"];
@@ -163,15 +180,25 @@ digraph repo_graph {
   "file:<ROOT>/src/utils.test.ts" -> "function:<ROOT>/src/utils.test.ts:testFormatName" [label="contains"];
   "file:<ROOT>/src/utils.ts" -> "function:<ROOT>/src/utils.ts:calculateSum" [label="contains"];
   "file:<ROOT>/src/utils.ts" -> "function:<ROOT>/src/utils.ts:formatName" [label="contains"];
+  "file:<ROOT>/src/utils.ts" -> "variable:<ROOT>/src/utils.ts:MAX_RETRIES" [label="contains"];
+  "function:<ROOT>/src/app/practice/route.ts:POST" -> "schema:<ROOT>/src/schema.ts:teamSchema" [label="calls"];
+  "function:<ROOT>/src/app/users/page.tsx:UsersPage" -> "function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard" [label="renders"];
+  "function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard" -> "function:<ROOT>/src/components/Avatar.tsx:Avatar" [label="renders"];
   "function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard" -> "function:<ROOT>/src/hooks/useProfile.ts:useProfile" [label="calls"];
+  "function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard" -> "function:<ROOT>/src/hooks/useProfile.ts:useProfile" [label="uses_hook"];
   "function:<ROOT>/src/hooks/useProfile.ts:useProfile" -> "function:<ROOT>/src/profile.ts:buildProfile" [label="calls"];
   "function:<ROOT>/src/profile.ts:buildProfile" -> "function:<ROOT>/src/utils.ts:formatName" [label="calls"];
+  "function:<ROOT>/src/profile.ts:buildProfile" -> "interface:<ROOT>/src/types.ts:UserProfile" [label="uses_type"];
+  "function:<ROOT>/src/profile.ts:describeProfile" -> "interface:<ROOT>/src/types.ts:UserProfile" [label="uses_type"];
   "function:<ROOT>/src/profile.ts:greetGuest" -> "function:<ROOT>/src/profile.ts:buildProfile" [label="calls"];
   "function:<ROOT>/src/profile.ts:greetGuest" -> "function:<ROOT>/src/profile.ts:describeProfile" [label="calls"];
   "function:<ROOT>/src/service.ts:ProfileService.load" -> "function:<ROOT>/src/service.ts:ProfileService.summary" [label="calls"];
   "function:<ROOT>/src/service.ts:ProfileService.summary" -> "function:<ROOT>/src/profile.ts:greetGuest" [label="calls"];
   "function:<ROOT>/src/utils.test.ts:testCalculateSum" -> "function:<ROOT>/src/utils.ts:calculateSum" [label="calls"];
   "function:<ROOT>/src/utils.test.ts:testFormatName" -> "function:<ROOT>/src/utils.ts:formatName" [label="calls"];
+  "interface:<ROOT>/src/types.ts:AdminProfile" -> "interface:<ROOT>/src/types.ts:UserProfile" [label="extends"];
+  "interface:<ROOT>/src/types.ts:UserProfile" -> "type_alias:<ROOT>/src/types.ts:UserID" [label="uses_type"];
+  "interface:<ROOT>/src/types.ts:UserProfile" -> "type_alias:<ROOT>/src/types.ts:UserRole" [label="uses_type"];
   "param:<ROOT>/src/app/practice/route.ts:POST:request" -> "function:<ROOT>/src/app/practice/route.ts:POST" [label="param_flow"];
   "param:<ROOT>/src/components/Avatar.tsx:Avatar:name" -> "function:<ROOT>/src/components/Avatar.tsx:Avatar" [label="param_flow"];
   "param:<ROOT>/src/components/ProfileCard.tsx:ProfileCard:name" -> "function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard" [label="param_flow"];
@@ -197,4 +224,4 @@ digraph repo_graph {
   "schema:<ROOT>/src/schema.ts:teams" -> "field:<ROOT>/src/schema.ts:teams.title" [label="has_field"];
 }
 == stderr ==
-Dropped edges: dangling=3, filtered=13
+Dropped edges: dangling=3, filtered=0

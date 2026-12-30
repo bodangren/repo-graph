@@ -562,7 +562,7 @@ pub fn parse(args: &[String]) -> Result<Command> {
             let flags = flagged(
                 rest,
                 2,
-                "impact <db> <node-or-file> [--json] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]",
+                "impact <db> <node-or-file> [--json] [--limit N] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]",
             )?;
             Command::Impact {
                 db: at(&flags, 0),

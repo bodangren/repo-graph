@@ -32,6 +32,32 @@ pub fn list(directory: &str) -> Option<Vec<Entry>> {
     )
 }
 
+/// How many TypeScript files below the root are not in `known`.
+///
+/// Declaration files, the skipped directories, and other checkouts inside the root are not counted.
+pub fn unknown_typescript(root: &str, known: &FxHashSet<&str>) -> usize {
+    let is_typescript = |name: &str| {
+        name.rsplit_once('.').is_some_and(|(stem, extension)| {
+            matches!(extension, "ts" | "tsx" | "mts" | "cts") && !stem.ends_with(".d")
+        })
+    };
+    let mut count = 0;
+    let mut directories = vec![root.to_string()];
+    while let Some(directory) = directories.pop() {
+        for entry in list(&directory).into_iter().flatten() {
+            let path = js::join(&directory, &entry.name);
+            if entry.is_directory {
+                if !std::path::Path::new(&js::join(&path, ".git")).exists() {
+                    directories.push(path);
+                }
+            } else if entry.is_file && is_typescript(&entry.name) && !known.contains(path.as_str()) {
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
 /// Unique absolute paths that match the patterns, in discovery order.
 pub fn discover(project_dir: &str, patterns: &[String]) -> Vec<String> {
     let mut found = Vec::new();
@@ -43,6 +69,29 @@ pub fn discover(project_dir: &str, patterns: &[String]) -> Vec<String> {
     let mut seen = FxHashSet::default();
     found.retain(|path: &String| seen.insert(path.clone()));
     found
+}
+
+/// Whether [`discover`] finds a file at this path below the root, also when the file is gone.
+pub fn matches(relative: &str, patterns: &[String]) -> bool {
+    let names: Vec<&str> = relative.split('/').collect();
+    !names.iter().any(|name| SKIP_DIRECTORIES.contains(name))
+        && patterns.iter().any(|pattern| {
+            let parts: Vec<&str> = pattern.split('/').collect();
+            let regexes: Vec<Regex> = parts.iter().map(|part| segment_regex(part)).collect();
+            matches_from(&names, &parts, &regexes)
+        })
+}
+
+fn matches_from(names: &[&str], parts: &[&str], regexes: &[Regex]) -> bool {
+    match (parts.first(), names.first()) {
+        (Some(&"**"), _) => {
+            matches_from(names, &parts[1..], &regexes[1..]) || (names.len() > 1 && matches_from(&names[1..], parts, regexes))
+        }
+        (Some(_), Some(name)) => {
+            regexes[0].is_match(name) && (parts.len() == 1 && names.len() == 1 || matches_from(&names[1..], &parts[1..], &regexes[1..]))
+        }
+        _ => false,
+    }
 }
 
 fn walk(directory: &str, index: usize, depth: usize, parts: &[&str], regexes: &[Regex], found: &mut Vec<String>) {
@@ -82,7 +131,19 @@ fn segment_regex(segment: &str) -> Regex {
 
 #[cfg(test)]
 mod tests {
-    use super::segment_regex;
+    use super::{matches, segment_regex};
+
+    #[test]
+    fn matches_paths_like_the_walk() {
+        let is_match = |path: &str, pattern: &str| matches(path, &[pattern.to_string()]);
+        assert!(is_match("notes/plan.md", "notes/*.md"));
+        assert!(is_match("plan.md", "**/*.md"));
+        assert!(is_match("a/b/plan.md", "**/*.md"));
+        assert!(!is_match("notes/deep/plan.md", "notes/*.md"));
+        assert!(!is_match("notes", "notes/*.md"));
+        assert!(!is_match("dist/plan.md", "**/*.md"));
+        assert!(!is_match("notes/plan.md", "notes/**"));
+    }
 
     #[test]
     fn matches_single_segments() {

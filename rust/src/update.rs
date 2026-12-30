@@ -1,17 +1,25 @@
 //! Incremental graph update (`update.ts`).
 
+use crate::closure;
 use crate::config::{self, Config};
+use crate::contracts;
 use crate::db;
+use crate::extract;
 use crate::files;
-use crate::incremental::{self, Budget, Closure};
+use crate::include;
+use crate::incremental::{self, Budget, Changes, Closure};
 use crate::js;
+use crate::link;
 use crate::memory;
 use crate::meta;
 use crate::model::{Edge, Output, Result, Snapshot, fail};
+use crate::persist;
 use crate::reconcile::{self, Mutations, Scope};
-use crate::scan;
+use crate::scan::{self, ScanOptions};
 use crate::schema;
+use crate::uses::Uses;
 use rusqlite::Connection;
+use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::Instant;
@@ -21,6 +29,7 @@ const MISSING_METADATA: &str = "missing-required-metadata";
 const INCOMPATIBLE_SCHEMA: &str = "incompatible-schema";
 const UNSAFE_RESOLUTION: &str = "unsafe-resolution";
 const CLOSURE_TOO_LARGE: &str = "affected-closure-too-large";
+const CONFIG_CHANGED: &str = "config-file-changed";
 
 /// Limits from the environment.
 struct Limits {
@@ -33,6 +42,28 @@ struct Plan {
     fallback: Option<&'static str>,
     sources: Vec<String>,
     affected: Vec<String>,
+    /// A configuration changed, which can change the target of any import.
+    is_everything: bool,
+    /// The files that are only `--include` file nodes after this update.
+    bare: Vec<String>,
+    /// Files that a full scan no longer reads, because nothing imports them.
+    unreached: Vec<String>,
+    /// The new record of the imports that reach unlisted files; `None` keeps the stored one.
+    imports: Option<Option<String>>,
+}
+
+/// What the `--include` patterns of the scan add to an update.
+#[derive(Default)]
+struct Included {
+    /// Matches that are only file nodes: no configuration lists them and no scan has parsed them.
+    bare: Vec<String>,
+    /// Files whose rows are those of a bare file before or after the update.
+    touched: Vec<String>,
+    /// The matches that the graph holds as file nodes.
+    was_bare: FxHashSet<String>,
+    /// Files whose changes the update follows: the named ones, new and gone source files, and the importers of the
+    /// bare files that appeared or vanished.
+    followed: Vec<String>,
 }
 
 /// Graph state before the update.
@@ -45,45 +76,249 @@ struct Before {
 
 /// Run the `update` command.
 pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
-    let root = db::open(db_path).and_then(|db| meta::project_root(&db)).ok().flatten().unwrap_or_else(|| ".".into());
-    let root = js::resolve(&root);
-    let config = config::load(&root, None)?.unwrap_or_default();
+    let stored_scan = db::open(db_path).and_then(|db| Ok((meta::project_root(&db)?, ScanOptions::stored(&db))));
+    let (root, options) = stored_scan.unwrap_or_default();
+    let root = js::resolve(&root.unwrap_or_else(|| ".".into()));
+    if let Some(path) = options.config.as_deref().filter(|path| !files::exists(path)) {
+        eprintln!("Update warning: the --config file of the scan is missing: {path}. Its custom edges are not in the graph.");
+    }
+    let config_hash = config::content_hash(&root, options.config.as_deref());
+    let config = config::load(&root, options.config.as_deref())?.unwrap_or_default();
     let started = Instant::now();
     // Both limits are read before any work, so an invalid value never depends on the path that the update takes.
     let limits = Limits { closure: closure_budget()?, ceiling: file_ceiling()? };
     memory::check("update-load")?;
     let mut db = db::open(db_path)?;
-    // Reach rows have long keys in four indexes; SQLite's 2 MiB default would write most pages several times.
+    if schema::is_other_version(&db)? {
+        drop(db);
+        return rescan(db_path, &root, &options, paths, json, started, INCOMPATIBLE_SCHEMA);
+    }
+    // Reach rows have long keys in their indexes; SQLite's 2 MiB default would write most pages several times.
     db.execute_batch("PRAGMA cache_size = -4096")?;
     let (before, reason) = inspect(&db, paths)?;
+    // Another configuration can add and remove edges of any file, so only a full scan is right.
+    if matches!(reason, None | Some(EMPTY_INPUT)) && meta::get(&db, persist::CONFIG_HASH_KEY).unwrap_or_default() != config_hash {
+        drop(db);
+        return rescan(db_path, &root, &options, paths, json, started, CONFIG_CHANGED);
+    }
     if before.is_conflict {
         eprintln!("Graph state diverged — falling back to full scan");
     }
     let changed = incremental::normalize(paths);
-    let plan = plan(&db, paths, &changed, &root, reason, &limits)?;
-    let packages = incremental::package_map(&db, &root, &plan.sources)?;
+    let mut stored = stored_files(&db);
+    let reader = scan::Reader::open(&root)?;
+    let included = included(&db, &reader, &root, &options.include, &changed, &stored)?;
+    // A bare file that the scan reads now is new to the graph.
+    for path in &included.bare {
+        stored.remove(path);
+    }
+    let followed = &included.followed;
+    let (changes, compared) = if reason.is_none() { compare(&db, &reader, followed, &stored)? } else { Default::default() };
+    let mut plan = plan(&db, paths, followed, &root, reason, &limits, &changes)?;
+    plan.sources.retain(|path| !included.bare.contains(path));
+    plan.affected.extend(included.touched.iter().cloned());
+    plan.affected = incremental::normalize(&plan.affected);
     // The scan needs the memory more than the pages that planning has read.
     db.execute_batch("PRAGMA shrink_memory")?;
-    let mut batches = 1;
-    let snapshot = match plan.fallback {
-        Some(reason) => {
-            eprintln!("Update fallback fallback — full-scan fallback: {reason}");
-            let (snapshot, count) = scan::scan_files(&plan.sources, &root, &packages)?;
-            batches = count;
-            snapshot
+    match plan.fallback {
+        Some(reason) => eprintln!("Update full-scan fallback: {reason}"),
+        None => eprintln!("Update bounded_scan started"),
+    }
+    let subset = scan::Subset { files: &plan.sources, affected: &plan.affected, stored: &stored, is_everything: plan.is_everything };
+    let scan::Partial { mut snapshot, mut read, batches } = reader.scan_subset(&subset)?;
+    let (unreached, imports) = follow_imports(&db, &reader, &root, &plan, &snapshot, &stored, &included.bare)?;
+    drop(reader);
+    closure::remove(&mut snapshot, &mut read, &unreached);
+    // The bare files that the scan did not read are file nodes, and every full rescan writes them again.
+    let parsed: FxHashSet<&str> = read.iter().map(|path| &**path).collect();
+    let mut bare: Vec<String> = included.bare.iter().filter(|path| !parsed.contains(path.as_str())).cloned().collect();
+    // A file that nothing imports any more stays as a file node when a pattern matches it.
+    let is_matched = |path: &&String| files::exists(path) && include::matches(&js::relative(&root, path), &options.include);
+    let left: Vec<String> = unreached.iter().filter(is_matched).cloned().collect();
+    bare.extend(left.iter().cloned());
+    incremental::sort_unique(&mut bare);
+    let is_written = |path: &String| plan.fallback.is_some() || included.touched.contains(path) || left.contains(path);
+    let written: Vec<String> = bare.iter().filter(|path| is_written(path) && files::exists(path)).cloned().collect();
+    // A file node that the scan parsed now gets the rows of a source file.
+    let is_promoted = |path: &&String| parsed.contains(path.as_str()) && included.was_bare.contains(*path);
+    let promoted: Vec<String> = included.bare.iter().filter(is_promoted).cloned().collect();
+    drop(parsed);
+    if !promoted.is_empty() {
+        plan.affected.extend(promoted.iter().cloned());
+        plan.affected = incremental::normalize(&plan.affected);
+    }
+    if !written.is_empty() {
+        let written = scan::add_included(&mut snapshot, written, &options.include);
+        read.extend(written.iter().map(|path| Arc::from(path.as_str())));
+        plan.affected.extend(written);
+        plan.affected = incremental::normalize(&plan.affected);
+    }
+    // The plan rests on the interfaces that were compared, even if a file changed again since then.
+    for (path, interface) in &mut snapshot.interfaces {
+        if let Some(known) = compared.get(&**path)
+            && let Some((hash, _)) = interface.split_once(' ')
+        {
+            *interface = format!("{hash} {known}");
         }
-        None => {
-            eprintln!("Update bounded_scan started");
-            scan::scan_bounded(&plan.sources, &root, &packages)?
-        }
-    };
+    }
+    let batches = if plan.fallback.is_some() { batches } else { 1 };
+    plan.bare = bare;
+    plan.unreached = unreached.into_iter().collect();
+    incremental::sort_unique(&mut plan.unreached);
+    plan.affected.extend(plan.unreached.iter().cloned());
+    plan.affected = incremental::normalize(&plan.affected);
+    plan.imports = imports;
     memory::release_freed();
     memory::check("update-scan")?;
-    let mutations = publish(&mut db, snapshot, &config, &plan, &changed, &root)?;
+    let mut rewritten: Vec<String> = changed.iter().chain(&included.followed).chain(&included.touched).chain(&promoted).cloned().collect();
+    incremental::sort_unique(&mut rewritten);
+    let mutations = publish(&mut db, snapshot, &read, &config, &plan, &rewritten, &root)?;
     let report = report(&db, &before, &plan, &changed, &mutations, batches, started)?;
+    Ok(output(&report, &plan, json))
+}
+
+/// The bare `--include` files before and after this update, and the files that they make the update follow.
+fn included(
+    db: &Connection,
+    reader: &scan::Reader,
+    root: &str,
+    patterns: &[String],
+    changed: &[String],
+    stored: &FxHashSet<String>,
+) -> Result<Included> {
+    if patterns.is_empty() {
+        return Ok(Included { followed: changed.to_vec(), ..Included::default() });
+    }
+    let listed = reader.listed();
+    let was_bare = scan::stored_included(db);
+    let follows_imports = reader.follows_imports();
+    let is_bare = |path: &str| {
+        !listed.contains(path) && (!follows_imports || !extract::has_script_extension(path) || was_bare.contains(path) || !stored.contains(path))
+    };
+    let mut matches = include::discover(root, patterns);
+    // The environment layer makes some file nodes itself, such as that of `turbo.json`, and those are not included files.
+    let layer: FxHashSet<Arc<str>> = contracts::env_file_contracts(root).0.into_iter().filter(|node| node.kind == "file").map(|node| node.file_path).collect();
+    matches.retain(|path| !layer.contains(path.as_str()));
+    let matched: FxHashSet<&str> = matches.iter().map(String::as_str).collect();
+    let gone = stored.iter().filter(|path| !files::exists(path) && include::matches(&js::relative(root, path), patterns));
+    let new = matches.iter().filter(|path| !stored.contains(*path));
+    let mut appeared_or_vanished: Vec<String> = new.chain(gone).cloned().collect();
+    incremental::sort_unique(&mut appeared_or_vanished);
+
+    let mut bare: Vec<String> = matches.iter().filter(|path| is_bare(path)).cloned().collect();
+    // A named or vanished file of the list, which no pattern matches any more.
+    bare.extend(was_bare.iter().filter(|path| !matched.contains(path.as_str()) && !listed.contains(path.as_str())).cloned());
+    incremental::sort_unique(&mut bare);
+    let is_bare_change = |path: &String| {
+        if files::exists(path) { is_bare(path) } else { was_bare.contains(path) || !extract::has_script_extension(path) }
+    };
+    let (touched, sources): (Vec<String>, Vec<String>) = appeared_or_vanished.into_iter().partition(is_bare_change);
+    // A configuration file also changes how imports resolve, so the update follows it too.
+    let is_followed = |path: &&String| is_configuration(path) || !bare.contains(path) && !touched.contains(path);
+    let mut followed: Vec<String> = changed.iter().filter(is_followed).cloned().collect();
+    followed.extend(sources);
+    followed.extend(touched.iter().filter(|path| is_configuration(path)).cloned());
+    for path in &touched {
+        followed.extend(importers(db, path)?);
+    }
+    if !touched.is_empty() {
+        let added: Vec<&String> = touched.iter().filter(|path| files::exists(path)).collect();
+        if !added.is_empty() {
+            followed.extend(named_by_package(db, reader, &added)?);
+        }
+    }
+    let mut touched = touched;
+    // A named bare file is written again, for its new content.
+    touched.extend(changed.iter().filter(|path| bare.contains(path)).cloned());
+    incremental::sort_unique(&mut touched);
+    incremental::sort_unique(&mut followed);
+    Ok(Included { bare, was_bare, touched, followed })
+}
+
+/// The files that a full scan no longer reads, since this update took their last import, and the new record of the
+/// imports that reach unlisted files.
+fn follow_imports(
+    db: &Connection,
+    reader: &scan::Reader,
+    root: &str,
+    plan: &Plan,
+    snapshot: &Snapshot,
+    stored: &FxHashSet<String>,
+    bare: &[String],
+) -> Result<(FxHashSet<String>, Option<Option<String>>)> {
+    if !reader.follows_imports() {
+        return Ok((FxHashSet::default(), Some(None)));
+    }
+    let listed = reader.listed();
+    let is_unlisted = |path: &String| !listed.contains(path.as_str()) && !bare.contains(path);
+    let old = closure::stored(db, root)?;
+    // A database from before the record cannot get a complete one from a part of its files.
+    let is_complete = plan.is_everything || old.is_some() || !stored.iter().any(|path| is_unlisted(path) && files::exists(path));
+    let mut imports = old.unwrap_or_default();
+    let lost = if plan.is_everything { stored.clone() } else { closure::behind(&imports, &plan.affected) };
+    let affected: FxHashSet<&str> = plan.affected.iter().map(String::as_str).collect();
+    let is_rewritten = |path: &str| plan.is_everything || affected.contains(path) || !stored.contains(path);
+    imports.retain(|source, _| !is_rewritten(source));
+    let rewritten = snapshot.closures.iter().filter(|(source, _)| is_rewritten(source));
+    imports.extend(closure::unlisted(rewritten, &listed));
+    let unreached = closure::unimported(&imports, lost.into_iter().filter(is_unlisted).collect());
+    imports.retain(|source, _| !unreached.contains(source));
+    Ok((unreached, is_complete.then(|| closure::to_meta(&imports, root))))
+}
+
+/// The files with an import that names `path`, or that would name it if the file existed or vanished.
+fn importers(db: &Connection, path: &str) -> Result<Vec<String>> {
+    let stem = path.rsplit_once('.').map_or(path, |(stem, _)| stem);
+    let mut targets = vec![path.to_string(), format!("{path}.ts"), format!("{stem}.ts")];
+    if js::basename(stem) == "index" {
+        targets.push(format!("{}.ts", js::dirname(path)));
+    }
+    let sql = "SELECT DISTINCT s.file_path FROM edges e JOIN nodes s ON s.id = e.source
+      WHERE e.target = 'file:' || ? AND s.file_path <> ''";
+    let mut found = Vec::new();
+    for target in targets {
+        found.extend(db::rows(db, sql, [&target], |row| db::required(row, 0))?);
+    }
+    found.retain(|importer: &String| files::exists(importer));
+    Ok(found)
+}
+
+/// Replace the database by a full scan with the options of the last one, and report it as the full-scan fallback.
+fn rescan(
+    db_path: &str,
+    root: &str,
+    options: &ScanOptions,
+    paths: &[String],
+    json: bool,
+    started: Instant,
+    reason: &'static str,
+) -> Result<Output> {
+    let (before, _) = inspect(&db::open_readonly(db_path)?, paths)?;
+    let before = Before { is_conflict: before.is_conflict || reason == INCOMPATIBLE_SCHEMA, ..before };
+    eprintln!("Update full-scan fallback: {reason}");
+    scan::run(root, db_path, options.config.as_deref(), &options.include)?;
+    let db = db::open(db_path)?;
+    let files = db::rows(&db, "SELECT path FROM files ORDER BY path", [], |row| db::required(row, 0))?;
+    let count = |table: &str| -> Result<usize> { Ok(db::count(&db, &format!("SELECT COUNT(*) FROM {table}"), [])? as usize) };
+    let nodes = count("nodes")?;
+    let mutations = Mutations {
+        nodes_inserted: nodes,
+        edges_inserted: count("edges")?,
+        search_rows_updated: nodes,
+        files_updated: files.len(),
+        ..Mutations::default()
+    };
+    let changed = incremental::normalize(paths);
+    let plan = Plan { fallback: Some(reason), sources: files.clone(), affected: files, is_everything: true, bare: Vec::new(), unreached: Vec::new(), imports: None };
+    let report = report(&db, &before, &plan, &changed, &mutations, 1, started)?;
+    Ok(output(&report, &plan, json))
+}
+
+/// Print the result of an update.
+fn output(report: &Value, plan: &Plan, json: bool) -> Output {
     eprintln!("Update complete completed");
     if json {
-        return Ok(Output::success(js::stringify_pretty(&report)));
+        return Output::success(js::stringify_pretty(report));
     }
     let number = |key: &str| report[key].as_i64().unwrap_or(0);
     let suffix = plan.fallback.map(|reason| format!(" [full-rescan fallback: {reason}]")).unwrap_or_default();
@@ -95,7 +330,7 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
         number("edgesDeleted"),
         number("edgesInserted")
     );
-    Ok(Output::default())
+    Output::default()
 }
 
 /// Read the stored counts and decide whether the graph allows a bounded update.
@@ -132,6 +367,68 @@ fn inspect(db: &Connection, paths: &[String]) -> Result<(Before, Option<&'static
     Ok((Before { is_conflict, nodes, edges, files }, reason))
 }
 
+/// The names that each changed file can give another meaning, and the surfaces of the current files.
+///
+/// A surface is a [`link::interface`] without its content hash. A file that cannot be compared has no entry, so all its
+/// names count as changed.
+fn compare(db: &Connection, reader: &scan::Reader, changed: &[String], stored: &FxHashSet<String>) -> Result<(Changes, FxHashMap<String, String>)> {
+    let is_compared = |path: &&String| files::exists(path) && extract::has_script_extension(path);
+    let readable: Vec<String> = changed.iter().filter(is_compared).cloned().collect();
+    let subset = scan::Subset { files: &readable, affected: &[], stored, is_everything: false };
+    let read: FxHashMap<Arc<str>, scan::Surface> = reader.interfaces(&subset)?.into_iter().map(|surface| (surface.path.clone(), surface)).collect();
+    let mut changes = Changes::default();
+    let mut compared = FxHashMap::default();
+    let mut added: Vec<&String> = Vec::new();
+    for path in changed {
+        let surface = read.get(path.as_str());
+        let new = surface.map(|surface| &surface.interface);
+        for id in db::rows(db, "SELECT id FROM nodes WHERE file_path = ?", [path], |row| db::required(row, 0))? {
+            if !surface.is_some_and(|surface| surface.nodes.contains(id.as_str())) {
+                changes.removed.push(id);
+            }
+        }
+        compared.extend(new.and_then(|new| Some((path.clone(), new.split_once(' ')?.1.to_string()))));
+        let was_stored = stored.contains(path);
+        // A build that does not store interfaces can have rewritten the file since.
+        let old = match meta::get(db, &persist::interface_key(path))? {
+            Some(value) if was_stored => {
+                let hash = db::first(db, "SELECT content_hash FROM files WHERE path = ?", [path], |row| db::required(row, 0))?;
+                hash.is_some_and(|hash| value.starts_with(&hash)).then_some(value)
+            }
+            _ => None,
+        };
+        let exists = files::exists(path);
+        if exists && !was_stored {
+            added.push(path);
+        }
+        let is_known = match (was_stored, exists) {
+            (true, true) => old.is_some() && new.is_some(),
+            (false, true) => new.is_some(),
+            (true, false) => old.is_some(),
+            (false, false) => false,
+        };
+        if is_known {
+            changes.names.insert(path.clone(), link::change(old.as_deref(), new.map(String::as_str).filter(|_| exists)));
+        }
+    }
+    if !added.is_empty() {
+        changes.renamed = named_by_package(db, reader, &added)?;
+    }
+    Ok((changes, compared))
+}
+
+/// The files with a specifier that is not a relative path and now names one of the `added` files.
+fn named_by_package(db: &Connection, reader: &scan::Reader, added: &[&String]) -> Result<Vec<String>> {
+    let sql = "SELECT key, value FROM meta WHERE key >= 'uses:' AND key < 'uses;' ORDER BY key";
+    let rows = db::rows(db, sql, [], |row| Ok((db::required(row, 0)?, db::required(row, 1)?)))?;
+    let specifiers: Vec<(String, Vec<String>)> = rows
+        .into_iter()
+        .filter_map(|(key, value)| Some((key.strip_prefix("uses:")?.to_string(), Uses::parse(&value)?.packages.into_iter().collect())))
+        .collect();
+    let added: FxHashSet<&str> = added.iter().map(|path| path.as_str()).collect();
+    Ok(reader.importers_of(&specifiers, &added))
+}
+
 /// Choose between the bounded closure and the full-scan fallback.
 fn plan(
     db: &Connection,
@@ -140,19 +437,20 @@ fn plan(
     root: &str,
     mut reason: Option<&'static str>,
     limits: &Limits,
+    changes: &Changes,
 ) -> Result<Plan> {
     let mut closure: Option<Closure> = None;
     if reason.is_none() {
         eprintln!("Update closure_discovery started — discovering bounded update closure");
-        let found = incremental::discover(db, changed, limits.closure, root)?;
+        let found = incremental::discover(db, changed, limits.closure, root, changes)?;
         let deleted: Vec<&String> = changed.iter().filter(|path| !files::exists(path)).collect();
         if !found.within_budget {
             reason = Some(if found.unsafe_reason.is_some() { UNSAFE_RESOLUTION } else { CLOSURE_TOO_LARGE });
             let message = found.unsafe_reason.as_deref().unwrap_or("affected closure exceeded safety budget");
-            eprintln!("Update fallback fallback — {message}");
+            eprintln!("Update fallback — {message}");
         } else if incremental::leaves_stale_edges(db, &deleted, &found)? {
             reason = Some(UNSAFE_RESOLUTION);
-            eprintln!("Update fallback fallback — a deleted file keeps edges from files outside the scanned closure");
+            eprintln!("Update fallback — a deleted file keeps edges from files outside the scanned closure");
         } else {
             eprintln!("Update closure_discovery completed");
         }
@@ -160,7 +458,8 @@ fn plan(
     }
     if reason == Some(CLOSURE_TOO_LARGE) {
         let limit = limits.ceiling + 1;
-        closure = Some(incremental::discover(db, changed, Budget { max_files: limit, max_relationship_owners: limit, ..Budget::default() }, root)?);
+        let budget = Budget { max_files: limit, max_relationship_owners: limit, ..Budget::default() };
+        closure = Some(incremental::discover(db, changed, budget, root, changes)?);
     }
     let (mut sources, mut affected) = match closure {
         // A complete closure with a reason means that only a scan of all indexed files is correct.
@@ -176,8 +475,18 @@ fn plan(
         sources = paths.to_vec();
     }
     if reason.is_some() {
+        sources.extend(changed.iter().cloned());
         sources = incremental::normalize(&sources);
         affected.extend(changed.iter().cloned());
+        affected = incremental::normalize(&affected);
+    }
+    let is_everything = changed.iter().any(|path| is_configuration(path));
+    if is_everything {
+        reason.get_or_insert(UNSAFE_RESOLUTION);
+        let indexed: Vec<String> = stored_files(db).into_iter().filter(|path| extract::has_script_extension(path)).collect();
+        sources.extend(indexed.iter().cloned());
+        sources = incremental::normalize(&sources);
+        affected.extend(indexed);
         affected = incremental::normalize(&affected);
     }
     sources.retain(|path| files::exists(path));
@@ -187,11 +496,30 @@ fn plan(
             return fail(format!("update closure exceeds REPO_GRAPH_UPDATE_MAX_FILES={ceiling}; run repo-graph scan"));
         }
     }
-    Ok(Plan { fallback: reason, sources, affected })
+    Ok(Plan { fallback: reason, sources, affected, is_everything, bare: Vec::new(), unreached: Vec::new(), imports: None })
+}
+
+/// Whether a file decides how imports are resolved.
+fn is_configuration(path: &str) -> bool {
+    let name = js::basename(path);
+    name == "package.json" || (name.starts_with("tsconfig") && name.ends_with(".json"))
+}
+
+fn stored_files(db: &Connection) -> FxHashSet<String> {
+    let indexed = db::rows(db, "SELECT path FROM files", [], |row| db::required(row, 0)).unwrap_or_default();
+    indexed.iter().map(|path| js::resolve(path)).collect()
 }
 
 /// Generate the configured edges and replace the affected rows.
-fn publish(db: &mut Connection, mut snapshot: Snapshot, config: &Config, plan: &Plan, changed: &[String], root: &str) -> Result<Mutations> {
+fn publish(
+    db: &mut Connection,
+    mut snapshot: Snapshot,
+    read: &[Arc<str>],
+    config: &Config,
+    plan: &Plan,
+    changed: &[String],
+    root: &str,
+) -> Result<Mutations> {
     let types = config::configured_types(&config.custom_edges);
     let custom = if config.custom_edges.is_empty() { Vec::new() } else { custom_edges(db, &snapshot, config, plan)? };
     let is_bounded = plan.fallback.is_none();
@@ -205,7 +533,13 @@ fn publish(db: &mut Connection, mut snapshot: Snapshot, config: &Config, plan: &
         eprintln!("Update persistence started");
     }
     let configured = (!types.is_empty()).then_some((types.as_slice(), custom.as_slice()));
-    let mutations = reconcile::apply(db, snapshot, &Scope { root, reconciled: &plan.affected, changed, configured })?;
+    let mut dropped = plan.unreached.clone();
+    if plan.is_everything {
+        let scanned: FxHashSet<&str> = snapshot.nodes.iter().map(|node| &*node.file_path).collect();
+        dropped.extend(plan.affected.iter().filter(|path| extract::has_script_extension(path) && !scanned.contains(path.as_str())).cloned());
+    }
+    let scope = Scope { root, reconciled: &plan.affected, is_everything: plan.is_everything, changed, read, dropped: &dropped, configured, bare: &plan.bare, imports: plan.imports.as_ref().map(Option::as_deref) };
+    let mutations = reconcile::apply(db, snapshot, &scope)?;
     if is_bounded {
         eprintln!("Update persistence completed");
     }
@@ -214,7 +548,10 @@ fn publish(db: &mut Connection, mut snapshot: Snapshot, config: &Config, plan: &
 
 fn custom_edges(db: &Connection, snapshot: &Snapshot, config: &Config, plan: &Plan) -> Result<Vec<Edge>> {
     let stored = config::stored_candidates(db, &config.custom_edges)?;
-    let candidates = reconcile::merge_candidates(stored, &snapshot.nodes, &plan.affected);
+    let mut candidates = reconcile::merge_candidates(stored, &snapshot.nodes, &plan.affected);
+    // A full scan applies the custom edges before it adds the `--include` files.
+    let bare: FxHashSet<&str> = plan.bare.iter().map(String::as_str).collect();
+    candidates.retain(|node| !bare.contains(&*node.file_path));
     let mut imports: Vec<(Arc<str>, Arc<str>)> = db::rows(db, "SELECT source, target FROM edges WHERE type = 'imports'", [], |row| {
         Ok((db::required(row, 0)?.into(), db::required(row, 1)?.into()))
     })?;

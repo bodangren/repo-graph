@@ -5,5 +5,5 @@ REPO_GRAPH_MAX_RELATIONSHIP_OWNERS=0 REPO_GRAPH_UPDATE_MAX_FILES=1 repo-graph up
 == stdout ==
 == stderr ==
 Update closure_discovery started — discovering bounded update closure
-Update fallback fallback — affected closure exceeded safety budget
+Update fallback — affected closure exceeded safety budget
 update closure exceeds REPO_GRAPH_UPDATE_MAX_FILES=1; run repo-graph scan

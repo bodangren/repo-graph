@@ -8,7 +8,7 @@ use crate::schema;
 use serde_json::{Value, json};
 use std::fs;
 
-const REQUIRED_INDEX: &str = "idx_edges_source_target";
+const REQUIRED_INDEX: &str = "idx_edges_source_type";
 
 /// `Date.toISOString()` for milliseconds since the Unix epoch.
 pub fn iso_date(milliseconds: i64) -> String {

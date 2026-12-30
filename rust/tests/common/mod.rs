@@ -373,6 +373,19 @@ impl Case {
         assert!(changed > 0, "the known difference is gone: {sql}");
     }
 
+    /// Rows of a query on `graph.db` as masked `a | b` lines.
+    pub fn lines(&self, sql: &str) -> Vec<String> {
+        let db = Connection::open_with_flags(self.path("graph.db"), OpenFlags::SQLITE_OPEN_READ_ONLY).expect("open the graph");
+        query_lines(&db, sql, &[]).iter().map(|line| self.mask(line)).collect()
+    }
+
+    /// Number of the first line of a file that holds `needle`, as text.
+    pub fn line_of(&self, path: &str, needle: &str) -> String {
+        let text = self.read(path);
+        let found = text.lines().position(|line| line.contains(needle));
+        (found.unwrap_or_else(|| panic!("{path} does not hold {needle:?}")) + 1).to_string()
+    }
+
     /// Schema and all rows of a database as named parts with masked, sorted rows.
     pub fn database(&self, database: &str) -> Vec<(String, Vec<String>)> {
         let (db, copy) = self.copy_of(database);
@@ -399,6 +412,8 @@ impl Case {
                 .iter()
                 .map(|column| match (table.as_str(), column.as_str()) {
                     ("files", "modified_at" | "indexed_at") => format!("'<TIME>' AS \"{column}\""),
+                    // `reach` names nodes by key, and two databases of one graph can give a node two keys.
+                    ("reach", "source" | "target") => format!("(SELECT id FROM nodes WHERE nodes.rowid = reach.\"{column}\") AS \"{column}\""),
                     _ => format!("\"{column}\""),
                 })
                 .collect();

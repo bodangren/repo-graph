@@ -8,7 +8,10 @@ use crate::model::Result;
 use rusqlite::Connection;
 
 /// Schema version recorded in new graphs and used for conflict detection.
-pub const SCHEMA_VERSION: &str = "2.0.0";
+pub const SCHEMA_VERSION: &str = "4.0.0";
+
+/// `user_version` of a database with the tables of this version.
+const USER_VERSION: i64 = 5;
 
 /// Base tables.
 const TABLES: &str = "
@@ -23,8 +26,6 @@ const TABLES: &str = "
       documentation TEXT,
       tags TEXT,
       complexity TEXT,
-      language_notes TEXT,
-      layer_id TEXT,
       package_id TEXT
     );
     CREATE TABLE IF NOT EXISTS edges (
@@ -32,21 +33,14 @@ const TABLES: &str = "
       source TEXT NOT NULL,
       target TEXT NOT NULL,
       type TEXT NOT NULL,
-      direction TEXT NOT NULL,
-      weight REAL DEFAULT 0.5,
       metadata TEXT
     );
-    CREATE TABLE IF NOT EXISTS layers (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      description TEXT,
-      node_ids TEXT
-    );
-    CREATE TABLE IF NOT EXISTS tour_steps (
-      order_index INTEGER PRIMARY KEY,
-      title TEXT NOT NULL,
-      description TEXT,
-      node_ids TEXT
+    CREATE TABLE IF NOT EXISTS unresolved (
+      source TEXT NOT NULL,
+      type TEXT NOT NULL,
+      expression TEXT NOT NULL,
+      line INTEGER,
+      metadata TEXT
     );
     CREATE TABLE IF NOT EXISTS meta (
       key TEXT PRIMARY KEY,
@@ -60,13 +54,8 @@ const FILES: &str = "
     content_hash TEXT NOT NULL,
     size INTEGER NOT NULL,
     modified_at INTEGER NOT NULL,
-    indexed_at INTEGER NOT NULL,
-    node_count INTEGER NOT NULL DEFAULT 0,
-    errors TEXT
+    indexed_at INTEGER NOT NULL
   );
-
-  CREATE INDEX IF NOT EXISTS idx_files_path ON files(path);
-  CREATE INDEX IF NOT EXISTS idx_files_modified_at ON files(modified_at);
 ";
 
 /// Indexes for edge traversal.
@@ -76,20 +65,20 @@ pub const EDGE_INDEXES: &str = "
   CREATE INDEX IF NOT EXISTS idx_edges_type ON edges(type);
 ";
 
-/// Minimum-depth dependency rows.
+/// Minimum-depth dependency rows. `source` and `target` are the `rowid` of a node, which takes much less space than
+/// its id. An update must keep the `rowid` of each node that stays.
 pub const REACH_TABLE: &str = "
   CREATE TABLE IF NOT EXISTS reach (
-    source TEXT NOT NULL,
-    target TEXT NOT NULL,
+    source INTEGER NOT NULL,
+    target INTEGER NOT NULL,
     depth INTEGER NOT NULL CHECK (depth BETWEEN 1 AND 3),
     extra_paths TEXT,
     PRIMARY KEY (source, target)
-  );
+  ) WITHOUT ROWID;
 ";
 
-/// Indexes for forward and reverse reach lookups.
+/// Index for reverse reach lookups; the primary key answers the forward ones.
 pub const REACH_INDEXES: &str = "
-  CREATE INDEX IF NOT EXISTS idx_reach_source_depth ON reach(source, depth);
   CREATE INDEX IF NOT EXISTS idx_reach_target_depth ON reach(target, depth);
 ";
 
@@ -111,42 +100,30 @@ pub const LOOKUP_INDEXES: &str = "
     CREATE INDEX IF NOT EXISTS idx_nodes_type          ON nodes(type);
     CREATE INDEX IF NOT EXISTS idx_nodes_name          ON nodes(name);
     CREATE INDEX IF NOT EXISTS idx_nodes_file_path     ON nodes(file_path);
-    CREATE INDEX IF NOT EXISTS idx_nodes_layer_id      ON nodes(layer_id);
-    CREATE INDEX IF NOT EXISTS idx_edges_source        ON edges(source);
-    CREATE INDEX IF NOT EXISTS idx_edges_source_target ON edges(source, target);
-    CREATE INDEX IF NOT EXISTS idx_edges_target        ON edges(target);
-    CREATE INDEX IF NOT EXISTS idx_edges_type          ON edges(type);
+    CREATE INDEX IF NOT EXISTS idx_unresolved_source   ON unresolved(source);
   ";
 
-/// Create the base tables and the `files` table with its indexes.
+/// Whether the database holds a graph that another version of repo-graph built.
+pub fn is_other_version(db: &Connection) -> Result<bool> {
+    let has_graph = db::first(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'nodes'", [], |_| Ok(()))?.is_some();
+    Ok(has_graph && db::count(db, "PRAGMA user_version", [])? != USER_VERSION)
+}
+
+/// Create the base tables and the `files` table.
 pub fn create_tables(db: &Connection) -> Result<()> {
     db::run_script(db, TABLES)?;
     db::run_script(db, FILES)?;
-    // Databases created by version 1 lack the column.
-    add_column(db, "nodes", "documentation");
+    db.execute_batch(&format!("PRAGMA user_version = {USER_VERSION}"))?;
     Ok(())
 }
 
-/// Create the full-text index and the columns that older databases lack.
+/// Create the full-text index.
 pub fn create_search(db: &Connection) -> Result<()> {
-    add_column(db, "reach", "extra_paths");
-    let columns = db::rows(db, "PRAGMA table_info(nodes_fts)", [], |row| db::required(row, 1)).unwrap_or_default();
-    if !columns.is_empty() && !columns.iter().any(|name| name == "documentation") {
-        db.execute_batch("DROP TABLE nodes_fts")?;
-    }
     db::run_script(db, FTS)?;
-    add_column(db, "edges", "metadata");
-    add_column(db, "meta", "schema_version");
-    add_column(db, "meta", "commit_sha");
     Ok(())
 }
 
-fn add_column(db: &Connection, table: &str, column: &str) {
-    // The statement fails when the column already exists.
-    let _ = db.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {column} TEXT"));
-}
-
-/// Create or migrate the graph schema.
+/// Create the graph schema.
 pub fn create_schema(db: &Connection) -> Result<()> {
     create_tables(db)?;
     db::run_script(db, EDGE_INDEXES)?;

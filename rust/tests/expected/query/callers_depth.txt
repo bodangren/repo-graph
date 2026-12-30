@@ -12,4 +12,5 @@ function | useProfile             | ./src/hooks/useProfile.ts        | calls    
 function | ProfileCard            | ./src/components/ProfileCard.tsx | calls     | 3    
 function | ProfileService.summary | ./src/service.ts                 | calls     | 3    
 function | ProfileService.load    | ./src/service.ts                 | calls     | 4    
+function | UsersPage              | ./src/app/users/page.tsx         | renders   | 4    
 == stderr ==

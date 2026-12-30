@@ -64,7 +64,7 @@ Most commands take the database first. `repo-graph help <command>` lists all opt
 | `explore <db> <query>` | Search with relationships and, with `--include-source`, code. A `.env*` file shows a note in place of its text. The best first question. |
 | `search <db> <keyword>` | Find nodes by name, path, summary, JSDoc, or tag. `--type=route` limits the type. |
 | `inspect <db> <node>` | Show one node with all its edges. |
-| `callers <db> <function>` | Functions and files that call or import it. |
+| `callers <db> <name>` | Functions and files that call it, import it, render it, or pass it on as a value. For a type, also the declarations that use it, extend it, or implement it. |
 | `deps <db> <node>` | What depends on it; with `--downstream`, what it depends on. |
 | `path <db> <from> <to>` | The shortest connection between two nodes. |
 | `files <db> [pattern]`, `stats <db>` | List files with entity counts; show totals and top lists. |
@@ -74,7 +74,7 @@ Most commands take the database first. `repo-graph help <command>` lists all opt
 
 | Command | Purpose |
 |---|---|
-| `impact <db> <node-or-file>` | Dependents and dependencies of one symbol or file. |
+| `impact <db> <node-or-file>` | Dependents and dependencies of one symbol or file, and the test files that depend on it. For a class, schema, or variable, also the files that import its file. The same applies to an interface or type alias that no declaration uses. |
 | `affected <db> [file...]` | Tests, routes, and components downstream of changed files. `--stdin` reads the list. |
 | `verify <db> <symbol>` | Classify a signature change and list callers you did not update. See [docs/verify.md](docs/verify.md). |
 | `diff <db> <git-ref>` | Changed nodes, edges, and dependents since a git ref. |
@@ -87,7 +87,7 @@ Most commands take the database first. `repo-graph help <command>` lists all opt
 | Option | Meaning |
 |---|---|
 | `--json`, `-j` | One JSON document on stdout. Progress and warnings go to stderr. In `query`, put it before the database. |
-| `--limit N`, `-l N` | Most results to print, a whole number of 0 or more. `deps`, `callers`, and `files` print all by default and with `0`. `search` prints at most 20, also with `0`. `explore` prints at most 20, and none with `0`. |
+| `--limit N`, `-l N` | Most results to print, a whole number of 0 or more. `deps`, `callers`, and `files` print all by default and with `0`. `impact` lists at most 50 relationships, also with `0`, and says when it has more. `search` prints at most 20, also with `0`. `explore` prints at most 20, and none with `0`. |
 | `--depth N`, `-d N` | Steps to follow, a whole number. `diff`, `verify`, and the exports need 1 or more; the other commands accept 0 or more. `deps` and `callers` treat `0` as `1`. Default 1 in `deps`, `callers`, and `diff`; 3 in `impact`, `affected`, and `verify`. `diff` and the exports stop at 10. |
 | `--from-package=P`, `--to-package=P` | Limit the results to a package of a monorepo. |
 
@@ -157,6 +157,7 @@ Without that file it compares nothing; create it with `--update-baseline`. The r
 }
 ```
 
+`scope` is `same-file` (default), `imported`, or `all`. An entry with another value gives a warning and no edges.
 Run a full scan after you change `customEdges`. `repo-graph config` explains the custom edges.
 
 | Variable | Default | Effect |
@@ -173,16 +174,31 @@ limit also stops with exit code 4 and leaves the database unchanged; run repo-gr
 | Table | Content |
 |---|---|
 | `nodes` | `id`, `type`, `name`, `file_path`, `line_start`, `line_end`, `summary`, `documentation` (JSDoc), `tags`, `package_id`, and more |
-| `edges` | `source`, `target`, `type`, `direction`, `weight`, `metadata` (JSON: how an import was resolved, or the text of URLs, columns, and queries at a call) |
+| `edges` | `source`, `target`, `type`, `metadata` (JSON: how an import or call was resolved, and the text of URLs, columns, and queries at a call) |
+| `unresolved` | `source`, `type`, `expression`, `line`, `metadata`: names that a node uses and that have no target |
 | `files` | Content hash, size, and scan time of every file |
-| `reach` | Pairs of nodes up to 3 steps apart, for fast impact queries |
+| `reach` | Pairs of nodes up to 3 steps apart, for fast impact queries. `source` and `target` are the `rowid` of a node in `nodes` |
 | `nodes_fts` | Full-text index of the nodes |
 | `meta` | Project root, schema version, and other state |
-| `layers`, `tour_steps` | Room for groupings and guided tours; a scan leaves them empty |
 
 - **Node types:** `file`, `function`, `class`, `interface`, `type_alias`, `schema`, `field`, `route`, `param`, `contract`
-- **Edge types:** `contains`, `imports`, `extends`, `implements`, `calls`, `has_field`, `references`, `renders`,
-  `uses_hook`, `queries`, `mutates`, `param_flow`, `provides`, `consumes`
+- **Edge types:** `contains`, `imports`, `extends`, `implements`, `uses_type`, `calls`, `has_field`, `references`,
+  `renders`, `uses_hook`, `queries`, `mutates`, `param_flow`, `provides`, `consumes`
+
+**Type edges.** A `uses_type` edge goes from a declaration to a type that it names: an interface, type alias, or class.
+`typeof x` gives a `uses_type` edge to the value `x`. `extends` and `implements` edges point at the base declaration.
+The source is the function, class, interface, type alias, or exported variable that holds the name, or else the file.
+`new` and `instanceof` give `calls` and `references` edges, not `uses_type` edges.
+`verify`, `impact`, `explore`, `callers`, `inspect`, and `deps` follow the type edges. `affected` and `reach` do not.
+A global name, a local type, and a name from a package give no `uses_type` edge.
+A repository name that does not resolve is an `unresolved` row.
+
+A function of a package is a node with the type `external` and the id `external:<module>:<export>`. It has no file.
+`impact` and the exports do not pass through such a node to its other users.
+A package of the repository is never external. When its source is not found, the call is `unresolved`.
+`inspect` lists the `unresolved` rows of a node. `verify` reads the heritage rows and the `uses_type` rows.
+
+A database of another version of repo-graph is refused. Run `repo-graph scan` again; `update` does this on its own.
 
 ```sql
 -- The most used functions
@@ -191,14 +207,26 @@ FROM edges e JOIN nodes n ON n.id = e.target
 WHERE e.type = 'calls' GROUP BY n.id ORDER BY uses DESC LIMIT 20;
 
 -- Every call that mentions a URL
-SELECT * FROM edges WHERE metadata LIKE '%/api/lessons%';
+SELECT source, metadata FROM edges WHERE metadata LIKE '%/api/lessons%'
+UNION ALL
+SELECT source, metadata FROM unresolved WHERE metadata LIKE '%/api/lessons%';
 ```
 
 ## Limits
 
 The graph comes from syntax and resolved imports, not from the type checker. Calls through computed names, dependency
-injection, or wrappers can be missing. Uses of a type are not recorded, so `verify` reports `unknown` for a breaking type
-change without known users. Treat an empty result as "nothing found", not as proof.
+injection, or wrappers can be missing. `verify` reports `unknown` for a breaking type change without known users. Treat
+an empty result as "nothing found", not as proof.
+
+Most one-file updates take well under 1 s. An update can take about 2 s when a type gets the name of a value, or when
+a file with many importers is deleted. A full scan of a very large repository, of about 7,500 TypeScript files, can use
+slightly more than 150 MB of memory.
+
+A method on a returned value, as in `box().move()`, is missing. So is the call in `.then((m) => m.load())`. A member of an
+`await import()` result counts only when the code calls it.
+
+A TypeScript file that no `tsconfig.json` includes is left out, unless an included file imports it. `scan` says how
+many files are left out. `--include` adds such a file as a file node only, without its symbols.
 
 ## Development
 

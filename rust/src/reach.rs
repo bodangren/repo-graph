@@ -2,12 +2,13 @@
 
 use crate::db;
 use crate::meta;
-use crate::model::{Edge, IMPACT_TRAVERSAL_EDGE_TYPES, Result};
+use crate::model::{IMPACT_TRAVERSAL_EDGE_TYPES, Result};
 use crate::schema;
 use rusqlite::{Connection, params, params_from_iter};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::Value;
 use std::borrow::Borrow;
+use std::collections::BTreeMap;
 use std::hash::Hash;
 
 /// Maximum dependency depth stored in the reach table.
@@ -236,28 +237,56 @@ const INSERT: &str = "INSERT INTO reach (source, target, depth, extra_paths) VAL
 /// Fill an empty reach table from the edges of a full scan, given in row order.
 ///
 /// Returns the row count and depth sum. An unsafe shape stores nothing.
-pub fn build_from_edges(db: &Connection, edges: &[Edge], node_total: usize) -> Result<()> {
+pub fn build_from_edges<'a>(db: &Connection, edges: impl Iterator<Item = (&'a str, &'a str, &'a str)> + Clone, node_total: usize) -> Result<()> {
     let ranks = type_ranks();
-    let is_unsafe = edges.iter().any(|edge| edge.source == edge.target && edge.source.starts_with("file:") && ranks.contains_key(&*edge.kind));
+    let is_unsafe = edges.clone().any(|(source, target, kind)| source == target && source.starts_with("file:") && ranks.contains_key(kind));
     if is_unsafe {
         return write_state(db, 0, 0, node_total as i64, true);
     }
     let mut interner: Interner<&str> = Interner::new();
-    for edge in edges {
-        interner.add(&*edge.source, &*edge.target, &edge.kind);
+    for (source, target, kind) in edges {
+        interner.add(source, target, kind);
     }
     let graph = interner.finish();
     let (rows, depth_sum) = insert_all(db, &graph)?;
     write_state(db, rows, depth_sum, node_total as i64, false)
 }
 
+/// Whether a node is a function of a package. Its users are unrelated, so no path goes through it: a walk in both
+/// directions may end there, and goes on from it only when it is where the walk started.
+pub fn is_external(id: &str) -> bool {
+    id.starts_with("external:")
+}
+
+/// The key of each name of a graph, with whether its node has a file. A name without a node has the key 0.
+///
+/// Only a node with a file gets reach rows as a target: an external function or a missing import has no edges of its
+/// own, so no path goes through it.
+fn node_keys<N: Borrow<str>>(db: &Connection, graph: &Graph<N>) -> Result<Vec<(i64, bool)>> {
+    let mut found = vec![(0, false); graph.names.len()];
+    let mut statement = db.prepare("SELECT id, rowid, file_path <> '' FROM nodes")?;
+    let mut rows = statement.query([])?;
+    while let Some(row) = rows.next()? {
+        let id = String::from_utf8_lossy(row.get_ref(0)?.as_bytes().unwrap_or_default());
+        if let Ok(index) = graph.names.binary_search_by(|name| name.borrow().cmp(&*id)) {
+            found[index] = (row.get(1)?, row.get(2)?);
+        }
+    }
+    Ok(found)
+}
+
 fn insert_all<N: Borrow<str>>(db: &Connection, graph: &Graph<N>) -> Result<(i64, i64)> {
+    let keys = node_keys(db, graph)?;
     let mut insert = db.prepare_cached(INSERT)?;
     let mut walks = Vec::new();
     let (mut rows, mut depth_sum) = (0, 0);
     for source in 0..graph.names.len() as u32 {
         graph.rows_of(source, &mut walks, &mut |target, depth, extra| {
-            insert.execute(params![graph.name(source), graph.name(target), depth, extra])?;
+            let ((from, _), (to, has_file)) = (keys[source as usize], keys[target as usize]);
+            if from == 0 || !has_file {
+                return Ok(());
+            }
+            insert.execute(params![from, to, depth, extra])?;
             rows += 1;
             depth_sum += i64::from(depth);
             Ok(())
@@ -309,7 +338,8 @@ pub fn refresh(db: &Connection, sources: &[String]) -> Result<()> {
     let mut sources: Vec<&str> = sources.iter().map(String::as_str).collect();
     sources.sort_unstable();
     sources.dedup();
-    let mut remove = db.prepare_cached("DELETE FROM reach WHERE source = ?")?;
+    // The rows of a source without a node are gone already: an update removes them with the node.
+    let mut remove = db.prepare_cached("DELETE FROM reach WHERE source = (SELECT rowid FROM nodes WHERE id = ?)")?;
     for source in &sources {
         remove.execute([source])?;
     }
@@ -331,7 +361,10 @@ pub fn refresh(db: &Connection, sources: &[String]) -> Result<()> {
         frontier = next;
     }
     let graph = interner.finish();
-    let mut insert = db.prepare_cached(INSERT)?;
+    let mut insert = db.prepare_cached(
+        "INSERT INTO reach (source, target, depth, extra_paths)
+         SELECT s.rowid, t.rowid, ?3, ?4 FROM nodes s JOIN nodes t WHERE s.id = ?1 AND t.id = ?2 AND t.file_path <> ''",
+    )?;
     let mut walks = Vec::new();
     for source in sources {
         let Ok(index) = graph.names.binary_search_by(|name| (**name).cmp(source)) else { continue };
@@ -413,17 +446,71 @@ pub enum Side {
 }
 
 /// Read the reach rows whose source or target is one of `ids`, ordered by depth, source, and target.
+///
+/// The table holds no rows for a target without a file, so they are built from the edges and the rows of its users.
 pub fn read(db: &Connection, side: Side, ids: &[String], max_depth: f64) -> Result<Vec<Derivation>> {
+    let rows = read_stored(db, side, ids, max_depth)?;
+    let Side::Target = side else { return Ok(rows) };
+    let mut has_file = db.prepare("SELECT 1 FROM nodes WHERE id = ? AND file_path <> ''")?;
+    let mut built = Vec::new();
+    for id in ids {
+        if !has_file.exists([id])? {
+            built.extend(users_of(db, id, max_depth)?);
+        }
+    }
+    if built.is_empty() {
+        return Ok(rows);
+    }
+    built.extend(rows);
+    built.sort_by(|left, right| (left.depth, &left.source, &left.target).cmp(&(right.depth, &right.source, &right.target)));
+    Ok(built)
+}
+
+/// The rows of a target without a file: its direct users at depth 1, and the sources that reach them one deeper.
+fn users_of(db: &Connection, target: &str, max_depth: f64) -> Result<Vec<Derivation>> {
+    let max_depth = max_depth.min(MAX_DEPTH as f64);
+    if max_depth < 1.0 {
+        return Ok(Vec::new());
+    }
+    let sql = format!("SELECT DISTINCT source FROM edges WHERE target = ? AND type IN ({})", traversal_types_sql());
+    let users: Vec<String> = db::rows(db, &sql, [target], |row| db::required(row, 0))?;
+    // The smallest depth and the middle nodes of every route, by source.
+    let mut found: BTreeMap<String, (i64, Vec<String>)> = BTreeMap::new();
+    let mut add = |source: &str, depth: i64, mids: String| {
+        let entry = found.entry(source.to_string()).or_insert((depth, Vec::new()));
+        entry.0 = entry.0.min(depth);
+        entry.1.push(mids);
+    };
+    for user in users.iter().filter(|user| *user != target) {
+        add(user, 1, String::new());
+    }
+    for user_rows in users.chunks(500) {
+        for row in read_stored(db, Side::Target, user_rows, max_depth - 1.0)? {
+            for route in routes(db, &row, max_depth - 1.0)? {
+                add(&row.source, row.depth + 1, route[1..].join(&MID_SEPARATOR.to_string()));
+            }
+        }
+    }
+    let row = |(source, (depth, mids))| Derivation { source, target: target.to_string(), depth, extra_mids: Some(mids) };
+    Ok(found.into_iter().map(row).collect())
+}
+
+/// The rows that the table holds for [`read`].
+fn read_stored(db: &Connection, side: Side, ids: &[String], max_depth: f64) -> Result<Vec<Derivation>> {
     if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let column = match side {
-        Side::Source => "source",
-        Side::Target => "target",
+    // The query starts from the named nodes; `CROSS JOIN` keeps that order.
+    let (given, column, other, far) = match side {
+        Side::Source => ("s", "source", "t", "target"),
+        Side::Target => ("t", "target", "s", "source"),
     };
     let extras = if has_extra_column(db)? { "extra_paths" } else { "NULL" };
     let sql = format!(
-        "SELECT source, target, depth, {extras} FROM reach WHERE {column} IN ({}) AND depth <= {} ORDER BY depth, source, target",
+        "SELECT s.id, t.id, r.depth, {extras} FROM nodes {given}
+         CROSS JOIN reach r ON r.{column} = {given}.rowid
+         CROSS JOIN nodes {other} ON {other}.rowid = r.{far}
+         WHERE {given}.id IN ({}) AND r.depth <= {} ORDER BY r.depth, s.id, t.id",
         db::placeholders(ids.len()),
         max_depth.min(MAX_DEPTH as f64)
     );
@@ -459,7 +546,8 @@ pub fn routes(db: &Connection, row: &Derivation, max_depth: f64) -> Result<Vec<V
 /// One deterministic shortest path of a pair, or `None` for inconsistent rows.
 pub fn path(db: &Connection, source: &str, target: &str, depth: i64) -> Result<Option<Vec<String>>> {
     let connected = |from: &str, depth: i64| -> Result<bool> {
-        let sql = "SELECT 1 FROM reach WHERE source = ? AND target = ? AND depth = ?";
+        let sql = "SELECT 1 FROM reach WHERE source = (SELECT rowid FROM nodes WHERE id = ?)
+                   AND target = (SELECT rowid FROM nodes WHERE id = ?) AND depth = ?";
         Ok(db::first(db, sql, params![from, target, depth], |_| Ok(()))?.is_some())
     };
     if !(1..=MAX_DEPTH).contains(&depth) || !connected(source, depth)? {
@@ -468,7 +556,8 @@ pub fn path(db: &Connection, source: &str, target: &str, depth: i64) -> Result<O
     let mut route = vec![source.to_string()];
     for remaining in (2..=depth).rev() {
         let current = route.last().expect("the route starts with the source");
-        let sql = "SELECT target FROM reach WHERE source = ? AND depth = 1 ORDER BY target";
+        let sql = "SELECT t.id FROM nodes s CROSS JOIN reach r ON r.source = s.rowid AND r.depth = 1
+                   CROSS JOIN nodes t ON t.rowid = r.target WHERE s.id = ? ORDER BY t.id";
         let mut next = None;
         for candidate in db::rows(db, sql, [current], |row| db::required(row, 0))? {
             if !route.contains(&candidate) && connected(&candidate, remaining - 1)? {
@@ -483,4 +572,47 @@ pub fn path(db: &Connection, source: &str, target: &str, depth: i64) -> Result<O
     }
     route.push(target.to_string());
     Ok(Some(route))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// S3 stores no rows for a target without a file, so `read` builds them from the edges and the rows of the users
+    /// No command reaches this path: `affected` and `verify` take only files and symbols.
+    #[test]
+    fn read_builds_the_rows_of_a_target_without_a_file() {
+        const ROOT: &str = "external:kit:go";
+        let db = Connection::open_in_memory().expect("an in-memory database opens");
+        db.execute_batch(
+            "CREATE TABLE nodes (id TEXT PRIMARY KEY, type TEXT, name TEXT, file_path TEXT);
+             CREATE TABLE edges (id INTEGER PRIMARY KEY, source TEXT, target TEXT, type TEXT, metadata TEXT);
+             CREATE TABLE reach (source INTEGER, target INTEGER, depth INTEGER, extra_paths TEXT, PRIMARY KEY (source, target));
+             INSERT INTO nodes VALUES ('external:kit:go', 'external', 'go', ''), ('direct', 'function', 'direct', '/p/a.ts'),
+               ('indirect', 'function', 'indirect', '/p/b.ts'), ('third', 'function', 'third', '/p/c.ts'),
+               ('fourth', 'function', 'fourth', '/p/d.ts');
+             INSERT INTO edges (source, target, type) VALUES ('direct', 'external:kit:go', 'calls'),
+               ('indirect', 'direct', 'calls'), ('third', 'indirect', 'calls'), ('fourth', 'third', 'calls');
+             INSERT INTO reach (source, target, depth) SELECT s.rowid, t.rowid, v.column3 FROM (VALUES ('indirect', 'direct', 1),
+                ('third', 'indirect', 1), ('third', 'direct', 2), ('fourth', 'third', 1), ('fourth', 'indirect', 2),
+                ('fourth', 'direct', 3)) v JOIN nodes s ON s.id = v.column1 JOIN nodes t ON t.id = v.column2;",
+        )
+        .expect("the graph is stored");
+        let read_root = |depth: f64| read(&db, Side::Target, &[ROOT.to_string()], depth).expect("the rows are read");
+        let pairs = |rows: &[Derivation]| -> Vec<(String, i64)> {
+            assert!(rows.iter().all(|row| row.target == ROOT), "{rows:?}");
+            rows.iter().map(|row| (row.source.clone(), row.depth)).collect()
+        };
+        let expected = |pairs: &[(&str, i64)]| -> Vec<(String, i64)> { pairs.iter().map(|(source, depth)| (source.to_string(), *depth)).collect() };
+
+        let rows = read_root(3.0);
+        assert_eq!(pairs(&rows), expected(&[("direct", 1), ("indirect", 2), ("third", 3)]));
+        let indirect = routes(&db, &rows[1], 3.0).expect("the routes are read");
+        assert_eq!(indirect, [["indirect", "direct", ROOT]]);
+        assert_eq!(pairs(&read_root(1.0)), expected(&[("direct", 1)]));
+
+        // A source that also reaches the target at a longer distance keeps the smallest depth.
+        db.execute("INSERT INTO edges (source, target, type) VALUES ('indirect', ?, 'calls')", [ROOT]).expect("the edge is stored");
+        assert_eq!(pairs(&read_root(3.0)), expected(&[("direct", 1), ("indirect", 1), ("third", 2), ("fourth", 3)]));
+    }
 }

@@ -10,7 +10,7 @@ use crate::files;
 use crate::git;
 use crate::js;
 use crate::meta;
-use crate::model::{IMPACT_TRAVERSAL_EDGE_TYPES, Output, Result, exit, fail};
+use crate::model::{IMPACT_TRAVERSAL_EDGE_TYPES, Output, Result, TYPE_EDGE_TYPES, exit, fail};
 use crate::reach;
 use crate::resolve;
 use crate::schema::SCHEMA_VERSION;
@@ -26,7 +26,7 @@ use std::process::{Command, Stdio};
 
 const SYMBOL_TYPES: [&str; 5] = ["function", "class", "interface", "type_alias", "variable"];
 
-/// Edge types that make a class or interface depend on the declaration it implements or extends.
+/// The types of the unresolved rows that hold the name of a base declaration.
 const INHERITANCE_EDGE_TYPES: [&str; 2] = ["implements", "extends"];
 
 /// Default caller depth.
@@ -36,7 +36,7 @@ const DEFAULT_DEPTH: f64 = 3.0;
 const MAX_GIT_OUTPUT: usize = 64 * 1024 * 1024;
 
 const UNKNOWN_CONSUMERS: &str =
-    "type consumers are not in the graph: coverage unknown. Check the type consumers with the compiler (tsc --noEmit)";
+    "not all type consumers are in the graph: coverage unknown. Check the type consumers with the compiler (tsc --noEmit)";
 
 /// A declaration that can be verified. A new export of a diff has no graph node yet.
 struct Symbol {
@@ -54,7 +54,7 @@ impl Symbol {
         self.kind == Self::NEW
     }
 
-    /// The scan records no type-use edges for these kinds, so an empty caller list proves nothing.
+    /// The graph does not hold every use of these kinds, so an empty caller list proves nothing.
     fn has_unseen_consumers(&self) -> bool {
         matches!(self.kind.as_str(), "class" | "interface" | "type_alias")
     }
@@ -174,7 +174,7 @@ impl<'v> Verifier<'v> {
         let is_breaking = change == Change::Breaking;
         let (verdict, code) = if is_guard_failed || (is_breaking && !direct.is_empty()) {
             ("fail", exit::NOT_FOUND)
-        } else if is_breaking && symbol.has_unseen_consumers() && callers.is_empty() {
+        } else if is_breaking && symbol.has_unseen_consumers() && (callers.is_empty() || self.can_have_other_users(&symbol)?) {
             ("unknown", exit::AMBIGUOUS)
         } else {
             ("pass", exit::SUCCESS)
@@ -354,7 +354,18 @@ impl<'v> Verifier<'v> {
         if is_stale { Ok(None) } else { self.working_export(file, &symbol.name) }
     }
 
-    /// Minimum depth per caller id. Direct implementors and extenders count as direct callers.
+    /// Whether a type can have a user that the callers do not show. A `.d.ts` file declares for code that the scan does
+    /// not read, and an unresolved use of the name can stand for this declaration.
+    fn can_have_other_users(&self, symbol: &Symbol) -> Result<bool> {
+        if [".d.ts", ".d.mts", ".d.cts"].iter().any(|extension| symbol.file.ends_with(extension)) {
+            return Ok(true);
+        }
+        // A name has no character that `GLOB` reads as a pattern.
+        let sql = "SELECT 1 FROM unresolved WHERE type = 'uses_type' AND (expression = ?1 OR expression GLOB '*.' || ?1) LIMIT 1";
+        Ok(db::first(self.db, sql, [&symbol.name], |_| Ok(()))?.is_some())
+    }
+
+    /// Minimum depth per caller id. Direct users of a type, implementors, and extenders count as direct callers.
     fn callers(&self, symbol: &Symbol, depth: f64) -> Result<FxHashMap<String, i64>> {
         let mut callers = if reach::can_use(self.db, depth)? {
             let mut callers = FxHashMap::default();
@@ -367,16 +378,19 @@ impl<'v> Verifier<'v> {
         } else {
             walk_callers(self.db, &symbol.id, depth)?
         };
-        // The reach table holds no inheritance edges. A heritage clause that resolves to an
-        // import points at a placeholder node.
+        // The reach table holds no type edges. A heritage clause without a target is a row that holds only the name.
         let sql = format!(
-            "SELECT DISTINCT source FROM edges
-       WHERE target IN (?, ?) AND type IN ({})
+            "SELECT source FROM edges WHERE target = ? AND type IN ({})
+       UNION SELECT source FROM unresolved WHERE expression = ? AND type IN ({})
        ORDER BY source",
+            db::placeholders(TYPE_EDGE_TYPES.len()),
             db::placeholders(INHERITANCE_EDGE_TYPES.len())
         );
-        let placeholder = format!("{}:*:{}", symbol.kind, symbol.name);
-        let params = [symbol.id.as_str(), placeholder.as_str()].into_iter().chain(INHERITANCE_EDGE_TYPES);
+        let params = [symbol.id.as_str()]
+            .into_iter()
+            .chain(TYPE_EDGE_TYPES)
+            .chain([symbol.name.as_str()])
+            .chain(INHERITANCE_EDGE_TYPES);
         for source in db::rows(self.db, &sql, params_from_iter(params), |row| db::required(row, 0))? {
             if source != symbol.id {
                 callers.insert(source, 1);

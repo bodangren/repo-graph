@@ -7,7 +7,5 @@ type      | name
 ----------+----------------
 interface | AdminProfile   
 interface | Authenticatable
-interface | Authenticatable
-interface | UserProfile    
 interface | UserProfile    
 == stderr ==

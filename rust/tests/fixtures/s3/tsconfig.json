@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "strict": true, "moduleResolution": "bundler", "jsx": "preserve", "paths": { "@/*": ["./src/*"] } },
+  "include": ["src"]
+}

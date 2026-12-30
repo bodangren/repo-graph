@@ -98,11 +98,14 @@ impl<'a> Live<'a> {
                 params.insert(id.name.as_str(), param_names(&source, function.this_param.is_some(), &function.params));
             }
         }
-        let [mut classes, mut interfaces, mut aliases] = [const { Vec::new() }; 3];
+        let [mut classes, mut interfaces, mut aliases, mut variables] = [const { Vec::new() }; 4];
         for item in &items {
             match &item.declaration {
                 TopLevel::Variable(variable) => {
                     for declarator in &variable.declarations {
+                        if let BindingPattern::BindingIdentifier(identifier) = &declarator.id {
+                            variables.push(identifier.name.as_str());
+                        }
                         if let Some(Expression::ArrowFunctionExpression(arrow)) = &declarator.init {
                             let id = declarator.id.span();
                             let name = source.slice(id.start, id.end);
@@ -133,6 +136,7 @@ impl<'a> Live<'a> {
             ("class", names(classes)),
             ("interface", names(interfaces)),
             ("type_alias", names(aliases)),
+            ("variable", names(variables)),
             ("schema", derived.schema_names().map(|name| Cow::Owned(name.to_string())).collect()),
         ]);
         let identities = derived.identities(&path).into_iter().map(|(id, kind, name, lines)| {

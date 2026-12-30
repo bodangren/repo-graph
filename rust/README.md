@@ -62,9 +62,12 @@ scan can use all memory of the machine.
 - Without `--path`, `install-hooks` writes to the hooks directory that git uses: the shared one in a linked worktree, or
   `core.hooksPath`. It refuses a directory outside the repository, because other repositories can use it. Outside a
   repository it writes to `./.git/hooks`. It installs no hook when git cannot read the repository that holds the
-  directory, or when it cannot save the backup of a custom hook.
+  directory, or when it cannot save the backup of a custom hook. Without `--path` it needs git 2.31 or later.
 - Where `--include-source` or the reason of `verify` would quote a `.env*` file, or a link to one, a note takes its place.
   A `.env*` file cannot be the configuration or the benchmark baseline.
+- No command writes over a `.env*` file. `init`, `scan`, `benchmark --update-baseline`, `--output` of `benchmark` and the
+  exports, and the backup of a custom hook refuse one, or a link to one. `install-hooks` also refuses to back up a hook that
+  is one.
 - The generated hooks pass deleted files, and both names of a renamed file, to `update`.
 - `deps` and `callers` with `--depth` print each row once, and `install-hooks` warns once for each custom hook.
 - Not covered: a `__proto__` key in `tsconfig.json`, and unpaired surrogate escapes inside a configuration error message.

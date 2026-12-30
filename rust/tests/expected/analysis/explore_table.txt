@@ -11,8 +11,9 @@ Matches (3):
   param:first  ./src/profile.ts
   param:last  ./src/profile.ts
 
-Relationships (7):
+Relationships (8):
   calls → formatName  <ROOT>/src/utils.ts
+  uses_type → UserProfile  <ROOT>/src/types.ts
   calls → greetGuest  <ROOT>/src/profile.ts
   calls → useProfile  <ROOT>/src/hooks/useProfile.ts
   param_flow → first  <ROOT>/src/profile.ts

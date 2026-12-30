@@ -4,7 +4,7 @@ The Rust version of repo-graph is the only maintained version. The TypeScript ve
 deprecated.
 
 The command tests in this directory protect the behavior of the `repo-graph` binary. They replace the Bun comparison as
-the reference. Track: `measure/tracks/graph_quality_20261228/`, story S1.
+the reference.
 
 ## 1. Rules
 
@@ -82,6 +82,8 @@ The version number of `version` and the schema version stay visible.
 | `contracts` | Routes, client requests, environment reads and providers, one orphan of each kind | `audit`, contract edges |
 | `badconfig` | Malformed `tsconfig.json`, malformed `package.json`, malformed `build-graph.config.json`, one case for each | Errors and exit codes |
 | `empty` | Copy of `graphing-tools/fixtures/empty-include` | No input files |
+| `s3` | Every form of an external import, of an unknown target, and of the names that readers look up | Story S3 |
+| `s3_version2.sql` | The database of version 2 for a file of two functions; `__ROOT__` is the project directory | Old databases in S3 |
 
 The Bun fixtures stay unchanged. `workspace` records today's wrong or missing targets on purpose, so that S2 to S4 show
 their changes as a diff of expected files.

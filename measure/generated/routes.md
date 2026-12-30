@@ -22,6 +22,7 @@ The maintained implementation of the `repo-graph` CLI. Tests run with `cargo tes
 | `audit.rs` | Graph and documentation audit (`audit.ts`). |
 | `benchmark.rs` | Synthetic benchmark suite (`benchmark/`). |
 | `cli.rs` | Command-line parsing (`cli.ts`). |
+| `closure.rs` | The imports that make a scan read files which the root `tsconfig.json` does not list. An update drops such a file when it takes away its last import. |
 | `commands.rs` | Dependency, caller, path, statistics, file, and inspection queries (`commands.ts`). |
 | `config.rs` | `build-graph.config.json` and custom edges (`config.ts`). |
 | `contract_orphans.rs` | HTTP and environment contracts without a counterpart (`computeContractOrphans` in `contracts.ts`). |
@@ -40,6 +41,7 @@ The maintained implementation of the `repo-graph` CLI. Tests run with `cargo tes
 | `incremental.rs` | Bounded update closures (`incremental.ts`). |
 | `jsdoc.rs` | JSDoc parsing with TypeScript's token rules, margins, and tag grammar. |
 | `js.rs` | JavaScript-compatible primitives. |
+| `link.rs` | Resolution of each call to the declaration that it reaches. |
 | `main.rs` | repo-graph: a knowledge graph of a TypeScript codebase in SQLite. |
 | `memory.rs` | Resident-memory guard (`memory-guard.ts`). |
 | `meta.rs` | Graph metadata and file freshness (`meta.ts`). |
@@ -52,7 +54,9 @@ The maintained implementation of the `repo-graph` CLI. Tests run with `cargo tes
 | `resolve.rs` | Node lookup by id, exact name, or unique partial name (`resolve.ts`). |
 | `scan.rs` | Project discovery, parallel extraction, and graph assembly. |
 | `schema.rs` | Database schema (`schema.ts` and `indexes.ts`). |
+| `scope.rs` | Names that one file binds: what hides the module scope at a call, and what the module exports. |
 | `search.rs` | Keyword search (`search.ts`). |
+| `sourcemap.rs` | Map a built file of a workspace package back to its source (rule `workspace_source`). |
 | `table.rs` | Text tables (`formatTable` in `query.ts`). |
 | `text.rs` | Source text positions as TypeScript reports them (UTF-16 offsets, 1-based lines). |
 | `tree.rs` | A flat pre-order view of an oxc AST with TypeScript's node boundaries. |
@@ -60,7 +64,9 @@ The maintained implementation of the `repo-graph` CLI. Tests run with `cargo tes
 | `tsparse.rs` | TypeScript's parser with its error recovery, for source text that oxc rejects. |
 | `tspath.rs` | TypeScript path helpers for POSIX paths. |
 | `tsresolve.rs` | TypeScript module resolution (`ts.resolveModuleName`) against the real file system. |
+| `typeuse.rs` | The positions of a file that use a type, and the type names that an inner scope hides. |
 | `update.rs` | Incremental graph update (`update.ts`). |
+| `uses.rs` | Which names each file takes from which module, and which of them it passes on. |
 | `verify.rs` | Pre-commit check of one exported symbol (`verify.ts`). |
 
 ## graphing-tools/ (deprecated)

@@ -30,6 +30,25 @@ fn init() {
     case.check();
 }
 
+/// `init` and `scan` do not write a database over a `.env*` file, and refuse a link to one.
+#[test]
+fn env_file_database() {
+    let mut case = Case::new("scan", "env_file_database", "small");
+    // An empty file opens as an empty database. `init` trims the name.
+    case.write(".env", "");
+    case.link("linked.db", ".env");
+    for name in [".env", " .env ", "linked.db"] {
+        case.run(&["init", name]);
+        assert_eq!(case.read(".env"), "");
+    }
+    case.write(".env", "API_KEY=canary-value\n");
+    for name in [".env", "linked.db"] {
+        case.run(&["scan", ".", name]);
+        assert_eq!(case.read(".env"), "API_KEY=canary-value\n");
+    }
+    case.check();
+}
+
 #[test]
 fn scan_small() {
     scan_case("scan_small", "small", &[], &["profile", "render"]);

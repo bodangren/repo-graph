@@ -44,6 +44,33 @@ fn changed_file() {
     equals_full_scan(case, &["src/utils.ts"]);
 }
 
+/// A full scan keeps no freshness record for a root file that it reads only for environment names.
+fn with_environment_files(name: &'static str) -> Case {
+    let case = Case::new("update", name, "small");
+    case.write("turbo.json", "{ \"globalEnv\": [\"BUILD_TARGET\"] }\n");
+    case.write(".env.example", "APP_URL=http://localhost\n");
+    case.write("docker-compose.yml", "services:\n  app:\n    environment:\n      - APP_MODE=dev\n");
+    case.write("next.config.js", "module.exports = { env: { PUBLIC_NAME: \"demo\" } };\n");
+    case.scan();
+    case
+}
+
+#[test]
+fn environment_files_equal_full_scan() {
+    let case = with_environment_files("environment_files_equal_full_scan");
+    case.append("src/utils.ts", "\nexport function thrice(): number {\n  return 3;\n}\n");
+    case.prepare(&["update", "graph.db", "src/utils.ts"]);
+    case.assert_equals_full_scan("graph.db");
+}
+
+#[test]
+fn changed_environment_file_equals_full_scan() {
+    let case = with_environment_files("changed_environment_file_equals_full_scan");
+    case.write("turbo.json", "{ \"globalEnv\": [\"BUILD_MODE\"] }\n");
+    case.prepare(&["update", "graph.db", "turbo.json"]);
+    case.assert_equals_full_scan("graph.db");
+}
+
 const EXTRA: &str = "import { formatName } from \"./utils\";\nexport function shout(): string {\n  return formatName(\"A\", \"B\");\n}\n";
 
 #[test]
@@ -177,7 +204,7 @@ fn importer_chain() {
 #[test]
 fn owner_budget() {
     let mut case = small("owner_budget");
-    case.append("src/utils.ts", "\nexport function added(): void {}\n");
+    case.replace("src/utils.ts", "export function formatName", "export function formatLabel");
     let limit = Run { env: &[("REPO_GRAPH_MAX_RELATIONSHIP_OWNERS", "0")], ..Run::default() };
     update(&mut case, &["src/utils.ts"], limit);
     case.dump("graph.db");
@@ -188,7 +215,7 @@ fn owner_budget() {
 #[test]
 fn file_ceiling() {
     let mut case = small("file_ceiling");
-    case.append("src/utils.ts", "\nexport function added(): void {}\n");
+    case.replace("src/utils.ts", "export function formatName", "export function formatLabel");
     let limit = Run { env: &[("REPO_GRAPH_MAX_RELATIONSHIP_OWNERS", "0"), ("REPO_GRAPH_UPDATE_MAX_FILES", "1")], ..Run::default() };
     unchanged(&mut case, &["src/utils.ts"], limit);
     case.check();
@@ -230,7 +257,7 @@ fn unsupported_path() {
 #[test]
 fn other_schema_version() {
     let mut case = small("other_schema_version");
-    case.sql("graph.db", "UPDATE meta SET value = replace(value, '\"2.0.0\"', '\"1.0.0\"') WHERE key = 'graph'");
+    case.sql("graph.db", "UPDATE meta SET value = replace(value, '\"4.0.0\"', '\"1.0.0\"') WHERE key = 'graph'");
     update(&mut case, &["src/utils.ts"], Run::default());
     case.dump("graph.db");
     case.check();
@@ -350,4 +377,58 @@ fn assigned_option() {
     let mut case = Case::scanned("update", "assigned_option", "small");
     case.run(&["update", "graph.db", "--depth=1", "--json"]);
     case.check();
+}
+
+#[test]
+fn the_fallback_message_says_fallback_once() {
+    let case = small("the_fallback_message_says_fallback_once");
+    let done = case.execute(&["update", "graph.db"], common::Run::default());
+    assert!(done.stderr.contains("Update full-scan fallback: empty-input\n"), "{}", done.stderr);
+    assert!(!done.stderr.contains("fallback fallback"), "{}", done.stderr);
+}
+
+/// The options of the scan that an update cannot see in the files.
+const SCAN_OPTIONS: [&str; 4] = ["--config", "custom.json", "--include", "notes/*.md"];
+
+fn scanned_with_options(name: &'static str) -> Case {
+    let case = Case::new("update", name, "small");
+    case.write("custom.json", &case.read("edges.config.json"));
+    case.write("notes/plan.md", "# Plan\n");
+    case.write("package.json", "{ \"name\": \"small\" }\n");
+    let mut args = vec!["scan", ".", "graph.db"];
+    args.extend_from_slice(&SCAN_OPTIONS);
+    case.prepare(&args);
+    case
+}
+
+fn equals_full_scan_with_options(case: &Case) {
+    let difference = case.full_scan_difference("graph.db", &SCAN_OPTIONS);
+    assert!(difference.is_empty(), "the update differs from a full scan:\n{}", difference.join("\n"));
+}
+
+#[test]
+fn a_full_rescan_keeps_the_scan_options() {
+    let case = scanned_with_options("a_full_rescan_keeps_the_scan_options");
+    case.append("package.json", "\n");
+    case.write("notes/later.md", "# Later\n");
+    // The configuration path was given relative to the directory of the scan.
+    let done = case.execute(&["update", "../graph.db", "../package.json"], common::Run { cwd: "src", ..Default::default() });
+    assert_eq!(done.code, 0, "{}{}", done.stdout, done.stderr);
+    equals_full_scan_with_options(&case);
+}
+
+#[test]
+fn a_bounded_update_applies_the_custom_edges_of_the_scan() {
+    let case = scanned_with_options("a_bounded_update_applies_the_custom_edges_of_the_scan");
+    case.append("src/app/practice/route.ts", "\nexport async function GET() {\n  return Response.json([]);\n}\n");
+    case.prepare(&["update", "graph.db", "src/app/practice/route.ts"]);
+    equals_full_scan_with_options(&case);
+}
+
+#[test]
+fn a_database_of_another_version_is_scanned_with_the_same_options() {
+    let case = scanned_with_options("a_database_of_another_version_is_scanned_with_the_same_options");
+    case.sql("graph.db", "PRAGMA user_version = 2");
+    case.prepare(&["update", "graph.db", "src/utils.ts"]);
+    equals_full_scan_with_options(&case);
 }

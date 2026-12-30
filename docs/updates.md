@@ -24,8 +24,8 @@ The normal result has `mode: "incremental"` and
 - `changedFiles`: normalized explicit paths;
 - `scannedFiles` and `filesScanned`: source files presented to the bounded
   scanner, including read-only context;
-- `affectedFiles` and `affectedFileCount`: changed files plus reverse
-  importers/relationship owners that are reconciled;
+- `affectedFiles` and `affectedFileCount`: changed files plus the files whose
+  rows the change can alter, which are reconciled;
 - `mutations`: `nodesDeleted`, `nodesInserted`, `edgesDeleted`,
   `edgesInserted`, `filesUpdated`, `filesDeleted`, `ftsRowsUpdated`,
   `documentationRowsUpdated`, `placeholdersReconciled`, and
@@ -37,6 +37,21 @@ The normal result has `mode: "incremental"` and
   `memoryLimitMiB`;
 - `atomicity`: transaction, rollback, unchanged-row, and mutation-count
   receipts.
+
+An update rewrites a changed file, and the other files only when the exports of the changed file change.
+Then it rewrites the files that take a changed name, and follows each name through re-export files. A namespace import, `export *`, or `await import()` takes every name.
+A change of the `export *` list of a file changes all its names.
+These files count against the relationship-owner budget.
+
+The graph stores two kinds of rows in `meta` for this:
+
+- `interface:<path>` holds one digest for each name that a file answers with.
+- `uses:<path>` holds the names that a file takes from each module, and its non-relative specifiers.
+
+A file with no stored row counts as using every name.
+A changed file with no usable `interface:` row takes every file with an edge into it, to a depth of three.
+For a new file, an update resolves the stored non-relative specifiers again.
+This finds the files that name the new file through a path alias or a package name.
 
 Large change sets that exceed the relationship-owner budget are scanned in
 bounded batches. This can take longer than a small update. Run large scans
@@ -70,7 +85,15 @@ If the bounded path cannot safely proceed, the result uses
 - `missing-required-metadata`;
 - `incompatible-schema`;
 - `affected-closure-too-large`;
-- `unsafe-resolution`.
+- `unsafe-resolution`;
+- `config-file-changed`.
+
+`update` repeats the `--config` and `--include` of the scan. It follows new and deleted `--include` matches without their
+names. When the content of the config file differs from the content of the last scan, `update` runs a full scan. When the
+`--config` file is gone, `update` writes a warning, and the graph has no custom edges until the file returns.
+
+A scan of a root `tsconfig.json` also reads the files that its imports reach. When an `update` takes away the last
+import of such a file, it takes the rows of the file away too.
 
 Fallback receipts report the full-scan file set in `scannedFiles` and
 `affectedFiles`; do not interpret their counts as bounded-update evidence.

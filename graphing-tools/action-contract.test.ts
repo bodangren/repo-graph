@@ -734,6 +734,28 @@ describe("workflow template contract", () => {
   });
 });
 
+describe("self-test workflow contract", () => {
+  const SELF_TEST_REL = ".github/workflows/action-self-test.yml";
+  const selfTest = () =>
+    asMapping(parseYaml(readRepoFile(join(REPO_ROOT, SELF_TEST_REL), SELF_TEST_REL)), "action-self-test.yml");
+
+  it("AC-19 the template job does not run in this repository, where its placeholder cannot resolve", () => {
+    const workflow = asMapping(parseYaml(readWorkflowYaml()), "workflow.yml");
+    expect(workflowJob(workflow)["if"]).toBe("github.repository != 'bodangren/repo-graph'");
+  });
+
+  it("AC-19b this repository runs the action from the pull-request head with the template permissions", () => {
+    const workflow = selfTest();
+    expect(Object.keys(asMapping(workflow["on"], "on"))).toEqual(["pull_request"]);
+    expect(workflow["permissions"]).toEqual(asMapping(parseYaml(readWorkflowYaml()), "workflow.yml")["permissions"]);
+    expect(workflowJob(workflow)["if"]).toBe("github.repository == 'bodangren/repo-graph'");
+    const steps = workflowSteps(workflow);
+    expect(steps.map((step) => step.uses)).toEqual(["actions/checkout@v4", "./.github/actions/repo-graph-action"]);
+    expect(steps[0].with["persist-credentials"]).toBe("false");
+    expect(steps[0].with["fetch-depth"]).toBe("0");
+  });
+});
+
 /* ------------------------------------------------------------------ *
  * Wiring contract.
  * ------------------------------------------------------------------ */

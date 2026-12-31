@@ -4,6 +4,7 @@ repo-graph callers graph.db render
 2
 == stdout ==
 == stderr ==
+Note: "callers" is an old name. Use: repo-graph impact <db> <node> --direction callers
 Ambiguous name — multiple nodes match:
 type     | name   | file_path           
 ---------+--------+---------------------

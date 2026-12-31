@@ -7,6 +7,7 @@ use crate::db;
 use crate::js;
 use crate::model::Result;
 use crate::persist;
+use crate::resolve;
 use crate::scan;
 use rustc_hash::FxHashSet;
 use serde_json::{Value, json};
@@ -20,21 +21,27 @@ pub fn run(project: &str, db_path: &str, seed: u32) -> Result<Value> {
     let started = Instant::now();
     let config = js::join(project, "tsconfig.json");
     let (snapshot, files) = scan::scan_configured(Some(&config), None)?;
-    persist::write_atomically(db_path, snapshot, None, files, &[], project, &[])?;
+    persist::write_atomically(db_path, snapshot, None, files, &[], project, &[], Default::default())?;
     let scan_ms = milliseconds(started.elapsed());
 
     let db = db::open_readonly(db_path)?;
     let names = db::rows(&db, "SELECT name FROM nodes WHERE type = 'function' ORDER BY name", [], |row| db::required(row, 0))?;
     let draws = Draws::new(names, seed);
     let flags = Flags::default();
-    let deps = measure(QUERY_SAMPLES, |sample| commands::deps(&db, cycle::<String>(&draws.deps, sample), false, &flags).map(drop))?;
-    let callers = measure(QUERY_SAMPLES, |sample| commands::callers(&db, cycle::<String>(&draws.callers, sample), &flags).map(drop))?;
+    let deps = measure(QUERY_SAMPLES, |sample| {
+        let found = resolve::resolve_node(&db, cycle::<String>(&draws.deps, sample))?;
+        commands::deps(&db, found, false, &flags).map(drop)
+    })?;
+    let callers = measure(QUERY_SAMPLES, |sample| {
+        let found = resolve::resolve_node(&db, cycle::<String>(&draws.callers, sample))?;
+        commands::callers(&db, found, &flags).map(drop)
+    })?;
     let path = measure(PATH_SAMPLES, |sample| {
         let (from, to) = cycle(&draws.paths, sample);
         commands::path(&db, from, to, false).map(drop)
     })?;
     let started = Instant::now();
-    commands::stats(&db, false)?;
+    commands::stats(&db, &Default::default(), false)?;
     let stats_ms = milliseconds(started.elapsed());
     Ok(json!({ "scan": { "durationMs": scan_ms }, "deps": deps, "callers": callers, "path": path, "stats": { "durationMs": stats_ms } }))
 }

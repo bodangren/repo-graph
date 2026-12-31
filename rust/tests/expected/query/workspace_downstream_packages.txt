@@ -8,6 +8,7 @@ type     | name   | file_path                   | edge_type
 function | boot   | ./packages/app/src/local.ts | calls    
 function | helper | ./packages/app/src/local.ts | calls    
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction out
 == command ==
 repo-graph deps graph.db main --downstream --depth 2 --to-package=core
 == exit ==
@@ -15,3 +16,4 @@ repo-graph deps graph.db main --downstream --depth 2 --to-package=core
 == stdout ==
 (no results)
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction out

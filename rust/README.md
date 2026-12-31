@@ -51,10 +51,17 @@ scan can use all memory of the machine.
 - A command that reads or updates a database does not create a missing one. It reports `Database not found`.
 - `update` gives a new file the package id of a full scan, and `filesDeleted` counts only removed file records.
 - `update` checks both of its limit variables before any work.
+- `explore` and `impact` are the two main commands. `search`, `deps`, `callers`, and `inspect` are old names with the
+  same stdout and exit codes, and write a note with the replacement to stderr. `impact` has `--direction`, `explore` has
+  `--type=`, and `explore --json` holds the documentation of a match.
+- `impact` finds a file from its name without a folder, such as `users.ts`. A path that is not in the graph and not on
+  disk is not found (exit 1).
+- `search`, `deps`, `callers`, `inspect`, `path`, `stats`, `files`, `audit`, `explore`, `affected`, and `impact` refuse
+  an option that they do not have, and never read it as a name. `query` refuses an option after the SQL.
 - `--limit` and `--depth` take a whole number of 0 or more. `--depth` takes 1 or more in `diff`, `verify`, and the exports.
 - `affected --filter` needs a pattern and names a bad one as a usage error. `install-hooks --path` needs a path.
-- A `--name=value` argument is a usage error, except `search --type=`, `--from-package=` and `--to-package=` of `deps`,
-  `callers`, and `impact`, and `scan --config=` and `--include=`. An option without its value or with an empty one is also
+- A `--name=value` argument is a usage error, except `--type=` of `explore` and `search`, `--from-package=` and
+  `--to-package=` of `impact`, `deps`, and `callers`, and `scan --config=` and `--include=`. An option without its value or with an empty one is also
   a usage error.
 - The generated hooks do nothing where `graph.db` is missing, for example in a new git worktree. To upgrade hooks that an
   earlier version installed, run `repo-graph install-hooks` again in the repository, with the same `--path` if you used

@@ -4,6 +4,7 @@ repo-graph inspect missing.db a
 1
 == stdout ==
 == stderr ==
+Note: "inspect" is an old name. Use: repo-graph impact <db> <node> --direction both
 Database not found: missing.db
 == created missing.db ==
 no
@@ -14,5 +15,6 @@ repo-graph inspect missing.db a --json
 == stdout ==
 {"error":"Database not found: missing.db"}
 == stderr ==
+Note: "inspect" is an old name. Use: repo-graph impact <db> <node> --direction both
 == created missing.db ==
 no

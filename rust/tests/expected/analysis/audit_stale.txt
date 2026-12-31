@@ -1,5 +1,5 @@
 == command ==
-repo-graph audit graph.db
+repo-graph audit graph.db --no-refresh
 == exit ==
 1
 == stdout ==
@@ -24,10 +24,12 @@ kind       | contract_id         | file                                         
 dead-route | http:POST /practice | <ROOT>/src/app/practice/route.ts | 5   
 
 == stderr ==
+Graph is out of date (1 changed, 0 new, 1 deleted). Refresh is off. This answer uses the stored graph.
 == command ==
-repo-graph audit graph.db --json
+repo-graph audit graph.db --no-refresh --json
 == exit ==
 1
 == stdout ==
 {"missingFiles":[{"id":"file:<ROOT>/src/hooks/useProfile.ts","type":"file","name":"useProfile.ts","file_path":"<ROOT>/src/hooks/useProfile.ts"}],"staleSymbols":[{"id":"function:<ROOT>/src/hooks/useProfile.ts:useProfile","type":"function","name":"useProfile","file_path":"<ROOT>/src/hooks/useProfile.ts","line_start":3},{"id":"param:<ROOT>/src/hooks/useProfile.ts:useProfile:name","type":"param","name":"name","file_path":"<ROOT>/src/hooks/useProfile.ts","line_start":3},{"id":"function:<ROOT>/src/profile.ts:unusedHelper","type":"function","name":"unusedHelper","file_path":"<ROOT>/src/profile.ts","line_start":28}],"orphanEdges":[],"duplicateNodes":[],"unauditedSymbols":[],"contractOrphans":{"matched":0,"unresolved":0,"deadRoutes":[{"kind":"dead-route","contractId":"http:POST /practice","file":"<ROOT>/src/app/practice/route.ts","line":5}],"unservedFetches":[],"unreadEnvs":[],"unsetEnvs":[],"initialized":true},"derivedNodes":{"current":[{"id":"field:<ROOT>/src/schema.ts:profileSchema.name","type":"field","name":"profileSchema.name","filePath":"<ROOT>/src/schema.ts","lineStart":6,"lineEnd":6},{"id":"field:<ROOT>/src/schema.ts:profileSchema.role","type":"field","name":"profileSchema.role","filePath":"<ROOT>/src/schema.ts","lineStart":7,"lineEnd":7},{"id":"field:<ROOT>/src/schema.ts:teams.ownerId","type":"field","name":"teams.ownerId","filePath":"<ROOT>/src/schema.ts","lineStart":17,"lineEnd":17},{"id":"field:<ROOT>/src/schema.ts:teams.title","type":"field","name":"teams.title","filePath":"<ROOT>/src/schema.ts","lineStart":16,"lineEnd":16},{"id":"field:<ROOT>/src/schema.ts:teamSchema.lead","type":"field","name":"teamSchema.lead","filePath":"<ROOT>/src/schema.ts","lineStart":11,"lineEnd":11},{"id":"field:<ROOT>/src/schema.ts:teamSchema.size","type":"field","name":"teamSchema.size","filePath":"<ROOT>/src/schema.ts","lineStart":12,"lineEnd":12},{"id":"route:<ROOT>/src/app/practice/route.ts:POST:/practice","type":"route","name":"POST /practice","filePath":"<ROOT>/src/app/practice/route.ts","lineStart":5,"lineEnd":7},{"id":"route:<ROOT>/src/app/users/page.tsx:GET:/users","type":"route","name":"GET /users","filePath":"<ROOT>/src/app/users/page.tsx"}],"stale":[],"unsupported":[]}}
 == stderr ==
+Graph is out of date (1 changed, 0 new, 1 deleted). Refresh is off. This answer uses the stored graph.

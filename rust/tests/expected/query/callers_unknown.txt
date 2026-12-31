@@ -5,6 +5,7 @@ repo-graph callers graph.db zebra
 == stdout ==
 (no matches)
 == stderr ==
+Note: "callers" is an old name. Use: repo-graph impact <db> <node> --direction callers
 == command ==
 repo-graph callers graph.db zebra --json
 == exit ==
@@ -12,3 +13,4 @@ repo-graph callers graph.db zebra --json
 == stdout ==
 {"results":[]}
 == stderr ==
+Note: "callers" is an old name. Use: repo-graph impact <db> <node> --direction callers

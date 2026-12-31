@@ -104,6 +104,7 @@ repo-graph help install-hooks
 == stdout ==
 Usage: repo-graph install-hooks [--path <git-dir>] [--force] [--json]
   Install pre-commit and post-checkout git hooks into <git-dir>/hooks/.
+  The hooks are optional: queries refresh the graph. They also keep it current for verify and diff.
   --path    Path to the .git directory. Default: the hooks directory that git uses, inside the repository.
   --force   Overwrite non-repo-graph hooks without warning
   --json    Emit a JSON InstallHooksResult to stdout
@@ -121,24 +122,24 @@ repo-graph help search
 == exit ==
 0
 == stdout ==
-Usage: repo-graph search <db> <keyword>
-  Search for nodes by keyword.
+Usage: repo-graph search <db> <keyword> [--json] [--limit N] [--type=T]
+  Old name. Use: repo-graph explore <db> <query> --depth 0
 == stderr ==
 == command ==
 repo-graph help deps
 == exit ==
 0
 == stdout ==
-Usage: repo-graph deps <db> <node-name> [--downstream]
-  Find nodes that depend on the target (--downstream for reverse).
+Usage: repo-graph deps <db> <node-name> [--downstream] [--json] [--limit N] [--depth N] [--from-package=P] [--to-package=P]
+  Old name. Use: repo-graph impact <db> <node> --direction in (with --downstream: --direction out)
 == stderr ==
 == command ==
 repo-graph help callers
 == exit ==
 0
 == stdout ==
-Usage: repo-graph callers <db> <name>
-  Find what calls, imports, or references the target, and what uses, extends, or implements it as a type.
+Usage: repo-graph callers <db> <function-name> [--json] [--limit N] [--depth N] [--from-package=P] [--to-package=P]
+  Old name. Use: repo-graph impact <db> <node> --direction callers
 == stderr ==
 == command ==
 repo-graph help path
@@ -170,7 +171,7 @@ repo-graph help inspect
 0
 == stdout ==
 Usage: repo-graph inspect <db> <node-id-or-name> [--json]
-  Show detailed information about a node and its relationships.
+  Old name. Use: repo-graph impact <db> <node> --direction both
 == stderr ==
 == command ==
 repo-graph help audit
@@ -188,8 +189,11 @@ repo-graph help explore
 == exit ==
 0
 == stdout ==
-Usage: repo-graph explore <db> <query> [--json] [--limit N] [--depth N] [--include-source]
-  Single high-signal graph query for Measure agents.
+Usage: repo-graph explore <db> <query> [--json] [--limit N] [--depth N] [--type=T] [--include-source]
+  Find nodes and show their relationships.
+  --type=T          Only nodes of type T, for example --type=route.
+  --limit N         Most matches. Default and maximum: 20.
+  --depth 0         Matches only, without relationships.
   --include-source  Include bounded source snippets with stable line numbers.
 == stderr ==
 == command ==
@@ -206,8 +210,13 @@ repo-graph help impact
 == exit ==
 0
 == stdout ==
-Usage: repo-graph impact <db> <node-or-file> [--json] [--limit N] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]
+Usage: repo-graph impact <db> <node-or-file> [--direction callers|in|out|both] [--json] [--limit N] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]
   Show the bidirectional blast radius of a single node or file.
+  --direction callers  What calls, imports, or references it, and what uses it as a type.
+  --direction in       Every edge into it.
+  --direction out      Every edge out of it, with imported external modules.
+  --direction both     The node: lines, documentation, tags, direct edges, names without a target. Only --json.
+  Defaults: --depth 3 and --limit 50. With callers, in, and out: --depth 1 and no limit.
 == stderr ==
 == command ==
 repo-graph help verify

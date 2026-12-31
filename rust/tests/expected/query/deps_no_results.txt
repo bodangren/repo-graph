@@ -5,6 +5,7 @@ repo-graph deps graph.db unusedHelper --downstream
 == stdout ==
 (no results)
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction out
 == command ==
 repo-graph deps graph.db unusedHelper --downstream --json
 == exit ==
@@ -12,3 +13,4 @@ repo-graph deps graph.db unusedHelper --downstream --json
 == stdout ==
 {"results":[]}
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction out

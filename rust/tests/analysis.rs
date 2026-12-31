@@ -114,24 +114,24 @@ fn stale(name: &'static str) -> Case {
 #[test]
 fn explore_stale() {
     let mut case = stale("explore_stale");
-    case.run(&["explore", "graph.db", "formatName", "--limit", "1"]);
-    case.run(&["explore", "graph.db", "formatName", "--limit", "1", "--json"]);
+    case.run(&["explore", "graph.db", "--no-refresh", "formatName", "--limit", "1"]);
+    case.run(&["explore", "graph.db", "--no-refresh", "formatName", "--limit", "1", "--json"]);
     case.check();
 }
 
 #[test]
 fn impact_stale() {
     let mut case = stale("impact_stale");
-    case.run(&["impact", "graph.db", "formatName"]);
-    case.run(&["impact", "graph.db", "formatName", "--depth", "1", "--json"]);
+    case.run(&["impact", "graph.db", "--no-refresh", "formatName"]);
+    case.run(&["impact", "graph.db", "--no-refresh", "formatName", "--depth", "1", "--json"]);
     case.check();
 }
 
 #[test]
 fn stale_json_freshness() {
     let mut case = stale("stale_json_freshness");
-    case.run(&["stats", "graph.db", "--json"]);
-    case.run(&["inspect", "graph.db", "formatName", "--json"]);
+    case.run(&["stats", "graph.db", "--no-refresh", "--json"]);
+    case.run(&["inspect", "graph.db", "--no-refresh", "formatName", "--json"]);
     case.check();
 }
 
@@ -140,8 +140,8 @@ fn audit_stale() {
     let mut case = Case::scanned("analysis", "audit_stale", "small");
     case.replace("src/profile.ts", "function unusedHelper", "function renamedHelper");
     case.remove("src/hooks/useProfile.ts");
-    case.run(&["audit", "graph.db"]);
-    case.run(&["audit", "graph.db", "--json"]);
+    case.run(&["audit", "graph.db", "--no-refresh"]);
+    case.run(&["audit", "graph.db", "--no-refresh", "--json"]);
     case.check();
 }
 

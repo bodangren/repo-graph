@@ -1,7 +1,7 @@
 //! Incremental graph update (`update.ts`).
 
 use crate::closure;
-use crate::config::{self, Config};
+use crate::config::{self, Config, Generator};
 use crate::contracts;
 use crate::db;
 use crate::extract;
@@ -18,10 +18,13 @@ use crate::reconcile::{self, Mutations, Scope};
 use crate::scan::{self, ScanOptions};
 use crate::schema;
 use crate::uses::Uses;
+use crate::watch;
 use rusqlite::Connection;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::{Value, json};
+use std::borrow::Cow;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 const EMPTY_INPUT: &str = "empty-input";
@@ -74,6 +77,31 @@ struct Before {
     files: i64,
 }
 
+/// Set while a query refreshes the graph, which prints no progress and never scans in full.
+static IS_REFRESH: AtomicBool = AtomicBool::new(false);
+
+/// Whether the running update is the refresh of a query.
+pub fn is_refresh() -> bool {
+    IS_REFRESH.load(Ordering::Relaxed)
+}
+
+/// Print a progress line of an update, but not of a refresh.
+macro_rules! progress {
+    ($($argument:tt)*) => {
+        if !is_refresh() {
+            eprintln!($($argument)*);
+        }
+    };
+}
+
+/// Update the files that a query found to differ.
+pub fn refresh(db_path: &str, paths: &[String]) -> Result<()> {
+    IS_REFRESH.store(true, Ordering::Relaxed);
+    let done = run(db_path, paths, false);
+    IS_REFRESH.store(false, Ordering::Relaxed);
+    done.map(drop)
+}
+
 /// Run the `update` command.
 pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
     let stored_scan = db::open(db_path).and_then(|db| Ok((meta::project_root(&db)?, ScanOptions::stored(&db))));
@@ -102,9 +130,10 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
         return rescan(db_path, &root, &options, paths, json, started, CONFIG_CHANGED);
     }
     if before.is_conflict {
-        eprintln!("Graph state diverged — falling back to full scan");
+        progress!("Graph state diverged — falling back to full scan");
     }
     let changed = incremental::normalize(paths);
+    let mut watched = watch::Update::take(&changed, &options.include, options.config.as_deref());
     let mut stored = stored_files(&db);
     let reader = scan::Reader::open(&root)?;
     let included = included(&db, &reader, &root, &options.include, &changed, &stored)?;
@@ -113,7 +142,9 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
         stored.remove(path);
     }
     let followed = &included.followed;
-    let (changes, compared) = if reason.is_none() { compare(&db, &reader, followed, &stored)? } else { Default::default() };
+    watched.add(followed);
+    let (mut changes, compared) = if reason.is_none() { compare(&db, &reader, followed, &stored)? } else { Default::default() };
+    changes.configured = config::configured_types(&config.custom_edges);
     let mut plan = plan(&db, paths, followed, &root, reason, &limits, &changes)?;
     plan.sources.retain(|path| !included.bare.contains(path));
     plan.affected.extend(included.touched.iter().cloned());
@@ -121,8 +152,8 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
     // The scan needs the memory more than the pages that planning has read.
     db.execute_batch("PRAGMA shrink_memory")?;
     match plan.fallback {
-        Some(reason) => eprintln!("Update full-scan fallback: {reason}"),
-        None => eprintln!("Update bounded_scan started"),
+        Some(reason) => progress!("Update full-scan fallback: {reason}"),
+        None => progress!("Update bounded_scan started"),
     }
     let subset = scan::Subset { files: &plan.sources, affected: &plan.affected, stored: &stored, is_everything: plan.is_everything };
     let scan::Partial { mut snapshot, mut read, batches } = reader.scan_subset(&subset)?;
@@ -133,7 +164,8 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
     let parsed: FxHashSet<&str> = read.iter().map(|path| &**path).collect();
     let mut bare: Vec<String> = included.bare.iter().filter(|path| !parsed.contains(path.as_str())).cloned().collect();
     // A file that nothing imports any more stays as a file node when a pattern matches it.
-    let is_matched = |path: &&String| files::exists(path) && include::matches(&js::relative(&root, path), &options.include);
+    let patterns = include::Patterns::new(&options.include);
+    let is_matched = |path: &&String| files::exists(path) && patterns.matches(&js::relative(&root, path));
     let left: Vec<String> = unreached.iter().filter(is_matched).cloned().collect();
     bare.extend(left.iter().cloned());
     incremental::sort_unique(&mut bare);
@@ -172,7 +204,7 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
     memory::check("update-scan")?;
     let mut rewritten: Vec<String> = changed.iter().chain(&included.followed).chain(&included.touched).chain(&promoted).cloned().collect();
     incremental::sort_unique(&mut rewritten);
-    let mutations = publish(&mut db, snapshot, &read, &config, &plan, &rewritten, &root)?;
+    let mutations = publish(&mut db, snapshot, &read, &config, &plan, &rewritten, &root, &watched)?;
     let report = report(&db, &before, &plan, &changed, &mutations, batches, started)?;
     Ok(output(&report, &plan, json))
 }
@@ -200,7 +232,8 @@ fn included(
     let layer: FxHashSet<Arc<str>> = contracts::env_file_contracts(root).0.into_iter().filter(|node| node.kind == "file").map(|node| node.file_path).collect();
     matches.retain(|path| !layer.contains(path.as_str()));
     let matched: FxHashSet<&str> = matches.iter().map(String::as_str).collect();
-    let gone = stored.iter().filter(|path| !files::exists(path) && include::matches(&js::relative(root, path), patterns));
+    let compiled = include::Patterns::new(patterns);
+    let gone = stored.iter().filter(|path| !files::exists(path) && compiled.matches(&js::relative(root, path)));
     let new = matches.iter().filter(|path| !stored.contains(*path));
     let mut appeared_or_vanished: Vec<String> = new.chain(gone).cloned().collect();
     incremental::sort_unique(&mut appeared_or_vanished);
@@ -293,9 +326,13 @@ fn rescan(
     started: Instant,
     reason: &'static str,
 ) -> Result<Output> {
+    // A full scan replaces the database, which a query must not do.
+    if is_refresh() {
+        return fail(format!("the update needs a full scan: {reason}"));
+    }
     let (before, _) = inspect(&db::open_readonly(db_path)?, paths)?;
     let before = Before { is_conflict: before.is_conflict || reason == INCOMPATIBLE_SCHEMA, ..before };
-    eprintln!("Update full-scan fallback: {reason}");
+    progress!("Update full-scan fallback: {reason}");
     scan::run(root, db_path, options.config.as_deref(), &options.include)?;
     let db = db::open(db_path)?;
     let files = db::rows(&db, "SELECT path FROM files ORDER BY path", [], |row| db::required(row, 0))?;
@@ -316,13 +353,13 @@ fn rescan(
 
 /// Print the result of an update.
 fn output(report: &Value, plan: &Plan, json: bool) -> Output {
-    eprintln!("Update complete completed");
+    progress!("Update complete completed");
     if json {
         return Output::success(js::stringify_pretty(report));
     }
     let number = |key: &str| report[key].as_i64().unwrap_or(0);
     let suffix = plan.fallback.map(|reason| format!(" [full-rescan fallback: {reason}]")).unwrap_or_default();
-    eprintln!(
+    progress!(
         "Updated {} files ({} → {} nodes, {} → {} edges){suffix}",
         number("filesUpdated"),
         number("nodesDeleted"),
@@ -441,18 +478,18 @@ fn plan(
 ) -> Result<Plan> {
     let mut closure: Option<Closure> = None;
     if reason.is_none() {
-        eprintln!("Update closure_discovery started — discovering bounded update closure");
+        progress!("Update closure_discovery started — discovering bounded update closure");
         let found = incremental::discover(db, changed, limits.closure, root, changes)?;
         let deleted: Vec<&String> = changed.iter().filter(|path| !files::exists(path)).collect();
         if !found.within_budget {
             reason = Some(if found.unsafe_reason.is_some() { UNSAFE_RESOLUTION } else { CLOSURE_TOO_LARGE });
             let message = found.unsafe_reason.as_deref().unwrap_or("affected closure exceeded safety budget");
-            eprintln!("Update fallback — {message}");
-        } else if incremental::leaves_stale_edges(db, &deleted, &found)? {
+            progress!("Update fallback — {message}");
+        } else if incremental::leaves_stale_edges(db, &deleted, &found, &changes.configured)? {
             reason = Some(UNSAFE_RESOLUTION);
-            eprintln!("Update fallback — a deleted file keeps edges from files outside the scanned closure");
+            progress!("Update fallback — a deleted file keeps edges from files outside the scanned closure");
         } else {
-            eprintln!("Update closure_discovery completed");
+            progress!("Update closure_discovery completed");
         }
         closure = Some(found);
     }
@@ -501,8 +538,7 @@ fn plan(
 
 /// Whether a file decides how imports are resolved.
 fn is_configuration(path: &str) -> bool {
-    let name = js::basename(path);
-    name == "package.json" || (name.starts_with("tsconfig") && name.ends_with(".json"))
+    watch::is_resolution_config(js::basename(path))
 }
 
 fn stored_files(db: &Connection) -> FxHashSet<String> {
@@ -511,6 +547,7 @@ fn stored_files(db: &Connection) -> FxHashSet<String> {
 }
 
 /// Generate the configured edges and replace the affected rows.
+#[allow(clippy::too_many_arguments)]
 fn publish(
     db: &mut Connection,
     mut snapshot: Snapshot,
@@ -519,34 +556,42 @@ fn publish(
     plan: &Plan,
     changed: &[String],
     root: &str,
+    watched: &watch::Update,
 ) -> Result<Mutations> {
     let types = config::configured_types(&config.custom_edges);
-    let custom = if config.custom_edges.is_empty() { Vec::new() } else { custom_edges(db, &snapshot, config, plan)? };
+    let custom = if config.custom_edges.is_empty() { Generator::default() } else { custom_edges(db, &snapshot, config, plan)? };
     let is_bounded = plan.fallback.is_none();
+    // Generating also reports a definition that cannot be used. An update of every file writes the edges with a type of
+    // the scanner with its own rows; those of the configured types are written while the stored ones are compared.
+    let keeps_scanner_types = !is_bounded && !types.is_empty();
+    custom.each(&mut |source, target, kind| {
+        if keeps_scanner_types && !types.iter().any(|known| known == kind) {
+            snapshot.edges.push(Edge { source: source.clone(), target: target.clone(), kind: Cow::Owned(kind.to_string()), metadata: None });
+        }
+        Ok(())
+    })?;
     if is_bounded {
-        eprintln!("Update bounded_scan completed");
-    } else if !types.is_empty() {
-        snapshot.edges.extend(custom.iter().cloned());
+        progress!("Update bounded_scan completed");
     }
     memory::check("reach-rebuild")?;
     if is_bounded {
-        eprintln!("Update persistence started");
+        progress!("Update persistence started");
     }
-    let configured = (!types.is_empty()).then_some((types.as_slice(), custom.as_slice()));
+    let configured = (!types.is_empty()).then_some((types.as_slice(), &custom));
     let mut dropped = plan.unreached.clone();
     if plan.is_everything {
         let scanned: FxHashSet<&str> = snapshot.nodes.iter().map(|node| &*node.file_path).collect();
         dropped.extend(plan.affected.iter().filter(|path| extract::has_script_extension(path) && !scanned.contains(path.as_str())).cloned());
     }
-    let scope = Scope { root, reconciled: &plan.affected, is_everything: plan.is_everything, changed, read, dropped: &dropped, configured, bare: &plan.bare, imports: plan.imports.as_ref().map(Option::as_deref) };
+    let scope = Scope { root, reconciled: &plan.affected, is_everything: plan.is_everything, changed, read, dropped: &dropped, configured, bare: &plan.bare, imports: plan.imports.as_ref().map(Option::as_deref), watched };
     let mutations = reconcile::apply(db, snapshot, &scope)?;
     if is_bounded {
-        eprintln!("Update persistence completed");
+        progress!("Update persistence completed");
     }
     Ok(mutations)
 }
 
-fn custom_edges(db: &Connection, snapshot: &Snapshot, config: &Config, plan: &Plan) -> Result<Vec<Edge>> {
+fn custom_edges(db: &Connection, snapshot: &Snapshot, config: &Config, plan: &Plan) -> Result<Generator> {
     let stored = config::stored_candidates(db, &config.custom_edges)?;
     let mut candidates = reconcile::merge_candidates(stored, &snapshot.nodes, &plan.affected);
     // A full scan applies the custom edges before it adds the `--include` files.
@@ -555,8 +600,11 @@ fn custom_edges(db: &Connection, snapshot: &Snapshot, config: &Config, plan: &Pl
     let mut imports: Vec<(Arc<str>, Arc<str>)> = db::rows(db, "SELECT source, target FROM edges WHERE type = 'imports'", [], |row| {
         Ok((db::required(row, 0)?.into(), db::required(row, 1)?.into()))
     })?;
+    // The stored imports of a rewritten file are its old ones.
+    let rewritten: FxHashSet<&str> = plan.affected.iter().map(String::as_str).collect();
+    imports.retain(|(source, _)| !rewritten.contains(source.strip_prefix("file:").unwrap_or(source)));
     imports.extend(snapshot.edges.iter().filter(|edge| edge.kind == "imports").map(|edge| (edge.source.clone(), edge.target.clone())));
-    config::apply(&candidates, &config.custom_edges, &imports)
+    Ok(Generator::of_candidates(config.custom_edges.clone(), candidates, imports))
 }
 
 /// Build the `--json` report.

@@ -11,3 +11,4 @@ function | useProfile | ./src/hooks/useProfile.ts | calls
 param    | first      | ./src/profile.ts          | param_flow
 param    | last       | ./src/profile.ts          | param_flow
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction in

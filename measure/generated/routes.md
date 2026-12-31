@@ -51,6 +51,7 @@ The maintained implementation of the `repo-graph` CLI. Tests run with `cargo tes
 | `query.rs` | Raw SQL queries (`query.ts`). |
 | `reach.rs` | Minimum-depth dependency reach (`reach.ts`). |
 | `reconcile.rs` | Transactional replacement of the rows that a bounded scan owns (`persistPartialGraph`). |
+| `refresh.rs` | The check of a query: which files differ from the graph, and the bounded refresh of them. |
 | `resolve.rs` | Node lookup by id, exact name, or unique partial name (`resolve.ts`). |
 | `scan.rs` | Project discovery, parallel extraction, and graph assembly. |
 | `schema.rs` | Database schema (`schema.ts` and `indexes.ts`). |
@@ -68,6 +69,7 @@ The maintained implementation of the `repo-graph` CLI. Tests run with `cargo tes
 | `update.rs` | Incremental graph update (`update.ts`). |
 | `uses.rs` | Which names each file takes from which module, and which of them it passes on. |
 | `verify.rs` | Pre-commit check of one exported symbol (`verify.ts`). |
+| `watch.rs` | The walk of a project root and the `watched` rows: the configurations of a graph, and the files that a scan found and did not read. |
 
 ## graphing-tools/ (deprecated)
 

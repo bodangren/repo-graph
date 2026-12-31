@@ -8,3 +8,4 @@ type     | name         | file_path        | edge_type
 function | buildProfile | ./src/profile.ts | calls    
 … and 1 more (use --limit to raise cap, default 100)
 == stderr ==
+Note: "callers" is an old name. Use: repo-graph impact <db> <node> --direction callers

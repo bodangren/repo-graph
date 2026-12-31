@@ -14,3 +14,4 @@ function | ProfileService.summary | ./src/service.ts                 | calls    
 function | ProfileService.load    | ./src/service.ts                 | calls     | 4    
 function | UsersPage              | ./src/app/users/page.tsx         | renders   | 4    
 == stderr ==
+Note: "callers" is an old name. Use: repo-graph impact <db> <node> --direction callers

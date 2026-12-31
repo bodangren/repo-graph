@@ -30,6 +30,7 @@ index | idx_unresolved_source | CREATE INDEX idx_unresolved_source   ON unresolv
 index | sqlite_autoindex_files_1 | NULL
 index | sqlite_autoindex_meta_1 | NULL
 index | sqlite_autoindex_nodes_1 | NULL
+index | sqlite_autoindex_watched_1 | NULL
 table | edges | CREATE TABLE edges (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      source TEXT NOT NULL,\n      target TEXT NOT NULL,\n      type TEXT NOT NULL,\n      metadata TEXT\n    )
 table | files | CREATE TABLE files (\n    path TEXT PRIMARY KEY,\n    content_hash TEXT NOT NULL,\n    size INTEGER NOT NULL,\n    modified_at INTEGER NOT NULL,\n    indexed_at INTEGER NOT NULL\n  )
 table | meta | CREATE TABLE meta (\n      key TEXT PRIMARY KEY,\n      value TEXT\n    )
@@ -42,6 +43,7 @@ table | nodes_fts_idx | CREATE TABLE 'nodes_fts_idx'(segid, term, pgno, PRIMARY 
 table | reach | CREATE TABLE reach (\n    source INTEGER NOT NULL,\n    target INTEGER NOT NULL,\n    depth INTEGER NOT NULL CHECK (depth BETWEEN 1 AND 3),\n    extra_paths TEXT,\n    PRIMARY KEY (source, target)\n  ) WITHOUT ROWID
 table | sqlite_sequence | CREATE TABLE sqlite_sequence(name,seq)
 table | unresolved | CREATE TABLE unresolved (\n      source TEXT NOT NULL,\n      type TEXT NOT NULL,\n      expression TEXT NOT NULL,\n      line INTEGER,\n      metadata TEXT\n    )
+table | watched | CREATE TABLE watched (\n    path TEXT PRIMARY KEY,\n    kind TEXT NOT NULL,\n    content_hash TEXT,\n    size INTEGER,\n    modified_at INTEGER\n  )
 == table edges ==
 source | target | type | metadata
 file:<ROOT>/frontend/src/app.ts | file:<ROOT>/convex/src/api.ts | imports | {"resolution":"unresolved","actionability":"actionable","specifier":"../../convex/src/api","targetPath":"<ROOT>/convex/src/api.ts","reason":"missing-internal-target"}
@@ -52,7 +54,7 @@ path | content_hash | size | modified_at | indexed_at
 == table meta ==
 key | value
 contract_layer_initialized | 1
-graph | {"schemaVersion":"4.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 interface:<ROOT>/frontend/src/app.ts | sha256:2ddf412c32f7c50a3792da8c20c7a16061a3cdbd8fefdbc48330b5fe4160b141 e3b0c44298fc1c14 {"bootstrap":"9b422d84f7908429"}
 project_root | <ROOT>
 reach_state | {"format":"2","reachRows":0,"depthSum":0,"nodes":2,"unsafe":false}
@@ -70,6 +72,10 @@ source | target | depth | extra_paths
 == table unresolved ==
 source | type | expression | line | metadata
 function:<ROOT>/frontend/src/app.ts:bootstrap | calls | api.configure | 9 | NULL
+== table watched ==
+path | kind | content_hash | size | modified_at
+<ROOT>/convex/tsconfig.json | config | sha256:cc4475c58afae306cefc60a7c7fbd38ceda1bffd566b8c6101316c9048c6c3f9 | 186 | <TIME>
+<ROOT>/frontend/tsconfig.json | config | sha256:cc4475c58afae306cefc60a7c7fbd38ceda1bffd566b8c6101316c9048c6c3f9 | 186 | <TIME>
 == fts integrity-check ==
 ok
 == match api ==

@@ -2,6 +2,7 @@
 
 use crate::cli::Flags;
 use crate::model::{IMPACT_TRAVERSAL_EDGE_TYPES, Output, Result, TYPE_EDGE_TYPES};
+use crate::refresh::Report;
 use crate::resolve::relative;
 use crate::{db, files, js, meta, search};
 use rusqlite::{Connection, params_from_iter};
@@ -18,11 +19,11 @@ const MAX_SNIPPET_LINES: i64 = 10;
 const MAX_SNIPPET_FILE_BYTES: u64 = 10 * 1024 * 1024;
 
 /// Run the `explore` command.
-pub fn run(db: &Connection, query: &str, include_source: bool, flags: &Flags) -> Result<Output> {
+pub fn run(db: &Connection, checked: &Report, query: &str, include_source: bool, flags: &Flags) -> Result<Output> {
     let root = meta::project_root(db)?.filter(|root| !root.is_empty());
     let root = root.as_deref();
     let limit = flags.limit.unwrap_or(DEFAULT_LIMIT);
-    let mut matches = search::nodes(db, query, None)?;
+    let mut matches = search::nodes(db, query, flags.kind.as_deref())?;
     let truncated = matches.len() as f64 > limit;
     matches.truncate(slice_end(matches.len(), limit));
 
@@ -36,7 +37,7 @@ pub fn run(db: &Connection, query: &str, include_source: bool, flags: &Flags) ->
             snippets.extend(Snippet::read(db, &hit.id, &hit.file_path, root)?);
         }
     }
-    let freshness = Freshness::read(db, root, meta::checked_at(db)?);
+    let freshness = Freshness::new(checked, root, meta::checked_at(db)?);
 
     if flags.json {
         let matches: Vec<Value> = matches
@@ -48,6 +49,7 @@ pub fn run(db: &Connection, query: &str, include_source: bool, flags: &Flags) ->
                 object.insert("name".into(), hit.name.into());
                 object.insert("filePath".into(), relative(&hit.file_path, root).into());
                 object.extend(hit.summary.map(|summary| ("summary".into(), summary.into())));
+                object.extend(hit.documentation.map(|documentation| ("documentation".into(), documentation)));
                 object.into()
             })
             .collect();
@@ -216,19 +218,14 @@ pub struct Freshness {
 }
 
 impl Freshness {
-    /// Compare every stored file with the disk.
-    pub fn read(db: &Connection, root: Option<&str>, checked_at: Value) -> Self {
-        let files = meta::stale_files(db);
-        let sorted = |only_deleted: bool| {
-            let mut paths: Vec<String> = files
-                .iter()
-                .filter(|file| !only_deleted || file.reason == meta::StaleReason::Deleted)
-                .map(|file| relative(&file.path, root))
-                .collect();
+    /// The result of the check, as display paths.
+    pub fn new(checked: &Report, root: Option<&str>, checked_at: Value) -> Self {
+        let sorted = |files: &[String]| {
+            let mut paths: Vec<String> = files.iter().map(|path| relative(path, root)).collect();
             paths.sort_by(|a, b| js::utf16_compare(a, b));
             paths
         };
-        Self { stale: sorted(false), missing: sorted(true), checked_at }
+        Self { stale: sorted(&checked.stale), missing: sorted(&checked.missing), checked_at }
     }
 
     /// The `freshness` block of JSON output.

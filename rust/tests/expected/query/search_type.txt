@@ -13,6 +13,7 @@ function | greetGuest             | <ROOT>/src/profile.ts                 | NULL
 function | ProfileService.load    | <ROOT>/src/service.ts                 | Load the summaries of all guests.   
 function | ProfileService.summary | <ROOT>/src/service.ts                 | Build the summary of one guest.     
 == stderr ==
+Note: "search" is an old name. Use: repo-graph explore <db> <query> --depth 0
 == command ==
 repo-graph search graph.db profile --type=interface -j
 == exit ==
@@ -20,3 +21,4 @@ repo-graph search graph.db profile --type=interface -j
 == stdout ==
 [{"id":"interface:<ROOT>/src/types.ts:AdminProfile","type":"interface","name":"AdminProfile","filePath":"<ROOT>/src/types.ts","summary":"Administrator profile fixture.","documentation":{"version":1,"hasJsDoc":true,"description":"Administrator profile fixture.","params":[],"tags":[],"declarationForm":"interface"}},{"id":"interface:<ROOT>/src/types.ts:UserProfile","type":"interface","name":"UserProfile","filePath":"<ROOT>/src/types.ts","summary":"Base user profile fixture.","documentation":{"version":1,"hasJsDoc":true,"description":"Base user profile fixture.","params":[],"tags":[],"declarationForm":"interface"}}]
 == stderr ==
+Note: "search" is an old name. Use: repo-graph explore <db> <query> --depth 0

@@ -53,10 +53,11 @@ Only these values are masked. A new mask needs a line here.
 |---|---|
 | Directory of the test copy | `<ROOT>` |
 | Its parent, which holds what a case puts outside the project | `<TEST>` |
-| `<n>ms` in stage lines; `elapsedMs` | `<MS>` |
+| `<n>ms` in stage lines and in the `Graph refreshed` line; `elapsedMs` | `<MS>` |
 | `RSS <n> MiB`, `peakRssBytes`, memory figures in limit messages | `<MEM>` |
 | `"rssMiB"` in the JSON of a memory limit error | `<MEM>` |
 | Columns `files.modified_at` and `files.indexed_at`; `lastIndexedAt` and each value that comes from it; `checkedAt` | `<TIME>` |
+| Column `watched.modified_at`, when it has a value | `<TIME>` |
 | Timing and memory metrics of `benchmark`, and `beforeBytes`, `afterBytes`, `ratio` | `<METRIC>` |
 | `host` and `date` of `benchmark` | `<METRIC>` |
 | The script of `src/export/client.js` inside an HTML export | `<CLIENT>`, after the test checks that it is the same text |
@@ -101,8 +102,8 @@ purpose. A dash means that S2 to S6 must keep the behavior.
 | scan | Tables, indexes, FTS, meta keys, file rows, reach rows | `schema`, `indexes`, `index-set*`, `meta`, `persistence`, `reach` | S3 tables, columns, indexes, version |
 | update | See section 6 | `update*`, `incremental-edge-loss`, `partial-edge-replacement*`, `reach-exactness`, `reach-regression`, `memory-guard` | S2 re-export callers, S3 external nodes, S4 type users |
 | query | `query`, `search`, `stats`, `files`; table and JSON forms; `--limit` | `query`, `search`, `commands`, `files`, `cli` | S3 counts and results without placeholders; S5 refresh notes |
-| query | `deps`, `callers`, `path`, `inspect`; `--depth`, `--downstream`, package filters; ambiguous and unknown names | `commands`, `resolve`, `paths`, `cli` | S2 more callers, S3, S6 stderr note |
-| analysis | `explore`, `impact`, `affected` (`--stdin`, `--tests-only`, `--filter`); stale-file warnings | `explore`, `impact`, `affected`, `meta` | S2, S3, S4 more users; S5 refresh; S6 new options |
+| query | `deps`, `callers`, `path`, `inspect`; `--depth`, `--downstream`, package filters; ambiguous and unknown names; the note of an old name; refused options | `commands`, `resolve`, `paths`, `cli` | S2 more callers, S3, S6 stderr note and refused options |
+| analysis | `explore` (`--type=`, `documentation`), `impact` (`--direction` against the old names, file names), `affected` (`--stdin`, `--tests-only`, `--filter`); stale-file warnings; refused options | `explore`, `impact`, `affected`, `meta` | S2, S3, S4 more users; S5 refresh; S6 new options |
 | analysis | `audit`, `audit --docs`, contract audit | `audit`, `contract*`, `contract-env-scanner*` | S3 readers; S2 makes wrapped calls visible, but the audit rules stay |
 | export | `export-dot`, `export-html`: filters, `--from`, `--output`, refusals, escaping of hostile names | `export*` | S3 `unresolved` nodes and filter |
 | verify | `verify` and `diff`: signature classes, uncovered callers, guards, `--diff`, `--committed`, `--strict`, read-only database | `verify*`, `diff*` | S4 answers for types, S3 readers, S5 keeps `verify` read-only |
@@ -136,6 +137,7 @@ Each case scans, changes files, runs `update`, and compares the report and all d
 | Invalid limit values in environment variables | Usage error and unchanged database |
 | Failure during persistence (a trigger in the test database raises an error) | Unchanged database (rollback) |
 | `--json` | stdout holds only the JSON document |
+| A one-file update of a graph with many custom edges | Peak memory within 50 MB, read from `/proc` (`s3_custom_edges.rs`) |
 
 **Equality with a full scan (NFR-2):** one helper dumps the updated database and a fresh scan of the same files, with the
 same masks. S2 to S4 use this helper for each new kind of edge. A difference that exists at `005c00b` is recorded in the

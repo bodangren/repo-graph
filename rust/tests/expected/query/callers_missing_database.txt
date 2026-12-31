@@ -4,6 +4,7 @@ repo-graph callers missing.db a
 1
 == stdout ==
 == stderr ==
+Note: "callers" is an old name. Use: repo-graph impact <db> <node> --direction callers
 Database not found: missing.db
 == created missing.db ==
 no
@@ -14,5 +15,6 @@ repo-graph callers missing.db a --json
 == stdout ==
 {"error":"Database not found: missing.db"}
 == stderr ==
+Note: "callers" is an old name. Use: repo-graph impact <db> <node> --direction callers
 == created missing.db ==
 no

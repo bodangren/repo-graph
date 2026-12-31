@@ -1,5 +1,6 @@
 //! TypeScript module resolution (`ts.resolveModuleName`) against the real file system.
 
+use crate::watch;
 use crate::js;
 use crate::sourcemap::{self, Layout};
 use crate::tsconfig::{self, CompilerOptions};
@@ -55,6 +56,8 @@ pub struct Host {
     /// Names of the packages of the repository, read on first use.
     own_names: OnceLock<HashSet<String>>,
     hasher: RandomState,
+    /// The configurations that others extend, as they were read.
+    extended: std::sync::Mutex<Vec<(String, watch::Stamp)>>,
 }
 
 impl Default for Host {
@@ -72,7 +75,22 @@ impl Host {
             layouts: RwLock::default(),
             own_names: OnceLock::new(),
             hasher: RandomState::new(),
+            extended: Default::default(),
         }
+    }
+
+    /// Read a configuration that another one extends, and keep its stamp.
+    pub fn read_extended(&self, file: &str) -> std::io::Result<Vec<u8>> {
+        let stat = crate::files::stat(file);
+        let bytes = std::fs::read(file);
+        let stamp = bytes.as_ref().map_or_else(|_| watch::Stamp::default(), |bytes| watch::Stamp::new(stat, bytes));
+        self.extended.lock().unwrap().push((file.to_string(), stamp));
+        bytes
+    }
+
+    /// The configurations of [`Host::read_extended`].
+    pub fn take_extended(&self) -> Vec<(String, watch::Stamp)> {
+        std::mem::take(&mut self.extended.lock().unwrap())
     }
 
     fn shard(&self, key: &str) -> usize {

@@ -22,26 +22,26 @@ Use JSDoc for all exported functions. Describe params and returns without repeat
 
 ### 1. Build the graph on first contact
 
-When you start working on this project, check if `graph.db` exists and is fresh (modified within the last 24 hours). If not, build it:
+When you start working on this project, check if `graph.db` exists. Scan only when it is missing:
 
 ```bash
-
-# If graph.db is missing or stale
-repo-graph scan . ./graph.db
-
-# If graph.db exists and you only edited a few files
-repo-graph update ./graph.db src/file1.ts src/file2.ts
+test -f graph.db || repo-graph scan . ./graph.db
 ```
+
+Queries refresh the graph before they answer, so do not run `update` after edits. Run `update` only before `verify` or
+`diff`, which never write the graph. When a query says that the graph is out of date, run the `scan` command that it
+names. Then ask again.
 
 ### 2. Query before you grep
 
-For structural questions, **always query the graph first** instead of grepping:
+For structural questions, **always query the graph first** instead of grepping. `explore` finds things. `impact`
+follows their relationships.
 
 | Instead of... | Query the graph |
 |---------------|-----------------|
-| `grep -r "function foo"` | `repo-graph search ./graph.db foo` |
-| "What uses this function?" | `repo-graph callers ./graph.db foo` |
-| "What does this module import?" | `repo-graph deps ./graph.db module.ts --downstream` |
+| `grep -r "function foo"` | `repo-graph explore ./graph.db foo` |
+| "What uses this function?" | `repo-graph impact ./graph.db foo --direction callers` |
+| "What does this module import?" | `repo-graph impact ./graph.db module.ts --direction out` |
 | "How are these files connected?" | `repo-graph path ./graph.db A.ts B.ts` |
 
 ### 3. Inspect before editing exported symbols
@@ -50,14 +50,14 @@ Before modifying any **exported** function, class, interface, or schema, check i
 
 ```bash
 
-# See all callers and dependencies
-repo-graph inspect ./graph.db SymbolName
+# The node with all its direct edges
+repo-graph impact ./graph.db SymbolName --direction both
 
-# Or just callers
-repo-graph callers ./graph.db SymbolName
+# Or just the callers
+repo-graph impact ./graph.db SymbolName --direction callers
 
-# Or just dependencies
-repo-graph deps ./graph.db SymbolName
+# Or just the edges into it
+repo-graph impact ./graph.db SymbolName --direction in
 ```
 
 > **Why:** This catches cross-file and cross-package dependencies that grep misses.
@@ -69,35 +69,14 @@ This repo may contain multiple packages (e.g. `frontend/`, `convex/`). When quer
 ```bash
 
 # Only show frontend callers
-repo-graph callers ./graph.db myHook --from-package=frontend
+repo-graph impact ./graph.db myHook --direction callers --from-package=frontend
 
 # Only show convex dependencies
-repo-graph deps ./graph.db myFunc --to-package=convex
+repo-graph impact ./graph.db myFunc --direction out --to-package=convex
 
 # Cross-boundary analysis
-repo-graph deps ./graph.db myFunc --from-package=frontend --to-package=convex
+repo-graph impact ./graph.db myFunc --direction out --from-package=frontend --to-package=convex
 ```
-
-### 5. Update the graph after structural edits
-
-After you finish a batch of edits that change:
-- Function/class signatures
-- Export/import relationships
-- Schema definitions (`defineTable`, `z.object`)
-- Component hierarchies (JSX)
-
-Update the graph so the next agent (or your next session) has accurate context:
-
-```bash
-
-# After editing files
-repo-graph update ./graph.db src/auth.ts src/schema.ts
-
-# Or re-scan if you changed many files across packages
-repo-graph scan . ./graph.db
-```
-
-> **When NOT to update:** Purely internal changes inside a single function body (no signature changes, no new imports/exports, no JSX changes).
 
 ## Schema Reference
 

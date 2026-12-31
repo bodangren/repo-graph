@@ -16,3 +16,4 @@ Incoming edges (1):
   contains ← file:service.ts
 
 == stderr ==
+Note: "inspect" is an old name. Use: repo-graph impact <db> <node> --direction both

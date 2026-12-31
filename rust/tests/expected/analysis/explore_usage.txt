@@ -4,4 +4,4 @@ repo-graph explore missing.db
 3
 == stdout ==
 == stderr ==
-Usage: repo-graph explore <db> <query> [--json] [--limit N] [--depth N] [--include-source]
+Usage: repo-graph explore <db> <query> [--json] [--limit N] [--depth N] [--type=T] [--include-source]

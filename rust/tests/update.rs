@@ -257,7 +257,7 @@ fn unsupported_path() {
 #[test]
 fn other_schema_version() {
     let mut case = small("other_schema_version");
-    case.sql("graph.db", "UPDATE meta SET value = replace(value, '\"4.0.0\"', '\"1.0.0\"') WHERE key = 'graph'");
+    case.sql("graph.db", "UPDATE meta SET value = replace(value, '\"5.0.0\"', '\"1.0.0\"') WHERE key = 'graph'");
     update(&mut case, &["src/utils.ts"], Run::default());
     case.dump("graph.db");
     case.check();
@@ -431,4 +431,76 @@ fn a_database_of_another_version_is_scanned_with_the_same_options() {
     case.sql("graph.db", "PRAGMA user_version = 2");
     case.prepare(&["update", "graph.db", "src/utils.ts"]);
     equals_full_scan_with_options(&case);
+}
+
+/// Run a command and, after it has parsed every source file, change some files before it writes their records.
+///
+/// The command reads `.env` between the two steps, so a named pipe there holds it until the changes are made.
+fn run_with_late_edits(case: &Case, args: &[&str], edits: &[&str]) {
+    let pipe = case.path(".env");
+    assert!(std::process::Command::new("mkfifo").arg(&pipe).status().expect("run mkfifo").success());
+    let paths: Vec<_> = edits.iter().map(|path| case.path(path)).collect();
+    let writer = std::thread::spawn({
+        let pipe = pipe.clone();
+        move || {
+            // The open returns when the command opens the pipe to read it.
+            let held = std::fs::OpenOptions::new().write(true).open(pipe).expect("open the pipe");
+            for path in paths {
+                let text = std::fs::read_to_string(&path).expect("read a file");
+                std::fs::write(path, text + "export const late = 1;\n").expect("write a file");
+            }
+            drop(held);
+        }
+    });
+    let done = case.execute(args, Run::default());
+    assert_eq!(done.code, 0, "{}{}", done.stdout, done.stderr);
+    assert!(writer.is_finished(), "the command did not read .env");
+    writer.join().expect("the edits are made");
+    case.remove(".env");
+}
+
+/// The size and time of a file on disk, as a record holds them.
+fn on_disk(case: &Case, path: &str) -> String {
+    use std::os::unix::fs::MetadataExt;
+    let metadata = std::fs::metadata(case.path(path)).expect("read the file state");
+    format!("{} | {}", metadata.size(), metadata.mtime() * 1000 + metadata.mtime_nsec() / 1_000_000)
+}
+
+/// The size and time in the record of a file.
+fn recorded(case: &Case, path: &str) -> Vec<String> {
+    case.lines(&format!("SELECT size, modified_at FROM files WHERE path LIKE '%/{path}'"))
+}
+
+/// The files that the graph reports as out of date.
+fn stale(case: &Case) -> serde_json::Value {
+    let done = case.execute(&["stats", "graph.db", "--json", "--no-refresh"], Run::default());
+    assert_eq!(done.code, 0, "{}", done.stderr);
+    serde_json::from_str::<serde_json::Value>(&done.stdout).expect("json")["freshness"]["stale"].clone()
+}
+
+#[test]
+fn an_edit_during_a_scan_stays_visible() {
+    let case = Case::new("update", "an_edit_during_a_scan_stays_visible", "");
+    case.write("tsconfig.json", "{ \"include\": [\"src\"] }\n");
+    case.write("src/a.ts", "export const a = 1;\n");
+    let read = on_disk(&case, "src/a.ts");
+    run_with_late_edits(&case, &["scan", ".", "graph.db"], &["src/a.ts"]);
+    assert_eq!(recorded(&case, "src/a.ts"), [read]);
+    assert_eq!(stale(&case), serde_json::json!([format!("{}/src/a.ts", case.root_str())]));
+}
+
+#[test]
+fn an_edit_during_an_update_stays_visible() {
+    let case = Case::new("update", "an_edit_during_an_update_stays_visible", "");
+    case.write("tsconfig.json", "{ \"include\": [\"src\"] }\n");
+    case.write("src/changed.ts", "export const a = 1;\n");
+    case.scan();
+    case.write("src/changed.ts", "export const a = 2;\n");
+    case.write("src/new.ts", "export const b = 1;\n");
+    let read = ["src/changed.ts", "src/new.ts"].map(|path| on_disk(&case, path));
+    run_with_late_edits(&case, &["update", "graph.db", "src/changed.ts", "src/new.ts"], &["src/changed.ts", "src/new.ts"]);
+    assert_eq!(recorded(&case, "src/changed.ts"), [read[0].as_str()]);
+    assert_eq!(recorded(&case, "src/new.ts"), [read[1].as_str()]);
+    let paths = ["changed", "new"].map(|name| format!("{}/src/{name}.ts", case.root_str()));
+    assert_eq!(stale(&case), serde_json::json!(paths));
 }

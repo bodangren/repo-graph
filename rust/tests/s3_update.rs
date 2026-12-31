@@ -153,3 +153,66 @@ fn heritage_rows_follow_the_file() {
     update_equals_full_scan(&case, &["src/panel.ts"]);
     assert_eq!(rows(&case), ["Panel | implements | Window | NULL", "load | calls | mystery | 7"]);
 }
+
+/// A project of two configurations, so that an update reads only the files that it needs.
+const LAZY: [(&str, &str); 14] = [
+    ("a/tsconfig.json", "{ \"compilerOptions\": { \"strict\": true, \"moduleResolution\": \"bundler\", \"jsx\": \"preserve\" }, \"include\": [\"src\"] }\n"),
+    ("b/tsconfig.json", "{ \"include\": [\"src\"] }\n"),
+    ("b/src/b.ts", "export const b = 1;\n"),
+    ("a/src/view.tsx", "export function View() {\n  return <b />;\n}\n"),
+    ("a/src/card.tsx", "export function Card() {\n  return <b />;\n}\n"),
+    ("a/src/hook.ts", "export function useThing(): void {}\n"),
+    ("a/src/read.ts", "export const api = { list: 1 };\n"),
+    ("a/src/write.ts", "export const api = { add: 1 };\n"),
+    ("a/src/run.ts", "export function run(): void {}\nexport class Box {}\nexport function pass(): void {}\n"),
+    ("a/src/base.ts", "export class Base {}\n"),
+    ("a/src/shape.ts", "export function shape(): void {}\n"),
+    ("a/src/sql.ts", "export function sql(text: TemplateStringsArray): void {}\nexport function eq(a: unknown, b: unknown): void {}\n"),
+    ("a/src/flow.tsx", "export function Flow() {\n  return <b />;\n}\n"),
+    (
+        "a/src/view.test.tsx",
+        "export async function test(take: (value: unknown) => void, useQuery: (value: unknown) => void, useMutation: (value: unknown) => void) {
+  const { View } = await import(\"./view\");
+  const Cards = await import(\"./card\");
+  const { Flow } = await import(\"./flow\");
+  const { useThing } = await import(\"./hook\");
+  const reads = await import(\"./read\");
+  const { api } = await import(\"./write\");
+  const { run, Box, pass } = await import(\"./run\");
+  const { Base } = await import(\"./base\");
+  const { shape } = await import(\"./shape\");
+  const { sql, eq } = await import(\"./sql\");
+  useThing();
+  useQuery(reads.api.list);
+  useMutation(api.add);
+  run();
+  new Box();
+  take(pass);
+  class Child extends Base {}
+  let typed: typeof shape;
+  eq(take, \"value\");
+  sql`select 1`;
+  return [<View />, <Cards.Card />, <Flow />, <Child />];
+}
+",
+    ),
+];
+
+#[test]
+fn an_update_keeps_every_edge_to_a_module_of_a_dynamic_import() {
+    let case = Case::new("s3_update", "an_update_keeps_every_edge_to_a_module_of_a_dynamic_import", "");
+    for (path, text) in LAZY {
+        case.write(path, text);
+    }
+    case.scan();
+    let renders = || {
+        let mut rows = case.lines("SELECT target FROM edges WHERE type = 'renders' AND source LIKE '%view.test.tsx%'");
+        rows.sort();
+        rows
+    };
+    let targets = ["function:<ROOT>/a/src/card.tsx:Card", "function:<ROOT>/a/src/flow.tsx:Flow", "function:<ROOT>/a/src/view.tsx:View"];
+    assert_eq!(renders(), targets);
+    case.append("a/src/flow.tsx", "export const added = 1;\n");
+    update_equals_full_scan(&case, &["a/src/flow.tsx"]);
+    assert_eq!(renders(), targets);
+}

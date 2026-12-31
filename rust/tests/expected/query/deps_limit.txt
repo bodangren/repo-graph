@@ -8,3 +8,4 @@ type | name     | file_path      | edge_type
 file | utils.ts | ./src/utils.ts | contains 
 … and 4 more (use --limit to raise cap, default 100)
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction in

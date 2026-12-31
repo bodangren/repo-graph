@@ -27,6 +27,7 @@ index | idx_unresolved_source | CREATE INDEX idx_unresolved_source   ON unresolv
 index | sqlite_autoindex_files_1 | NULL
 index | sqlite_autoindex_meta_1 | NULL
 index | sqlite_autoindex_nodes_1 | NULL
+index | sqlite_autoindex_watched_1 | NULL
 table | edges | CREATE TABLE edges (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      source TEXT NOT NULL,\n      target TEXT NOT NULL,\n      type TEXT NOT NULL,\n      metadata TEXT\n    )
 table | files | CREATE TABLE files (\n    path TEXT PRIMARY KEY,\n    content_hash TEXT NOT NULL,\n    size INTEGER NOT NULL,\n    modified_at INTEGER NOT NULL,\n    indexed_at INTEGER NOT NULL\n  )
 table | meta | CREATE TABLE meta (\n      key TEXT PRIMARY KEY,\n      value TEXT\n    )
@@ -39,6 +40,7 @@ table | nodes_fts_idx | CREATE TABLE 'nodes_fts_idx'(segid, term, pgno, PRIMARY 
 table | reach | CREATE TABLE reach (\n    source INTEGER NOT NULL,\n    target INTEGER NOT NULL,\n    depth INTEGER NOT NULL CHECK (depth BETWEEN 1 AND 3),\n    extra_paths TEXT,\n    PRIMARY KEY (source, target)\n  ) WITHOUT ROWID
 table | sqlite_sequence | CREATE TABLE sqlite_sequence(name,seq)
 table | unresolved | CREATE TABLE unresolved (\n      source TEXT NOT NULL,\n      type TEXT NOT NULL,\n      expression TEXT NOT NULL,\n      line INTEGER,\n      metadata TEXT\n    )
+table | watched | CREATE TABLE watched (\n    path TEXT PRIMARY KEY,\n    kind TEXT NOT NULL,\n    content_hash TEXT,\n    size INTEGER,\n    modified_at INTEGER\n  )
 == table edges ==
 source | target | type | metadata
 file:<ROOT>/lib/a.ts | function:<ROOT>/lib/a.ts:alpha | contains | NULL
@@ -52,7 +54,7 @@ path | content_hash | size | modified_at | indexed_at
 == table meta ==
 key | value
 contract_layer_initialized | 1
-graph | {"schemaVersion":"4.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 interface:<ROOT>/lib/a.ts | sha256:a4500c21cfffd88c3798b023b769a915a7a99f07ef548a471373c3f0221a9815 e3b0c44298fc1c14 {"alpha":"5304832f36e2ec11"}
 interface:<ROOT>/lib/b.tsx | sha256:6a536e8290801eb946facb2c47365501062b67186bb411057a07be8743a85ef4 e3b0c44298fc1c14 {"Beta":"23de4d435305dd28"}
 project_root | <ROOT>
@@ -76,6 +78,8 @@ file:<ROOT>/lib/b.tsx | file:<ROOT>/lib/a.ts | 1 | NULL
 function:<ROOT>/lib/b.tsx:Beta | function:<ROOT>/lib/a.ts:alpha | 1 | NULL
 == table unresolved ==
 source | type | expression | line | metadata
+== table watched ==
+path | kind | content_hash | size | modified_at
 == fts integrity-check ==
 ok
 == match alpha ==

@@ -17,29 +17,38 @@ deprecated.
 From the repository root:
 
 ```bash
-test -f graph.db && test "$(find graph.db -mmin -1440 -print)" || repo-graph scan . ./graph.db
+test -f graph.db || repo-graph scan . ./graph.db
 repo-graph stats ./graph.db
 ```
 
-After a small structural edit, update the graph with the changed files:
+You do not need to update the graph after an edit. See [Freshness and audit](#freshness-and-audit).
+
+Use `repo-graph` before grep for structural questions. `explore` finds things.
+`impact` follows their relationships.
 
 ```bash
-repo-graph update ./graph.db src/file1.ts src/file2.ts
-```
-
-Use `repo-graph` before grep for structural questions:
-
-```bash
-repo-graph search ./graph.db foo
-repo-graph callers ./graph.db foo
-repo-graph deps ./graph.db module.ts --downstream
+repo-graph explore ./graph.db foo                          # find nodes, with relationships
+repo-graph impact ./graph.db foo                           # what uses it and what it uses
+repo-graph impact ./graph.db foo --direction callers       # who calls or uses it
+repo-graph impact ./graph.db foo --direction in            # every edge into it
+repo-graph impact ./graph.db src/module.ts --direction out # every edge out of it
+repo-graph impact ./graph.db foo --direction both          # one node with all its edges
 repo-graph path ./graph.db A.ts B.ts
-repo-graph inspect ./graph.db SymbolName
 ```
+
+`impact` takes a file path, a file name, `type:name`, an id, a name, or a part of
+a name. `--direction callers`, `in`, and `out` follow one step by default;
+`--depth N` follows more. `--direction both` takes `--json` only. A command
+refuses an option that it does not have (exit code 3).
 
 For monorepos, the scanner discovers package `tsconfig.json` boundaries and
 stores the owning package in `nodes.package_id`. Use `--from-package=P` and
-`--to-package=P` on `deps` and `callers` when narrowing cross-package queries.
+`--to-package=P` on `impact` when narrowing cross-package queries:
+
+```bash
+repo-graph impact ./graph.db myHook --direction callers --from-package=frontend
+repo-graph impact ./graph.db myFunc --direction out --from-package=frontend --to-package=convex
+```
 
 ## Commands
 
@@ -47,17 +56,13 @@ stores the owning package in `nodes.package_id`. Use `--from-package=P` and
 repo-graph init <db>
 repo-graph scan <project-dir> <db> [--config <path>] [--include <glob>]
 repo-graph update <db> [<file> ...] [--json]
+repo-graph explore <db> <query> [--json] [--limit N] [--depth N] [--type=T] [--include-source]
+repo-graph impact <db> <node-or-file> [--direction callers|in|out|both] [--json] [--limit N] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]
 repo-graph query [--json] <db> <sql>
-repo-graph search <db> <keyword> [--json] [--limit N] [--type=T]
-repo-graph deps <db> <node> [--downstream] [--json] [--depth N]
-repo-graph callers <db> <name> [--json] [--depth N]
 repo-graph path <db> <from> <to> [--json]
 repo-graph stats <db> [--json]
 repo-graph files <db> [pattern] [--json] [--limit N]
-repo-graph inspect <db> <node> [--json]
-repo-graph explore <db> <query> [--json] [--limit N] [--depth N] [--include-source]
-repo-graph affected <db> [file ...] [--stdin] [--json] [--depth N] [--tests-only]
-repo-graph impact <db> <node-or-file> [--json] [--depth N] [--edge-type T]
+repo-graph affected <db> [file ...] [--stdin] [--json] [--depth N] [--tests-only] [--filter <glob>]
 repo-graph audit <db> [--json] [--docs] [--include-internal]
 repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]
 repo-graph diff <db> <git-ref> [--committed] [--json] [--depth N] [--scope <dir>] [--strict]
@@ -65,6 +70,11 @@ repo-graph benchmark [--output <file>] [--update-baseline] [--files <n>]
 repo-graph export-dot <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>]
 repo-graph export-html <db> [--output <file>|-o <file>] [--package <id>]... [--node-type <type>]... [--edge-type <type>]... [--from <node>] [--depth <n>] [--title <title>]
 ```
+
+Old names still work and name their replacement on stderr: `search` is
+`explore --depth 0`, `callers` is `impact --direction callers`, `deps` is
+`impact --direction in` (with `--downstream`, `out`), and `inspect` is
+`impact --direction both`.
 
 `export-dot` writes a directed Graphviz document. `export-html` writes one self-contained page with inline code and styles, search, a legend, zoom, pan, and node details. The page needs no network, CDN, or external library. Large graphs use a bounded layout. Both verbs support repeatable package, node-type, and edge-type filters. `--from` accepts a node id, exact or unique partial name, or file basename; `--depth` defaults to 1 and clamps above 10. Node labels are capped at 200 code points.
 
@@ -107,17 +117,17 @@ access rules.
 ## Type questions
 
 ```bash
-repo-graph callers ./graph.db UserProfile   # who uses, extends, or implements the type
+repo-graph impact ./graph.db UserProfile --direction callers   # who uses, extends, or implements the type
 repo-graph impact ./graph.db UserProfile
-repo-graph inspect ./graph.db buildProfile  # which types it uses
+repo-graph impact ./graph.db buildProfile --direction both     # which types it uses
 ```
 
 A `uses_type` edge goes from a declaration to a type that it names. `typeof x`
 gives a `uses_type` edge to the value `x`. `extends` and `implements` edges point
 at the base declaration. `new` and `instanceof` give `calls` and `references`
 edges. A global name, a local type, and a name from a package give no
-`uses_type` edge. `affected` does not follow type edges, so use `callers` or
-`impact` after a change of a type.
+`uses_type` edge. `affected` does not follow type edges, so use `impact` after a
+change of a type.
 
 ## Verify
 
@@ -274,7 +284,7 @@ A function of a package is a node with the type `external`, an empty
 do not pass through it to its other users. A name without a target
 is not an edge. It is a row of `unresolved`, with the edge type that it would
 have, the text of the name, the first line for a call, and the literal values
-of the call. `inspect` lists these rows. Only `verify` also reads them: the
+of the call. `impact --direction both` lists these rows. Only `verify` also reads them: the
 `extends`, `implements`, and `uses_type` rows.
 
 A database of another version of repo-graph is refused with `Database <path> was
@@ -283,14 +293,32 @@ replaces such a database with a full scan.
 
 `documentation` is versioned JSON with normalized description, parameter
 descriptions, return description, supported tags, and declaration form. The
-same payload is available from `inspect`, search JSON, and persisted scans.
+same payload is available from `impact --direction both`, `explore --json`, and
+persisted scans.
 
 ## Freshness and audit
 
-Freshness compares the recorded file size, mtime, and SHA-256 content hash to
-live files. Touching, editing, moving, or deleting a file is reported as
-stale/missing until a successful scan or update. Full and update mutations
-refresh `files` and the FTS index atomically with graph rows.
+Each command that answers from the graph first compares it with the files. It
+reads the files that have another size or time, and compares their SHA-256
+content hashes. A file with the same content is not a change. `verify` and
+`diff` do not refresh and never write.
+
+- 1 to 50 changed, new, or deleted files: the command updates them, writes
+  `Graph refreshed: ...` to stderr, and answers. A rename counts as two files.
+- More than 50 files, or a changed configuration (`package.json`,
+  `tsconfig*.json`, an `extends` target, or the config file): the command writes
+  `Graph is out of date (...)` with the `scan` command to stderr. It answers
+  from the stored graph. Run that `scan` command, then ask again.
+- A read-only database, or another process that writes it: a warning, and the
+  answer comes from the stored graph.
+
+`--no-refresh`, or `REPO_GRAPH_NO_REFRESH` set to a value other than `0`, stops
+all writes of a query. Then the `freshness` block of `explore`, `impact` (also
+with `--direction both`), and `stats` lists the stale and missing files. The check does not see
+`.env*` files, `turbo.json`, manifests in `node_modules`, or new files in
+`node_modules`, linked directories, and build output directories. Full and
+update mutations write `files`, `watched`, and the FTS index atomically with
+graph rows.
 
 Use the documentation audit for exported/public API contracts:
 
@@ -392,7 +420,8 @@ streams independently and never accept mixed diagnostic text as JSON.
 
 ## Maintenance contract
 
-After changing signatures, imports, schemas, or JSX, refresh the graph:
+The next query refreshes the graph after an edit. Before `verify` or `diff`,
+update the changed files:
 
 ```bash
 repo-graph update ./graph.db path/to/changed.ts

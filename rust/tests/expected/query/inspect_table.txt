@@ -22,3 +22,4 @@ Incoming edges (5):
   param_flow ← param:last
 
 == stderr ==
+Note: "inspect" is an old name. Use: repo-graph impact <db> <node> --direction both

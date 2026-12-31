@@ -5,6 +5,7 @@ repo-graph search graph.db zebra
 == stdout ==
 (no results)
 == stderr ==
+Note: "search" is an old name. Use: repo-graph explore <db> <query> --depth 0
 == command ==
 repo-graph search graph.db zebra --json
 == exit ==
@@ -12,3 +13,4 @@ repo-graph search graph.db zebra --json
 == stdout ==
 []
 == stderr ==
+Note: "search" is an old name. Use: repo-graph explore <db> <query> --depth 0

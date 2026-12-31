@@ -8,6 +8,7 @@ type  | name      | file_path                     | edge_type
 file  | shapes.ts | ./packages/core/src/shapes.ts | contains  
 param | shape     | ./packages/core/src/shapes.ts | param_flow
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction in
 == command ==
 repo-graph deps graph.db function:<ROOT>/packages/core/src/shapes.ts:countSides --from-package=app
 == exit ==
@@ -15,6 +16,7 @@ repo-graph deps graph.db function:<ROOT>/packages/core/src/shapes.ts:countSides 
 == stdout ==
 (no results)
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction in
 == command ==
 repo-graph deps graph.db function:<ROOT>/packages/core/src/shapes.ts:countSides --downstream --to-package=core
 == exit ==
@@ -24,3 +26,4 @@ type      | name  | file_path                     | edge_type
 ----------+-------+-------------------------------+----------
 interface | Shape | ./packages/core/src/shapes.ts | uses_type
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction out

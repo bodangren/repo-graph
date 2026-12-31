@@ -1,5 +1,5 @@
 == command ==
-repo-graph explore graph.db formatName --limit 1
+repo-graph explore graph.db --no-refresh formatName --limit 1
 == exit ==
 0
 == stdout ==
@@ -19,10 +19,12 @@ Stale files (re-scan recommended):
   ./src/service.ts
   ./src/utils.ts
 == stderr ==
+Graph is out of date (1 changed, 0 new, 1 deleted). Refresh is off. This answer uses the stored graph.
 == command ==
-repo-graph explore graph.db formatName --limit 1 --json
+repo-graph explore graph.db --no-refresh formatName --limit 1 --json
 == exit ==
 0
 == stdout ==
-{"query":"formatName","matches":[{"id":"function:<ROOT>/src/utils.ts:formatName","type":"function","name":"formatName","filePath":"./src/utils.ts","summary":"Formats a user name for display."}],"relationships":[{"sourceId":"function:<ROOT>/src/profile.ts:buildProfile","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"buildProfile","targetFilePath":"<ROOT>/src/profile.ts","targetType":"function"},{"sourceId":"function:<ROOT>/src/utils.test.ts:testFormatName","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"testFormatName","targetFilePath":"<ROOT>/src/utils.test.ts","targetType":"function"},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:first","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"first","targetFilePath":"<ROOT>/src/utils.ts","targetType":"param"},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:last","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"last","targetFilePath":"<ROOT>/src/utils.ts","targetType":"param"}],"sourceSnippets":[],"freshness":{"stale":["./src/service.ts","./src/utils.ts"],"missing":["./src/service.ts"],"checkedAt":<TIME>},"truncated":true}
+{"query":"formatName","matches":[{"id":"function:<ROOT>/src/utils.ts:formatName","type":"function","name":"formatName","filePath":"./src/utils.ts","summary":"Formats a user name for display.","documentation":{"version":1,"hasJsDoc":true,"description":"Formats a user name for display.","params":[{"name":"first","description":"- First name"},{"name":"last","description":"- Last name"}],"returns":"Full name string","tags":[{"name":"param","text":"- First name","subject":"first"},{"name":"param","text":"- Last name","subject":"last"},{"name":"returns","text":"Full name string"}],"declarationForm":"function"}}],"relationships":[{"sourceId":"function:<ROOT>/src/profile.ts:buildProfile","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"buildProfile","targetFilePath":"<ROOT>/src/profile.ts","targetType":"function"},{"sourceId":"function:<ROOT>/src/utils.test.ts:testFormatName","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"calls","direction":"backward","targetName":"testFormatName","targetFilePath":"<ROOT>/src/utils.test.ts","targetType":"function"},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:first","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"first","targetFilePath":"<ROOT>/src/utils.ts","targetType":"param"},{"sourceId":"param:<ROOT>/src/utils.ts:formatName:last","targetId":"function:<ROOT>/src/utils.ts:formatName","edgeType":"param_flow","direction":"backward","targetName":"last","targetFilePath":"<ROOT>/src/utils.ts","targetType":"param"}],"sourceSnippets":[],"freshness":{"stale":["./src/service.ts","./src/utils.ts"],"missing":["./src/service.ts"],"checkedAt":<TIME>},"truncated":true}
 == stderr ==
+Graph is out of date (1 changed, 0 new, 1 deleted). Refresh is off. This answer uses the stored graph.

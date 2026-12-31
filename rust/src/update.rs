@@ -107,7 +107,7 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
     let stored_scan = db::open(db_path).and_then(|db| Ok((meta::project_root(&db)?, ScanOptions::stored(&db))));
     let (root, options) = stored_scan.unwrap_or_default();
     let root = js::resolve(&root.unwrap_or_else(|| ".".into()));
-    if let Some(path) = options.config.as_deref().filter(|path| !files::exists(path)) {
+    if let Some(path) = options.config.as_deref().filter(|path| !files::is_file(path)) {
         eprintln!("Update warning: the --config file of the scan is missing: {path}. Its custom edges are not in the graph.");
     }
     let config_hash = config::content_hash(&root, options.config.as_deref());
@@ -165,12 +165,12 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
     let mut bare: Vec<String> = included.bare.iter().filter(|path| !parsed.contains(path.as_str())).cloned().collect();
     // A file that nothing imports any more stays as a file node when a pattern matches it.
     let patterns = include::Patterns::new(&options.include);
-    let is_matched = |path: &&String| files::exists(path) && patterns.matches(&js::relative(&root, path));
+    let is_matched = |path: &&String| files::is_file(path) && patterns.matches(&js::relative(&root, path));
     let left: Vec<String> = unreached.iter().filter(is_matched).cloned().collect();
     bare.extend(left.iter().cloned());
     incremental::sort_unique(&mut bare);
     let is_written = |path: &String| plan.fallback.is_some() || included.touched.contains(path) || left.contains(path);
-    let written: Vec<String> = bare.iter().filter(|path| is_written(path) && files::exists(path)).cloned().collect();
+    let written: Vec<String> = bare.iter().filter(|path| is_written(path) && files::is_file(path)).cloned().collect();
     // A file node that the scan parsed now gets the rows of a source file.
     let is_promoted = |path: &&String| parsed.contains(path.as_str()) && included.was_bare.contains(*path);
     let promoted: Vec<String> = included.bare.iter().filter(is_promoted).cloned().collect();
@@ -233,7 +233,7 @@ fn included(
     matches.retain(|path| !layer.contains(path.as_str()));
     let matched: FxHashSet<&str> = matches.iter().map(String::as_str).collect();
     let compiled = include::Patterns::new(patterns);
-    let gone = stored.iter().filter(|path| !files::exists(path) && compiled.matches(&js::relative(root, path)));
+    let gone = stored.iter().filter(|path| !files::is_file(path) && compiled.matches(&js::relative(root, path)));
     let new = matches.iter().filter(|path| !stored.contains(*path));
     let mut appeared_or_vanished: Vec<String> = new.chain(gone).cloned().collect();
     incremental::sort_unique(&mut appeared_or_vanished);
@@ -243,7 +243,7 @@ fn included(
     bare.extend(was_bare.iter().filter(|path| !matched.contains(path.as_str()) && !listed.contains(path.as_str())).cloned());
     incremental::sort_unique(&mut bare);
     let is_bare_change = |path: &String| {
-        if files::exists(path) { is_bare(path) } else { was_bare.contains(path) || !extract::has_script_extension(path) }
+        if files::is_file(path) { is_bare(path) } else { was_bare.contains(path) || !extract::has_script_extension(path) }
     };
     let (touched, sources): (Vec<String>, Vec<String>) = appeared_or_vanished.into_iter().partition(is_bare_change);
     // A configuration file also changes how imports resolve, so the update follows it too.
@@ -255,7 +255,7 @@ fn included(
         followed.extend(importers(db, path)?);
     }
     if !touched.is_empty() {
-        let added: Vec<&String> = touched.iter().filter(|path| files::exists(path)).collect();
+        let added: Vec<&String> = touched.iter().filter(|path| files::is_file(path)).collect();
         if !added.is_empty() {
             followed.extend(named_by_package(db, reader, &added)?);
         }
@@ -286,7 +286,7 @@ fn follow_imports(
     let is_unlisted = |path: &String| !listed.contains(path.as_str()) && !bare.contains(path);
     let old = closure::stored(db, root)?;
     // A database from before the record cannot get a complete one from a part of its files.
-    let is_complete = plan.is_everything || old.is_some() || !stored.iter().any(|path| is_unlisted(path) && files::exists(path));
+    let is_complete = plan.is_everything || old.is_some() || !stored.iter().any(|path| is_unlisted(path) && files::is_file(path));
     let mut imports = old.unwrap_or_default();
     let lost = if plan.is_everything { stored.clone() } else { closure::behind(&imports, &plan.affected) };
     let affected: FxHashSet<&str> = plan.affected.iter().map(String::as_str).collect();
@@ -312,7 +312,7 @@ fn importers(db: &Connection, path: &str) -> Result<Vec<String>> {
     for target in targets {
         found.extend(db::rows(db, sql, [&target], |row| db::required(row, 0))?);
     }
-    found.retain(|importer: &String| files::exists(importer));
+    found.retain(|importer: &String| files::is_file(importer));
     Ok(found)
 }
 
@@ -409,7 +409,7 @@ fn inspect(db: &Connection, paths: &[String]) -> Result<(Before, Option<&'static
 /// A surface is a [`link::interface`] without its content hash. A file that cannot be compared has no entry, so all its
 /// names count as changed.
 fn compare(db: &Connection, reader: &scan::Reader, changed: &[String], stored: &FxHashSet<String>) -> Result<(Changes, FxHashMap<String, String>)> {
-    let is_compared = |path: &&String| files::exists(path) && extract::has_script_extension(path);
+    let is_compared = |path: &&String| files::is_file(path) && extract::has_script_extension(path);
     let readable: Vec<String> = changed.iter().filter(is_compared).cloned().collect();
     let subset = scan::Subset { files: &readable, affected: &[], stored, is_everything: false };
     let read: FxHashMap<Arc<str>, scan::Surface> = reader.interfaces(&subset)?.into_iter().map(|surface| (surface.path.clone(), surface)).collect();
@@ -434,7 +434,7 @@ fn compare(db: &Connection, reader: &scan::Reader, changed: &[String], stored: &
             }
             _ => None,
         };
-        let exists = files::exists(path);
+        let exists = files::is_file(path);
         if exists && !was_stored {
             added.push(path);
         }
@@ -480,7 +480,7 @@ fn plan(
     if reason.is_none() {
         progress!("Update closure_discovery started — discovering bounded update closure");
         let found = incremental::discover(db, changed, limits.closure, root, changes)?;
-        let deleted: Vec<&String> = changed.iter().filter(|path| !files::exists(path)).collect();
+        let deleted: Vec<&String> = changed.iter().filter(|path| !files::is_file(path)).collect();
         if !found.within_budget {
             reason = Some(if found.unsafe_reason.is_some() { UNSAFE_RESOLUTION } else { CLOSURE_TOO_LARGE });
             let message = found.unsafe_reason.as_deref().unwrap_or("affected closure exceeded safety budget");
@@ -526,7 +526,7 @@ fn plan(
         affected.extend(indexed);
         affected = incremental::normalize(&affected);
     }
-    sources.retain(|path| files::exists(path));
+    sources.retain(|path| files::is_file(path));
     if reason.is_some() {
         let ceiling = limits.ceiling;
         if sources.len() > ceiling {

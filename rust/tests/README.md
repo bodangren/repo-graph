@@ -44,6 +44,7 @@ database case adds one `== table <name> ==` part for each table.
 - **Orphans:** one test fails when an expected file has no case.
 - **First output:** it comes from the source of version `005c00b`. `rust/` did not change between `005c00b` and the start
   of this track. `REPO_GRAPH_BIN=<path>` runs the same tests against another binary, for example the installed one.
+  Two tests in `update.rs` need a pause that only the debug binary has. They skip under `REPO_GRAPH_BIN`.
 
 ### Masks
 

@@ -98,11 +98,14 @@ enum Verdict {
     Differs(State),
 }
 
-/// Size and time of a file; `None` when it is gone. An error other than that leaves the file unknown.
+/// Size and time of a file; `None` when no file is there: the path is gone, is something else, or is a link that leads
+/// to no file. Any other error leaves the file unknown.
 fn stat(path: &str) -> std::result::Result<Option<(i64, i64)>, String> {
     match std::fs::metadata(path) {
-        Ok(metadata) => Ok(Some(files::size_and_time(&metadata))),
+        Ok(metadata) => Ok(metadata.is_file().then(|| files::size_and_time(&metadata))),
         Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => Ok(None),
+        // A loop of links, for example.
+        Err(error) if error.kind() != ErrorKind::PermissionDenied && std::fs::symlink_metadata(path).is_ok_and(|link| link.is_symlink()) => Ok(None),
         Err(error) => Err(format!("cannot read {path}: {error}")),
     }
 }

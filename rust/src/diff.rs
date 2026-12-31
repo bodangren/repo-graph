@@ -337,7 +337,7 @@ fn classify(db: &Connection, root: &str, changes: Vec<Change>) -> Result<Result<
 /// Scan the selected files and set the counts of the pending ones.
 fn count_differences(root: &str, selected: Vec<String>, pending: &[(usize, Stored)], files: &mut [DiffFile]) -> Result<()> {
     let config = js::resolve_from(root, "tsconfig.json");
-    let (snapshot, _) = scan::scan_configured(files::exists(&config).then_some(config.as_str()), Some(selected))?;
+    let (snapshot, _) = scan::scan_configured(files::is_file(&config).then_some(config.as_str()), Some(selected))?;
     let mut rows: FxHashMap<&str, (Vec<&Node>, Vec<&Edge>)> =
         pending.iter().map(|(index, _)| (files[*index].absolute.as_str(), Default::default())).collect();
     let mut owners: FxHashMap<&str, &str> = FxHashMap::default();

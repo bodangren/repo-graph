@@ -3,6 +3,7 @@
 #[macro_use]
 mod common;
 
+use std::io::Write as _;
 use common::{Case, Run};
 
 const UPDATE: [&str; 3] = ["update", "graph.db", "--json"];
@@ -435,9 +436,9 @@ fn a_database_of_another_version_is_scanned_with_the_same_options() {
 
 /// Run a command and, after it has parsed every source file, change some files before it writes their records.
 ///
-/// The command reads `.env` between the two steps, so a named pipe there holds it until the changes are made.
+/// A debug build waits between the two steps for the writer of the pipe that `REPO_GRAPH_TEST_HOLD` names.
 fn run_with_late_edits(case: &Case, args: &[&str], edits: &[&str]) {
-    let pipe = case.path(".env");
+    let pipe = case.path("hold");
     assert!(std::process::Command::new("mkfifo").arg(&pipe).status().expect("run mkfifo").success());
     let paths: Vec<_> = edits.iter().map(|path| case.path(path)).collect();
     let writer = std::thread::spawn({
@@ -452,11 +453,13 @@ fn run_with_late_edits(case: &Case, args: &[&str], edits: &[&str]) {
             drop(held);
         }
     });
-    let done = case.execute(args, Run::default());
+    let name = case.path("hold");
+    let hold = [("REPO_GRAPH_TEST_HOLD", name.to_str().expect("the path is UTF-8"))];
+    let done = case.execute(args, Run { env: &hold, ..Run::default() });
     assert_eq!(done.code, 0, "{}{}", done.stdout, done.stderr);
-    assert!(writer.is_finished(), "the command did not read .env");
+    assert!(writer.is_finished(), "the command did not wait; this test needs a debug build");
     writer.join().expect("the edits are made");
-    case.remove(".env");
+    case.remove("hold");
 }
 
 /// The size and time of a file on disk, as a record holds them.
@@ -478,8 +481,21 @@ fn stale(case: &Case) -> serde_json::Value {
     serde_json::from_str::<serde_json::Value>(&done.stdout).expect("json")["freshness"]["stale"].clone()
 }
 
+/// Whether the binary under test can wait for [`run_with_late_edits`]. Only the debug binary of this test run can.
+fn can_hold(test: &str) -> bool {
+    let can = cfg!(debug_assertions) && std::env::var_os("REPO_GRAPH_BIN").is_none();
+    if !can {
+        // A direct write, which the test harness does not hide.
+        let _ = writeln!(std::io::stderr(), "skipped {test}: it needs the debug binary of this run, not REPO_GRAPH_BIN or a release build");
+    }
+    can
+}
+
 #[test]
 fn an_edit_during_a_scan_stays_visible() {
+    if !can_hold("an_edit_during_a_scan_stays_visible") {
+        return;
+    }
     let case = Case::new("update", "an_edit_during_a_scan_stays_visible", "");
     case.write("tsconfig.json", "{ \"include\": [\"src\"] }\n");
     case.write("src/a.ts", "export const a = 1;\n");
@@ -491,6 +507,9 @@ fn an_edit_during_a_scan_stays_visible() {
 
 #[test]
 fn an_edit_during_an_update_stays_visible() {
+    if !can_hold("an_edit_during_an_update_stays_visible") {
+        return;
+    }
     let case = Case::new("update", "an_edit_during_an_update_stays_visible", "");
     case.write("tsconfig.json", "{ \"include\": [\"src\"] }\n");
     case.write("src/changed.ts", "export const a = 1;\n");

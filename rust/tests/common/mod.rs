@@ -276,6 +276,28 @@ impl Case {
         }
     }
 
+    /// [`Case::execute`] with a time limit. `None` when the command did not end within it; the command is killed then.
+    pub fn execute_within(&self, args: &[&str], limit: std::time::Duration) -> Option<Done> {
+        let mut command = Command::new(binary());
+        self.environment(&mut command);
+        command.args(args).current_dir(&self.root).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let child = command.spawn().expect("the binary starts");
+        let id = child.id().to_string();
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || sender.send(child.wait_with_output()));
+        let Ok(output) = receiver.recv_timeout(limit) else {
+            assert!(Command::new("kill").args(["-9", &id]).status().expect("run kill").success());
+            let _ = receiver.recv();
+            return None;
+        };
+        let output = output.expect("the binary ends");
+        Some(Done {
+            code: output.status.code().expect("the binary ends with an exit code"),
+            stdout: String::from_utf8(output.stdout).expect("stdout is UTF-8"),
+            stderr: String::from_utf8(output.stderr).expect("stderr is UTF-8"),
+        })
+    }
+
     /// Run a command and read its highest resident memory, in kB, while it runs. Linux only. Its output must be small,
     /// because it is read after the command ends.
     pub fn peak_memory(&self, args: &[&str]) -> (Done, u64) {

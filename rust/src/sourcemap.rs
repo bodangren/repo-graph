@@ -88,7 +88,7 @@ pub fn source_of(host: &Host, root: &str, file: &str, is_entry: bool) -> Option<
     match &found[..] {
         [source] => Some(source.clone()),
         [] if is_entry => {
-            let manifest: Value = serde_json::from_slice(&std::fs::read(js::join(package, "package.json")).ok()?).ok()?;
+            let manifest: Value = serde_json::from_slice(&crate::files::read(js::join(package, "package.json")).ok()?).ok()?;
             ["source", "module"].iter().filter_map(|field| manifest.get(field)?.as_str()).map(|path| js::resolve_from(package, path)).find(|path| {
                 is_source(path) && TYPESCRIPT.iter().any(|extension| path.ends_with(extension)) && !path.ends_with(".d.ts")
             })

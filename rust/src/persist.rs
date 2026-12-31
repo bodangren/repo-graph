@@ -278,7 +278,7 @@ pub fn insert_edge(insert: &mut rusqlite::Statement, edge: &Edge) -> Result<()> 
 pub fn record_file(db: &Connection, path: &str, scanned: Option<&ScannedFile>) -> Result<bool> {
     let Some((size, modified_at)) = scanned.map_or_else(|| files::stat(path), |file| file.stat) else { return Ok(false) };
     let hash = scanned.map_or_else(
-        || std::fs::read(path).map_or_else(|_| files::UNREADABLE.to_string(), |bytes| files::hash_bytes(&bytes)),
+        || files::read(path).map_or_else(|_| files::UNREADABLE.to_string(), |bytes| files::hash_bytes(&bytes)),
         |file| file.content_hash.clone(),
     );
     db.prepare_cached("INSERT OR REPLACE INTO files (path, content_hash, size, modified_at, indexed_at) VALUES (?, ?, ?, ?, ?)")?

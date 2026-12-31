@@ -489,13 +489,11 @@ fn walk_callers(db: &Connection, root: &str, depth: f64) -> Result<FxHashMap<Str
 
 /// Text of a file in the working tree, or `None` when it does not exist.
 fn read_working(path: &str) -> Result<Option<String>> {
-    if !files::exists(path) {
+    if !files::is_file(path) {
         return Ok(None);
     }
-    match std::fs::read(path) {
+    match files::read(path) {
         Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
-        // Bun opens a directory and fails on the read, without a path in the message.
-        Err(error) if error.kind() == std::io::ErrorKind::IsADirectory => fail("EISDIR: illegal operation on a directory, read"),
         Err(error) => fail(js::io_error(&error, "open", path)),
     }
 }

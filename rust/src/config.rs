@@ -45,7 +45,7 @@ pub fn file_path(project_dir: &str, config_path: Option<&str>) -> String {
 
 /// The hash of the content of the configuration file; `None` when the file is absent.
 pub fn content_hash(project_dir: &str, config_path: Option<&str>) -> Option<String> {
-    std::fs::read(file_path(project_dir, config_path)).ok().map(|bytes| files::hash_bytes(&bytes))
+    files::read(file_path(project_dir, config_path)).ok().map(|bytes| files::hash_bytes(&bytes))
 }
 
 /// Load the configuration; `None` when the file is absent.
@@ -58,7 +58,7 @@ pub fn load(project_dir: &str, config_path: Option<&str>) -> Result<Option<Confi
     if files::is_env_file(&path) {
         return fail(format!("Config file {path} cannot be a .env file"));
     }
-    let Ok(bytes) = std::fs::read(&path) else { return Ok(None) };
+    let Ok(bytes) = files::read(&path) else { return Ok(None) };
     let raw = String::from_utf8_lossy(&bytes);
     let parsed: Value = match js::parse_json(&raw) {
         Ok(parsed) => parsed,

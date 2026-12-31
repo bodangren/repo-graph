@@ -53,7 +53,9 @@ pub fn run(git_dir: Option<&str>, force: bool, json: bool) -> Result<Output> {
         }
         overwritten.push(*name);
         if !force && !is_generated(path) {
-            if let Err(error) = fs::copy(path, format!("{path}.bak")) {
+            let backup = format!("{path}.bak");
+            let copied = files::check(path.as_ref()).and_then(|()| files::check(backup.as_ref())).and_then(|()| fs::copy(path, &backup));
+            if let Err(error) = copied {
                 return fail(format!("No hook was installed: cannot save {path} as {path}.bak: {error}"));
             }
             warnings.push(format!("Overwriting existing hook at {path} (saved as {path}.bak)"));
@@ -142,14 +144,15 @@ fn resolved(path: &Path) -> PathBuf {
 
 /// True when a hook contains the marker; an unreadable hook counts as custom.
 fn is_generated(path: &str) -> bool {
-    fs::read(path).is_ok_and(|bytes| String::from_utf8_lossy(&bytes).contains(MARKER))
+    files::read(path).is_ok_and(|bytes| String::from_utf8_lossy(&bytes).contains(MARKER))
 }
 
 /// Replace a hook through a temporary file, or write it in place when that fails.
 fn write(path: &str, content: &str) -> Result<()> {
     let temporary = format!("{path}.tmp.{}", std::process::id());
     if fs::write(&temporary, content).and_then(|()| fs::rename(&temporary, path)).is_err() {
-        fs::write(path, content).map_err(|error| Error::Message(js::io_error(&error, "open", path)))?;
+        let written = files::check(path.as_ref()).and_then(|()| fs::write(path, content));
+        written.map_err(|error| Error::Message(js::io_error(&error, "open", path)))?;
         let _ = fs::remove_file(&temporary);
     }
     fs::set_permissions(path, fs::Permissions::from_mode(0o755))

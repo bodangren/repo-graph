@@ -124,7 +124,7 @@ impl Stamp {
     /// Take the size and time, and then read. An edit between them leaves the record behind the file.
     pub fn take(path: &str) -> Self {
         let stat = files::stat(path);
-        std::fs::read(path).map_or_else(|_| Self::default(), |bytes| Self::new(stat, &bytes))
+        files::read(path).map_or_else(|_| Self::default(), |bytes| Self::new(stat, &bytes))
     }
 }
 
@@ -262,7 +262,7 @@ impl Update {
     pub fn add(&mut self, paths: &[String]) {
         for path in paths.iter().map(|path| js::resolve(path)).filter(|path| is_resolution_config(js::basename(path))) {
             if !self.named.iter().any(|(known, _)| *known == path) {
-                let stamp = files::exists(&path).then(|| Stamp::take(&path));
+                let stamp = files::is_file(&path).then(|| Stamp::take(&path));
                 self.named.push((path, stamp));
             }
         }

@@ -57,7 +57,7 @@ pub fn load(path: &str, is_required: bool) -> Result<Vec<Rule>, String> {
     if !files::exists(path) {
         return if is_required { Err(format!("Guard file not found: {path}.")) } else { Ok(Vec::new()) };
     }
-    let parsed: Option<Value> = std::fs::read(path).ok().and_then(|bytes| js::parse_json(&String::from_utf8_lossy(&bytes)).ok());
+    let parsed: Option<Value> = files::read(path).ok().and_then(|bytes| js::parse_json(&String::from_utf8_lossy(&bytes)).ok());
     let Some(parsed) = parsed else { return Err(format!("Guard file is not valid JSON: {path}.")) };
     let Some(list) = parsed.get("rules").and_then(Value::as_array) else {
         return Err(format!("Guard file needs a rules array: {path}."));

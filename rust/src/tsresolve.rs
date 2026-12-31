@@ -82,7 +82,7 @@ impl Host {
     /// Read a configuration that another one extends, and keep its stamp.
     pub fn read_extended(&self, file: &str) -> std::io::Result<Vec<u8>> {
         let stat = crate::files::stat(file);
-        let bytes = std::fs::read(file);
+        let bytes = crate::files::read(file);
         let stamp = bytes.as_ref().map_or_else(|_| watch::Stamp::default(), |bytes| watch::Stamp::new(stat, bytes));
         self.extended.lock().unwrap().push((file.to_string(), stamp));
         bytes
@@ -185,7 +185,7 @@ impl Host {
         if let Some(package) = shard.read().unwrap().get(directory) {
             return package.clone();
         }
-        let package = std::fs::read(path::combine(directory, "package.json")).ok().map(|bytes| Arc::new(read_package(&bytes)));
+        let package = crate::files::read(path::combine(directory, "package.json")).ok().map(|bytes| Arc::new(read_package(&bytes)));
         shard.write().unwrap().insert(directory.to_string(), package.clone());
         package
     }

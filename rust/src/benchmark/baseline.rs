@@ -5,7 +5,6 @@ use crate::files;
 use crate::js;
 use crate::model::{Result, fail};
 use serde_json::{Value, json};
-use std::fs;
 use std::io::ErrorKind;
 
 /// Largest allowed multiple of a baseline metric.
@@ -81,6 +80,9 @@ pub fn write(root: &str, metrics: &Value, now: i64) -> Result<()> {
     if files::is_env_file(&path) {
         return fail(format!("Invalid baseline file {path}: it is a .env file"));
     }
+    if let Err(error) = files::check(path.as_ref()) {
+        return fail(format!("Invalid baseline file {path}: {error}"));
+    }
     write_json(&path, &json!({ "host": report::hostname(), "date": report::iso_date(now), "metrics": metrics }))
 }
 
@@ -95,7 +97,7 @@ pub fn read(root: &str) -> Result<Option<Value>> {
     if files::is_env_file(&path) {
         return invalid("it is a .env file".into());
     }
-    let text = match fs::read(&path) {
+    let text = match files::read(&path) {
         Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
         // A directory opens and then fails to read; that message has no path.
         Err(error) if error.kind() == ErrorKind::IsADirectory => return invalid("EISDIR: illegal operation on a directory, read".into()),

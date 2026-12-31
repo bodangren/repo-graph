@@ -39,6 +39,28 @@ pub fn size_and_time(metadata: &std::fs::Metadata) -> (i64, i64) {
     (metadata.size() as i64, nanos.div_euclid(1_000_000) as i64)
 }
 
+/// The content of a file. Each read of a source, configuration, or included file goes through this function, and none of
+/// them waits: see [`check`].
+pub fn read(path: impl AsRef<Path>) -> std::io::Result<Vec<u8>> {
+    check(path.as_ref())?;
+    std::fs::read(path)
+}
+
+/// Refuse to open a pipe, a socket, or a device, to read it or to write it. The open of a pipe waits for the other end,
+/// and a device can give bytes without end. A missing path and a directory pass, because the open reports them at once.
+pub fn check(path: &Path) -> std::io::Result<()> {
+    if std::fs::metadata(path).is_ok_and(|metadata| !metadata.is_file() && !metadata.is_dir()) {
+        return Err(std::io::Error::other(format!("{} is not a regular file", path.display())));
+    }
+    Ok(())
+}
+
+/// True when the path, or what it links to, is a regular file. A path that is something else has no content to read,
+/// and a graph treats it as deleted.
+pub fn is_file(path: &str) -> bool {
+    std::fs::metadata(path).is_ok_and(|metadata| metadata.is_file())
+}
+
 /// True when the path exists, as `existsSync` reports it.
 pub fn exists(path: &str) -> bool {
     std::fs::metadata(path).is_ok()

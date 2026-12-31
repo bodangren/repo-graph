@@ -1,5 +1,6 @@
 //! SQLite access shared by the commands.
 
+use crate::files;
 use crate::js;
 use crate::model::{Error, Result, fail};
 use rusqlite::fallible_iterator::FallibleIterator;
@@ -27,6 +28,17 @@ fn open_with(path: &str, flags: OpenFlags) -> Result<Connection> {
     }
     // Bun never reads the name as a URI, which the bundled SQLite would do.
     let path = &if path.starts_with("file:") { format!("./{path}") } else { path.to_string() };
+    // SQLite waits without limit for a pipe at the database, or at a file beside it. It puts those files beside the
+    // target of a link.
+    if !matches!(path.as_str(), "" | ":memory:") {
+        // The target keeps the bytes of its name, which may not be UTF-8.
+        let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.into());
+        for suffix in ["", "-journal", "-wal", "-shm"] {
+            let mut file = target.clone().into_os_string();
+            file.push(suffix);
+            files::check(file.as_ref()).map_err(|error| Error::Message(error.to_string()))?;
+        }
+    }
     let connection = Connection::open_with_flags(path, flags | OpenFlags::SQLITE_OPEN_NO_MUTEX).map_err(|error| match error {
         // Bun reports the SQLite message without the path that rusqlite appends.
         rusqlite::Error::SqliteFailure(code, Some(message)) => {

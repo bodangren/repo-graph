@@ -87,7 +87,7 @@ fn base_name(name: &str) -> &str {
 
 fn missing_files(db: &Connection) -> Result<Vec<Stored>> {
     let mut files = db::rows(db, "SELECT id, type, name, file_path, NULL FROM nodes WHERE type = 'file'", [], stored)?;
-    files.retain(|file| !files::exists(&file.file_path));
+    files.retain(|file| !files::is_file(&file.file_path));
     Ok(files)
 }
 
@@ -182,14 +182,14 @@ fn compare_symbols(db: &Connection) -> Result<Symbols> {
     let mut symbols = Symbols::default();
     let mut allocator = Allocator::default();
     for (path, nodes) in files {
-        if !files::exists(&path) {
+        if !files::is_file(&path) {
             for node in nodes {
                 symbols.stale_node(node);
             }
             continue;
         }
         // The nodes of an unreadable file are neither current nor stale.
-        let Ok(bytes) = std::fs::read(&path) else { continue };
+        let Ok(bytes) = files::read(&path) else { continue };
         let content = String::from_utf8_lossy(&bytes);
         let live = Live::parse(&allocator, &path, &content);
         symbols.check(&path, nodes, live);

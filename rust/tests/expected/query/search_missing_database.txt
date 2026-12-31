@@ -4,6 +4,7 @@ repo-graph search missing.db a
 1
 == stdout ==
 == stderr ==
+Note: "search" is an old name. Use: repo-graph explore <db> <query> --depth 0
 Database not found: missing.db
 == created missing.db ==
 no
@@ -14,5 +15,6 @@ repo-graph search missing.db a --json
 == stdout ==
 {"error":"Database not found: missing.db"}
 == stderr ==
+Note: "search" is an old name. Use: repo-graph explore <db> <query> --depth 0
 == created missing.db ==
 no

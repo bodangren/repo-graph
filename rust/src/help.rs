@@ -4,7 +4,12 @@ use crate::cli;
 
 /// Help text for one command, or the overview when the command is unknown.
 pub fn text(subcommand: Option<&str>) -> String {
-    let lines: &[&str] = match subcommand.unwrap_or_default() {
+    let name = subcommand.unwrap_or_default();
+    if let Some((usage, replacement)) = cli::old_name(name, false) {
+        let downstream = if name == "deps" { " (with --downstream: --direction out)" } else { "" };
+        return format!("{usage}\n  Old name. Use: {replacement}{downstream}");
+    }
+    let lines: &[&str] = match name {
         "export-dot" => &[
             cli::EXPORT_DOT_USAGE,
             "  --output <file>, -o <file>  Write DOT to a file instead of stdout.",
@@ -87,6 +92,7 @@ pub fn text(subcommand: Option<&str>) -> String {
         "install-hooks" => &[
             "Usage: repo-graph install-hooks [--path <git-dir>] [--force] [--json]",
             "  Install pre-commit and post-checkout git hooks into <git-dir>/hooks/.",
+            "  The hooks are optional: queries refresh the graph. They also keep it current for verify and diff.",
             "  --path    Path to the .git directory. Default: the hooks directory that git uses, inside the repository.",
             "  --force   Overwrite non-repo-graph hooks without warning",
             "  --json    Emit a JSON InstallHooksResult to stdout",
@@ -94,18 +100,6 @@ pub fn text(subcommand: Option<&str>) -> String {
         "query" => &[
             "Usage: repo-graph query [--json] <db> <sql>",
             "  Execute a SQL query against the graph database.",
-        ],
-        "search" => &[
-            "Usage: repo-graph search <db> <keyword>",
-            "  Search for nodes by keyword.",
-        ],
-        "deps" => &[
-            "Usage: repo-graph deps <db> <node-name> [--downstream]",
-            "  Find nodes that depend on the target (--downstream for reverse).",
-        ],
-        "callers" => &[
-            "Usage: repo-graph callers <db> <name>",
-            "  Find what calls, imports, or references the target, and what uses, extends, or implements it as a type.",
         ],
         "path" => &[
             "Usage: repo-graph path <db> <from> <to>",
@@ -123,10 +117,6 @@ pub fn text(subcommand: Option<&str>) -> String {
             "Usage: repo-graph init <db>",
             "  Create a new graph database with schema and indexes.",
         ],
-        "inspect" => &[
-            "Usage: repo-graph inspect <db> <node-id-or-name> [--json]",
-            "  Show detailed information about a node and its relationships.",
-        ],
         "audit" => &[
             "Usage: repo-graph audit <db> [--json] [--docs] [--include-internal]",
             "  Cross-reference the graph against source files to detect stale nodes,",
@@ -135,8 +125,11 @@ pub fn text(subcommand: Option<&str>) -> String {
             "  --include-internal  Include non-exported/internal nodes in docs audit.",
         ],
         "explore" => &[
-            "Usage: repo-graph explore <db> <query> [--json] [--limit N] [--depth N] [--include-source]",
-            "  Single high-signal graph query for Measure agents.",
+            cli::EXPLORE_USAGE,
+            "  Find nodes and show their relationships.",
+            "  --type=T          Only nodes of type T, for example --type=route.",
+            "  --limit N         Most matches. Default and maximum: 20.",
+            "  --depth 0         Matches only, without relationships.",
             "  --include-source  Include bounded source snippets with stable line numbers.",
         ],
         "affected" => &[
@@ -145,8 +138,13 @@ pub fn text(subcommand: Option<&str>) -> String {
             "  tests, routes, components, data-access, and other affected files.",
         ],
         "impact" => &[
-            "Usage: repo-graph impact <db> <node-or-file> [--json] [--limit N] [--depth N] [--edge-type T] [--include-source] [--from-package=P] [--to-package=P]",
+            cli::IMPACT_USAGE,
             "  Show the bidirectional blast radius of a single node or file.",
+            "  --direction callers  What calls, imports, or references it, and what uses it as a type.",
+            "  --direction in       Every edge into it.",
+            "  --direction out      Every edge out of it, with imported external modules.",
+            "  --direction both     The node: lines, documentation, tags, direct edges, names without a target. Only --json.",
+            "  Defaults: --depth 3 and --limit 50. With callers, in, and out: --depth 1 and no limit.",
         ],
         "verify" => &[
             "Usage: repo-graph verify <db> <symbol> [--new-sig <signature> | --diff <git-ref>] [--changed <file>...] [--file <path>] [--guards <path>] [--depth N] [--json]",
@@ -171,24 +169,23 @@ pub fn text(subcommand: Option<&str>) -> String {
             "",
             "Usage: repo-graph <command> [options]",
             "",
-            "Commands:",
+            "Main commands:",
+            "  explore  <db> <query>                 Find nodes by name, path, summary, JSDoc, or tag",
+            "  impact   <db> <node-or-file>          Follow relationships: what uses it and what it uses",
+            "  impact   <db> <node> --direction D    List callers, in, out; or both: one node with all its edges",
+            "",
+            "Other commands:",
             "  init     <db>                         Create a new graph database",
             "  scan     <project-dir> <db>           Scan a TypeScript project",
             "  config                                 Show config file schema and examples",
             "  update   <db> [file...] [--json]      Incrementally update changed files",
-            "  install-hooks [--path <git-dir>]      Install pre-commit/post-checkout hooks",
+            "  install-hooks [--path <git-dir>]      Install optional git hooks",
             "  query    [--json] <db> <sql>          Run a SQL query",
-            "  search   <db> <keyword>               Search nodes by keyword",
-            "  deps     <db> <node> [--downstream]   Find dependents/dependencies",
-            "  callers  <db> <name>                  Find callers and type users",
             "  path     <db> <from> <to>             Trace dependency path",
             "  stats    <db>                         Print codebase dashboard",
             "  files    <db> [pattern]               List files with counts",
-            "  inspect  <db> <name> [--json]         Inspect a node and its relationships",
             "  audit    <db> [--json]                Audit graph integrity against source",
-            "  explore  <db> <query> [--json]        Agent graph query with relationships + snippets",
             "  affected <db> [file...] [--stdin]     Downstream impact from changed files",
-            "  impact   <db> <node-or-file> [--json] Bidirectional blast radius of a symbol",
             "  verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards",
             "  diff     <db> <git-ref>                Discover changed TypeScript files from git",
             "  benchmark [--output <file>]          Run benchmark suite and compare baseline",
@@ -196,10 +193,17 @@ pub fn text(subcommand: Option<&str>) -> String {
             "  export-html <db> [options]           Export a graph as interactive HTML",
             "  version                               Print the executable version",
             "  help     [command]                    Show help for a command",
+            "Old names, still accepted: search, deps, callers, inspect.",
             "",
             "Options:",
             "  --version, -v    Show version",
             "  --help, -h       Show this help",
+            "  --no-refresh     Answer from the stored graph, and write nothing",
+            "",
+            "Current answers:",
+            "  A command that answers from the graph first updates up to 50 changed, new, and deleted files.",
+            "  It warns when a full scan is needed. REPO_GRAPH_NO_REFRESH=1 has the effect of --no-refresh.",
+            "  verify and diff never write.",
             "",
             "Feedback:",
             "  Found a repo-graph or build-graph skill problem, or have a feature request?",

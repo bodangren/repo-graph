@@ -9,3 +9,4 @@ class | ProfileService     | <ROOT>/src/service.ts | Summaries of guest profiles
 field | profileSchema.name | <ROOT>/src/schema.ts  | NULL                        
 field | profileSchema.role | <ROOT>/src/schema.ts  | NULL                        
 == stderr ==
+Note: "search" is an old name. Use: repo-graph explore <db> <query> --depth 0

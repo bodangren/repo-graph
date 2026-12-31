@@ -11,4 +11,4 @@ repo-graph files missing.db --depth
 3
 == stdout ==
 == stderr ==
-Usage: --depth requires a number
+Usage: files does not take --depth; see repo-graph help files

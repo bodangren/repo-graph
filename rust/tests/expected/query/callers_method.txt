@@ -7,3 +7,4 @@ type     | name                | file_path        | edge_type
 ---------+---------------------+------------------+----------
 function | ProfileService.load | ./src/service.ts | calls    
 == stderr ==
+Note: "callers" is an old name. Use: repo-graph impact <db> <node> --direction callers

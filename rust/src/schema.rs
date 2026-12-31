@@ -8,10 +8,10 @@ use crate::model::Result;
 use rusqlite::Connection;
 
 /// Schema version recorded in new graphs and used for conflict detection.
-pub const SCHEMA_VERSION: &str = "4.0.0";
+pub const SCHEMA_VERSION: &str = "5.0.0";
 
 /// `user_version` of a database with the tables of this version.
-const USER_VERSION: i64 = 5;
+const USER_VERSION: i64 = 6;
 
 /// Base tables.
 const TABLES: &str = "
@@ -55,6 +55,17 @@ const FILES: &str = "
     size INTEGER NOT NULL,
     modified_at INTEGER NOT NULL,
     indexed_at INTEGER NOT NULL
+  );
+";
+
+/// The configurations of a graph, and the files that its scan found and did not read.
+const WATCHED: &str = "
+  CREATE TABLE IF NOT EXISTS watched (
+    path TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    content_hash TEXT,
+    size INTEGER,
+    modified_at INTEGER
   );
 ";
 
@@ -109,10 +120,11 @@ pub fn is_other_version(db: &Connection) -> Result<bool> {
     Ok(has_graph && db::count(db, "PRAGMA user_version", [])? != USER_VERSION)
 }
 
-/// Create the base tables and the `files` table.
+/// Create the base tables, the `files` table, and the `watched` table.
 pub fn create_tables(db: &Connection) -> Result<()> {
     db::run_script(db, TABLES)?;
     db::run_script(db, FILES)?;
+    db::run_script(db, WATCHED)?;
     db.execute_batch(&format!("PRAGMA user_version = {USER_VERSION}"))?;
     Ok(())
 }

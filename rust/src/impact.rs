@@ -1,14 +1,16 @@
 //! Bidirectional blast radius (`impact.ts`).
 
 use crate::affected::{is_component_file, is_route_file};
-use crate::cli::Flags;
+use crate::cli::{Direction, Flags};
 use crate::explore::{Freshness, Snippet, push_snippets};
 use crate::model::{IMPACT_TRAVERSAL_EDGE_TYPES, Output, Result, TYPE_EDGE_TYPES, exit};
+use crate::refresh::Report;
 use crate::resolve::{NodeRef, Resolved, relative, resolve_node};
-use crate::{db, js, memory, meta, reach};
+use crate::{commands, db, js, memory, meta, reach};
 use rusqlite::{Connection, Row, ToSql};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::{Value, json};
+use std::path::Path;
 
 const DEFAULT_DEPTH: f64 = 3.0;
 
@@ -30,10 +32,10 @@ const MAX_QUERIED_NODES: usize = 1000;
 const TEST_MARKERS: [&str; 5] = [".test.ts", ".spec.ts", "__tests__/", "e2e/", "playwright/"];
 
 /// Run the `impact` command.
-pub fn run(db: &Connection, target: &str, edge_type: Option<&str>, include_source: bool, flags: &Flags) -> Result<Output> {
+pub fn run(db: &Connection, checked: &Report, target: &str, edge_type: Option<&str>, include_source: bool, flags: &Flags) -> Result<Output> {
     let root = meta::project_root(db)?.filter(|root| !root.is_empty());
     let root = root.as_deref();
-    let node = match resolve_root(db, target, root)? {
+    let node = match resolve_root(db, target, root, true)? {
         Resolved::Single(node) => node,
         Resolved::Ambiguous(matches) => {
             eprintln!("Ambiguous name — multiple nodes match:");
@@ -63,7 +65,7 @@ pub fn run(db: &Connection, target: &str, edge_type: Option<&str>, include_sourc
             .then_with(|| js::locale_compare(&a.target, &b.target))
     });
     let tests: Vec<String> = affected_tests(db, &node.id, symbols)?.iter().map(|path| relative(path, root)).collect();
-    let freshness = Freshness::read(db, root, checked_at(db)?);
+    let freshness = Freshness::new(checked, root, checked_at(db)?);
     let snippets = if include_source { snippets(db, &node.id, &relationships, root)? } else { Vec::new() };
 
     let title = if node.kind == "file" { relative(&node.file_path, root) } else { format!("{}:{}", node.kind, node.name) };
@@ -136,12 +138,25 @@ pub fn run(db: &Connection, target: &str, edge_type: Option<&str>, include_sourc
     Ok(Output::success(lines.join("\n")))
 }
 
+/// Run `impact --direction`: the query of an old name, on the node that `impact` finds.
+pub fn follow(db: &Connection, checked: &Report, target: &str, direction: Direction, flags: &Flags) -> Result<Output> {
+    let root = meta::project_root(db)?.filter(|root| !root.is_empty());
+    let found = resolve_root(db, target, root.as_deref(), false)?;
+    match direction {
+        Direction::Callers => commands::callers(db, found, flags),
+        Direction::In => commands::deps(db, found, false, flags),
+        Direction::Out => commands::deps(db, found, true, flags),
+        Direction::Both => commands::inspect(db, checked, found, flags.json),
+    }
+}
+
 fn node_ref(row: &Row) -> rusqlite::Result<NodeRef> {
     Ok(NodeRef { id: db::required(row, 0)?, kind: db::required(row, 1)?, name: db::required(row, 2)?, file_path: db::required(row, 3)? })
 }
 
-/// Resolve the target as a file, then as `type:name`, then as any node name.
-fn resolve_root(db: &Connection, target: &str, root: Option<&str>) -> Result<Resolved> {
+/// Resolve the target as a file path or a file name, then as `type:name`, then as any node name. With `keeps_unknown`,
+/// a file on disk that the graph does not know is a node without relationships.
+fn resolve_root(db: &Connection, target: &str, root: Option<&str>, keeps_unknown: bool) -> Result<Resolved> {
     let absolute = |target: &str| match root {
         Some(root) if !target.starts_with('/') => {
             let joined = js::resolve_from(root, target);
@@ -162,7 +177,19 @@ fn resolve_root(db: &Connection, target: &str, root: Option<&str>) -> Result<Res
             }
         }
     }
-    if let Some(name) = file_name(&path) {
+    // A file name without a folder names the files of that name in every folder.
+    let bare = target.strip_prefix("file:").unwrap_or(target);
+    if !bare.contains('/') && is_file_name(bare) {
+        let sql = "SELECT id, type, name, file_path FROM nodes WHERE name = ? COLLATE NOCASE AND type = 'file'";
+        let mut matches = db::rows(db, sql, [bare], node_ref)?;
+        match matches.len() {
+            0 => {}
+            1 => return Ok(Resolved::Single(matches.remove(0))),
+            _ => return Ok(Resolved::Ambiguous(matches)),
+        }
+    }
+    let is_on_disk = || std::iter::once(path.clone()).chain(target.strip_prefix("file:").map(absolute)).any(|path| Path::new(&path).is_file());
+    if keeps_unknown && let Some(name) = file_name(&path) && is_on_disk() {
         // A file that the graph does not know still gives a result, without relationships.
         return Ok(Resolved::Single(NodeRef { id: format!("file:{path}"), kind: "file".into(), name: name.into(), file_path: path.clone() }));
     }
@@ -180,8 +207,11 @@ fn resolve_root(db: &Connection, target: &str, root: Option<&str>) -> Result<Res
 /// Last segment of a path that names a source, JSON, or SQL file in a directory.
 fn file_name(path: &str) -> Option<&str> {
     let (_, name) = path.rsplit_once('/')?;
-    let (stem, extension) = name.rsplit_once('.')?;
-    (!stem.is_empty() && matches!(extension, "ts" | "tsx" | "js" | "jsx" | "json" | "sql")).then_some(name)
+    is_file_name(name).then_some(name)
+}
+
+fn is_file_name(name: &str) -> bool {
+    name.rsplit_once('.').is_some_and(|(stem, extension)| !stem.is_empty() && matches!(extension, "ts" | "tsx" | "js" | "jsx" | "json" | "sql"))
 }
 
 fn is_exported(db: &Connection, id: &str) -> Result<bool> {

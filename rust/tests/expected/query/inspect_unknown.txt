@@ -5,6 +5,7 @@ repo-graph inspect graph.db zebra
 == stdout ==
 (no matches)
 == stderr ==
+Note: "inspect" is an old name. Use: repo-graph impact <db> <node> --direction both
 == command ==
 repo-graph inspect graph.db zebra --json
 == exit ==
@@ -12,3 +13,4 @@ repo-graph inspect graph.db zebra --json
 == stdout ==
 {"node":null}
 == stderr ==
+Note: "inspect" is an old name. Use: repo-graph impact <db> <node> --direction both

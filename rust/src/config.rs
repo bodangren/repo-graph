@@ -16,6 +16,7 @@ const NODE_TYPES: [&str; 12] =
     ["file", "function", "class", "interface", "type_alias", "variable", "import", "export", "schema", "field", "route", "param"];
 
 /// Definition of one custom edge type.
+#[derive(Clone)]
 pub struct CustomEdge {
     pub kind: String,
     pub source_type: String,
@@ -125,7 +126,7 @@ impl From<&Node> for Candidate {
     }
 }
 
-/// The custom edges of a full scan, which are generated while they are stored so that no list of them exists.
+/// The custom edges of a graph, which are generated while they are stored or compared so that no list of them exists.
 #[derive(Default)]
 pub struct Generator {
     definitions: Vec<CustomEdge>,
@@ -142,25 +143,23 @@ impl Generator {
         let is_used = |node: &&Node| definitions.iter().any(|definition| node.kind == *definition.source_type || node.kind == *definition.target_type);
         let candidates = nodes.iter().filter(is_used).map(Candidate::from).collect();
         let imports = edges.iter().filter(|edge| edge.kind == "imports").map(|edge| (edge.source.clone(), edge.target.clone())).collect();
+        Self::of_candidates(definitions, candidates, imports)
+    }
+
+    /// `imports` holds the `(source, target)` ids of import edges in row order.
+    pub fn of_candidates(definitions: Vec<CustomEdge>, candidates: Vec<Candidate>, imports: Vec<(Arc<str>, Arc<str>)>) -> Self {
         Self { definitions, candidates, imports }
+    }
+
+    /// The ids of the nodes that an edge can have.
+    pub fn ids(&self) -> impl Iterator<Item = &str> {
+        self.candidates.iter().map(|node| &*node.id)
     }
 
     /// Give each edge to `sink`, in the order of the definitions.
     pub fn each<'a>(&'a self, sink: &mut Sink<'_, 'a>) -> Result<()> {
         each_edge(&self.candidates, &self.definitions, &self.imports, sink)
     }
-}
-
-/// Build the custom edges that the definitions generate for the given nodes.
-///
-/// `imports` holds the `(source, target)` ids of import edges in row order.
-pub fn apply(nodes: &[Candidate], definitions: &[CustomEdge], imports: &[(Arc<str>, Arc<str>)]) -> Result<Vec<Edge>> {
-    let mut edges = Vec::new();
-    each_edge(nodes, definitions, imports, &mut |source, target, kind| {
-        edges.push(Edge { source: source.clone(), target: target.clone(), kind: Cow::Owned(kind.to_string()), metadata: None });
-        Ok(())
-    })?;
-    Ok(edges)
 }
 
 fn each_edge<'a>(nodes: &'a [Candidate], definitions: &'a [CustomEdge], imports: &[(Arc<str>, Arc<str>)], sink: &mut Sink<'_, 'a>) -> Result<()> {

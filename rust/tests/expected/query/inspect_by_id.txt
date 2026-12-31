@@ -16,3 +16,4 @@ Incoming edges (3):
   imports ← file:utils.test.ts
 
 == stderr ==
+Note: "inspect" is an old name. Use: repo-graph impact <db> <node> --direction both

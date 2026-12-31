@@ -4,6 +4,7 @@ repo-graph inspect graph.db render
 2
 == stdout ==
 == stderr ==
+Note: "inspect" is an old name. Use: repo-graph impact <db> <node> --direction both
 Ambiguous name — multiple nodes match:
 type     | name   | file_path           
 ---------+--------+---------------------

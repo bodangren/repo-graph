@@ -19,6 +19,7 @@ use crate::model::{Edge, Error, Node, Result, Snapshot, Texts, Unresolved, fail}
 use crate::persist::{self, ScannedFile};
 use crate::tsconfig::{self, CompilerOptions};
 use crate::tsresolve::{Host, Resolver};
+use crate::watch;
 use oxc_allocator::Allocator;
 use rusqlite::Connection;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -222,11 +223,14 @@ fn extract_job(
     package_of: &(dyn Fn(&str) -> Arc<str> + Sync),
     finished: &AtomicUsize,
 ) -> Result<FileGraph> {
+    // Before the read, so that an edit after it leaves the record behind the file.
+    let stat = files::stat(&job.path);
     let bytes = std::fs::read(&*job.path).map_err(|error| Error::Message(js::io_error(&error, "open", &job.path)))?;
-    let graph = extract::extract_file(allocator, job.path.clone(), package_of(&job.path), &bytes, options)?;
+    let mut graph = extract::extract_file(allocator, job.path.clone(), package_of(&job.path), &bytes, options)?;
     if finished.fetch_add(1, Ordering::Relaxed) % BATCH_FILES == BATCH_FILES - 1 {
         memory::check("scan-batch")?;
     }
+    graph.stat = stat;
     Ok(graph)
 }
 
@@ -276,6 +280,7 @@ fn assemble(
     let mut interfaces = Vec::with_capacity(graphs.len());
     let mut uses = Vec::new();
     let mut closures = Vec::new();
+    let mut records = Vec::with_capacity(graphs.len());
     // Plain project files win over a scanned file of the same path.
     let env_files: FxHashSet<Arc<str>> = env_nodes.iter().filter(|node| node.kind == "file").map(|node| node.id.clone()).collect();
     let mut contract_ids: FxHashSet<Arc<str>> = FxHashSet::default();
@@ -288,6 +293,7 @@ fn assemble(
     for (file, graph) in graphs.iter_mut().enumerate() {
         release_between(file);
         interfaces.push((graph.path.clone(), link::interface(graph, root)));
+        records.push(ScannedFile::of(graph));
         if !graph.closure.is_empty() {
             closures.push((graph.path.clone(), std::mem::take(&mut graph.closure)));
         }
@@ -334,7 +340,7 @@ fn assemble(
         left.file_path.is_empty().cmp(&right.file_path.is_empty()).then_with(|| js::locale_compare(&left.id, &right.id)).then_with(|| left.id.cmp(&right.id))
     });
     observe("deduplication", elapsed_ms(started));
-    Ok(Snapshot { nodes, edges, unresolved: Vec::new(), contract_unresolved: unresolved, interfaces, uses, closures, configured: config::Generator::default() })
+    Ok(Snapshot { nodes, edges, unresolved: Vec::new(), contract_unresolved: unresolved, interfaces, uses, closures, records, configured: config::Generator::default() })
 }
 
 fn edge_key(edge: &Edge) -> (&str, &str, &str, &str) {
@@ -589,10 +595,9 @@ struct Scanned {
 
 fn finish(graphs: Vec<FileGraph>, root: &str, order: EdgeOrder, rows: &mut Sink) -> Result<Scanned> {
     let mut graphs = graphs;
-    let files =
-        graphs.iter_mut().map(|graph| ScannedFile { path: graph.path.clone(), content_hash: graph.content_hash.clone() }).collect();
     let has_files = !graphs.is_empty();
-    let snapshot = assemble(&mut graphs, root, order, has_files, rows, &mut |stage, elapsed| stage_line(stage, None, elapsed))?;
+    let mut snapshot = assemble(&mut graphs, root, order, has_files, rows, &mut |stage, elapsed| stage_line(stage, None, elapsed))?;
+    let files = std::mem::take(&mut snapshot.records);
     Ok(Scanned { snapshot, files })
 }
 
@@ -699,10 +704,10 @@ pub fn scan_configured(config_path: Option<&str>, files: Option<Vec<String>>) ->
     let files = files.unwrap_or_else(|| listed.iter().map(|file| js::resolve(file)).filter(|file| host.is_file(file)).collect());
     let root = config_path.map_or_else(|| common_directory(&files), js::dirname).to_string();
     let mut graphs = extract_project(&host, &root, files, &options, &|_| "root".into())?;
-    let scanned =
-        graphs.iter_mut().map(|graph| ScannedFile { path: graph.path.clone(), content_hash: graph.content_hash.clone() }).collect();
     let has_files = !graphs.is_empty();
-    Ok((assemble_kept(&mut graphs, &root, EdgeOrder::Locale, has_files)?, scanned))
+    let mut snapshot = assemble_kept(&mut graphs, &root, EdgeOrder::Locale, has_files)?;
+    let scanned = std::mem::take(&mut snapshot.records);
+    Ok((snapshot, scanned))
 }
 
 /// Deepest directory that holds every file.
@@ -948,6 +953,8 @@ pub fn run(project_dir: &str, db_path: &str, config_path: Option<&str>, include_
     let started = Instant::now();
     let root = js::resolve(project_dir);
     let host = Host::new();
+    // Before the projects, so that a file that appears during the scan is new later.
+    let watched = watch::Scanned::take(&root, include_patterns, config_path);
     stage_line("project_discovery", None, elapsed_ms(started));
     let planning = Instant::now();
     let mut spill = persist::Spill::create(db_path)?;
@@ -964,6 +971,7 @@ pub fn run(project_dir: &str, db_path: &str, config_path: Option<&str>, include_
         }
         Layout::Single { files, configs } => scan_project(&host, &root, files, &configs, rows)?,
     };
+    let extended = host.take_extended();
     drop(host);
     // Taken before the file is read, so a change during the scan is found by the next update.
     let config_hash = config::content_hash(&root, config_path);
@@ -985,7 +993,7 @@ pub fn run(project_dir: &str, db_path: &str, config_path: Option<&str>, include_
         (persist::CONFIG_HASH_KEY, config_hash),
     ];
     let records: Vec<(&str, String)> = records.into_iter().filter_map(|(key, value)| Some((key, value?))).collect();
-    let added = persist::write_atomically(db_path, snapshot, Some(spill), files, &extra, &root, &records)?;
+    let added = persist::write_atomically(db_path, snapshot, Some(spill), files, &extra, &root, &records, (watched, extended))?;
     stage_line("persistence", None, elapsed_ms(persistence));
     eprintln!("Scanned {node_count} nodes, {} edges in {}ms", edge_count + added, elapsed_ms(started));
     if unknown > 0 {
@@ -1031,6 +1039,8 @@ pub fn add_included(snapshot: &mut Snapshot, matches: Vec<String>, patterns: &[S
         });
         extra.push(path);
     }
-    eprintln!("Included {} file(s) from --include patterns", extra.len());
+    if !crate::update::is_refresh() {
+        eprintln!("Included {} file(s) from --include patterns", extra.len());
+    }
     extra
 }

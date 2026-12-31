@@ -40,7 +40,12 @@ fn run(args: &ExportArgs, render: impl FnOnce(&Graph) -> String) -> Result<Outpu
     {
         return refuse(format!("Refused --output {path}: {reason}."));
     }
-    let (graph, notes) = match select::select(&db::open_readonly(&args.db)?, args)? {
+    let database = db::open_readonly(&args.db)?;
+    // One state of the graph, also when another process writes it now.
+    database.execute_batch("BEGIN")?;
+    let selection = select::select(&database, args)?;
+    drop(database);
+    let (graph, notes) = match selection {
         Selection::Graph { graph, notes } => (graph, notes),
         Selection::None => {
             eprintln!("(no matches): {}", args.from.as_deref().unwrap_or_default());

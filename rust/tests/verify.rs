@@ -95,7 +95,7 @@ fn verify_unknown_baseline() {
 #[test]
 fn verify_old_schema() {
     let mut case = Case::scanned("verify", "verify_old_schema", "small");
-    case.sql("graph.db", "UPDATE meta SET value = replace(value, '\"4.0.0\"', '\"1.0.0\"') WHERE key = 'graph'");
+    case.sql("graph.db", "UPDATE meta SET value = replace(value, '\"5.0.0\"', '\"1.0.0\"') WHERE key = 'graph'");
     case.run(&["verify", "graph.db", "buildProfile"]);
     case.check();
 }

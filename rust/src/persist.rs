@@ -2,6 +2,7 @@
 
 use crate::contracts;
 use crate::db;
+use crate::extract::FileGraph;
 use crate::files;
 use crate::js;
 use crate::memory;
@@ -9,16 +10,24 @@ use crate::meta;
 use crate::model::{Edge, IMPACT_TRAVERSAL_EDGE_TYPES, Node, Result, Snapshot, Unresolved};
 use crate::reach;
 use crate::schema;
+use crate::watch;
 use rusqlite::{Connection, params};
 use std::borrow::Cow;
 use std::fs::File;
 use std::io::{BufRead as _, BufReader, BufWriter, Seek as _, Write as _};
 use std::sync::Arc;
 
-/// A scanned file and the hash of the bytes that were scanned.
+/// A scanned file: the hash of the bytes that were scanned, and the size and time from before they were read.
 pub struct ScannedFile {
     pub path: Arc<str>,
     pub content_hash: String,
+    pub stat: Option<(i64, i64)>,
+}
+
+impl ScannedFile {
+    pub fn of(graph: &FileGraph) -> Self {
+        Self { path: graph.path.clone(), content_hash: graph.content_hash.clone(), stat: graph.stat }
+    }
 }
 
 /// The unresolved rows of a full scan, in a file until the database takes them. The file has no name.
@@ -67,7 +76,11 @@ impl Spill {
     }
 }
 
+/// What a scan watches: the rows of its walk, and the configurations that others extend.
+pub type Watched = (watch::Scanned, Vec<(String, watch::Stamp)>);
+
 /// Replace the graph at `db_path` with a snapshot, through a temporary file.
+#[allow(clippy::too_many_arguments)]
 pub fn write_atomically(
     db_path: &str,
     snapshot: Snapshot,
@@ -76,10 +89,11 @@ pub fn write_atomically(
     extra: &[String],
     root: &str,
     records: &[(&str, String)],
+    watched: Watched,
 ) -> Result<usize> {
     let target = js::resolve(db_path);
     let temporary = format!("{target}.tmp.{}.{}", std::process::id(), js::now_ms());
-    let result = write_new(&temporary, snapshot, spill, scanned, extra, root, records)
+    let result = write_new(&temporary, snapshot, spill, scanned, extra, root, records, watched)
         .and_then(|added| Ok(std::fs::rename(&temporary, &target).map(|()| added)?));
     if result.is_err() {
         let _ = std::fs::remove_file(&temporary);
@@ -87,6 +101,7 @@ pub fn write_atomically(
     result
 }
 
+#[allow(clippy::too_many_arguments)]
 fn write_new(
     path: &str,
     snapshot: Snapshot,
@@ -95,6 +110,7 @@ fn write_new(
     extra: &[String],
     root: &str,
     records: &[(&str, String)],
+    (walked, extended): Watched,
 ) -> Result<usize> {
     memory::release_freed();
     let db = db::open(path)?;
@@ -102,6 +118,7 @@ fn write_new(
     db.execute_batch("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; PRAGMA locking_mode = EXCLUSIVE; PRAGMA cache_size = -2048;")?;
     db.execute_batch("BEGIN")?;
     let added = write_rows(&db, snapshot, spill, scanned, extra, root)?;
+    walked.write(&db, extended)?;
     for (key, value) in records {
         meta::set(&db, key, value)?;
     }
@@ -122,7 +139,7 @@ fn write_rows(
     root: &str,
 ) -> Result<usize> {
     schema::create_tables(db)?;
-    let Snapshot { nodes, edges, unresolved, contract_unresolved, interfaces, uses, closures: _, configured } = snapshot;
+    let Snapshot { nodes, edges, unresolved, contract_unresolved, interfaces, uses, closures: _, records: _, configured } = snapshot;
     let mut insert = db.prepare(INSERT_NODE)?;
     for node in &nodes {
         insert_node(&mut insert, node, None)?;
@@ -170,8 +187,8 @@ fn write_rows(
     schema::create_search(db)?;
     db.execute("INSERT INTO nodes_fts(nodes_fts) VALUES('rebuild')", [])?;
     schema::create_indexes(db)?;
-    for file in scanned {
-        record_file(db, &file.path, Some(file.content_hash))?;
+    for file in &scanned {
+        record_file(db, &file.path, Some(file))?;
     }
     for path in extra {
         record_file(db, path, None)?;
@@ -255,13 +272,15 @@ pub fn insert_edge(insert: &mut rusqlite::Statement, edge: &Edge) -> Result<()> 
     Ok(())
 }
 
-/// Store the freshness record of one file; a file that is gone is skipped.
+/// Store the freshness record of one file; a file without a size and time is skipped.
 ///
-/// `content_hash` is computed from disk when it is not known.
-pub fn record_file(db: &Connection, path: &str, content_hash: Option<String>) -> Result<bool> {
-    let Some((size, modified_at)) = files::stat(path) else { return Ok(false) };
-    let hash = content_hash
-        .unwrap_or_else(|| std::fs::read(path).map_or_else(|_| "sha256:unreadable".to_string(), |bytes| files::hash_bytes(&bytes)));
+/// `scanned` is the file as the scan read it, so that a later edit stays visible. Without it, the record comes from disk.
+pub fn record_file(db: &Connection, path: &str, scanned: Option<&ScannedFile>) -> Result<bool> {
+    let Some((size, modified_at)) = scanned.map_or_else(|| files::stat(path), |file| file.stat) else { return Ok(false) };
+    let hash = scanned.map_or_else(
+        || std::fs::read(path).map_or_else(|_| files::UNREADABLE.to_string(), |bytes| files::hash_bytes(&bytes)),
+        |file| file.content_hash.clone(),
+    );
     db.prepare_cached("INSERT OR REPLACE INTO files (path, content_hash, size, modified_at, indexed_at) VALUES (?, ?, ?, ?, ?)")?
         .execute(params![path, hash, size, modified_at, js::now_ms()])?;
     Ok(true)

@@ -11,3 +11,4 @@ function | testFormatName | ./src/utils.test.ts | calls
 param    | first          | ./src/utils.ts      | param_flow
 param    | last           | ./src/utils.ts      | param_flow
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction in

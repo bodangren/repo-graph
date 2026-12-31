@@ -8,6 +8,7 @@ type     | name            | file_path        | edge_type
 function | buildProfile    | ./src/profile.ts | calls    
 function | describeProfile | ./src/profile.ts | calls    
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction out
 == command ==
 repo-graph deps graph.db greetGuest --downstream --depth 3
 == exit ==
@@ -22,3 +23,4 @@ function   | formatName      | ./src/utils.ts   | calls     | 2
 type_alias | UserID          | ./src/types.ts   | uses_type | 3    
 type_alias | UserRole        | ./src/types.ts   | uses_type | 3    
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction out

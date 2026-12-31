@@ -26,3 +26,4 @@ field     | profileSchema.name  | <ROOT>/src/schema.ts                  | NULL
 field     | profileSchema.role  | <ROOT>/src/schema.ts                  | NULL                                
 function  | ProfileService.load | <ROOT>/src/service.ts                 | Load the summaries of all guests.   
 == stderr ==
+Note: "search" is an old name. Use: repo-graph explore <db> <query> --depth 0

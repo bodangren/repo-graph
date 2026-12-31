@@ -33,20 +33,30 @@ fn execute(case: &Case, args: &[&str]) -> Done {
     case.execute(args, Run::default())
 }
 
+/// stderr without the note line that an old command name writes first.
+fn after_note(stderr: &str) -> &str {
+    match stderr.split_once('\n') {
+        Some((first, rest)) if first.contains("\" is an old name. Use: ") => rest,
+        _ => stderr,
+    }
+}
+
 /// The command refuses the database with `code`, and leaves the file as it is.
 fn assert_refused(case: &Case, args: &[&str], code: i32) {
     let before = database_bytes(case);
     let done = execute(case, args);
     assert_eq!(done.code, code, "{args:?}: {}{}", done.stdout, done.stderr);
     assert_eq!(done.stdout, "", "{args:?}");
-    assert_eq!(done.stderr.trim_end(), OLD, "{args:?}");
+    assert_eq!(after_note(&done.stderr).trim_end(), OLD, "{args:?}");
     assert_unchanged(case, args, &before);
 }
 
 /// As [`assert_refused`], with the error as JSON on stdout.
 fn assert_refused_json(case: &Case, args: &[&str], code: i32) {
     let before = database_bytes(case);
-    let args = [args, &["--json"]].concat();
+    // `query` takes the option only before the database.
+    let at = if args[0] == "query" { 1 } else { args.len() };
+    let args = [&args[..at], &["--json"], &args[at..]].concat();
     let done = execute(case, &args);
     assert_eq!(done.code, code, "{args:?}: {}{}", done.stdout, done.stderr);
     let report: Value = serde_json::from_str(&done.stdout).unwrap_or_else(|error| panic!("{args:?}: {error}: {}", done.stdout));
@@ -127,12 +137,12 @@ fn old_diff() {
     assert_refused_json(&case, &["diff", "graph.db", "HEAD"], 2);
 }
 
-/// The rule is "not 5", so a database of a later version is old too.
+/// The rule is "not 6", so a database of a later version is old too.
 #[test]
 fn a_database_of_a_later_version_is_old() {
     let case = project("a_database_of_a_later_version_is_old");
     case.scan();
-    case.sql("graph.db", "PRAGMA user_version = 6");
+    case.sql("graph.db", "PRAGMA user_version = 7");
     assert_refused(&case, &["stats", "graph.db"], 4);
 }
 
@@ -153,7 +163,7 @@ fn update_of_a_version_2_database_does_a_full_scan() {
     assert_eq!(report["mode"], "full-rescan", "{report}");
     assert_eq!(report["fallbackReason"], "incompatible-schema", "{report}");
     case.assert_equals_full_scan("graph.db");
-    assert_eq!(user_version(&case), ["5"]);
+    assert_eq!(user_version(&case), ["6"]);
 }
 
 /// Only `user_version` tells the version here: the stored schema version is the current one.
@@ -164,14 +174,14 @@ fn update_reads_the_version_of_the_database() {
     case.sql("graph.db", "PRAGMA user_version = 0");
     let report = update(&case);
     assert_eq!(report["fallbackReason"], "incompatible-schema", "{report}");
-    assert_eq!(user_version(&case), ["5"]);
+    assert_eq!(user_version(&case), ["6"]);
 }
 
 #[test]
 fn scan_replaces_a_version_2_database() {
     let case = version2("scan_replaces_a_version_2_database");
     case.scan();
-    assert_eq!(user_version(&case), ["5"]);
+    assert_eq!(user_version(&case), ["6"]);
     assert_eq!(execute(&case, &["stats", "graph.db"]).code, 0);
 }
 
@@ -190,7 +200,7 @@ fn initialized(name: &'static str) -> Case {
 fn assert_version_3_tables(case: &Case) {
     let tables = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'nodes_fts%' \
                   AND name != 'sqlite_sequence' ORDER BY name";
-    assert_eq!(case.lines(tables), ["edges", "files", "meta", "nodes", "reach", "unresolved"]);
+    assert_eq!(case.lines(tables), ["edges", "files", "meta", "nodes", "reach", "unresolved", "watched"]);
     let columns = |table: &str| case.lines(&format!("SELECT group_concat(name, ' ') FROM pragma_table_info('{table}')")).join("");
     assert_eq!(columns("nodes"), "id type name file_path line_start line_end summary documentation tags complexity package_id");
     assert_eq!(columns("edges"), "id source target type metadata");
@@ -257,17 +267,17 @@ fn reach_has_no_rowid() {
 }
 
 #[test]
-fn scan_records_version_5() {
-    let case = scanned("scan_records_version_5");
-    assert_eq!(user_version(&case), ["5"]);
-    assert_eq!(case.lines("SELECT json_extract(value, '$.schemaVersion') FROM meta WHERE key = 'graph'"), ["4.0.0"]);
+fn scan_records_version_6() {
+    let case = scanned("scan_records_version_6");
+    assert_eq!(user_version(&case), ["6"]);
+    assert_eq!(case.lines("SELECT json_extract(value, '$.schemaVersion') FROM meta WHERE key = 'graph'"), ["5.0.0"]);
 }
 
 /// `init` may run again on its own database, and the database stays readable.
 #[test]
-fn init_records_version_5() {
-    let case = initialized("init_records_version_5");
-    assert_eq!(user_version(&case), ["5"]);
+fn init_records_version_6() {
+    let case = initialized("init_records_version_6");
+    assert_eq!(user_version(&case), ["6"]);
     case.prepare(&["init", "graph.db"]);
     case.prepare(&["stats", "graph.db"]);
 }

@@ -4,6 +4,7 @@ repo-graph callers graph.db formatTitle
 2
 == stdout ==
 == stderr ==
+Note: "callers" is an old name. Use: repo-graph impact <db> <node> --direction callers
 Ambiguous name — multiple nodes match:
 type     | name        | file_path                    
 ---------+-------------+------------------------------
@@ -18,6 +19,7 @@ type     | name | file_path                  | edge_type | depth
 ---------+------+----------------------------+-----------+------
 function | main | ./packages/app/src/main.ts | calls     | 1    
 == stderr ==
+Note: "callers" is an old name. Use: repo-graph impact <db> <node> --direction callers
 == command ==
 repo-graph callers graph.db helper --from-package=core
 == exit ==
@@ -25,3 +27,4 @@ repo-graph callers graph.db helper --from-package=core
 == stdout ==
 (no results)
 == stderr ==
+Note: "callers" is an old name. Use: repo-graph impact <db> <node> --direction callers

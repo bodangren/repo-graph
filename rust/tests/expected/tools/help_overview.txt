@@ -7,24 +7,23 @@ repo-graph — Knowledge graph builder for TypeScript codebases
 
 Usage: repo-graph <command> [options]
 
-Commands:
+Main commands:
+  explore  <db> <query>                 Find nodes by name, path, summary, JSDoc, or tag
+  impact   <db> <node-or-file>          Follow relationships: what uses it and what it uses
+  impact   <db> <node> --direction D    List callers, in, out; or both: one node with all its edges
+
+Other commands:
   init     <db>                         Create a new graph database
   scan     <project-dir> <db>           Scan a TypeScript project
   config                                 Show config file schema and examples
   update   <db> [file...] [--json]      Incrementally update changed files
-  install-hooks [--path <git-dir>]      Install pre-commit/post-checkout hooks
+  install-hooks [--path <git-dir>]      Install optional git hooks
   query    [--json] <db> <sql>          Run a SQL query
-  search   <db> <keyword>               Search nodes by keyword
-  deps     <db> <node> [--downstream]   Find dependents/dependencies
-  callers  <db> <name>                  Find callers and type users
   path     <db> <from> <to>             Trace dependency path
   stats    <db>                         Print codebase dashboard
   files    <db> [pattern]               List files with counts
-  inspect  <db> <name> [--json]         Inspect a node and its relationships
   audit    <db> [--json]                Audit graph integrity against source
-  explore  <db> <query> [--json]        Agent graph query with relationships + snippets
   affected <db> [file...] [--stdin]     Downstream impact from changed files
-  impact   <db> <node-or-file> [--json] Bidirectional blast radius of a symbol
   verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards
   diff     <db> <git-ref>                Discover changed TypeScript files from git
   benchmark [--output <file>]          Run benchmark suite and compare baseline
@@ -32,10 +31,17 @@ Commands:
   export-html <db> [options]           Export a graph as interactive HTML
   version                               Print the executable version
   help     [command]                    Show help for a command
+Old names, still accepted: search, deps, callers, inspect.
 
 Options:
   --version, -v    Show version
   --help, -h       Show this help
+  --no-refresh     Answer from the stored graph, and write nothing
+
+Current answers:
+  A command that answers from the graph first updates up to 50 changed, new, and deleted files.
+  It warns when a full scan is needed. REPO_GRAPH_NO_REFRESH=1 has the effect of --no-refresh.
+  verify and diff never write.
 
 Feedback:
   Found a repo-graph or build-graph skill problem, or have a feature request?
@@ -51,24 +57,23 @@ repo-graph — Knowledge graph builder for TypeScript codebases
 
 Usage: repo-graph <command> [options]
 
-Commands:
+Main commands:
+  explore  <db> <query>                 Find nodes by name, path, summary, JSDoc, or tag
+  impact   <db> <node-or-file>          Follow relationships: what uses it and what it uses
+  impact   <db> <node> --direction D    List callers, in, out; or both: one node with all its edges
+
+Other commands:
   init     <db>                         Create a new graph database
   scan     <project-dir> <db>           Scan a TypeScript project
   config                                 Show config file schema and examples
   update   <db> [file...] [--json]      Incrementally update changed files
-  install-hooks [--path <git-dir>]      Install pre-commit/post-checkout hooks
+  install-hooks [--path <git-dir>]      Install optional git hooks
   query    [--json] <db> <sql>          Run a SQL query
-  search   <db> <keyword>               Search nodes by keyword
-  deps     <db> <node> [--downstream]   Find dependents/dependencies
-  callers  <db> <name>                  Find callers and type users
   path     <db> <from> <to>             Trace dependency path
   stats    <db>                         Print codebase dashboard
   files    <db> [pattern]               List files with counts
-  inspect  <db> <name> [--json]         Inspect a node and its relationships
   audit    <db> [--json]                Audit graph integrity against source
-  explore  <db> <query> [--json]        Agent graph query with relationships + snippets
   affected <db> [file...] [--stdin]     Downstream impact from changed files
-  impact   <db> <node-or-file> [--json] Bidirectional blast radius of a symbol
   verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards
   diff     <db> <git-ref>                Discover changed TypeScript files from git
   benchmark [--output <file>]          Run benchmark suite and compare baseline
@@ -76,10 +81,17 @@ Commands:
   export-html <db> [options]           Export a graph as interactive HTML
   version                               Print the executable version
   help     [command]                    Show help for a command
+Old names, still accepted: search, deps, callers, inspect.
 
 Options:
   --version, -v    Show version
   --help, -h       Show this help
+  --no-refresh     Answer from the stored graph, and write nothing
+
+Current answers:
+  A command that answers from the graph first updates up to 50 changed, new, and deleted files.
+  It warns when a full scan is needed. REPO_GRAPH_NO_REFRESH=1 has the effect of --no-refresh.
+  verify and diff never write.
 
 Feedback:
   Found a repo-graph or build-graph skill problem, or have a feature request?
@@ -95,24 +107,23 @@ repo-graph — Knowledge graph builder for TypeScript codebases
 
 Usage: repo-graph <command> [options]
 
-Commands:
+Main commands:
+  explore  <db> <query>                 Find nodes by name, path, summary, JSDoc, or tag
+  impact   <db> <node-or-file>          Follow relationships: what uses it and what it uses
+  impact   <db> <node> --direction D    List callers, in, out; or both: one node with all its edges
+
+Other commands:
   init     <db>                         Create a new graph database
   scan     <project-dir> <db>           Scan a TypeScript project
   config                                 Show config file schema and examples
   update   <db> [file...] [--json]      Incrementally update changed files
-  install-hooks [--path <git-dir>]      Install pre-commit/post-checkout hooks
+  install-hooks [--path <git-dir>]      Install optional git hooks
   query    [--json] <db> <sql>          Run a SQL query
-  search   <db> <keyword>               Search nodes by keyword
-  deps     <db> <node> [--downstream]   Find dependents/dependencies
-  callers  <db> <name>                  Find callers and type users
   path     <db> <from> <to>             Trace dependency path
   stats    <db>                         Print codebase dashboard
   files    <db> [pattern]               List files with counts
-  inspect  <db> <name> [--json]         Inspect a node and its relationships
   audit    <db> [--json]                Audit graph integrity against source
-  explore  <db> <query> [--json]        Agent graph query with relationships + snippets
   affected <db> [file...] [--stdin]     Downstream impact from changed files
-  impact   <db> <node-or-file> [--json] Bidirectional blast radius of a symbol
   verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards
   diff     <db> <git-ref>                Discover changed TypeScript files from git
   benchmark [--output <file>]          Run benchmark suite and compare baseline
@@ -120,10 +131,17 @@ Commands:
   export-html <db> [options]           Export a graph as interactive HTML
   version                               Print the executable version
   help     [command]                    Show help for a command
+Old names, still accepted: search, deps, callers, inspect.
 
 Options:
   --version, -v    Show version
   --help, -h       Show this help
+  --no-refresh     Answer from the stored graph, and write nothing
+
+Current answers:
+  A command that answers from the graph first updates up to 50 changed, new, and deleted files.
+  It warns when a full scan is needed. REPO_GRAPH_NO_REFRESH=1 has the effect of --no-refresh.
+  verify and diff never write.
 
 Feedback:
   Found a repo-graph or build-graph skill problem, or have a feature request?
@@ -139,24 +157,23 @@ repo-graph — Knowledge graph builder for TypeScript codebases
 
 Usage: repo-graph <command> [options]
 
-Commands:
+Main commands:
+  explore  <db> <query>                 Find nodes by name, path, summary, JSDoc, or tag
+  impact   <db> <node-or-file>          Follow relationships: what uses it and what it uses
+  impact   <db> <node> --direction D    List callers, in, out; or both: one node with all its edges
+
+Other commands:
   init     <db>                         Create a new graph database
   scan     <project-dir> <db>           Scan a TypeScript project
   config                                 Show config file schema and examples
   update   <db> [file...] [--json]      Incrementally update changed files
-  install-hooks [--path <git-dir>]      Install pre-commit/post-checkout hooks
+  install-hooks [--path <git-dir>]      Install optional git hooks
   query    [--json] <db> <sql>          Run a SQL query
-  search   <db> <keyword>               Search nodes by keyword
-  deps     <db> <node> [--downstream]   Find dependents/dependencies
-  callers  <db> <name>                  Find callers and type users
   path     <db> <from> <to>             Trace dependency path
   stats    <db>                         Print codebase dashboard
   files    <db> [pattern]               List files with counts
-  inspect  <db> <name> [--json]         Inspect a node and its relationships
   audit    <db> [--json]                Audit graph integrity against source
-  explore  <db> <query> [--json]        Agent graph query with relationships + snippets
   affected <db> [file...] [--stdin]     Downstream impact from changed files
-  impact   <db> <node-or-file> [--json] Bidirectional blast radius of a symbol
   verify   <db> <symbol> [--new-sig S]  Check a signature change: callers, uncovered, guards
   diff     <db> <git-ref>                Discover changed TypeScript files from git
   benchmark [--output <file>]          Run benchmark suite and compare baseline
@@ -164,10 +181,17 @@ Commands:
   export-html <db> [options]           Export a graph as interactive HTML
   version                               Print the executable version
   help     [command]                    Show help for a command
+Old names, still accepted: search, deps, callers, inspect.
 
 Options:
   --version, -v    Show version
   --help, -h       Show this help
+  --no-refresh     Answer from the stored graph, and write nothing
+
+Current answers:
+  A command that answers from the graph first updates up to 50 changed, new, and deleted files.
+  It warns when a full scan is needed. REPO_GRAPH_NO_REFRESH=1 has the effect of --no-refresh.
+  verify and diff never write.
 
 Feedback:
   Found a repo-graph or build-graph skill problem, or have a feature request?

@@ -4,6 +4,7 @@ repo-graph deps missing.db a
 1
 == stdout ==
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction in
 Database not found: missing.db
 == created missing.db ==
 no
@@ -14,5 +15,6 @@ repo-graph deps missing.db a --json
 == stdout ==
 {"error":"Database not found: missing.db"}
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction in
 == created missing.db ==
 no

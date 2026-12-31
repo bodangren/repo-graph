@@ -6,6 +6,9 @@ use rusqlite::fallible_iterator::FallibleIterator;
 use rusqlite::types::ValueRef;
 use rusqlite::{Connection, OpenFlags, Params, Row};
 
+/// How long a connection waits for a lock of the database.
+const BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(5000);
+
 /// Open a graph database for reading and writing, creating it when it is missing.
 pub fn open(path: &str) -> Result<Connection> {
     open_with(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE)
@@ -33,8 +36,8 @@ fn open_with(path: &str, flags: OpenFlags) -> Result<Connection> {
         }
         other => other.into(),
     })?;
-    // Bun reports a locked database at once; rusqlite waits five seconds by default.
-    connection.busy_timeout(std::time::Duration::ZERO)?;
+    // A reader waits for the commit of another process.
+    connection.busy_timeout(BUSY_TIMEOUT)?;
     connection.set_prepared_statement_cache_capacity(64);
     Ok(connection)
 }
@@ -91,4 +94,13 @@ pub fn text(row: &Row, index: usize) -> rusqlite::Result<Option<String>> {
 /// Read a text column whose schema forbids `NULL`; a stray `NULL` becomes empty.
 pub fn required(row: &Row, index: usize) -> rusqlite::Result<String> {
     Ok(text(row, index)?.unwrap_or_default())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn every_connection_waits_five_seconds_for_a_lock() {
+        let db = super::open(":memory:").unwrap();
+        assert_eq!(super::count(&db, "PRAGMA busy_timeout", []).unwrap(), 5000);
+    }
 }

@@ -276,6 +276,30 @@ impl Case {
         }
     }
 
+    /// Run a command and read its highest resident memory, in kB, while it runs. Linux only. Its output must be small,
+    /// because it is read after the command ends.
+    pub fn peak_memory(&self, args: &[&str]) -> (Done, u64) {
+        let mut command = Command::new(binary());
+        self.environment(&mut command);
+        command.args(args).current_dir(&self.root).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let mut child = command.spawn().expect("the binary starts");
+        let status = format!("/proc/{}/status", child.id());
+        let mut peak = 0;
+        while child.try_wait().expect("the state of the binary").is_none() {
+            let text = std::fs::read_to_string(&status).unwrap_or_default();
+            let found = text.lines().find_map(|line| line.strip_prefix("VmHWM:")?.trim().strip_suffix(" kB")?.parse::<u64>().ok());
+            peak = peak.max(found.unwrap_or(0));
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        let output = child.wait_with_output().expect("the binary ends");
+        let done = Done {
+            code: output.status.code().expect("the binary ends with an exit code"),
+            stdout: String::from_utf8(output.stdout).expect("stdout is UTF-8"),
+            stderr: String::from_utf8(output.stderr).expect("stderr is UTF-8"),
+        };
+        (done, peak)
+    }
+
     /// Run a command that prepares the case and must succeed. It is not recorded.
     pub fn prepare(&self, args: &[&str]) {
         let done = self.execute(args, Run::default());
@@ -412,6 +436,7 @@ impl Case {
                 .iter()
                 .map(|column| match (table.as_str(), column.as_str()) {
                     ("files", "modified_at" | "indexed_at") => format!("'<TIME>' AS \"{column}\""),
+                    ("watched", "modified_at") => format!("CASE WHEN \"{column}\" IS NOT NULL THEN '<TIME>' END AS \"{column}\""),
                     // `reach` names nodes by key, and two databases of one graph can give a node two keys.
                     ("reach", "source" | "target") => format!("(SELECT id FROM nodes WHERE nodes.rowid = reach.\"{column}\") AS \"{column}\""),
                     _ => format!("\"{column}\""),
@@ -487,7 +512,7 @@ impl Case {
     }
 
     fn mask(&self, text: &str) -> String {
-        static STAGE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^(?:Stage |Batch |Scanned \d+ nodes).*$").unwrap());
+        static STAGE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^(?:Stage |Batch |Scanned \d+ nodes|Graph refreshed: ).*$").unwrap());
         static MILLISECONDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b\d+ms\b").unwrap());
         static NUMBERS: LazyLock<[(Regex, &str); 5]> = LazyLock::new(|| {
             [

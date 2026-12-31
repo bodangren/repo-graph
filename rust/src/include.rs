@@ -71,15 +71,32 @@ pub fn discover(project_dir: &str, patterns: &[String]) -> Vec<String> {
     found
 }
 
-/// Whether [`discover`] finds a file at this path below the root, also when the file is gone.
-pub fn matches(relative: &str, patterns: &[String]) -> bool {
-    let names: Vec<&str> = relative.split('/').collect();
-    !names.iter().any(|name| SKIP_DIRECTORIES.contains(name))
-        && patterns.iter().any(|pattern| {
-            let parts: Vec<&str> = pattern.split('/').collect();
-            let regexes: Vec<Regex> = parts.iter().map(|part| segment_regex(part)).collect();
-            matches_from(&names, &parts, &regexes)
-        })
+/// Compiled `--include` patterns.
+pub struct Patterns(Vec<(Vec<String>, Vec<Regex>)>);
+
+impl Patterns {
+    pub fn new(patterns: &[String]) -> Self {
+        let compile = |pattern: &String| {
+            let parts: Vec<String> = pattern.split('/').map(str::to_string).collect();
+            let regexes = parts.iter().map(|part| segment_regex(part)).collect();
+            (parts, regexes)
+        };
+        Self(patterns.iter().map(compile).collect())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// Whether [`discover`] finds a file at this path below the root, also when the file is gone.
+    pub fn matches(&self, relative: &str) -> bool {
+        let names: Vec<&str> = relative.split('/').collect();
+        !names.iter().any(|name| SKIP_DIRECTORIES.contains(name))
+            && self.0.iter().any(|(parts, regexes)| {
+                let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
+                matches_from(&names, &parts, regexes)
+            })
+    }
 }
 
 fn matches_from(names: &[&str], parts: &[&str], regexes: &[Regex]) -> bool {
@@ -131,11 +148,11 @@ fn segment_regex(segment: &str) -> Regex {
 
 #[cfg(test)]
 mod tests {
-    use super::{matches, segment_regex};
+    use super::{Patterns, segment_regex};
 
     #[test]
     fn matches_paths_like_the_walk() {
-        let is_match = |path: &str, pattern: &str| matches(path, &[pattern.to_string()]);
+        let is_match = |path: &str, pattern: &str| Patterns::new(&[pattern.to_string()]).matches(path);
         assert!(is_match("notes/plan.md", "notes/*.md"));
         assert!(is_match("plan.md", "**/*.md"));
         assert!(is_match("a/b/plan.md", "**/*.md"));

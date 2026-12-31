@@ -25,11 +25,18 @@ pub fn hash_bytes(bytes: &[u8]) -> String {
     out
 }
 
+/// The stored hash of a file that a scan cannot read.
+pub const UNREADABLE: &str = "sha256:unreadable";
+
 /// Size and modification time in milliseconds, as `statSync` reports them.
 pub fn stat(path: &str) -> Option<(i64, i64)> {
-    let metadata = std::fs::metadata(path).ok()?;
+    std::fs::metadata(path).ok().map(|metadata| size_and_time(&metadata))
+}
+
+/// The pair of [`stat`] from metadata that is already read.
+pub fn size_and_time(metadata: &std::fs::Metadata) -> (i64, i64) {
     let nanos = i128::from(metadata.mtime()) * 1_000_000_000 + i128::from(metadata.mtime_nsec());
-    Some((metadata.size() as i64, nanos.div_euclid(1_000_000) as i64))
+    (metadata.size() as i64, nanos.div_euclid(1_000_000) as i64)
 }
 
 /// True when the path exists, as `existsSync` reports it.

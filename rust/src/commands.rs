@@ -2,6 +2,7 @@
 
 use crate::cli::Flags;
 use crate::model::{Output, Result, exit, fail};
+use crate::refresh::Report;
 use crate::resolve::{self, NodeRef, Resolved, relative};
 use crate::search::parse_documentation;
 use crate::{db, js, meta, table};
@@ -169,15 +170,15 @@ const CALLERS_DEEP: &str = "
     ORDER BY hops, name";
 
 /// Run the `deps` command: outgoing edges when `downstream` is set, incoming edges otherwise.
-pub fn deps(db: &Connection, name: &str, downstream: bool, flags: &Flags) -> Result<Output> {
+pub fn deps(db: &Connection, found: Resolved, downstream: bool, flags: &Flags) -> Result<Output> {
     let (direct, deep) = if downstream { (DOWNSTREAM, DOWNSTREAM_DEEP) } else { (UPSTREAM, UPSTREAM_DEEP) };
-    relations(db, name, flags, direct, deep)
+    relations(db, found, flags, direct, deep)
 }
 
 /// Run the `callers` command: functions and files that call, import, render, pass on, or depend on a node, and
 /// declarations that use it as a type, extend it, or implement it.
-pub fn callers(db: &Connection, name: &str, flags: &Flags) -> Result<Output> {
-    relations(db, name, flags, CALLERS, CALLERS_DEEP)
+pub fn callers(db: &Connection, found: Resolved, flags: &Flags) -> Result<Output> {
+    relations(db, found, flags, CALLERS, CALLERS_DEEP)
 }
 
 /// The resolved node, or the output of a lookup that did not find exactly one node.
@@ -200,11 +201,11 @@ struct Relation {
     depth: i64,
 }
 
-fn relations(db: &Connection, name: &str, flags: &Flags, direct: &str, deep: &str) -> Result<Output> {
+fn relations(db: &Connection, found: Resolved, flags: &Flags, direct: &str, deep: &str) -> Result<Output> {
     let root = meta::project_root(db)?;
     let root = root.as_deref();
     let missing = |text: &'static str| if flags.json { "{\"results\":[]}" } else { text };
-    let node = match single(resolve::resolve_node(db, name)?, root, missing("(no matches)")) {
+    let node = match single(found, root, missing("(no matches)")) {
         Ok(node) => node,
         Err(output) => return Ok(output),
     };
@@ -360,7 +361,7 @@ fn shortest_path(db: &Connection, from: &str, to: &str) -> Result<Option<Vec<Str
 }
 
 /// Text of the `stats` command.
-pub fn stats(db: &Connection, json: bool) -> Result<String> {
+pub fn stats(db: &Connection, checked: &Report, json: bool) -> Result<String> {
     let root = meta::project_root(db)?.filter(|root| !root.is_empty());
     let root = root.as_deref();
     let nodes = db::count(db, "SELECT COUNT(*) AS c FROM nodes", [])?;
@@ -402,7 +403,7 @@ pub fn stats(db: &Connection, json: bool) -> Result<String> {
         let packages = packages.into_iter().map(|(name, count)| (name, count.into()));
         payload.insert("packages".into(), js::object_from_entries(packages).into());
         if root.is_some() {
-            payload.insert("freshness".into(), meta::freshness_block(db, &[])?);
+            payload.insert("freshness".into(), meta::freshness_block(db, checked, &[])?);
         }
         return Ok(js::stringify(&payload.into()));
     }
@@ -536,11 +537,11 @@ fn unknowns(db: &Connection, id: &str) -> Result<Vec<Unknown>> {
 }
 
 /// Run the `inspect` command.
-pub fn inspect(db: &Connection, name: &str, json: bool) -> Result<Output> {
+pub fn inspect(db: &Connection, checked: &Report, found: Resolved, json: bool) -> Result<Output> {
     let root = meta::project_root(db)?.filter(|root| !root.is_empty());
     let root = root.as_deref();
     let missing = if json { "{\"node\":null}" } else { "(no matches)" };
-    let node = match single(resolve::resolve_node(db, name)?, root, missing) {
+    let node = match single(found, root, missing) {
         Ok(node) => node,
         Err(output) => return Ok(output),
     };
@@ -611,7 +612,7 @@ pub fn inspect(db: &Connection, name: &str, json: bool) -> Result<Output> {
         };
         payload.insert("unresolved".into(), unresolved.into_iter().map(unknown).collect());
         if root.is_some() {
-            payload.insert("freshness".into(), meta::freshness_block(db, &[node.file_path])?);
+            payload.insert("freshness".into(), meta::freshness_block(db, checked, &[node.file_path])?);
         }
         return Ok(Output::success(js::stringify(&payload.into())));
     }

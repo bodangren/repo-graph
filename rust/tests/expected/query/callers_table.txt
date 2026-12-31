@@ -8,3 +8,4 @@ type     | name       | file_path                 | edge_type
 function | greetGuest | ./src/profile.ts          | calls    
 function | useProfile | ./src/hooks/useProfile.ts | calls    
 == stderr ==
+Note: "callers" is an old name. Use: repo-graph impact <db> <node> --direction callers

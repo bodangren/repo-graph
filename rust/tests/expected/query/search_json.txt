@@ -5,3 +5,4 @@ repo-graph search graph.db profile --json --limit 3
 == stdout ==
 [{"id":"param:<ROOT>/src/profile.ts:describeProfile:profile","type":"param","name":"profile","filePath":"<ROOT>/src/profile.ts"},{"id":"file:<ROOT>/src/profile.ts","type":"file","name":"profile.ts","filePath":"<ROOT>/src/profile.ts"},{"id":"function:<ROOT>/src/components/ProfileCard.tsx:ProfileCard","type":"function","name":"ProfileCard","filePath":"<ROOT>/src/components/ProfileCard.tsx","documentation":{"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"function"}}]
 == stderr ==
+Note: "search" is an old name. Use: repo-graph explore <db> <query> --depth 0

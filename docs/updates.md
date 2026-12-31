@@ -3,6 +3,17 @@
 The Rust version of repo-graph is the only maintained version. The TypeScript version for Bun is
 deprecated.
 
+## Refresh by a query
+
+A query command runs the bounded update on the files that differ from the graph, when they are 50 or less. See
+[Current answers](../README.md#current-answers). Use `update` when you want the report, or when `--no-refresh` is set.
+
+- A refresh writes the graph rows and the records of the files in one transaction. An interrupted refresh leaves the old
+  rows, and the next query finds the same files.
+- A refresh locks the directory of the database. When another process holds the lock, the query answers from the stored
+  graph. `scan` and `update` wait for the lock.
+- A refresh prints none of the progress lines or the report of `update`. It can print `Warning:` lines.
+
 ## Bounded incremental updates
 
 An explicit changed-file update discovers a bounded closure from the existing

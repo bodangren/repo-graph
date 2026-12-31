@@ -54,17 +54,21 @@ pub fn sort_unique(paths: &mut Vec<String>) {
     paths.dedup();
 }
 
+// A query that reads edges of every type skips the types of `Changes::configured`, its last parameter.
+
 // The importers of a file that the graph does not hold yet, or no longer holds.
 const IMPORTERS: &str = "SELECT DISTINCT s.file_path FROM edges e JOIN nodes s ON s.id = e.source
-  WHERE e.target = 'file:' || ?1 AND (?2 OR e.type <> 'exports') AND s.file_path <> '' ORDER BY s.file_path";
+  WHERE e.target = 'file:' || ?1 AND (?2 OR e.type <> 'exports') AND e.type NOT IN (SELECT value FROM json_each(?3))
+    AND s.file_path <> '' ORDER BY s.file_path";
 // The files with an edge to one node.
 const NODE_USERS: &str = "SELECT DISTINCT s.file_path FROM edges e JOIN nodes s ON s.id = e.source
-  WHERE e.target = ? AND s.file_path <> '' ORDER BY s.file_path";
+  WHERE e.target = ?1 AND e.type NOT IN (SELECT value FROM json_each(?2)) AND s.file_path <> '' ORDER BY s.file_path";
 // The files that take names from a module or pass them on.
 const MODULE_USERS: &str = "SELECT DISTINCT s.file_path FROM edges e JOIN nodes s ON s.id = e.source
   WHERE e.target = 'file:' || ? AND e.type IN ('imports', 'exports', 'depends_on') AND s.file_path <> '' ORDER BY s.file_path";
 const OWNERS: &str = "SELECT DISTINCT s.file_path FROM nodes t JOIN edges e ON e.target = t.id JOIN nodes s ON s.id = e.source
-  WHERE t.file_path = ?1 AND (?2 OR e.type <> 'exports') AND s.file_path <> '' ORDER BY s.file_path";
+  WHERE t.file_path = ?1 AND (?2 OR e.type <> 'exports') AND e.type NOT IN (SELECT value FROM json_each(?3))
+    AND s.file_path <> '' ORDER BY s.file_path";
 // `CROSS JOIN` fixes the join order. SQLite would otherwise read every import of the graph for each file.
 const IMPORTS: &str = "SELECT DISTINCT t.file_path FROM nodes s CROSS JOIN edges e ON e.source = s.id CROSS JOIN nodes t ON t.id = e.target
   WHERE s.file_path = ? AND e.type = 'imports' AND t.file_path <> '' ORDER BY t.file_path";
@@ -74,8 +78,8 @@ fn related(db: &Connection, sql: &str, path: &str) -> Result<Vec<String>> {
 }
 
 /// The files with an edge into `path`; without `has_reexports`, not those that only re-export it.
-fn dependents(db: &Connection, sql: &str, path: &str, has_reexports: bool) -> Result<Vec<String>> {
-    db::rows(db, sql, params![path, has_reexports], |row| db::required(row, 0))
+fn dependents(db: &Connection, sql: &str, path: &str, has_reexports: bool, configured: &str) -> Result<Vec<String>> {
+    db::rows(db, sql, params![path, has_reexports, configured], |row| db::required(row, 0))
 }
 
 /// How the changed files differ from the files that the graph holds.
@@ -87,6 +91,9 @@ pub struct Changes {
     pub renamed: Vec<String>,
     /// Ids of stored nodes that the changed files no longer have.
     pub removed: Vec<String>,
+    /// Edge types of the configuration. The update generates all their edges anew, so such an edge gives no reason to
+    /// scan its source.
+    pub configured: Vec<String>,
 }
 
 fn uses_of(db: &Connection, path: &str) -> Result<Option<Uses>> {
@@ -179,6 +186,7 @@ pub fn discover(db: &Connection, changed: &[String], budget: Budget, root: &str,
     let mut owners: FxHashSet<String> = FxHashSet::default();
     let mut replaced: FxHashSet<String> = FxHashSet::default();
     let mut seeds: Vec<(String, Change)> = Vec::new();
+    let configured = serde_json::to_string(&changes.configured).map_err(std::io::Error::from)?;
     let is_stored = |path: &str| -> Result<bool> { Ok(db::count(db, "SELECT COUNT(*) FROM nodes WHERE file_path = ?", [path])? > 0) };
     for path in changed {
         let change = changes.names.get(path).cloned().unwrap_or(Change::Every);
@@ -205,8 +213,8 @@ pub fn discover(db: &Connection, changed: &[String], budget: Budget, root: &str,
             continue;
         }
         let is_replaced = replaced.contains(&path);
-        let owned = dependents(db, OWNERS, &path, is_replaced)?;
-        for owner in owned.into_iter().chain(dependents(db, IMPORTERS, &path, is_replaced)?) {
+        let owned = dependents(db, OWNERS, &path, is_replaced, &configured)?;
+        for owner in owned.into_iter().chain(dependents(db, IMPORTERS, &path, is_replaced, &configured)?) {
             if owner == path || !owners.insert(owner.clone()) {
                 continue;
             }
@@ -223,7 +231,7 @@ pub fn discover(db: &Connection, changed: &[String], budget: Budget, root: &str,
     let limit = budget.max_relationship_owners;
     let mut users = name_users(db, root, changes, seeds, &replaced, limit)?;
     for id in &changes.removed {
-        users.extend(related(db, NODE_USERS, id)?);
+        users.extend(db::rows(db, NODE_USERS, params![id, configured], |row| db::required(row, 0))?);
     }
     for path in users {
         if !changed.contains(&path) {
@@ -331,12 +339,14 @@ fn live_imports(path: &str) -> Vec<String> {
 /// Whether a deleted file keeps edges from files that the closure does not scan.
 ///
 /// Those edges would keep their old import classification, unlike in a clean scan.
-pub fn leaves_stale_edges(db: &Connection, deleted: &[&String], closure: &Closure) -> Result<bool> {
+pub fn leaves_stale_edges(db: &Connection, deleted: &[&String], closure: &Closure, configured: &[String]) -> Result<bool> {
     let scanned: FxHashSet<&str> = closure.scanned.iter().map(String::as_str).collect();
     let sql = "SELECT DISTINCT COALESCE(s.file_path, '') FROM nodes t JOIN edges e ON e.target = t.id LEFT JOIN nodes s ON s.id = e.source
-      WHERE t.file_path = ?";
+      WHERE t.file_path = ?1 AND e.type NOT IN (SELECT value FROM json_each(?2))";
+    let configured = serde_json::to_string(configured).map_err(std::io::Error::from)?;
     for path in deleted {
-        if related(db, sql, path)?.iter().any(|source| source.is_empty() || !scanned.contains(js::resolve(source).as_str())) {
+        let sources = db::rows(db, sql, params![path, configured], |row| db::required(row, 0))?;
+        if sources.iter().any(|source| source.is_empty() || !scanned.contains(js::resolve(source).as_str())) {
             return Ok(true);
         }
     }

@@ -39,6 +39,7 @@ type     | name         | file_path                                             
 function | second       | <ROOT>/src/second.ts | NULL            
 function | calculateSum | <ROOT>/src/utils.ts  | Add two numbers.
 == stderr ==
+Note: "search" is an old name. Use: repo-graph explore <db> <query> --depth 0
 == command ==
 cd ../worktree && repo-graph install-hooks --json
 == exit ==

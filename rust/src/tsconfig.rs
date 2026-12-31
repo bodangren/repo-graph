@@ -110,8 +110,12 @@ pub fn decode(bytes: &[u8]) -> String {
     }
 }
 
+fn unreadable(file: &str) -> String {
+    format!("Cannot read file '{file}'.")
+}
+
 fn read_file(file: &str) -> Result<String, String> {
-    std::fs::read(file).map(|bytes| decode(&bytes)).map_err(|_| format!("Cannot read file '{file}'."))
+    std::fs::read(file).map(|bytes| decode(&bytes)).map_err(|_| unreadable(file))
 }
 
 /// Read and parse one configuration; `Err` holds the first syntax error, or the error that TypeScript itself throws.
@@ -226,13 +230,11 @@ impl OwnConfig {
 
     /// Read a configuration that another one extends (`getExtendedConfig`). `stack` holds the files that lead to it.
     fn from_file(host: &Host, file: &str, stack: &[String], errors: &mut Errors) -> Result<Option<Self>, String> {
-        let text = match read_file(file) {
-            Ok(text) => text,
-            Err(message) => {
-                errors.push((5083, message));
-                return Ok(None);
-            }
+        let Ok(bytes) = host.read_extended(file) else {
+            errors.push((5083, unreadable(file)));
+            return Ok(None);
         };
+        let text = decode(&bytes);
         let json = match parse_json(&text) {
             Ok(json) => json,
             Err(messages) => {

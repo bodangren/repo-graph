@@ -1,6 +1,7 @@
 //! Graph rows and the constants shared by every command.
 
 use crate::config;
+use crate::persist::ScannedFile;
 use std::borrow::Cow;
 use std::sync::Arc;
 
@@ -117,6 +118,8 @@ pub struct Snapshot {
     pub uses: Vec<(Arc<str>, String)>,
     /// The import closure of each read file, for a scan that reads the files that it reaches.
     pub closures: Vec<(Arc<str>, Vec<String>)>,
+    /// Each parsed file as it was read, for its freshness record.
+    pub records: Vec<ScannedFile>,
     /// The custom edges of a full scan, which follow `edges` in the database.
     pub configured: config::Generator,
 }

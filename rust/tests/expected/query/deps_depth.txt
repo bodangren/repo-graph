@@ -30,3 +30,4 @@ file     | service.ts             | ./src/service.ts                 | imports  
 file     | useProfile.ts          | ./src/hooks/useProfile.ts        | contains   | 3    
 file     | useProfile.ts          | ./src/hooks/useProfile.ts        | imports    | 3    
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction in

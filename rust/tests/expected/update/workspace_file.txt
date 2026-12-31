@@ -94,6 +94,7 @@ index | idx_unresolved_source | CREATE INDEX idx_unresolved_source   ON unresolv
 index | sqlite_autoindex_files_1 | NULL
 index | sqlite_autoindex_meta_1 | NULL
 index | sqlite_autoindex_nodes_1 | NULL
+index | sqlite_autoindex_watched_1 | NULL
 table | edges | CREATE TABLE edges (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      source TEXT NOT NULL,\n      target TEXT NOT NULL,\n      type TEXT NOT NULL,\n      metadata TEXT\n    )
 table | files | CREATE TABLE files (\n    path TEXT PRIMARY KEY,\n    content_hash TEXT NOT NULL,\n    size INTEGER NOT NULL,\n    modified_at INTEGER NOT NULL,\n    indexed_at INTEGER NOT NULL\n  )
 table | meta | CREATE TABLE meta (\n      key TEXT PRIMARY KEY,\n      value TEXT\n    )
@@ -106,6 +107,7 @@ table | nodes_fts_idx | CREATE TABLE 'nodes_fts_idx'(segid, term, pgno, PRIMARY 
 table | reach | CREATE TABLE reach (\n    source INTEGER NOT NULL,\n    target INTEGER NOT NULL,\n    depth INTEGER NOT NULL CHECK (depth BETWEEN 1 AND 3),\n    extra_paths TEXT,\n    PRIMARY KEY (source, target)\n  ) WITHOUT ROWID
 table | sqlite_sequence | CREATE TABLE sqlite_sequence(name,seq)
 table | unresolved | CREATE TABLE unresolved (\n      source TEXT NOT NULL,\n      type TEXT NOT NULL,\n      expression TEXT NOT NULL,\n      line INTEGER,\n      metadata TEXT\n    )
+table | watched | CREATE TABLE watched (\n    path TEXT PRIMARY KEY,\n    kind TEXT NOT NULL,\n    content_hash TEXT,\n    size INTEGER,\n    modified_at INTEGER\n  )
 == table edges ==
 source | target | type | metadata
 class:<ROOT>/packages/core/src/shapes.ts:Box | interface:<ROOT>/packages/core/src/shapes.ts:Shape | implements | NULL
@@ -169,7 +171,7 @@ path | content_hash | size | modified_at | indexed_at
 == table meta ==
 key | value
 contract_layer_initialized | 1
-graph | {"schemaVersion":"4.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 interface:<ROOT>/packages/app/src/local.ts | sha256:a7ab5b681d7ad5dddd8c4f438d38f0f047958cf72b8e805ec7ca1e65c23cd3aa e3b0c44298fc1c14 {"default":"e0c6ef4a60f8a569","helper":"0c2a2e340590d25b"}
 interface:<ROOT>/packages/app/src/main.ts | sha256:5811e8caf9d9138a098a1f19117db10f7d248671dd436911d486bd5ca26d8cd7 e3b0c44298fc1c14 {"main":"bb7f721d8d04a7a6"}
 interface:<ROOT>/packages/app/src/outline.ts | sha256:237b835998d3757c6d54e4aa0f759022e1c616e15745c0bc69af1234d78adb72 e3b0c44298fc1c14 {"Outline":"b575d5ad706c4ebe"}
@@ -300,3 +302,10 @@ function:<ROOT>/packages/core/src/format.ts:formatTitle | calls | title.trim | 2
 interface:<ROOT>/packages/app/src/type-uses.ts:Panel | uses_type | Shape | NULL | NULL
 interface:<ROOT>/packages/app/src/type-uses.ts:Panel | uses_type | Size | NULL | NULL
 type_alias:<ROOT>/packages/app/src/type-uses.ts:Layout | uses_type | Outline | NULL | NULL
+== table watched ==
+path | kind | content_hash | size | modified_at
+<ROOT>/package.json | config | sha256:ea3b91161b53a6064a67a07a7a74a5a84938527f0abb55bf988b1c7fe8b09c0f | 71 | <TIME>
+<ROOT>/packages/app/package.json | config | sha256:325a9d6534f4448e464990416dd03075e7cf40959334056ec490a38d6be3bf8e | 117 | <TIME>
+<ROOT>/packages/app/tsconfig.json | config | sha256:17d2d421ce4b533a33cb05bc501e200f3adff58168c14bb16394dfc27967797e | 164 | <TIME>
+<ROOT>/packages/core/package.json | config | sha256:498916b560eefa0ba62718243fc06cb9b2fbc9c499d89c292d462cc43a799bb5 | 167 | <TIME>
+<ROOT>/packages/core/tsconfig.json | config | sha256:17d2d421ce4b533a33cb05bc501e200f3adff58168c14bb16394dfc27967797e | 164 | <TIME>

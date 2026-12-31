@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T23:19:22.088Z",
+  "generated_at": "2026-12-31T08:33:58.350Z",
   "project_root": ".",
   "measure_zone": "rust",
   "deprecated": [
@@ -29,7 +29,7 @@
         "type": "file",
         "path": "README.md",
         "extension": "md",
-        "size": 4610
+        "size": 5312
       },
       {
         "type": "directory",
@@ -157,7 +157,7 @@
                 "type": "file",
                 "path": "src/benchmark/suite.rs",
                 "extension": "rs",
-                "size": 4578
+                "size": 4783
               }
             ]
           },
@@ -171,7 +171,7 @@
             "type": "file",
             "path": "src/cli.rs",
             "extension": "rs",
-            "size": 26160
+            "size": 34162
           },
           {
             "type": "file",
@@ -183,13 +183,13 @@
             "type": "file",
             "path": "src/commands.rs",
             "extension": "rs",
-            "size": 31679
+            "size": 31729
           },
           {
             "type": "file",
             "path": "src/config.rs",
             "extension": "rs",
-            "size": 11014
+            "size": 10931
           },
           {
             "type": "file",
@@ -207,7 +207,7 @@
             "type": "file",
             "path": "src/db.rs",
             "extension": "rs",
-            "size": 4082
+            "size": 4419
           },
           {
             "type": "file",
@@ -219,7 +219,7 @@
             "type": "file",
             "path": "src/explore.rs",
             "extension": "rs",
-            "size": 10185
+            "size": 10193
           },
           {
             "type": "directory",
@@ -261,19 +261,19 @@
             "type": "file",
             "path": "src/export.rs",
             "extension": "rs",
-            "size": 3564
+            "size": 3754
           },
           {
             "type": "file",
             "path": "src/extract.rs",
             "extension": "rs",
-            "size": 93910
+            "size": 95184
           },
           {
             "type": "file",
             "path": "src/files.rs",
             "extension": "rs",
-            "size": 1417
+            "size": 1672
           },
           {
             "type": "file",
@@ -285,7 +285,7 @@
             "type": "file",
             "path": "src/help.rs",
             "extension": "rs",
-            "size": 12386
+            "size": 12861
           },
           {
             "type": "file",
@@ -297,19 +297,19 @@
             "type": "file",
             "path": "src/impact.rs",
             "extension": "rs",
-            "size": 24370
+            "size": 26074
           },
           {
             "type": "file",
             "path": "src/include.rs",
             "extension": "rs",
-            "size": 5918
+            "size": 6416
           },
           {
             "type": "file",
             "path": "src/incremental.rs",
             "extension": "rs",
-            "size": 16359
+            "size": 17252
           },
           {
             "type": "file",
@@ -333,7 +333,7 @@
             "type": "file",
             "path": "src/main.rs",
             "extension": "rs",
-            "size": 9862
+            "size": 11787
           },
           {
             "type": "file",
@@ -345,13 +345,13 @@
             "type": "file",
             "path": "src/meta.rs",
             "extension": "rs",
-            "size": 5458
+            "size": 6229
           },
           {
             "type": "file",
             "path": "src/model.rs",
             "extension": "rs",
-            "size": 6316
+            "size": 6451
           },
           {
             "type": "file",
@@ -363,7 +363,7 @@
             "type": "file",
             "path": "src/persist.rs",
             "extension": "rs",
-            "size": 12021
+            "size": 12805
           },
           {
             "type": "file",
@@ -381,7 +381,13 @@
             "type": "file",
             "path": "src/reconcile.rs",
             "extension": "rs",
-            "size": 25555
+            "size": 27766
+          },
+          {
+            "type": "file",
+            "path": "src/refresh.rs",
+            "extension": "rs",
+            "size": 16299
           },
           {
             "type": "file",
@@ -393,13 +399,13 @@
             "type": "file",
             "path": "src/scan.rs",
             "extension": "rs",
-            "size": 47796
+            "size": 48198
           },
           {
             "type": "file",
             "path": "src/schema.rs",
             "extension": "rs",
-            "size": 4143
+            "size": 4474
           },
           {
             "type": "file",
@@ -465,7 +471,7 @@
             "type": "file",
             "path": "src/tsconfig.rs",
             "extension": "rs",
-            "size": 35218
+            "size": 35255
           },
           {
             "type": "directory",
@@ -591,7 +597,7 @@
             "type": "file",
             "path": "src/tsresolve.rs",
             "extension": "rs",
-            "size": 46430
+            "size": 47247
           },
           {
             "type": "file",
@@ -603,7 +609,7 @@
             "type": "file",
             "path": "src/update.rs",
             "extension": "rs",
-            "size": 31914
+            "size": 34045
           },
           {
             "type": "file",
@@ -640,6 +646,12 @@
             "path": "src/verify.rs",
             "extension": "rs",
             "size": 28160
+          },
+          {
+            "type": "file",
+            "path": "src/watch.rs",
+            "extension": "rs",
+            "size": 16581
           }
         ]
       },
@@ -651,13 +663,13 @@
             "type": "file",
             "path": "tests/README.md",
             "extension": "md",
-            "size": 10627
+            "size": 11009
           },
           {
             "type": "file",
             "path": "tests/analysis.rs",
             "extension": "rs",
-            "size": 9972
+            "size": 10100
           },
           {
             "type": "file",
@@ -673,7 +685,7 @@
                 "type": "file",
                 "path": "tests/common/mod.rs",
                 "extension": "rs",
-                "size": 26081
+                "size": 27624
               }
             ]
           },
@@ -2036,7 +2048,7 @@
             "type": "file",
             "path": "tests/s3_custom_edges.rs",
             "extension": "rs",
-            "size": 6354
+            "size": 15370
           },
           {
             "type": "file",
@@ -2060,13 +2072,13 @@
             "type": "file",
             "path": "tests/s3_schema.rs",
             "extension": "rs",
-            "size": 9800
+            "size": 10223
           },
           {
             "type": "file",
             "path": "tests/s3_update.rs",
             "extension": "rs",
-            "size": 7014
+            "size": 9864
           },
           {
             "type": "file",
@@ -2079,6 +2091,66 @@
             "path": "tests/s4_type_uses.rs",
             "extension": "rs",
             "size": 52516
+          },
+          {
+            "type": "file",
+            "path": "tests/s5_config_limit.rs",
+            "extension": "rs",
+            "size": 8207
+          },
+          {
+            "type": "file",
+            "path": "tests/s5_options_safety.rs",
+            "extension": "rs",
+            "size": 15375
+          },
+          {
+            "type": "file",
+            "path": "tests/s5_refresh.rs",
+            "extension": "rs",
+            "size": 17979
+          },
+          {
+            "type": "file",
+            "path": "tests/s6_explore.rs",
+            "extension": "rs",
+            "size": 4799
+          },
+          {
+            "type": "file",
+            "path": "tests/s6_help_and_edges.rs",
+            "extension": "rs",
+            "size": 4688
+          },
+          {
+            "type": "file",
+            "path": "tests/s6_impact_defect.rs",
+            "extension": "rs",
+            "size": 4608
+          },
+          {
+            "type": "file",
+            "path": "tests/s6_impact_direction.rs",
+            "extension": "rs",
+            "size": 11156
+          },
+          {
+            "type": "file",
+            "path": "tests/s6_old_names.rs",
+            "extension": "rs",
+            "size": 7430
+          },
+          {
+            "type": "file",
+            "path": "tests/s6_option_validation.rs",
+            "extension": "rs",
+            "size": 5053
+          },
+          {
+            "type": "file",
+            "path": "tests/s6_schema_namesake.rs",
+            "extension": "rs",
+            "size": 3191
           },
           {
             "type": "file",
@@ -2096,7 +2168,7 @@
             "type": "file",
             "path": "tests/update.rs",
             "extension": "rs",
-            "size": 15928
+            "size": 19512
           },
           {
             "type": "file",

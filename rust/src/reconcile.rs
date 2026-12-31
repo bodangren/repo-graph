@@ -1,6 +1,6 @@
 //! Transactional replacement of the rows that a bounded scan owns (`persistPartialGraph`).
 
-use crate::config::Candidate;
+use crate::config::{Candidate, Generator};
 use crate::contracts;
 use crate::db;
 use crate::files;
@@ -8,10 +8,11 @@ use crate::js;
 use crate::memory;
 use crate::meta;
 use crate::model::{Edge, IMPACT_TRAVERSAL_EDGE_TYPES, Node, Result, Snapshot};
-use crate::persist;
+use crate::persist::{self, ScannedFile};
 use crate::reach;
 use crate::scan;
 use crate::schema;
+use crate::watch;
 use rusqlite::{Connection, params};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::Value;
@@ -50,12 +51,14 @@ pub struct Scope<'a> {
     pub reconciled: &'a [String],
     /// Files that the user named, in binary order.
     pub changed: &'a [String],
-    /// Custom edge types that the configuration owns, and all their current edges.
-    pub configured: Option<(&'a [String], &'a [Edge])>,
+    /// Custom edge types that the configuration owns, and what generates their current edges.
+    pub configured: Option<(&'a [String], &'a Generator)>,
     /// The files that are only `--include` file nodes.
     pub bare: &'a [String],
     /// The new record of the imports that reach unlisted files; `None` keeps the stored one.
     pub imports: Option<Option<&'a str>>,
+    /// The `watched` rows that change with the graph rows.
+    pub watched: &'a watch::Update,
 }
 
 struct OldNode {
@@ -70,6 +73,7 @@ struct OldNode {
 pub fn apply(db: &mut Connection, mut snapshot: Snapshot, scope: &Scope) -> Result<Mutations> {
     let interfaces = std::mem::take(&mut snapshot.interfaces);
     let uses = std::mem::take(&mut snapshot.uses);
+    let records = std::mem::take(&mut snapshot.records);
     let can_refresh = reach::can_use(db, reach::MAX_DEPTH as f64)?;
     schema::create_schema(db)?;
     schema::create_indexes(db)?;
@@ -96,7 +100,9 @@ pub fn apply(db: &mut Connection, mut snapshot: Snapshot, scope: &Scope) -> Resu
     // Before the freshness records, which tell whether the content of a file changed.
     record_interfaces(&transaction, scope, &interfaces)?;
     record_uses(&transaction, scope, &uses)?;
-    counts.files_updated = record_files(&transaction, scope.changed, scope.read)?;
+    counts.files_updated = record_files(&transaction, scope.changed, scope.read, &records)?;
+    let touched = scope.changed.iter().chain(scope.dropped).map(String::as_str).chain(scope.read.iter().map(|path| &**path));
+    scope.watched.write(&transaction, scope.root, touched)?;
     record_included(&transaction, scope.bare)?;
     match scope.imports {
         Some(Some(value)) => meta::set(&transaction, persist::CLOSURE_KEY, value)?,
@@ -147,8 +153,8 @@ impl<'a> Reconciliation<'a> {
         }
         let inserted = self.insert_nodes(&old, &globals, last_key)?;
         self.delete_reach_of_removed(&old)?;
-        let mut traversal_sources = self.insert_edges(&inserted, stale_sources.is_some())?;
-        self.sync_configured_edges(&mut stale_sources, &mut traversal_sources)?;
+        let traversal_sources = self.insert_edges(&inserted, stale_sources.is_some())?;
+        self.sync_configured_edges(&mut stale_sources)?;
         self.delete_dangling_edges(&old)?;
         self.delete_unused_globals(&globals)?;
         self.insert_unresolved(&inserted)?;
@@ -336,39 +342,62 @@ impl<'a> Reconciliation<'a> {
     }
 
     /// Make the stored edges of configured types equal to the ones the configuration generates.
-    fn sync_configured_edges(&mut self, stale: &mut Option<FxHashSet<String>>, added: &mut Vec<String>) -> Result<()> {
-        let Some((types, edges)) = self.scope.configured else { return Ok(()) };
-        let mut positions: FxHashMap<(&str, &str, &str, &str), usize> = FxHashMap::default();
-        let mut wanted: Vec<Option<&Edge>> = Vec::new();
-        for edge in edges.iter().filter(|edge| types.iter().any(|kind| *kind == edge.kind)) {
-            if !positions.contains_key(&key(edge)) && self.exists(&edge.source)? && self.exists(&edge.target)? {
-                positions.insert(key(edge), wanted.len());
-                wanted.push(Some(edge));
+    ///
+    /// The edges are generated twice and the stored ones are read one at a time, so that no list of either exists. A
+    /// type of the configuration is never one that `reach` follows.
+    fn sync_configured_edges(&mut self, stale: &mut Option<FxHashSet<String>>) -> Result<()> {
+        let Some((types, generator)) = self.scope.configured else { return Ok(()) };
+        let db = self.db;
+        let mut numbers: FxHashMap<&str, u32> = FxHashMap::default();
+        for (number, id) in generator.ids().enumerate() {
+            if self.exists(id)? {
+                numbers.insert(id, number as u32);
             }
         }
-        let sql = format!("SELECT id, source, target, type, metadata FROM edges WHERE type IN ({})", db::placeholders(types.len()));
-        let stored = db::rows(self.db, &sql, rusqlite::params_from_iter(types), |row| {
-            Ok((row.get::<_, i64>(0)?, [db::required(row, 1)?, db::required(row, 2)?, db::required(row, 3)?, db::required(row, 4)?]))
+        // `None` for a type that the configuration does not own, or a node that does not exist.
+        let pair = |source: &str, target: &str, kind: &str| -> Option<Pair> {
+            let kind = types.iter().position(|known| known == kind)?;
+            Some((kind as u32, *numbers.get(source)?, *numbers.get(target)?))
+        };
+        let mut wanted = Pairs::default();
+        generator.each(&mut |source, target, kind| {
+            if let Some(pair) = pair(source, target, kind) {
+                wanted.insert(pair);
+            }
+            Ok(())
         })?;
-        for (id, [source, target, kind, metadata]) in stored {
-            let position = positions.get(&(source.as_str(), target.as_str(), kind.as_str(), metadata.as_str()));
-            if position.is_some_and(|position| wanted[*position].take().is_some()) {
+        // A stored edge stays when it is wanted and no earlier row holds it.
+        let mut kept = Pairs::default();
+        let mut removed = Vec::new();
+        let sql = format!("SELECT id, source, target, type, metadata FROM edges WHERE type IN ({})", db::placeholders(types.len()));
+        let mut statement = db.prepare(&sql)?;
+        let mut rows = statement.query(rusqlite::params_from_iter(types))?;
+        while let Some(row) = rows.next()? {
+            // Borrowed, because there can be a million rows. A `NULL` reads as empty.
+            let text = |index| -> rusqlite::Result<&str> { Ok(row.get_ref(index)?.as_str().unwrap_or_default()) };
+            let source = text(1)?;
+            let found = pair(source, text(2)?, text(3)?);
+            if text(4)?.is_empty() && found.is_some_and(|pair| wanted.contains(pair) && kept.insert(pair)) {
                 continue;
             }
-            self.counts.edges_deleted += self.db.execute("DELETE FROM edges WHERE id = ?", [id])?;
+            removed.push(row.get::<_, i64>(0)?);
             if let Some(stale) = stale {
-                stale.insert(source);
+                stale.insert(source.to_string());
             }
         }
-        let mut insert = self.db.prepare(persist::INSERT_EDGE)?;
-        for edge in wanted.into_iter().flatten() {
-            persist::insert_edge(&mut insert, edge)?;
-            self.counts.edges_inserted += 1;
-            if IMPACT_TRAVERSAL_EDGE_TYPES.contains(&&*edge.kind) {
-                added.push(edge.source.to_string());
-            }
+        drop(rows);
+        let mut delete = db.prepare("DELETE FROM edges WHERE id = ?")?;
+        for id in removed {
+            self.counts.edges_deleted += delete.execute([id])?;
         }
-        Ok(())
+        let mut insert = db.prepare(persist::INSERT_EDGE)?;
+        generator.each(&mut |source, target, kind| {
+            if pair(source, target, kind).is_some_and(|pair| kept.insert(pair)) {
+                insert.execute(params![&**source, &**target, kind, None::<&str>])?;
+                self.counts.edges_inserted += 1;
+            }
+            Ok(())
+        })
     }
 
     /// Remove the edges into symbols that no longer exist. Edges into a removed
@@ -436,6 +465,27 @@ impl<'a> Reconciliation<'a> {
     }
 }
 
+/// The type of an edge and its two nodes, as numbers.
+type Pair = (u32, u32, u32);
+
+/// A set of pairs with one bit for each target, which many edges of one source share.
+#[derive(Default)]
+struct Pairs(FxHashMap<Pair, u64>);
+
+impl Pairs {
+    /// Add a pair; `false` when the set held it.
+    fn insert(&mut self, (kind, source, target): Pair) -> bool {
+        let bits = self.0.entry((kind, source, target / 64)).or_default();
+        let is_new = *bits & (1 << (target % 64)) == 0;
+        *bits |= 1 << (target % 64);
+        is_new
+    }
+
+    fn contains(&self, (kind, source, target): Pair) -> bool {
+        self.0.get(&(kind, source, target / 64)).is_some_and(|bits| bits & (1 << (target % 64)) != 0)
+    }
+}
+
 /// Store the interfaces of the files whose changes this update has followed.
 ///
 /// A file with a change that the user has not named loses its interface, so the update that names it follows
@@ -497,7 +547,8 @@ fn record_included(db: &Connection, bare: &[String]) -> Result<()> {
 /// Store the freshness records of the changed files and of read files that the graph did not know.
 ///
 /// A full scan records only the files that it reads. A file with a record keeps one, as `--include` gives.
-fn record_files(db: &Connection, changed: &[String], read: &[Arc<str>]) -> Result<usize> {
+fn record_files(db: &Connection, changed: &[String], read: &[Arc<str>], records: &[ScannedFile]) -> Result<usize> {
+    let records: FxHashMap<&str, &ScannedFile> = records.iter().map(|file| (&*file.path, file)).collect();
     let is_read: FxHashSet<&str> = read.iter().map(|path| &**path).collect();
     let is_recorded = |path: &str| -> Result<bool> { Ok(db.prepare_cached("SELECT 1 FROM files WHERE path = ?")?.exists([path])?) };
     let mut updated = 0;
@@ -505,12 +556,12 @@ fn record_files(db: &Connection, changed: &[String], read: &[Arc<str>]) -> Resul
         if !is_read.contains(path.as_str()) && !is_recorded(path)? {
             continue;
         }
-        persist::record_file(db, path, None)?;
+        persist::record_file(db, path, records.get(path.as_str()).copied())?;
         updated += 1;
     }
     for path in read {
         if !is_recorded(path)? {
-            persist::record_file(db, path, None)?;
+            persist::record_file(db, path, records.get(&**path).copied())?;
         }
     }
     Ok(updated)

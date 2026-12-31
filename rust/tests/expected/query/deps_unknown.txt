@@ -5,6 +5,7 @@ repo-graph deps graph.db zebra
 == stdout ==
 (no matches)
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction in
 == command ==
 repo-graph deps graph.db zebra --json
 == exit ==
@@ -12,3 +13,4 @@ repo-graph deps graph.db zebra --json
 == stdout ==
 {"results":[]}
 == stderr ==
+Note: "deps" is an old name. Use: repo-graph impact <db> <node> --direction in

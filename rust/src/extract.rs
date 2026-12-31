@@ -118,6 +118,8 @@ pub struct FileGraph {
     /// Local files that the import closure adds.
     pub closure: Vec<String>,
     pub content_hash: String,
+    /// Size and time of the file, taken before its bytes were read.
+    pub stat: Option<(i64, i64)>,
     pub uses: Option<Uses>,
 }
 
@@ -552,7 +554,8 @@ impl FileGraph {
         found.extend(self.stars.iter().map(|module| &*module.path));
         if is_caller {
             let types = self.type_uses.iter().filter_map(|used| used.root.as_deref());
-            found.extend(self.calls.iter().map(|call| &call.root).chain(types).filter_map(|root| {
+            let references = self.references.iter().map(|reference| &reference.root);
+            found.extend(self.calls.iter().map(|call| &call.root).chain(types).chain(references).filter_map(|root| {
                 if let Root::Dynamic(dynamic) = root { Some(&*dynamic.0.path) } else { None }
             }));
         }
@@ -743,7 +746,7 @@ pub fn derive<'a>(path: &str, source: &SourceText<'a>, tree: &Tree<'a>, items: &
             if let Some(Expression::ObjectExpression(object)) = &declarator.init
                 && is_object_schema(source, text(declarator.id.span()), object)
             {
-                derived.add_schema(source, text(declarator.id.span()), object, lines(declarator.span), true);
+                derived.add_schema(source, text(declarator.id.span()), object, lines(declarator.span), true, true);
             }
         }
     }
@@ -760,7 +763,9 @@ pub fn derive<'a>(path: &str, source: &SourceText<'a>, tree: &Tree<'a>, items: &
         };
         let exported = in_exported_statement(tree, index);
         match (object, name) {
-            (Some(object), Some(name)) if !name.is_empty() => derived.add_schema(source, &name, object, lines(call.span), exported),
+            (Some(object), Some(name)) if !name.is_empty() => {
+                derived.add_schema(source, &name, object, lines(call.span), exported, is_top_declaration(tree, index));
+            }
             (object, name) => derived.unsupported.push(Unsupported {
                 kind: Some("field"),
                 name,
@@ -821,6 +826,20 @@ fn schema_name(source: &SourceText, tree: &Tree, index: u32, call: Span) -> Opti
     }
 }
 
+/// Whether a node is the value of a variable at the top of the file.
+fn is_top_declaration(tree: &Tree, index: u32) -> bool {
+    let Some(declarator) = tree.parent(index) else { return false };
+    let Some(declaration) = tree.parent(declarator) else { return false };
+    let is_variable = matches!(tree.kind(declarator), AstKind::VariableDeclarator(_)) && matches!(tree.kind(declaration), AstKind::VariableDeclaration(_));
+    let mut outer = tree.parent(declaration);
+    if let Some(export) = outer
+        && matches!(tree.kind(export), AstKind::ExportNamedDeclaration(_))
+    {
+        outer = tree.parent(export);
+    }
+    is_variable && outer.is_some_and(|outer| matches!(tree.kind(outer), AstKind::Program(_)))
+}
+
 /// Whether the nearest variable statement around a node has the `export` keyword.
 fn in_exported_statement(tree: &Tree, index: u32) -> bool {
     let mut current = index;
@@ -868,9 +887,12 @@ fn is_word(text: &str) -> bool {
 type Identity = (String, &'static str, String, Option<(u32, u32)>);
 
 impl Derived {
-    fn add_schema(&mut self, source: &SourceText, name: &str, object: &ObjectExpression, lines: (u32, u32), exported: bool) {
-        if !self.schemas.iter().any(|schema| schema.name == name) {
-            self.schemas.push(Schema { name: name.to_string(), lines, exported });
+    fn add_schema(&mut self, source: &SourceText, name: &str, object: &ObjectExpression, lines: (u32, u32), exported: bool, is_top: bool) {
+        match self.schemas.iter_mut().find(|schema| schema.name == name) {
+            None => self.schemas.push(Schema { name: name.to_string(), lines, exported }),
+            // A name has one schema node. Its users mean the declaration at the top of the file, not a namesake inside it.
+            Some(schema) if is_top => (schema.lines, schema.exported) = (lines, exported),
+            Some(_) => {}
         }
         for property in &object.properties {
             let ObjectPropertyKind::ObjectProperty(property) = property else { continue };

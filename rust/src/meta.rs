@@ -4,6 +4,7 @@ use crate::db;
 use crate::files;
 use crate::js;
 use crate::model::Result;
+use crate::refresh::Report;
 use rusqlite::{Connection, params};
 use serde_json::{Map, Value};
 
@@ -132,20 +133,33 @@ pub fn checked_at(db: &Connection) -> Result<Value> {
     Ok(metadata(db)?.and_then(|map| map.get("lastIndexedAt").cloned()).filter(|value| !value.is_null()).unwrap_or_else(|| Value::from(0)))
 }
 
-/// The `freshness` block of JSON output, limited to `watch` when it is not empty.
-pub fn freshness_block(db: &Connection, watch: &[String]) -> Result<Value> {
-    let stale: Vec<StaleFile> =
-        stale_files(db).into_iter().filter(|file| watch.is_empty() || watch.contains(&file.path)).collect();
-    let paths = |only_deleted: bool| -> Vec<Value> {
-        stale
-            .iter()
-            .filter(|file| !only_deleted || file.reason == StaleReason::Deleted)
-            .map(|file| Value::String(file.path.clone()))
-            .collect()
+/// The `freshness` block of JSON output from the result of the check, limited to `watch` when it is not empty.
+pub fn freshness_block(db: &Connection, checked: &Report, watch: &[String]) -> Result<Value> {
+    let paths = |files: &[String]| -> Value {
+        let watched = files.iter().filter(|path| watch.is_empty() || watch.contains(path));
+        watched.map(|path| Value::String(path.clone())).collect()
     };
     let mut block = Map::new();
-    block.insert("stale".into(), Value::Array(paths(false)));
-    block.insert("missing".into(), Value::Array(paths(true)));
+    block.insert("stale".into(), paths(&checked.stale));
+    block.insert("missing".into(), paths(&checked.missing));
     block.insert("checkedAt".into(), checked_at(db)?);
     Ok(Value::Object(block))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One command checks the files once: the block takes the paths of the check, also of files that are not on disk.
+    #[test]
+    fn the_freshness_block_reports_the_result_of_the_check() {
+        let db = db::open(":memory:").unwrap();
+        crate::schema::create_schema(&db).unwrap();
+        let checked = Report { stale: vec!["/no/a.ts".into(), "/no/b.ts".into()], missing: vec!["/no/b.ts".into()] };
+        let block = freshness_block(&db, &checked, &[]).unwrap();
+        assert_eq!(block["stale"], serde_json::json!(["/no/a.ts", "/no/b.ts"]));
+        assert_eq!(block["missing"], serde_json::json!(["/no/b.ts"]));
+        let block = freshness_block(&db, &checked, &["/no/a.ts".to_string()]).unwrap();
+        assert_eq!((&block["stale"], &block["missing"]), (&serde_json::json!(["/no/a.ts"]), &serde_json::json!([])));
+    }
 }

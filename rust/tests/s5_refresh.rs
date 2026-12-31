@@ -371,3 +371,90 @@ fn a_change_is_refreshed_beside_an_unreadable_file() {
     make_readable(&case, "src/c.ts");
     case.assert_equals_full_scan("graph.db");
 }
+
+/// A way in which the path of a scanned file stops being one.
+fn replace_with(case: &Case, what: &str) {
+    case.remove("src/c.ts");
+    let path = case.path("src/c.ts");
+    match what {
+        "directory" => std::fs::create_dir(&path).expect("make a directory"),
+        "directory_with_a_file" => case.write("src/c.ts/index.ts", "export function inner(): void {}\n"),
+        "link_to_a_directory" => {
+            std::fs::create_dir(case.path("empty")).expect("make a directory");
+            case.link("src/c.ts", "../empty");
+        }
+        "link_to_itself" => case.link("src/c.ts", "c.ts"),
+        "link_to_nothing" => case.link("src/c.ts", "nowhere.ts"),
+        "socket" => drop(std::os::unix::net::UnixListener::bind(&path).expect("make a socket")),
+        _ => unreachable!(),
+    }
+}
+
+/// The query refreshes, and `update` takes the path, as when the file is deleted.
+fn assert_is_deleted(what: &'static str) {
+    let case = project(what);
+    std::fs::copy(case.path("graph.db"), case.path("update.db")).expect("copy the graph");
+    replace_with(&case, what);
+
+    let done = case.execute(&["query", "graph.db", "SELECT name FROM nodes WHERE name = 'gamma'"], Run::default());
+    assert_eq!(done.code, 0, "{}{}", done.stdout, done.stderr);
+    assert!(refresh_line(&done.stderr).contains("1 deleted"), "stderr: {}", done.stderr);
+    assert!(!done.stdout.contains("gamma"), "stdout: {}", done.stdout);
+    case.assert_equals_full_scan("graph.db");
+    let again = case.execute(&["files", "graph.db"], Run::default());
+    assert_eq!(again.stderr, "");
+
+    // As a git hook does, name the removed file and each new one.
+    let mut args = vec!["update", "update.db", "src/c.ts"];
+    if what == "directory_with_a_file" {
+        args.push("src/c.ts/index.ts");
+    }
+    let update = case.execute(&args, Run::default());
+    assert_eq!(update.code, 0, "{}{}", update.stdout, update.stderr);
+    case.assert_equals_full_scan("update.db");
+}
+
+#[test]
+fn a_file_that_became_a_directory_is_deleted() {
+    assert_is_deleted("directory");
+}
+
+#[test]
+fn a_file_that_became_a_directory_with_a_file_is_deleted() {
+    assert_is_deleted("directory_with_a_file");
+}
+
+#[test]
+fn a_file_that_became_a_link_to_a_directory_is_deleted() {
+    assert_is_deleted("link_to_a_directory");
+}
+
+#[test]
+fn a_file_that_became_a_link_to_itself_is_deleted() {
+    assert_is_deleted("link_to_itself");
+}
+
+#[test]
+fn a_file_that_became_a_link_to_nothing_is_deleted() {
+    assert_is_deleted("link_to_nothing");
+}
+
+#[test]
+fn a_file_that_became_a_socket_is_deleted() {
+    assert_is_deleted("socket");
+}
+
+/// Without a `tsconfig.json`, the scan walks the root for its files.
+#[test]
+fn a_scan_without_a_configuration_reads_only_files() {
+    let case = Case::new("s5_refresh", "a_scan_without_a_configuration_reads_only_files", "");
+    case.write("src/c.ts", "export function gamma(): void {}\n");
+    case.write("src/a.ts", "export function alpha(): void {}\n");
+    case.scan();
+
+    for what in ["socket", "link_to_nothing"] {
+        replace_with(&case, what);
+        let done = case.execute(&["scan", ".", "other.db"], Run::default());
+        assert_eq!(done.code, 0, "{what}: {}{}", done.stdout, done.stderr);
+    }
+}

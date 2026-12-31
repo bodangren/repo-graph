@@ -117,7 +117,7 @@ impl<'a> Project<'a> {
         if let Some(known) = self.by_path.get(&absolute) {
             return *known;
         }
-        let loaded = std::fs::read(path).ok().map(|bytes| {
+        let loaded = crate::files::read(path).ok().map(|bytes| {
             let content = String::from_utf8_lossy(&bytes);
             let content: &'a str = self.allocator.alloc_str(content.strip_prefix('\u{feff}').unwrap_or(&content));
             let (parsed, tree) = tree::parse_tree(self.allocator, path, content);

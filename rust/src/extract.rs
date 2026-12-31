@@ -706,6 +706,8 @@ struct Schema {
     name: String,
     lines: (u32, u32),
     exported: bool,
+    /// Where the declaration at the top of the file starts whose value this schema is; `None` for a namesake inside one.
+    declaration: Option<u32>,
 }
 
 struct Field {
@@ -746,7 +748,7 @@ pub fn derive<'a>(path: &str, source: &SourceText<'a>, tree: &Tree<'a>, items: &
             if let Some(Expression::ObjectExpression(object)) = &declarator.init
                 && is_object_schema(source, text(declarator.id.span()), object)
             {
-                derived.add_schema(source, text(declarator.id.span()), object, lines(declarator.span), true, true);
+                derived.add_schema(source, text(declarator.id.span()), object, lines(declarator.span), true, Some(declarator.span.start));
             }
         }
     }
@@ -764,7 +766,7 @@ pub fn derive<'a>(path: &str, source: &SourceText<'a>, tree: &Tree<'a>, items: &
         let exported = in_exported_statement(tree, index);
         match (object, name) {
             (Some(object), Some(name)) if !name.is_empty() => {
-                derived.add_schema(source, &name, object, lines(call.span), exported, is_top_declaration(tree, index));
+                derived.add_schema(source, &name, object, lines(call.span), exported, top_declaration(tree, index));
             }
             (object, name) => derived.unsupported.push(Unsupported {
                 kind: Some("field"),
@@ -826,18 +828,19 @@ fn schema_name(source: &SourceText, tree: &Tree, index: u32, call: Span) -> Opti
     }
 }
 
-/// Whether a node is the value of a variable at the top of the file.
-fn is_top_declaration(tree: &Tree, index: u32) -> bool {
-    let Some(declarator) = tree.parent(index) else { return false };
-    let Some(declaration) = tree.parent(declarator) else { return false };
-    let is_variable = matches!(tree.kind(declarator), AstKind::VariableDeclarator(_)) && matches!(tree.kind(declaration), AstKind::VariableDeclaration(_));
+/// Where the declarator starts whose value a node is, when that is a variable at the top of the file.
+fn top_declaration(tree: &Tree, index: u32) -> Option<u32> {
+    let declarator = tree.parent(index)?;
+    let declaration = tree.parent(declarator)?;
+    let AstKind::VariableDeclarator(variable) = tree.kind(declarator) else { return None };
+    let is_variable = matches!(tree.kind(declaration), AstKind::VariableDeclaration(_));
     let mut outer = tree.parent(declaration);
     if let Some(export) = outer
         && matches!(tree.kind(export), AstKind::ExportNamedDeclaration(_))
     {
         outer = tree.parent(export);
     }
-    is_variable && outer.is_some_and(|outer| matches!(tree.kind(outer), AstKind::Program(_)))
+    (is_variable && outer.is_some_and(|outer| matches!(tree.kind(outer), AstKind::Program(_)))).then_some(variable.span.start)
 }
 
 /// Whether the nearest variable statement around a node has the `export` keyword.
@@ -887,12 +890,24 @@ fn is_word(text: &str) -> bool {
 type Identity = (String, &'static str, String, Option<(u32, u32)>);
 
 impl Derived {
-    fn add_schema(&mut self, source: &SourceText, name: &str, object: &ObjectExpression, lines: (u32, u32), exported: bool, is_top: bool) {
+    fn add_schema(&mut self, source: &SourceText, name: &str, object: &ObjectExpression, lines: (u32, u32), exported: bool, declaration: Option<u32>) {
+        // A name has one schema node. A declaration at the top of the file owns it, with its fields and their references:
+        // the users of the name mean that declaration, not a namesake inside an expression or a function.
         match self.schemas.iter_mut().find(|schema| schema.name == name) {
-            None => self.schemas.push(Schema { name: name.to_string(), lines, exported }),
-            // A name has one schema node. Its users mean the declaration at the top of the file, not a namesake inside it.
-            Some(schema) if is_top => (schema.lines, schema.exported) = (lines, exported),
-            Some(_) => {}
+            None => self.schemas.push(Schema { name: name.to_string(), lines, exported, declaration }),
+            Some(schema) if declaration.is_none() => {
+                if schema.declaration.is_some() {
+                    return;
+                }
+            }
+            Some(schema) => {
+                if schema.declaration.is_none() {
+                    let is_other = |field: &str| field.strip_prefix(name).is_none_or(|rest| !rest.starts_with('.'));
+                    self.fields.retain(|field| is_other(&field.name));
+                    self.references.retain(|(field, _)| is_other(field));
+                }
+                (schema.lines, schema.exported, schema.declaration) = (lines, exported, declaration);
+            }
         }
         for property in &object.properties {
             let ObjectPropertyKind::ObjectProperty(property) = property else { continue };
@@ -1401,7 +1416,8 @@ impl<'s, 'a> Extractor<'s, 'a> {
                     continue;
                 }
                 let (line_start, line_end) = self.lines(declarator.span);
-                let is_schema = derived.schemas.iter().any(|schema| schema.name == name && schema.lines.0 >= line_start && schema.lines.1 <= line_end);
+                let start = Some(declarator.span.start);
+                let is_schema = derived.schemas.iter().any(|schema| schema.name == name && schema.declaration == start);
                 let id: Arc<str> = format!("{}:{}:{name}", if is_schema { "schema" } else { "variable" }, self.path).into();
                 if !is_schema {
                     self.nodes.push(Node {

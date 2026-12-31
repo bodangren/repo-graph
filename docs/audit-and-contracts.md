@@ -99,3 +99,15 @@ The metadata vocabulary is `resolution`, `actionability`, optional
 Generated Convex declarations and CSS imports therefore do not become
 actionable orphan edges, while a genuinely missing internal target remains an
 audit failure.
+
+## Old command names
+
+Old names still work, and each one writes a note that names its replacement.
+
+| Old name | Use |
+|---|---|
+| `search <db> <query>` | `explore <db> <query> --depth 0` |
+| `callers <db> <node>` | `impact <db> <node> --direction callers` |
+| `deps <db> <node>` | `impact <db> <node> --direction in` |
+| `deps <db> <node> --downstream` | `impact <db> <node> --direction out` |
+| `inspect <db> <node>` | `impact <db> <node> --direction both` |

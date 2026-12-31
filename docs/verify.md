@@ -70,3 +70,15 @@ Guard rules live in `<db-dir>/verify-guards.json` by default. `--guards <path>` 
 ```
 
 Each rule needs a text `id` and a `kind` of `co-change` or `boundary`. `when`, `require`, and `deny` take one glob or an array of globs. `co-change` passes when no changed file matches `when`, or when a changed file matches `require`. `boundary` fails when a changed file matches `when` and `deny`, and an impact edge joins the two sets. Paths match relative to the project root when they sit inside it. Verify prints each rule as pass or fail. A `boundary` rule reads edges of the scanned graph. It cannot see a new edge in a pending edit.
+
+## Old command names
+
+Old names still work, and each one writes a note that names its replacement.
+
+| Old name | Use |
+|---|---|
+| `search <db> <query>` | `explore <db> <query> --depth 0` |
+| `callers <db> <node>` | `impact <db> <node> --direction callers` |
+| `deps <db> <node>` | `impact <db> <node> --direction in` |
+| `deps <db> <node> --downstream` | `impact <db> <node> --direction out` |
+| `inspect <db> <node>` | `impact <db> <node> --direction both` |

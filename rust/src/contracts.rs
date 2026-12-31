@@ -138,7 +138,7 @@ struct EnvFiles {
 }
 
 fn read_text(path: &str) -> Option<String> {
-    std::fs::read(path).ok().map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+    crate::files::read(path).ok().map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
 }
 
 static DOT_ENV: LazyLock<Regex> = LazyLock::new(|| js_regex(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*="));

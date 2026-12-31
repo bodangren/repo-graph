@@ -190,7 +190,7 @@ pub fn discover(db: &Connection, changed: &[String], budget: Budget, root: &str,
     let is_stored = |path: &str| -> Result<bool> { Ok(db::count(db, "SELECT COUNT(*) FROM nodes WHERE file_path = ?", [path])? > 0) };
     for path in changed {
         let change = changes.names.get(path).cloned().unwrap_or(Change::Every);
-        let exists = files::exists(path);
+        let exists = files::is_file(path);
         let was_stored = is_stored(path)?;
         if !exists || !was_stored {
             replaced.insert(path.clone());
@@ -250,7 +250,7 @@ pub fn discover(db: &Connection, changed: &[String], budget: Budget, root: &str,
             continue;
         }
         for dependency in related(db, IMPORTS, &path)? {
-            if !files::exists(&dependency) {
+            if !files::is_file(&dependency) {
                 continue;
             }
             if !affected.contains(&dependency) {
@@ -317,7 +317,7 @@ fn live_imports(path: &str) -> Vec<String> {
     });
     const SUFFIXES: [&str; 12] =
         ["", ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".d.ts", "/index.ts", "/index.tsx", "/index.mts", "/index.cts"];
-    let Ok(bytes) = std::fs::read(path) else { return Vec::new() };
+    let Ok(bytes) = files::read(path) else { return Vec::new() };
     let source = String::from_utf8_lossy(&bytes);
     let specifiers: BTreeSet<&str> = PATTERNS
         .iter()
@@ -329,7 +329,7 @@ fn live_imports(path: &str) -> Vec<String> {
         .into_iter()
         .filter_map(|specifier| {
             let base = js::resolve_from(js::dirname(path), specifier);
-            SUFFIXES.iter().map(|suffix| format!("{base}{suffix}")).find(|candidate| is_source(candidate) && files::exists(candidate))
+            SUFFIXES.iter().map(|suffix| format!("{base}{suffix}")).find(|candidate| is_source(candidate) && files::is_file(candidate))
         })
         .collect();
     sort_unique(&mut found);

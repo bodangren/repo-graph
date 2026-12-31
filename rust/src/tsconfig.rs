@@ -115,7 +115,7 @@ fn unreadable(file: &str) -> String {
 }
 
 fn read_file(file: &str) -> Result<String, String> {
-    std::fs::read(file).map(|bytes| decode(&bytes)).map_err(|_| unreadable(file))
+    crate::files::read(file).map(|bytes| decode(&bytes)).map_err(|_| unreadable(file))
 }
 
 /// Read and parse one configuration; `Err` holds the first syntax error, or the error that TypeScript itself throws.

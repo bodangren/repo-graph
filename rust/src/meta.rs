@@ -78,9 +78,10 @@ fn disk_state(row: &FileRow) -> Option<bool> {
     let (size, modified) = files::stat(&row.path)?;
     if size != row.size || modified != row.modified_at {
         // The contents do not matter then, but an unreadable file is not "modified".
+        files::check(row.path.as_ref()).ok()?;
         return std::fs::File::open(&row.path).ok().map(|_| false);
     }
-    Some(files::hash_bytes(&std::fs::read(&row.path).ok()?) == row.content_hash)
+    Some(files::hash_bytes(&files::read(&row.path).ok()?) == row.content_hash)
 }
 
 /// All stored files whose disk state differs from their record, in database order.
@@ -90,7 +91,7 @@ pub fn stale_files(db: &Connection) -> Vec<StaleFile> {
     });
     let mut stale = Vec::new();
     for row in rows.unwrap_or_default() {
-        let reason = if !files::exists(&row.path) {
+        let reason = if !files::is_file(&row.path) {
             StaleReason::Deleted
         } else {
             match disk_state(&row) {
@@ -118,7 +119,7 @@ pub fn file_freshness(db: &Connection, path: &str) -> Freshness {
         Ok(FileRow { path: db::required(row, 0)?, modified_at: row.get(1)?, size: row.get(2)?, content_hash: db::required(row, 3)? })
     });
     let Ok(Some(row)) = row else { return Freshness::Missing };
-    if !files::exists(path) {
+    if !files::is_file(path) {
         return Freshness::Missing;
     }
     match disk_state(&row) {

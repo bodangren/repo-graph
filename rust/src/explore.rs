@@ -163,7 +163,7 @@ impl Snippet {
         if !std::fs::metadata(&path).is_ok_and(|metadata| metadata.len() <= MAX_SNIPPET_FILE_BYTES) {
             return Ok(None);
         }
-        let Ok(bytes) = std::fs::read(&path) else { return Ok(None) };
+        let Ok(bytes) = crate::files::read(&path) else { return Ok(None) };
         let source = String::from_utf8_lossy(&bytes);
         let range = db::first(db, "SELECT line_start, line_end FROM nodes WHERE id = ?", [id], |row| Ok((row.get(0)?, row.get(1)?)))?;
         let (line_start, line_end): (Option<i64>, Option<i64>) = range.unwrap_or_default();

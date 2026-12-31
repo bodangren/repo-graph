@@ -148,7 +148,7 @@ impl<'a> Reconciliation<'a> {
         let mut stale_sources = if can_refresh { self.stale_reach_sources(&old)? } else { None };
         let globals = self.referenced_globals(&old)?;
         self.delete_old_rows(&old)?;
-        for path in self.scope.changed.iter().filter(|path| !files::exists(path)).chain(self.scope.dropped) {
+        for path in self.scope.changed.iter().filter(|path| !files::is_file(path)).chain(self.scope.dropped) {
             self.counts.files_deleted += db.execute("DELETE FROM files WHERE path = ?", [path])?;
         }
         let inserted = self.insert_nodes(&old, &globals, last_key)?;
@@ -537,7 +537,7 @@ fn record_included(db: &Connection, bare: &[String]) -> Result<()> {
     for path in bare {
         delete.execute([persist::interface_key(path)])?;
     }
-    let Some(value) = scan::included_meta(bare.iter().filter(|path| files::exists(path)).cloned().collect()) else {
+    let Some(value) = scan::included_meta(bare.iter().filter(|path| files::is_file(path)).cloned().collect()) else {
         delete.execute([persist::INCLUDED_KEY])?;
         return Ok(());
     };
@@ -552,7 +552,7 @@ fn record_files(db: &Connection, changed: &[String], read: &[Arc<str>], records:
     let is_read: FxHashSet<&str> = read.iter().map(|path| &**path).collect();
     let is_recorded = |path: &str| -> Result<bool> { Ok(db.prepare_cached("SELECT 1 FROM files WHERE path = ?")?.exists([path])?) };
     let mut updated = 0;
-    for path in changed.iter().filter(|path| files::exists(path)) {
+    for path in changed.iter().filter(|path| files::is_file(path)) {
         if !is_read.contains(path.as_str()) && !is_recorded(path)? {
             continue;
         }

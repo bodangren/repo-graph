@@ -54,7 +54,7 @@ fn discover_configs(root: &str) -> Vec<String> {
             let path = js::join(directory, &entry.name);
             if entry.is_directory {
                 visit(&path, found);
-            } else if entry.name == "tsconfig.json" {
+            } else if entry.name == "tsconfig.json" && (entry.is_file || files::is_file(&path)) {
                 found.push(path);
             }
         }
@@ -225,7 +225,7 @@ fn extract_job(
 ) -> Result<FileGraph> {
     // Before the read, so that an edit after it leaves the record behind the file.
     let stat = files::stat(&job.path);
-    let bytes = std::fs::read(&*job.path).map_err(|error| Error::Message(js::io_error(&error, "open", &job.path)))?;
+    let bytes = files::read(&*job.path).map_err(|error| Error::Message(js::io_error(&error, "open", &job.path)))?;
     let mut graph = extract::extract_file(allocator, job.path.clone(), package_of(&job.path), &bytes, options)?;
     if finished.fetch_add(1, Ordering::Relaxed) % BATCH_FILES == BATCH_FILES - 1 {
         memory::check("scan-batch")?;
@@ -258,6 +258,15 @@ fn assemble_kept(graphs: &mut [FileGraph], root: &str, order: EdgeOrder, has_fil
     Ok(snapshot)
 }
 
+/// Hold the command between the parse and the write of the records, until a writer of the named pipe closes it. A test
+/// changes files in that time. A release build has no such pause.
+fn hold_for_test() {
+    #[cfg(debug_assertions)]
+    if let Some(pipe) = std::env::var_os("REPO_GRAPH_TEST_HOLD") {
+        let _ = std::fs::read(pipe);
+    }
+}
+
 /// Merge per-file graphs and resolve every name that they use.
 ///
 /// `has_files` tells whether the full scan of this root reads any file, not only the files in `graphs`.
@@ -270,6 +279,7 @@ fn assemble(
     observe: &mut dyn FnMut(&str, u64),
 ) -> Result<Snapshot> {
     let started = Instant::now();
+    hold_for_test();
     let (env_nodes, env_edges) = if !has_files && order == EdgeOrder::Binary { Default::default() } else { contracts::env_file_contracts(root) };
     // Each call, reference, or type use gives at most one edge and one node. The rows are sized once, so no copy of them
     // exists at the peak.
@@ -657,7 +667,8 @@ fn project_files(host: &Host, root: &str) -> (Vec<String>, Vec<String>) {
             let is_directory = entry.is_directory || (!entry.is_file && std::fs::metadata(&path).is_ok_and(|metadata| metadata.is_dir()));
             if is_directory {
                 visit(&path, files);
-            } else if entry.name.ends_with(".ts") || entry.name.ends_with(".tsx") {
+            } else if (entry.name.ends_with(".ts") || entry.name.ends_with(".tsx")) && (entry.is_file || files::is_file(&path)) {
+                // A pipe would make the read wait, and a socket or a link to nothing would fail it.
                 files.push(path);
             }
         }
@@ -874,7 +885,7 @@ impl Reader {
     };
     // The closure of a root configuration reaches files that it does not list. A scan stored them.
     let group_of = |path: &str| {
-        owners.get(path).copied().or_else(|| (closure && subset.stored.contains(path) && files::exists(path)).then_some(0))
+        owners.get(path).copied().or_else(|| (closure && subset.stored.contains(path) && files::is_file(path)).then_some(0))
     };
     let mut selected: Vec<&str> = subset.files.iter().map(String::as_str).collect();
     if subset.is_everything {

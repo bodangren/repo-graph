@@ -122,3 +122,15 @@ Build flag: The build uses `--locked`. Cargo therefore builds only the dependenc
 ## Verification status
 
 Later gate: The live runner receipt stays a later gate. This guide reports no live run.
+
+## Old command names
+
+Old names still work, and each one writes a note that names its replacement.
+
+| Old name | Use |
+|---|---|
+| `search <db> <query>` | `explore <db> <query> --depth 0` |
+| `callers <db> <node>` | `impact <db> <node> --direction callers` |
+| `deps <db> <node>` | `impact <db> <node> --direction in` |
+| `deps <db> <node> --downstream` | `impact <db> <node> --direction out` |
+| `inspect <db> <node>` | `impact <db> <node> --direction both` |

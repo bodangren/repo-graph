@@ -26,6 +26,11 @@ Rust keeps one edge for each matching rule, even when a scanner edge has the sam
 If an importer that `update` rewrites also changed, `update` follows its changes and records its new hash.
 Files that only supply context keep their stored hashes.
 
+If the graph has no file at a named source path and the update does not read it, `update` warns on stderr.
+Use the path that the graph stores, including any directory or file links.
+Hooks can produce one warning per distinct excluded or unknown source path in a bounded update.
+Deleting a file that the graph tracked does not cause this warning.
+
 ```bash
 repo-graph update ./graph.db src/auth.ts src/utils.ts --json \
   >update.json 2>update.stderr
@@ -96,12 +101,51 @@ If the bounded path cannot safely proceed, the result uses
 `mode: "full-rescan"`, sets `fallbackToFullScan: true`, and includes both
 `fallbackReason` and `fallback: { reason, message }`. The stable reasons are:
 
-- `empty-input`;
-- `missing-required-metadata`;
-- `incompatible-schema`;
-- `affected-closure-too-large`;
-- `unsafe-resolution`;
-- `config-file-changed`.
+- `empty-input`: no named files. The update follows `--include` changes and
+  `--config` changes. It applies no other unnamed change.
+- `missing-required-metadata`: the database metadata is missing. An explicit
+  update applies only the named files in place and keeps the database. It does
+  not run a project scan. The stored `--config` and `--include` options live
+  in the metadata, so the update does not apply them.
+- `incompatible-schema`: the database schema version differs. An explicit
+  update runs a project scan of the stored `project_root` and replaces the
+  database.
+- `affected-closure-too-large`: the affected closure exceeded the relationship
+  owner budget or the file budget.
+- `unsafe-resolution`: a named path is outside the project root, a named path
+  is not a source file, or a deleted file keeps edges from files outside the
+  scanned closure.
+- `config-file-changed`: the content of the configuration file differs from
+  the last scan. The update runs a project scan of the stored `project_root`
+  and replaces the database.
+
+A project scan uses the stored `project_root` of the database. When the
+database has no stored `project_root`, the update keeps its earlier behavior.
+A stored schema version mismatch and an outside or unsupported named path
+update in place. A `PRAGMA user_version` mismatch or a configuration change
+scans the current directory.
+
+In the `affected-closure-too-large` fallback and the stale-edge
+`unsafe-resolution` fallback, `mode: "full-rescan"` marks the fallback. The
+update scans its in-place file set, not the whole project.
+
+For an outside named path or an unsupported source path, the update runs a
+project scan of the stored `project_root`, not a scan of that path. The scan
+includes other edits and new files that the project configuration selects.
+The `Update fallback — ...` stderr line names the path. A named configuration
+file updates the project files in place instead.
+
+The `affected-closure-too-large` fallback scans the complete affected closure
+in bounded batches, in place. It stops with exit code 4 when the closure still
+exceeds `REPO_GRAPH_UPDATE_MAX_FILES`. The update scans only the closure.
+Unnamed changes outside the closure are not applied.
+
+For a deleted file that keeps edges from files outside the closure, the update
+scans all indexed files in place. It scans and reconciles those indexed files.
+It does not scan an unnamed new file; that change is not applied.
+
+Query refreshes keep the database open and apply changes in a transaction
+instead of replacing the database.
 
 `update` repeats the `--config` and `--include` of the scan. It follows new and deleted `--include` matches without their
 names. When the content of the config file differs from the content of the last scan, `update` runs a full scan. When the
@@ -110,8 +154,10 @@ names. When the content of the config file differs from the content of the last 
 A scan of a root `tsconfig.json` also reads the files that its imports reach. When an `update` takes away the last
 import of such a file, it takes the rows of the file away too.
 
-Fallback receipts report the full-scan file set in `scannedFiles` and
-`affectedFiles`; do not interpret their counts as bounded-update evidence.
+Fallback receipts report the files that the fallback scanned and reconciled in
+`scannedFiles` and `affectedFiles`. A project scan reports the project file
+set. The closure and indexed fallbacks report their in-place file set. Do not
+interpret fallback counts as bounded-update evidence.
 
 ## Large monorepo scans
 

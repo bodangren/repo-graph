@@ -76,6 +76,7 @@ repo-graph update graph.db --json src/zebra.ts
 Update closure_discovery started — discovering bounded update closure
 Update closure_discovery completed
 Update bounded_scan started
+Update warning: did not apply <ROOT>/src/zebra.ts. The graph has no file at this path.
 Update bounded_scan completed
 Update persistence started
 Update persistence completed

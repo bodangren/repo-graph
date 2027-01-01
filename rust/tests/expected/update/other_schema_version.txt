@@ -8,41 +8,67 @@ repo-graph update graph.db --json src/utils.ts
   "conflict": true,
   "fallbackToFullScan": true,
   "metadataWritten": true,
-  "filesUpdated": 1,
+  "filesUpdated": 14,
   "filesDeleted": 0,
   "nodesDeleted": 8,
-  "nodesInserted": 8,
-  "edgesDeleted": 7,
-  "edgesInserted": 7,
-  "filesScanned": 1,
-  "affectedFileCount": 1,
+  "nodesInserted": 80,
+  "edgesDeleted": 13,
+  "edgesInserted": 99,
+  "filesScanned": 14,
+  "affectedFileCount": 14,
   "mutations": {
-    "nodesDeleted": 8,
-    "nodesInserted": 8,
-    "edgesDeleted": 7,
-    "edgesInserted": 7,
-    "filesUpdated": 1,
+    "nodesDeleted": 0,
+    "nodesInserted": 80,
+    "edgesDeleted": 0,
+    "edgesInserted": 99,
+    "filesUpdated": 14,
     "filesDeleted": 0,
-    "ftsRowsUpdated": 8,
-    "documentationRowsUpdated": 2,
+    "ftsRowsUpdated": 80,
+    "documentationRowsUpdated": 0,
     "placeholdersReconciled": 0,
-    "packageOwnershipUpdated": 8
+    "packageOwnershipUpdated": 0
   },
   "changedFiles": [
     "<ROOT>/src/utils.ts"
   ],
   "scannedFiles": [
+    "<ROOT>/src/app/practice/route.ts",
+    "<ROOT>/src/app/users/page.tsx",
+    "<ROOT>/src/auth.ts",
+    "<ROOT>/src/components/Avatar.tsx",
+    "<ROOT>/src/components/ProfileCard.tsx",
+    "<ROOT>/src/hooks/useProfile.ts",
+    "<ROOT>/src/profile.ts",
+    "<ROOT>/src/render/html.ts",
+    "<ROOT>/src/render/text.ts",
+    "<ROOT>/src/schema.ts",
+    "<ROOT>/src/service.ts",
+    "<ROOT>/src/types.ts",
+    "<ROOT>/src/utils.test.ts",
     "<ROOT>/src/utils.ts"
   ],
   "affectedFiles": [
+    "<ROOT>/src/app/practice/route.ts",
+    "<ROOT>/src/app/users/page.tsx",
+    "<ROOT>/src/auth.ts",
+    "<ROOT>/src/components/Avatar.tsx",
+    "<ROOT>/src/components/ProfileCard.tsx",
+    "<ROOT>/src/hooks/useProfile.ts",
+    "<ROOT>/src/profile.ts",
+    "<ROOT>/src/render/html.ts",
+    "<ROOT>/src/render/text.ts",
+    "<ROOT>/src/schema.ts",
+    "<ROOT>/src/service.ts",
+    "<ROOT>/src/types.ts",
+    "<ROOT>/src/utils.test.ts",
     "<ROOT>/src/utils.ts"
   ],
   "benchmark": {
     "repositoryFileCount": 14,
     "graphFileCount": 14,
     "changedFileCount": 1,
-    "affectedFileCount": 1,
-    "scannedFileCount": 1,
+    "affectedFileCount": 14,
+    "scannedFileCount": 14,
     "elapsedMs": <MS>,
     "peakRssBytes": <MEM>,
     "rowCounts": {
@@ -61,16 +87,16 @@ repo-graph update graph.db --json src/utils.ts
     "rollbackOnFailure": true,
     "preservesUnchangedRows": true,
     "mutationCounts": {
-      "nodesDeleted": 8,
-      "nodesInserted": 8,
-      "edgesDeleted": 7,
-      "edgesInserted": 7,
-      "filesUpdated": 1,
+      "nodesDeleted": 0,
+      "nodesInserted": 80,
+      "edgesDeleted": 0,
+      "edgesInserted": 99,
+      "filesUpdated": 14,
       "filesDeleted": 0,
-      "ftsRowsUpdated": 8,
-      "documentationRowsUpdated": 2,
+      "ftsRowsUpdated": 80,
+      "documentationRowsUpdated": 0,
       "placeholdersReconciled": 0,
-      "packageOwnershipUpdated": 8
+      "packageOwnershipUpdated": 0
     }
   },
   "fallback": {
@@ -82,6 +108,20 @@ repo-graph update graph.db --json src/utils.ts
 == stderr ==
 Graph state diverged — falling back to full scan
 Update full-scan fallback: incompatible-schema
+Stage project_discovery: <MS>; <MEM>
+Stage project_discovery: <MS>; <MEM>
+Stage primary_extraction [1/1]: <MS>; <MEM>
+Stage schema_pass [1/1]: <MS>; <MEM>
+Stage framework_pass [1/1]: <MS>; <MEM>
+Stage string_literal_pass [1/1]: <MS>; <MEM>
+Stage param_flow_pass [1/1]: <MS>; <MEM>
+Stage route_pass [1/1]: <MS>; <MEM>
+Batch 1/1: 14 files from <ROOT>/tsconfig.json in <MS>; <MEM>
+Stage call_resolution: <MS>; <MEM>
+Stage deduplication: <MS>; <MEM>
+Scanned 1 TypeScript configurations with at most 1 active Project
+Stage persistence: <MS>; <MEM>
+Scanned 80 nodes, 99 edges in <MS>
 Update complete completed
 == schema ==
 index | idx_edges_source_type | CREATE INDEX idx_edges_source_type ON edges(source, type)

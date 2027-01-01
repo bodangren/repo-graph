@@ -8,22 +8,22 @@ repo-graph update graph.db --json /outside/zebra.ts
   "conflict": false,
   "fallbackToFullScan": true,
   "metadataWritten": true,
-  "filesUpdated": 0,
+  "filesUpdated": 14,
   "filesDeleted": 0,
   "nodesDeleted": 0,
-  "nodesInserted": 0,
+  "nodesInserted": 80,
   "edgesDeleted": 0,
-  "edgesInserted": 0,
-  "filesScanned": 0,
-  "affectedFileCount": 1,
+  "edgesInserted": 99,
+  "filesScanned": 14,
+  "affectedFileCount": 14,
   "mutations": {
     "nodesDeleted": 0,
-    "nodesInserted": 0,
+    "nodesInserted": 80,
     "edgesDeleted": 0,
-    "edgesInserted": 0,
-    "filesUpdated": 0,
+    "edgesInserted": 99,
+    "filesUpdated": 14,
     "filesDeleted": 0,
-    "ftsRowsUpdated": 0,
+    "ftsRowsUpdated": 80,
     "documentationRowsUpdated": 0,
     "placeholdersReconciled": 0,
     "packageOwnershipUpdated": 0
@@ -31,16 +31,44 @@ repo-graph update graph.db --json /outside/zebra.ts
   "changedFiles": [
     "/outside/zebra.ts"
   ],
-  "scannedFiles": [],
+  "scannedFiles": [
+    "<ROOT>/src/app/practice/route.ts",
+    "<ROOT>/src/app/users/page.tsx",
+    "<ROOT>/src/auth.ts",
+    "<ROOT>/src/components/Avatar.tsx",
+    "<ROOT>/src/components/ProfileCard.tsx",
+    "<ROOT>/src/hooks/useProfile.ts",
+    "<ROOT>/src/profile.ts",
+    "<ROOT>/src/render/html.ts",
+    "<ROOT>/src/render/text.ts",
+    "<ROOT>/src/schema.ts",
+    "<ROOT>/src/service.ts",
+    "<ROOT>/src/types.ts",
+    "<ROOT>/src/utils.test.ts",
+    "<ROOT>/src/utils.ts"
+  ],
   "affectedFiles": [
-    "/outside/zebra.ts"
+    "<ROOT>/src/app/practice/route.ts",
+    "<ROOT>/src/app/users/page.tsx",
+    "<ROOT>/src/auth.ts",
+    "<ROOT>/src/components/Avatar.tsx",
+    "<ROOT>/src/components/ProfileCard.tsx",
+    "<ROOT>/src/hooks/useProfile.ts",
+    "<ROOT>/src/profile.ts",
+    "<ROOT>/src/render/html.ts",
+    "<ROOT>/src/render/text.ts",
+    "<ROOT>/src/schema.ts",
+    "<ROOT>/src/service.ts",
+    "<ROOT>/src/types.ts",
+    "<ROOT>/src/utils.test.ts",
+    "<ROOT>/src/utils.ts"
   ],
   "benchmark": {
     "repositoryFileCount": 14,
     "graphFileCount": 14,
     "changedFileCount": 1,
-    "affectedFileCount": 1,
-    "scannedFileCount": 0,
+    "affectedFileCount": 14,
+    "scannedFileCount": 14,
     "elapsedMs": <MS>,
     "peakRssBytes": <MEM>,
     "rowCounts": {
@@ -50,7 +78,7 @@ repo-graph update graph.db --json /outside/zebra.ts
       "ftsRows": 80
     },
     "fallback": true,
-    "batches": 0,
+    "batches": 1,
     "maxActiveProjects": 1,
     "memoryLimitMiB": 4096
   },
@@ -60,12 +88,12 @@ repo-graph update graph.db --json /outside/zebra.ts
     "preservesUnchangedRows": true,
     "mutationCounts": {
       "nodesDeleted": 0,
-      "nodesInserted": 0,
+      "nodesInserted": 80,
       "edgesDeleted": 0,
-      "edgesInserted": 0,
-      "filesUpdated": 0,
+      "edgesInserted": 99,
+      "filesUpdated": 14,
       "filesDeleted": 0,
-      "ftsRowsUpdated": 0,
+      "ftsRowsUpdated": 80,
       "documentationRowsUpdated": 0,
       "placeholdersReconciled": 0,
       "packageOwnershipUpdated": 0
@@ -81,6 +109,20 @@ repo-graph update graph.db --json /outside/zebra.ts
 Update closure_discovery started — discovering bounded update closure
 Update fallback — path outside project root: /outside/zebra.ts
 Update full-scan fallback: unsafe-resolution
+Stage project_discovery: <MS>; <MEM>
+Stage project_discovery: <MS>; <MEM>
+Stage primary_extraction [1/1]: <MS>; <MEM>
+Stage schema_pass [1/1]: <MS>; <MEM>
+Stage framework_pass [1/1]: <MS>; <MEM>
+Stage string_literal_pass [1/1]: <MS>; <MEM>
+Stage param_flow_pass [1/1]: <MS>; <MEM>
+Stage route_pass [1/1]: <MS>; <MEM>
+Batch 1/1: 14 files from <ROOT>/tsconfig.json in <MS>; <MEM>
+Stage call_resolution: <MS>; <MEM>
+Stage deduplication: <MS>; <MEM>
+Scanned 1 TypeScript configurations with at most 1 active Project
+Stage persistence: <MS>; <MEM>
+Scanned 80 nodes, 99 edges in <MS>
 Update complete completed
 == schema ==
 index | idx_edges_source_type | CREATE INDEX idx_edges_source_type ON edges(source, type)

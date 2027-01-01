@@ -48,7 +48,7 @@ path | content_hash | size | modified_at | indexed_at
 == table meta ==
 key | value
 contract_layer_initialized | 1
-graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"6.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 project_root | <ROOT>
 reach_state | {"format":"2","reachRows":0,"depthSum":0,"nodes":0,"unsafe":false}
 == table nodes ==

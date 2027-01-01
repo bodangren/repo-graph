@@ -244,50 +244,19 @@ fn write_config(db: &Connection, path: &str, stamp: &Stamp) -> Result<()> {
 
 /// What an update changes in `watched`.
 pub struct Update {
-    patterns: Vec<String>,
-    config: Option<String>,
-    /// The named configurations as they were before the update read them; `None` when the file is gone.
-    named: Vec<(String, Option<Stamp>)>,
+    pub patterns: Vec<String>,
+    pub config: Option<String>,
+    pub scanned: Option<crate::persist::Watched>,
 }
 
 impl Update {
-    /// Take the stamps of the named configurations, before the update reads them.
-    pub fn take(named: &[String], patterns: &[String], config: Option<&str>) -> Self {
-        let mut update = Self { patterns: patterns.to_vec(), config: config.map(str::to_string), named: Vec::new() };
-        update.add(named);
-        update
-    }
-
-    /// Take the stamps of more configurations that the update follows, such as one that a pattern newly matches.
-    pub fn add(&mut self, paths: &[String]) {
-        for path in paths.iter().map(|path| js::resolve(path)).filter(|path| is_resolution_config(js::basename(path))) {
-            if !self.named.iter().any(|(known, _)| *known == path) {
-                let stamp = files::is_file(&path).then(|| Stamp::take(&path));
-                self.named.push((path, stamp));
-            }
+    pub fn write<'p>(self, db: &Connection, root: &str, paths: impl Iterator<Item = &'p str>) -> Result<()> {
+        if let Some((scanned, extended)) = self.scanned {
+            db.execute("DELETE FROM watched", [])?;
+            return scanned.write(db, extended);
         }
-    }
-
-    /// Move each of `paths` into or out of the skipped files, and rewrite the rows of the named configurations. The
-    /// `files` table must be up to date.
-    pub fn write<'p>(&self, db: &Connection, root: &str, paths: impl Iterator<Item = &'p str>) -> Result<()> {
         let rules = Rules::new(root, &self.patterns, self.config.as_deref());
         let mut is_entered = |directory: &str| has_stored_below(db, &format!("{directory}/")).unwrap_or(true);
-        for (path, stamp) in &self.named {
-            match stamp {
-                Some(stamp) => {
-                    let is_known = db.prepare_cached("SELECT 1 FROM watched WHERE path = ? AND kind = 'config'")?.exists([path])?;
-                    if is_known || rules.covers(path, &mut is_entered).is_some() {
-                        write_config(db, path, stamp)?;
-                    }
-                }
-                // The row of the `--config` file stays, so that the loss of the file shows.
-                None if self.config.as_deref() != Some(path) => {
-                    db.prepare_cached("DELETE FROM watched WHERE path = ?")?.execute([path])?;
-                }
-                None => {}
-            }
-        }
         let mut seen = FxHashSet::default();
         for path in paths.filter(|path| seen.insert(*path)) {
             let is_stored = db.prepare_cached("SELECT 1 FROM files WHERE path = ?")?.exists([path])?;

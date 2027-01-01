@@ -7,7 +7,7 @@ use crate::files;
 use crate::js;
 use crate::memory;
 use crate::meta;
-use crate::model::{Edge, IMPACT_TRAVERSAL_EDGE_TYPES, Node, Result, Snapshot};
+use crate::model::{IMPACT_TRAVERSAL_EDGE_TYPES, Node, Result, Snapshot};
 use crate::persist::{self, ScannedFile};
 use crate::reach;
 use crate::scan;
@@ -16,6 +16,7 @@ use crate::watch;
 use rusqlite::{Connection, params};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::Value;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// Largest number of sources one reach refresh may touch before the table is rebuilt.
@@ -58,7 +59,7 @@ pub struct Scope<'a> {
     /// The new record of the imports that reach unlisted files; `None` keeps the stored one.
     pub imports: Option<Option<&'a str>>,
     /// The `watched` rows that change with the graph rows.
-    pub watched: &'a watch::Update,
+    pub watched: watch::Update,
 }
 
 struct OldNode {
@@ -70,7 +71,7 @@ struct OldNode {
 /// Replace the rows of the reconciled files in one transaction.
 ///
 /// The snapshot is freed before the reach table is brought up to date, which needs memory of its own.
-pub fn apply(db: &mut Connection, mut snapshot: Snapshot, scope: &Scope) -> Result<Mutations> {
+pub fn apply(db: &mut Connection, mut snapshot: Snapshot, scope: Scope) -> Result<Mutations> {
     let interfaces = std::mem::take(&mut snapshot.interfaces);
     let uses = std::mem::take(&mut snapshot.uses);
     let records = std::mem::take(&mut snapshot.records);
@@ -81,7 +82,7 @@ pub fn apply(db: &mut Connection, mut snapshot: Snapshot, scope: &Scope) -> Resu
     let Replaced { mut counts, refreshed } = Reconciliation {
         db: &transaction,
         snapshot: &snapshot,
-        scope,
+        scope: &scope,
         reconciled: scope.reconciled.iter().map(String::as_str).collect(),
         read: scope.read.iter().map(|path| &**path).collect(),
         paths: snapshot.nodes.iter().map(|node| (&*node.id, &node.file_path)).collect(),
@@ -98,11 +99,23 @@ pub fn apply(db: &mut Connection, mut snapshot: Snapshot, scope: &Scope) -> Resu
         None => reach::rebuild(&transaction)?,
     }
     // Before the freshness records, which tell whether the content of a file changed.
-    record_interfaces(&transaction, scope, &interfaces)?;
-    record_uses(&transaction, scope, &uses)?;
+    record_interfaces(&transaction, &scope, &interfaces)?;
+    record_uses(&transaction, &scope, &uses)?;
+    for path in scope.reconciled.iter().chain(scope.changed).chain(scope.dropped) {
+        transaction.execute("DELETE FROM meta WHERE key = ?", [format!("convex:{path}")])?;
+    }
+    for file in records.iter().filter(|file| file.has_tables && scope.read.contains(&file.path)) {
+        meta::set(&transaction, &format!("convex:{}", file.path), "1")?;
+    }
     counts.files_updated = record_files(&transaction, scope.changed, scope.read, &records)?;
     let touched = scope.changed.iter().chain(scope.dropped).map(String::as_str).chain(scope.read.iter().map(|path| &**path));
-    scope.watched.write(&transaction, scope.root, touched)?;
+    let aliases: Vec<_> = scope.changed.iter().filter_map(|path| {
+        let parent = crate::js::dirname(path);
+        let real = crate::files::real_path(parent);
+        (real != parent && std::path::Path::new(&real).starts_with(scope.root))
+            .then(|| crate::js::join(&real, crate::js::basename(path)))
+    }).collect();
+    scope.watched.write(&transaction, scope.root, touched.chain(aliases.iter().map(String::as_str)))?;
     record_included(&transaction, scope.bare)?;
     match scope.imports {
         Some(Some(value)) => meta::set(&transaction, persist::CLOSURE_KEY, value)?,
@@ -145,22 +158,41 @@ impl<'a> Reconciliation<'a> {
         // New nodes get keys above this one, so no new node takes the key of a removed node.
         let last_key = db::count(db, "SELECT COALESCE(MAX(rowid), 0) FROM nodes", [])?;
         // Rows that route through a removed edge go stale, so find them while the edges exist.
-        let mut stale_sources = if can_refresh { self.stale_reach_sources(&old)? } else { None };
+        let stale_sources = if can_refresh { self.stale_reach_sources(&old)? } else { None };
+        // No node goes when the snapshot holds every old id. `reach` then stays right if its edges stay, too, and no new node
+        // is an end of one.
+        let followed = match can_refresh && old.iter().all(|node| self.paths.contains_key(node.id.as_str())) {
+            true => Some(self.followed_edges(old.iter().map(|node| node.id.as_str()))?),
+            false => None,
+        };
         let globals = self.referenced_globals(&old)?;
-        self.delete_old_rows(&old)?;
+        let mut kept = self.unchanged_nodes(&old)?;
+        self.delete_old_rows(&old, &kept)?;
         for path in self.scope.changed.iter().filter(|path| !files::is_file(path)).chain(self.scope.dropped) {
             self.counts.files_deleted += db.execute("DELETE FROM files WHERE path = ?", [path])?;
         }
-        let inserted = self.insert_nodes(&old, &globals, last_key)?;
+        let inserted = self.insert_nodes(&old, &mut kept, &globals, last_key)?;
         self.delete_reach_of_removed(&old)?;
         let traversal_sources = self.insert_edges(&inserted, stale_sources.is_some())?;
-        self.sync_configured_edges(&mut stale_sources)?;
+        let custom_changed = self.sync_configured_edges()?;
         self.delete_dangling_edges(&old)?;
         self.delete_unused_globals(&globals)?;
         self.insert_unresolved(&inserted)?;
         self.merge_unresolved_fetches()?;
 
+        let is_followed_same = match followed {
+            Some(followed) => {
+                let old_ids: FxHashSet<&str> = old.iter().map(|node| node.id.as_str()).collect();
+                let added: FxHashSet<&str> = inserted.iter().copied().filter(|id| !old_ids.contains(id)).collect();
+                let now = self.followed_edges(old_ids.iter().copied().chain(added.iter().copied()))?;
+                // An edge can name a node before the node exists, and `reach` has rows only for the nodes that do.
+                followed == now && !now.iter().any(|(source, target, _)| added.contains(source.as_str()) || added.contains(target.as_str()))
+            }
+            None => false,
+        };
         let refreshed = match stale_sources {
+            _ if custom_changed => None,
+            _ if is_followed_same => Some(FxHashSet::default()),
             Some(stale) => reach::ancestors(db, inserted.into_iter().map(str::to_string).chain(traversal_sources), ANCESTOR_HOPS, REFRESH_LIMIT)?.map(|new| {
                 let mut sources = stale;
                 sources.extend(new);
@@ -193,6 +225,25 @@ impl<'a> Reconciliation<'a> {
         reach::ancestors(self.db, seeds, ANCESTOR_HOPS, REFRESH_LIMIT)
     }
 
+    /// The edges from and to `ids` that `reach` follows, as `(source, target, type)`, those of each source in row order.
+    /// The rows of `reach` depend on nothing else of an edge.
+    fn followed_edges<'i>(&self, ids: impl Iterator<Item = &'i str>) -> Result<Vec<(String, String, String)>> {
+        let types = reach::traversal_types_sql();
+        let sql = format!(
+            "SELECT id, source, target, type FROM edges WHERE source = ?1 AND type IN ({types})
+             UNION ALL SELECT id, source, target, type FROM edges WHERE target = ?1 AND type IN ({types})"
+        );
+        let mut select = self.db.prepare(&sql)?;
+        let mut found = BTreeMap::new();
+        for id in ids {
+            let mut rows = select.query([id])?;
+            while let Some(row) = rows.next()? {
+                found.insert((db::required(row, 1)?, row.get::<_, i64>(0)?), (db::required(row, 2)?, db::required(row, 3)?));
+            }
+        }
+        Ok(found.into_iter().map(|((source, _), (target, kind))| (source, target, kind)).collect())
+    }
+
     /// Nodes without a file that the replaced edges point to: external functions and contracts.
     fn referenced_globals(&self, old: &[OldNode]) -> Result<FxHashSet<String>> {
         let sql = "SELECT edges.target FROM edges JOIN nodes ON nodes.id = edges.target WHERE edges.source = ? AND nodes.file_path = ''";
@@ -203,9 +254,25 @@ impl<'a> Reconciliation<'a> {
         Ok(globals)
     }
 
-    fn delete_old_rows(&mut self, old: &[OldNode]) -> Result<()> {
+    /// The ids of the old nodes whose rows the snapshot holds unchanged. Their rows and search rows stay, since writing
+    /// them again is most of the cost of a file that only imports from a changed one.
+    fn unchanged_nodes(&self, old: &[OldNode]) -> Result<FxHashSet<&'a str>> {
+        let mut keys: FxHashMap<&str, i64> = old.iter().map(|node| (node.id.as_str(), node.rowid)).collect();
+        let mut select = self.db.prepare(persist::SAME_NODE)?;
+        let mut kept = FxHashSet::default();
+        for node in &self.snapshot.nodes {
+            // Only the first node of an id is stored.
+            if let Some(rowid) = keys.remove(&*node.id) && persist::is_same_node(&mut select, node, rowid)? {
+                kept.insert(&*node.id);
+            }
+        }
+        Ok(kept)
+    }
+
+    fn delete_old_rows(&mut self, old: &[OldNode], kept: &FxHashSet<&str>) -> Result<()> {
         let db = self.db;
-        for node in old {
+        let replaced = || old.iter().filter(|node| !kept.contains(node.id.as_str()));
+        for node in replaced() {
             delete_search_row(db, node.rowid);
         }
         let mut delete_owned = db.prepare("DELETE FROM edges WHERE source = ?")?;
@@ -226,10 +293,12 @@ impl<'a> Reconciliation<'a> {
                 }
             }
         }
-        let mut delete_nodes = db.prepare("DELETE FROM nodes WHERE file_path = ?")?;
-        for path in self.scope.reconciled {
-            self.counts.nodes_deleted += delete_nodes.execute([path])?;
+        let mut delete_node = db.prepare("DELETE FROM nodes WHERE rowid = ?")?;
+        for node in replaced() {
+            delete_node.execute([node.rowid])?;
         }
+        // The counts are of the rows that the update replaces, also of those that it finds unchanged.
+        self.counts.nodes_deleted += old.len();
         Ok(())
     }
 
@@ -239,8 +308,14 @@ impl<'a> Reconciliation<'a> {
 
     /// Insert the nodes of reconciled and newly found files, and the global nodes that their edges need.
     ///
-    /// A node that stays keeps its `rowid`, which `reach` names it by.
-    fn insert_nodes(&mut self, old: &[OldNode], globals: &FxHashSet<String>, mut last_key: i64) -> Result<Vec<&'a str>> {
+    /// A node that stays keeps its `rowid`, which `reach` names it by. A node of `kept` has its rows already.
+    fn insert_nodes(
+        &mut self,
+        old: &[OldNode],
+        kept: &mut FxHashSet<&str>,
+        globals: &FxHashSet<String>,
+        mut last_key: i64,
+    ) -> Result<Vec<&'a str>> {
         let db = self.db;
         let mut owned_paths = self.reconciled.clone();
         let mut known = db.prepare("SELECT 1 FROM nodes WHERE file_path = ? LIMIT 1")?;
@@ -266,24 +341,29 @@ impl<'a> Reconciliation<'a> {
         for node in &self.snapshot.nodes {
             let is_global = node.file_path.is_empty();
             let is_wanted = if is_global { admitted.contains(&*node.id) } else { owned_paths.contains(&*node.file_path) };
-            if !is_wanted || self.exists(&node.id)? {
+            if !is_wanted {
                 continue;
             }
-            let key = old_keys.get(&*node.id).copied().unwrap_or_else(|| {
-                last_key += 1;
-                last_key
-            });
-            persist::insert_node(&mut insert, node, Some(key))?;
-            // The Bun version ignores a failed index write.
-            let _ = index.execute(params![
-                db.last_insert_rowid(),
-                &*node.id,
-                node.name,
-                &*node.file_path,
-                node.summary,
-                node.documentation,
-                node.tags
-            ]);
+            if !kept.remove(&*node.id) {
+                if self.exists(&node.id)? {
+                    continue;
+                }
+                let key = old_keys.get(&*node.id).copied().unwrap_or_else(|| {
+                    last_key += 1;
+                    last_key
+                });
+                persist::insert_node(&mut insert, node, Some(key))?;
+                // The Bun version ignores a failed index write.
+                let _ = index.execute(params![
+                    db.last_insert_rowid(),
+                    &*node.id,
+                    node.name,
+                    &*node.file_path,
+                    node.summary,
+                    node.documentation,
+                    node.tags
+                ]);
+            }
             self.counts.search_rows_updated += 1;
             self.counts.nodes_inserted += 1;
             self.counts.documentation_rows_updated += usize::from(node.documentation.is_some());
@@ -320,7 +400,6 @@ impl<'a> Reconciliation<'a> {
             })
         };
         let mut insert = self.db.prepare(persist::INSERT_EDGE)?;
-        let mut seen = FxHashSet::default();
         let mut sources = Vec::new();
         for edge in &self.snapshot.edges {
             // An edge of another file keeps its stored row, so inserting it here would repeat it.
@@ -328,8 +407,7 @@ impl<'a> Reconciliation<'a> {
                 || is_reconciled(&edge.source)?
                 || (self.paths.get(&*edge.source).is_some_and(|path| !self.read.contains(&***path))
                     && (inserted.contains(&*edge.target) || is_reconciled(&edge.target)?));
-            // Only configured edges can repeat an edge of the scan.
-            if !is_owned || (self.scope.configured.is_some() && !seen.insert(key(edge))) {
+            if !is_owned {
                 continue;
             }
             persist::insert_edge(&mut insert, edge)?;
@@ -342,11 +420,9 @@ impl<'a> Reconciliation<'a> {
     }
 
     /// Make the stored edges of configured types equal to the ones the configuration generates.
-    ///
-    /// The edges are generated twice and the stored ones are read one at a time, so that no list of either exists. A
-    /// type of the configuration is never one that `reach` follows.
-    fn sync_configured_edges(&mut self, stale: &mut Option<FxHashSet<String>>) -> Result<()> {
-        let Some((types, generator)) = self.scope.configured else { return Ok(()) };
+    fn sync_configured_edges(&mut self) -> Result<bool> {
+        let Some((types, generator)) = self.scope.configured else { return Ok(false) };
+        let mut traversal_changed = false;
         let db = self.db;
         let mut numbers: FxHashMap<&str, u32> = FxHashMap::default();
         for (number, id) in generator.ids().enumerate() {
@@ -366,10 +442,10 @@ impl<'a> Reconciliation<'a> {
             }
             Ok(())
         })?;
-        // A stored edge stays when it is wanted and no earlier row holds it.
         let mut kept = Pairs::default();
         let mut removed = Vec::new();
-        let sql = format!("SELECT id, source, target, type, metadata FROM edges WHERE type IN ({})", db::placeholders(types.len()));
+        let filter = if generator.shares_scanner_type() { "configured = 1 AND " } else { "" };
+        let sql = format!("SELECT id, source, target, type, metadata FROM edges WHERE {filter}type IN ({})", db::placeholders(types.len()));
         let mut statement = db.prepare(&sql)?;
         let mut rows = statement.query(rusqlite::params_from_iter(types))?;
         while let Some(row) = rows.next()? {
@@ -377,27 +453,28 @@ impl<'a> Reconciliation<'a> {
             let text = |index| -> rusqlite::Result<&str> { Ok(row.get_ref(index)?.as_str().unwrap_or_default()) };
             let source = text(1)?;
             let found = pair(source, text(2)?, text(3)?);
-            if text(4)?.is_empty() && found.is_some_and(|pair| wanted.contains(pair) && kept.insert(pair)) {
+            if matches!(row.get_ref(4)?, rusqlite::types::ValueRef::Null) && let Some(pair) = found && wanted.take(pair) {
+                kept.insert(pair);
                 continue;
             }
             removed.push(row.get::<_, i64>(0)?);
-            if let Some(stale) = stale {
-                stale.insert(source.to_string());
-            }
+            traversal_changed |= IMPACT_TRAVERSAL_EDGE_TYPES.contains(&text(3)?);
         }
         drop(rows);
         let mut delete = db.prepare("DELETE FROM edges WHERE id = ?")?;
         for id in removed {
             self.counts.edges_deleted += delete.execute([id])?;
         }
-        let mut insert = db.prepare(persist::INSERT_EDGE)?;
+        let mut insert = db.prepare(persist::configured_insert(generator))?;
         generator.each(&mut |source, target, kind| {
-            if pair(source, target, kind).is_some_and(|pair| kept.insert(pair)) {
+            if pair(source, target, kind).is_some_and(|pair| !kept.take(pair)) {
+                traversal_changed |= IMPACT_TRAVERSAL_EDGE_TYPES.contains(&kind);
                 insert.execute(params![&**source, &**target, kind, None::<&str>])?;
                 self.counts.edges_inserted += 1;
             }
             Ok(())
-        })
+        })?;
+        Ok(traversal_changed)
     }
 
     /// Remove the edges into symbols that no longer exist. Edges into a removed
@@ -468,21 +545,34 @@ impl<'a> Reconciliation<'a> {
 /// The type of an edge and its two nodes, as numbers.
 type Pair = (u32, u32, u32);
 
-/// A set of pairs with one bit for each target, which many edges of one source share.
 #[derive(Default)]
-struct Pairs(FxHashMap<Pair, u64>);
+struct Pairs(Vec<FxHashMap<Pair, u64>>);
 
 impl Pairs {
-    /// Add a pair; `false` when the set held it.
-    fn insert(&mut self, (kind, source, target): Pair) -> bool {
-        let bits = self.0.entry((kind, source, target / 64)).or_default();
-        let is_new = *bits & (1 << (target % 64)) == 0;
-        *bits |= 1 << (target % 64);
-        is_new
+    fn insert(&mut self, (kind, source, target): Pair) {
+        let key = (kind, source, target / 64);
+        let mask = 1 << (target % 64);
+        for layer in &mut self.0 {
+            let bits = layer.entry(key).or_default();
+            if *bits & mask == 0 {
+                *bits |= mask;
+                return;
+            }
+        }
+        let mut layer = FxHashMap::default();
+        layer.insert(key, mask);
+        self.0.push(layer);
     }
 
-    fn contains(&self, (kind, source, target): Pair) -> bool {
-        self.0.get(&(kind, source, target / 64)).is_some_and(|bits| bits & (1 << (target % 64)) != 0)
+    fn take(&mut self, (kind, source, target): Pair) -> bool {
+        let mask = 1 << (target % 64);
+        for layer in &mut self.0 {
+            if let Some(bits) = layer.get_mut(&(kind, source, target / 64)) && *bits & mask != 0 {
+                *bits &= !mask;
+                return true;
+            }
+        }
+        false
     }
 }
 
@@ -565,10 +655,6 @@ fn record_files(db: &Connection, changed: &[String], read: &[Arc<str>], records:
         }
     }
     Ok(updated)
-}
-
-fn key(edge: &Edge) -> (&str, &str, &str, &str) {
-    (&edge.source, &edge.target, &edge.kind, edge.metadata.as_deref().unwrap_or(""))
 }
 
 /// Remove the reach rows that name a node, so that its key can name another one.

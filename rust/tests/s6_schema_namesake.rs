@@ -158,9 +158,8 @@ fn assert_fields_of_the_declaration(case: &Case) {
         rows(case, fields),
         json!([{ "name": "parcel.owner", "line_start": line }, { "name": "parcel.weight", "line_start": line }]),
     );
-    // The table that `v.id` names is kept as written.
-    let references = "SELECT expression FROM unresolved WHERE type = 'references' AND source LIKE '%:parcel.%'";
-    assert_eq!(rows(case, references), json!([{ "expression": "team" }]));
+    let references = "SELECT n.name FROM edges e JOIN nodes n ON n.id=e.target WHERE e.type='references' AND e.source LIKE '%:parcel.%'";
+    assert_eq!(rows(case, references), json!([{ "name": "team" }]));
     let extra = "SELECT name FROM nodes WHERE type = 'field' AND name = 'parcel.shadowOnly'";
     assert_eq!(rows(case, extra), json!([]));
 }
@@ -191,17 +190,142 @@ export const requestShapes = z.object({ parcelSchema: z.object({ weight: z.strin
     assert_eq!(rows(&case, fields), json!([{ "name": "parcelSchema.weight", "line_start": 3 }]));
 }
 
-/// Without a declaration at the top of the file, one node holds the fields of all schemas of the name.
 #[test]
-fn namesakes_without_a_declaration_at_the_top_share_one_node() {
+fn namesakes_without_a_declaration_at_the_top_keep_separate_fields() {
     let shapes = "import { z } from \"zod\";
 
 export const first = z.object({ parcel: z.object({ id: z.string() }) });
 export const second = z.object({ parcel: z.object({ weight: z.number() }) });
 ";
     let case = project("fields_shared", shapes);
+    assert_eq!(rows(&case, "SELECT count(distinct source) AS owners FROM edges WHERE type='has_field' AND target LIKE '%:parcel.%'"), json!([{"owners":2}]));
+    assert_eq!(rows(&case, "SELECT count(*) AS stable FROM nodes WHERE type='field' AND id LIKE '%:parcel.%'"), json!([{"stable":2}]));
     let fields = "SELECT name FROM nodes WHERE type = 'field' AND name LIKE 'parcel.%' ORDER BY name";
     assert_eq!(rows(&case, fields), json!([{ "name": "parcel.id" }, { "name": "parcel.weight" }]));
+}
+
+#[test]
+fn identical_keys_on_one_line_keep_both_references() {
+    let case = project("same_keys", &tables("const a={parcel:defineTable({owner:v.id('team')})}; const b={parcel:defineTable({owner:v.id('account')})};", ""));
+    let sql = "SELECT count(distinct h.source) AS schemas,count(distinct r.source) AS fields,count(distinct r.target) AS tables FROM edges h JOIN edges r ON h.target=r.source WHERE h.type='has_field' AND r.type='references'";
+    assert_eq!(rows(&case, sql), json!([{"schemas":2,"fields":2,"tables":2}]));
+}
+
+#[test]
+fn same_file_tables_are_ambiguous_but_other_schemas_are_not_tables() {
+    let case = project("ambiguous", "
+        import { v } from 'convex/values';
+        const a = { team: defineTable({}), user: z.object({}) };
+        const b = { team: defineTable({}), user: defineTable({}) };
+        export default defineSchema({ parcel: defineTable({ owner: v.id('team'), author: v.id('user') }) });
+    ");
+    assert_eq!(rows(&case, "SELECT expression FROM unresolved WHERE source LIKE '%:parcel.%'"), json!([{"expression":"team"}]));
+    let sql = "SELECT n.name FROM edges e JOIN nodes n ON n.id=e.target WHERE e.type='references' AND e.source LIKE '%:parcel.author'";
+    assert_eq!(rows(&case, sql), json!([{"name":"user"}]));
+}
+
+#[test]
+fn table_lookup_tracks_unique_definitions_across_files() {
+    let case = project("table_changes", "import { v } from 'convex/values'; export default defineSchema({parcel:defineTable({owner:v.id('team')})});");
+    let sql = "SELECT n.file_path LIKE '%/src/tables.ts' AS found FROM edges e JOIN nodes n ON e.target=n.id WHERE e.type='references' AND e.source LIKE '%:parcel.owner'";
+    let check = |unique| {
+        assert_eq!(rows(&case, sql), if unique { json!([{"found":1}]) } else { json!([]) });
+        assert_eq!(rows(&case, "SELECT expression FROM unresolved WHERE source LIKE '%:parcel.owner'"), if unique { json!([]) } else { json!([{"expression":"team"}]) });
+        case.assert_equals_full_scan("graph.db");
+    };
+    let update = |file| {
+        let done = case.execute(&["update", "graph.db", file], Run::default());
+        assert_eq!(done.code, 0, "{}", done.stderr);
+    };
+    case.write("src/tables.ts", "export default defineSchema({team:defineTable({})});");
+    update("src/tables.ts");
+    case.assert_equals_full_scan("graph.db");
+    check(true);
+    case.write("src/other.ts", "export const team=defineTable({});");
+    check(false);
+    case.write("src/other.ts", "export const team=z.object({});");
+    update("src/other.ts");
+    case.assert_equals_full_scan("graph.db");
+    check(true);
+    case.rename("src/tables.ts", "src/new.ts");
+    assert_eq!(rows(&case, sql), json!([{"found":0}]));
+    case.assert_equals_full_scan("graph.db");
+    case.remove("src/new.ts");
+    update("src/new.ts");
+    case.assert_equals_full_scan("graph.db");
+    check(false);
+}
+
+#[test]
+fn only_the_imported_validator_can_name_a_table() {
+    let shapes = "export const team=defineTable({}); export const parcel=defineTable({owner:v.id('team')});";
+    let case = project("validator", &format!("const v={{id:(s:string)=>s}}; {shapes}"));
+    let sql = "SELECT count(*) AS links FROM edges WHERE type='references' AND source LIKE '%:parcel.owner'";
+    assert_eq!(rows(&case, sql), json!([{"links":0}]));
+    case.write("src/values.ts", "export const v={id:(s:string)=>s};");
+    case.write("src/shapes.ts", &format!("import {{v}} from './values'; {shapes}"));
+    assert_eq!(rows(&case, sql), json!([{"links":0}]));
+    case.assert_equals_full_scan("graph.db");
+    case.write("src/shapes.ts", &format!("import {{v as check}} from 'convex/values'; {}", shapes.replace("v.id", "check.id")));
+    let done = case.execute(&["update", "graph.db", "src/shapes.ts"], Run::default());
+    assert_eq!(done.code, 0, "{}", done.stderr);
+    case.assert_equals_full_scan("graph.db");
+    assert_eq!(rows(&case, sql), json!([{"links":1}]));
+    case.write("src/shapes.ts", "import {v} from 'convex/values'; export const team=defineTable({}); function make(v:any){const parcel=defineTable({owner:v.id('team')});}");
+    assert_eq!(rows(&case, sql), json!([{"links":0}]));
+    case.assert_equals_full_scan("graph.db");
+    let imports = "import {team, label, shape, read} from './tables';";
+    let fields = "const parcel=defineTable({owner:v.id('team'),text:v.id('label'),form:v.id('shape'),method:v.id('read'),other:v.id('missing')});";
+    let definitions = "export const label='ok'; export const shape=z.object({}); export function read(){}";
+    case.write("src/tables.ts", &format!("export const team=defineTable({{}}); {definitions}"));
+    for probe in [
+        format!("import {{v}} from './values'; export {fields}"),
+        format!("import {{v}} from 'convex/values'; function make(v:any){{{fields}}}"),
+        format!("import * as v from 'convex/values'; export {fields}"),
+        format!("import v from 'convex/values'; export {fields}"),
+        format!("import {{other as v}} from 'convex/values'; export {fields}"),
+        format!("import {{type v}} from 'convex/values'; export {fields}"),
+        format!("import type {{v}} from 'convex/values'; export {fields}"),
+        format!("const v={{id:(s:string)=>s}}; export {fields}"),
+        format!("export {fields}"),
+    ] {
+        case.write("src/shapes.ts", &format!("{imports} {probe}"));
+        assert_eq!(rows(&case, sql), json!([{"links":0}]), "{probe}");
+        let unresolved = "SELECT expression FROM unresolved WHERE source LIKE '%:parcel.%' ORDER BY expression";
+        assert_eq!(rows(&case, unresolved), json!([{"expression":"missing"},{"expression":"team"}]), "{probe}");
+        let ordinary = "SELECT n.name FROM edges e JOIN nodes n ON n.id=e.target WHERE e.source LIKE '%:parcel.%' AND e.type='references' ORDER BY n.name";
+        assert_eq!(rows(&case, ordinary), json!([{"name":"label"},{"name":"read"},{"name":"shape"}]), "{probe}");
+        case.assert_equals_full_scan("graph.db");
+    }
+    for (form, links) in [("z.object", 1), ("defineTable", 0)] {
+        case.write("src/tables.ts", &format!("export const team={form}({{}}); {definitions}"));
+        let done = case.execute(&["update", "graph.db", "src/tables.ts"], Run::default());
+        assert_eq!(done.code, 0, "{}", done.stderr);
+        case.assert_equals_full_scan("graph.db");
+        assert_eq!(rows(&case, sql), json!([{"links":links}]));
+    }
+}
+
+#[test]
+fn a_table_must_belong_to_the_package_of_the_reference() {
+    let case = Case::new("s6_schema_namesake", "packages", "");
+    for package in ["first", "second"] {
+        case.write(&format!("{package}/tsconfig.json"), r#"{"include":["*.ts"]}"#);
+    }
+    case.write("first/source.ts", "import {v} from 'convex/values'; export const parcel=defineTable({owner:v.id('team')});");
+    case.write("second/table.ts", "export const team=defineTable({});");
+    case.scan();
+    let sql = "SELECT n.package_id FROM edges e JOIN nodes n ON n.id=e.target WHERE e.type='references' AND e.source LIKE '%:parcel.owner'";
+    assert_eq!(rows(&case, sql), json!([]));
+    case.write("first/table.ts", "export const team=defineTable({});");
+    let done = case.execute(&["update", "graph.db", "first/table.ts"], Run::default());
+    assert_eq!(done.code, 0, "{}", done.stderr);
+    case.assert_equals_full_scan("graph.db");
+    assert_eq!(rows(&case, sql), json!([{"package_id":"first"}]));
+    case.remove("first/table.ts");
+    assert_eq!(rows(&case, sql), json!([]));
+    assert_eq!(rows(&case, "SELECT expression FROM unresolved WHERE source LIKE '%:parcel.owner'"), json!([{"expression":"team"}]));
+    case.assert_equals_full_scan("graph.db");
 }
 
 /// An update after a namesake arrives below the declaration gives the rows of a full scan.

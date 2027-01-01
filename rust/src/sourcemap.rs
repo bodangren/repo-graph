@@ -76,7 +76,10 @@ pub fn source_of(host: &Host, root: &str, file: &str, is_entry: bool) -> Option<
         None => vec![package.to_string(), js::join(package, "src")],
     };
     let is_source = |path: &String| {
-        host.is_file(path) && inside(path, package) && !layout.outputs.iter().any(|output| inside(path, output))
+        host.is_file(path)
+            && inside(path, package)
+            && !layout.outputs.iter().any(|output| inside(path, output))
+            && inside(&host.realpath(path), root)
     };
     let found: Vec<String> = bases
         .iter()

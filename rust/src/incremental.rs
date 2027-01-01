@@ -12,7 +12,7 @@ use crate::uses::{self, Change, Uses};
 use regex::Regex;
 use rusqlite::{Connection, params};
 use rustc_hash::{FxHashMap, FxHashSet};
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::LazyLock;
 
 /// Safety limits of one closure.
@@ -115,7 +115,7 @@ fn name_users(db: &Connection, root: &str, changes: &Changes, seeds: Vec<(String
     let mut sent: FxHashMap<String, Change> = FxHashMap::default();
     let mut queue: VecDeque<(String, Change)> = VecDeque::new();
     let mut pass = |queue: &mut VecDeque<(String, Change)>, path: &str, change: Change| {
-        let added = sent.entry(path.to_string()).or_insert_with(|| Change::Names(BTreeSet::new())).add(change);
+        let added = sent.entry(path.to_string()).or_insert_with(|| Change::Names(BTreeMap::new())).add(change);
         if !added.is_empty() {
             queue.push_back((path.to_string(), added));
         }
@@ -141,16 +141,14 @@ fn name_users(db: &Connection, root: &str, changes: &Changes, seeds: Vec<(String
                 pass(&mut queue, &path, Change::Every);
                 continue;
             };
-            for (name, is_used, passed) in uses.from.get(&relative).into_iter().flatten() {
-                if !change.takes(name) {
-                    continue;
-                }
-                if *is_used && user(&path) > limit {
+            for (name, is_used, passed, is_type) in uses.from.get(&relative).into_iter().flatten() {
+                let Some(only_types) = change.takes(name) else { continue };
+                if *is_used && (*is_type || !only_types) && user(&path) > limit {
                     return Ok(users);
                 }
                 match passed.as_deref() {
                     Some(uses::EVERY) => pass(&mut queue, &path, change.starred()),
-                    Some(passed) => pass(&mut queue, &path, Change::Names(BTreeSet::from([passed.to_string()]))),
+                    Some(passed) => pass(&mut queue, &path, Change::Names(BTreeMap::from([(passed.to_string(), only_types)]))),
                     None => {}
                 }
             }

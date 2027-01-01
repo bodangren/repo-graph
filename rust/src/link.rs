@@ -240,6 +240,8 @@ struct Imported<'g> {
 /// The content hash of a file and digests of everything in it that the resolution of another file's calls can depend on:
 /// `<content hash> <shape> {"<name>": "<digest>"}`.
 ///
+/// A digest is `<values>` or `<values>+<types>`: an interface or a type alias beside a value of the name is seen only in
+/// type positions. In a file without export statements a call can reach it too, so there it counts as a value.
 /// Another file reaches a file only through its exports, so there is one digest for each name that it can ask for.
 /// A file without export statements answers with every symbol. The shape is the part that all names depend on; it
 /// starts with `*` when the file has `export *`. Paths under `root` count as relative ones.
@@ -305,7 +307,20 @@ pub fn interface(graph: &FileGraph, root: &str) -> String {
             reached(name, names.entry(name).or_default());
         }
     }
-    let names: BTreeMap<&str, String> = names.into_iter().map(|(name, rows)| (name, digest(rows))).collect();
+    let is_type_row = |row: &String| match row.split('\0').next() {
+        Some("type") => true,
+        Some("symbol") => row.rsplit('\0').next().is_some_and(|id| ["interface:", "type_alias:"].iter().any(|kind| id.starts_with(kind))),
+        _ => false,
+    };
+    let names: BTreeMap<&str, String> = names
+        .into_iter()
+        .map(|(name, rows)| {
+            let has_value = rows.iter().any(|row| !is_type_row(row) && !row.starts_with("export\0"));
+            let (types, values): (Vec<String>, Vec<String>) = rows.into_iter().partition(|row| has_value && !has_no_exports && is_type_row(row));
+            let types = if types.is_empty() { String::new() } else { format!("+{}", digest(types)) };
+            (name, digest(values) + &types)
+        })
+        .collect();
     let mut shape: Vec<String> = graph.stars.iter().map(|module| format!("star\0{}\0{}", module.path, module.mapped)).collect();
     shape.extend(has_no_exports.then(|| "no exports".to_string()));
     let star = if graph.stars.is_empty() { "" } else { "*" };
@@ -327,11 +342,13 @@ pub fn change(old: Option<&str>, new: Option<&str>) -> Change {
             if old_shape != new_shape {
                 return Change::Every;
             }
+            let values = |digest: &String| digest.split('+').next().unwrap_or_default().to_string();
             let names = old.keys().chain(new.keys()).filter(|name| old.get(*name) != new.get(*name));
-            Change::Names(names.cloned().collect())
+            let only_types = |name: &String| old.get(name).zip(new.get(name)).is_some_and(|(old, new)| values(old) == values(new));
+            Change::Names(names.map(|name| (name.clone(), only_types(name))).collect())
         }
         (Some(Some((shape, names))), None) | (None, Some(Some((shape, names)))) if !shape.starts_with('*') => {
-            Change::Names(names.into_keys().collect())
+            Change::Names(names.into_keys().map(|name| (name, false)).collect())
         }
         _ => Change::Every,
     }

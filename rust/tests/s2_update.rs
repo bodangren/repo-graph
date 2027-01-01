@@ -49,6 +49,110 @@ const FILES: [(&str, &str); 31] = [
 
 const VOLUME: &str = "\nexport function volume(): number {\n  return 3;\n}\n";
 
+fn linked_workspace(name: &'static str) -> Case {
+    let case = Case::new("s2_update", name, "");
+    case.write(
+        "project/packages/web/tsconfig.json",
+        r#"{"compilerOptions":{"moduleResolution":"bundler"},"include":["src"]}"#,
+    );
+    case.write(
+        "project/packages/kit/package.json",
+        r#"{"name":"@demo/kit","types":"./dist/index.d.ts"}"#,
+    );
+    case.write(
+        "project/packages/kit/tsconfig.json",
+        r#"{"compilerOptions":{"rootDir":"src","outDir":"dist"}}"#,
+    );
+    case.write(
+        "project/packages/kit/dist/index.d.ts",
+        "export declare function open(): void;",
+    );
+    case.write(
+        "project/packages/web/src/main.ts",
+        "import {open} from '@demo/kit'; export function main(){open()}",
+    );
+    case.link("project/node_modules/@demo/kit", "../../packages/kit");
+    case.link("link", "project");
+    case
+}
+
+#[test]
+fn linked_root_matches_real_root() {
+    let case = linked_workspace("linked_root");
+    case.write(
+        "project/packages/kit/src/index.ts",
+        "export function open(){}",
+    );
+    let compare = || {
+        case.prepare(&["scan", "project", "real.db"]);
+        assert_eq!(case.database("graph.db"), case.database("real.db"));
+    };
+    case.prepare(&["scan", "link", "graph.db"]);
+    assert_eq!(
+        call_targets(&case, "main.ts"),
+        ["open project/packages/kit/src/index.ts"]
+    );
+    compare();
+    for root in ["project", "link", "refresh"] {
+        let file = "packages/web/src/main.ts";
+        case.write(
+            &format!("project/{file}"),
+            &format!("import {{open}} from '@demo/kit'; export function {root}(){{open()}}"),
+        );
+        if root == "refresh" {
+            case.prepare(&["query", "graph.db", "SELECT count(*) FROM nodes"]);
+        } else {
+            update(&case, &[&format!("{root}/{file}")]);
+        }
+        compare();
+    }
+}
+
+#[test]
+fn linked_root_keeps_names_below_the_root() {
+    let case = Case::new("s2_update", "linked_names", "");
+    case.write("project/tsconfig.json", r#"{"include":["src"]}"#);
+    case.write("project/web-src/main.ts", "export function main(){}");
+    case.write("project/helper.ts", "export function helper(){}");
+    case.link("project/web-src/alias.ts", "../helper.ts");
+    case.link("project/src", "web-src");
+    case.link("link", "project");
+    case.prepare(&["scan", "link", "graph.db"]);
+    let compare = || {
+        case.prepare(&["scan", "project", "real.db"]);
+        assert_eq!(case.database("graph.db"), case.database("real.db"));
+    };
+    for (index, path) in ["link/src/main.ts", "project/src/main.ts", "link/src/alias.ts", "project/src/alias.ts", "link/src/new.ts"].iter().enumerate() {
+        case.write(path, &format!("export function changed{index}(){{}}"));
+        let absolute = case.path(path);
+        let report = update(&case, &[absolute.to_str().unwrap()]);
+        assert_ne!(report["filesUpdated"], 0, "{path}: {report}");
+        compare();
+    }
+    case.write("project/src/alias.ts", "export function relative(){}");
+    let db = case.path("graph.db");
+    let done = case.execute(&["update", db.to_str().unwrap(), "src/alias.ts"], Run { cwd: "link", ..Run::default() });
+    assert_eq!(done.code, 0, "{}", done.stderr);
+    compare();
+    for path in ["link/src/new.ts", "link/src/alias.ts"] {
+        case.remove(path);
+        update(&case, &[path]);
+        compare();
+    }
+}
+
+#[test]
+fn linked_root_rejects_external_source() {
+    let case = linked_workspace("external_source");
+    case.write("outside/index.ts", "export function open(){}");
+    case.link("project/packages/kit/src", "../../../outside");
+    case.prepare(&["scan", "link", "graph.db"]);
+    assert!(call_targets(&case, "main.ts").is_empty());
+    let db = rusqlite::Connection::open(case.path("graph.db")).unwrap();
+    let uses: String = db.query_row("SELECT value FROM meta WHERE key LIKE 'uses:%/main.ts'", [], |row| row.get(0)).unwrap();
+    assert!(uses.contains("packages/kit/dist/index.d.ts"), "{uses}");
+}
+
 fn project(name: &'static str) -> Case {
     let case = Case::new("s2_update", name, "");
     for (path, text) in FILES {

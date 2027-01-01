@@ -22,7 +22,9 @@ owners, and the read-only dependency context needed to repair cross-boundary
 relationships. The default safety budget is 512 files, reverse-dependency depth
 3, and 256 cross-boundary relationship owners.
 
-After you change build-graph.config.json or use a custom edge type with the name of a scanner edge type, run a full scan. A bounded update can keep or lose these edges.
+Rust keeps one edge for each matching rule, even when a scanner edge has the same type and endpoints.
+If an importer that `update` rewrites also changed, `update` follows its changes and records its new hash.
+Files that only supply context keep their stored hashes.
 
 ```bash
 repo-graph update ./graph.db src/auth.ts src/utils.ts --json \
@@ -40,7 +42,9 @@ The normal result has `mode: "incremental"` and
 - `mutations`: `nodesDeleted`, `nodesInserted`, `edgesDeleted`,
   `edgesInserted`, `filesUpdated`, `filesDeleted`, `ftsRowsUpdated`,
   `documentationRowsUpdated`, `placeholdersReconciled`, and
-  `packageOwnershipUpdated`;
+  `packageOwnershipUpdated`. The node and search counts cover every node of the
+  rewritten files. A node that does not change keeps its stored row and search
+  entry, and the counts include it;
 - `benchmark`: `repositoryFileCount`, `graphFileCount`,
   `changedFileCount`, `affectedFileCount`, `scannedFileCount`, `elapsedMs`,
   `peakRssBytes`, persisted `rowCounts` (`nodes`, `edges`, `files`,

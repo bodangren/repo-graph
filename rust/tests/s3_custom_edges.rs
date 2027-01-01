@@ -173,21 +173,15 @@ fn one_edit_adds_removes_and_changes_custom_edges() {
     assert_eq!(from_get_a(&case, "rg_named"), ["getA", "getC", "getNew"]);
 }
 
-/// Known difference, older than this test: a full scan stores a row for each rule of a type that gives a pair, and an
-/// update stores one row for the pair.
 #[test]
-fn two_rules_of_one_type_give_one_row_after_an_update() {
-    let case = several_types("two_rules_of_one_type_give_one_row_after_an_update", "");
+fn two_rules_keep_both_rows_after_an_update() {
+    let case = several_types("two_rules_keep_both_rows_after_an_update", "");
     let second = "{ \"type\": \"rg_all\", \"sourceType\": \"function\", \"targetType\": \"function\", \"pattern\": {}, \"scope\": \"same-file\" }";
     case.replace("build-graph.config.json", "] }", &format!(", {second}] }}"));
     case.scan();
     edit_a(&case);
-    case.prepare(&["update", "graph.db", "src/a.ts"]);
-    let pairs = "SELECT source, target FROM edges WHERE type = 'rg_all'";
-    assert_eq!(case.lines(pairs).len(), case.lines(&format!("{pairs} GROUP BY 1, 2")).len());
-    let difference = case.full_scan_difference("graph.db", &[]);
-    let is_second_copy = |line: &String| line.starts_with("- table edges: ") && line.ends_with("| rg_all | NULL");
-    assert!(!difference.is_empty() && difference.iter().all(is_second_copy), "{difference:?}");
+    update(&case, &["src/a.ts"], "incremental");
+    assert_eq!(from_get_a(&case, "rg_all"), ["getA", "getA", "getC", "getNew", "getNew", "helper"]);
 }
 
 /// An update of every file, which also has a rule with a type of the scanner.
@@ -260,14 +254,32 @@ fn custom_edges_into_a_changed_file_do_not_make_its_sources_affected() {
     }
 }
 
-/// Known difference, older than this test: an update does not write a custom edge that has a type of the scanner,
-/// except an update of every file next to a type of the configuration.
 #[test]
-fn a_bounded_update_drops_a_custom_edge_with_a_type_of_the_scanner() {
-    let case = several_types("a_bounded_update_drops_a_custom_edge_with_a_type_of_the_scanner", "references");
+fn a_bounded_update_keeps_a_custom_edge_with_a_type_of_the_scanner() {
+    let case = several_types("a_bounded_update_keeps_a_custom_edge_with_a_type_of_the_scanner", "references");
     edit_a(&case);
-    case.prepare(&["update", "graph.db", "src/a.ts"]);
-    let difference = case.full_scan_difference("graph.db", &[]);
-    assert!(difference.iter().any(|line| line.starts_with("- table edges: ") && line.contains("| references |")), "{difference:?}");
-    assert!(difference.iter().all(|line| !line.contains("| rg_")), "{difference:?}");
+    update(&case, &["src/a.ts"], "incremental");
+}
+
+#[test]
+fn a_named_update_records_the_hash_of_a_rewritten_importer() {
+    let case = several_types("a_named_update_records_the_hash_of_a_rewritten_importer", "");
+    case.replace("src/b.ts", "helper", "renamed");
+    case.append("src/a.ts", "export function another(): void {}\n");
+    update(&case, &["src/b.ts"], "incremental");
+}
+
+#[test]
+fn query_refresh_keeps_both_a_call_and_the_matching_custom_edge() {
+    let case = several_types("query_refresh_keeps_both_a_call_and_the_matching_custom_edge", "calls");
+    edit_a(&case);
+    let done = case.execute(&["query", "graph.db", "SELECT count(*) FROM edges"], Run::default());
+    assert_eq!(done.code, 0, "{}{}", done.stdout, done.stderr);
+    assert!(done.stderr.contains("Graph refreshed:"), "{}", done.stderr);
+    assert_eq!(from_get_a(&case, "calls"), ["getA", "getC", "getC", "getNew"]);
+    case.assert_equals_full_scan("graph.db");
+    case.replace("src/a.ts", "import { getC } from \"./c\";", "");
+    case.replace("src/a.ts", "  getC();", "");
+    update(&case, &["src/a.ts"], "incremental");
+    assert_eq!(from_get_a(&case, "rg_near"), ["getA", "getNew"]);
 }

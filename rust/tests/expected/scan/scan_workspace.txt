@@ -113,7 +113,7 @@ path | content_hash | size | modified_at | indexed_at
 == table meta ==
 key | value
 contract_layer_initialized | 1
-graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"6.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 interface:<ROOT>/packages/app/src/local.ts | sha256:a7ab5b681d7ad5dddd8c4f438d38f0f047958cf72b8e805ec7ca1e65c23cd3aa e3b0c44298fc1c14 {"default":"e0c6ef4a60f8a569","helper":"0c2a2e340590d25b"}
 interface:<ROOT>/packages/app/src/main.ts | sha256:5811e8caf9d9138a098a1f19117db10f7d248671dd436911d486bd5ca26d8cd7 e3b0c44298fc1c14 {"main":"bb7f721d8d04a7a6"}
 interface:<ROOT>/packages/app/src/outline.ts | sha256:237b835998d3757c6d54e4aa0f759022e1c616e15745c0bc69af1234d78adb72 e3b0c44298fc1c14 {"Outline":"b575d5ad706c4ebe"}
@@ -127,12 +127,12 @@ interface:<ROOT>/packages/core/src/logger.ts | sha256:9329a90fe036a1f71ef4acdadb
 interface:<ROOT>/packages/core/src/shapes.ts | sha256:1023774068c6e5d29e467dbb1b348fc30e69b9347682526d12f3632617a591a1 e3b0c44298fc1c14 {"Box":"8b8d4ee396209b97","Shape":"147a34a01bb6a486","Size":"abf38bdee496748d","countSides":"0b742452f5e5ab76"}
 project_root | <ROOT>
 reach_state | {"format":"2","reachRows":12,"depthSum":12,"nodes":35,"unsafe":false}
-uses:<ROOT>/packages/app/src/main.ts | [{"packages/app/src/local.ts":[["default",true,null],["start",true,null],["helper",true,null]],"packages/core/dist/index.d.ts":[["countSides",true,null],["formatDate",true,null],["formatTitle",true,null],["fromB",true,null],["logger",true,null]]},["@acme/core","tiny-colors"]]
-uses:<ROOT>/packages/app/src/outline.ts | [{"packages/core/dist/index.d.ts":[["Shape",false,"Outline"]]},["@acme/core"]]
-uses:<ROOT>/packages/app/src/type-uses.ts | [{"packages/app/src/outline.ts":[["Outline",true,null]],"packages/core/dist/index.d.ts":[["Box",true,null],["Size",true,null],["Shape",true,null]]},["@acme/core"]]
-uses:<ROOT>/packages/core/src/cycle-a.ts | [{"packages/core/src/cycle-b.ts":[["*",false,"*"]]},[]]
-uses:<ROOT>/packages/core/src/cycle-b.ts | [{"packages/core/src/cycle-a.ts":[["*",false,"*"]]},[]]
-uses:<ROOT>/packages/core/src/index.ts | [{"packages/core/src/cycle-a.ts":[["*",false,"*"]],"packages/core/src/format.ts":[["formatTitle",false,"formatTitle"],["default",false,"formatDate"]],"packages/core/src/logger.ts":[["logger",false,"logger"]],"packages/core/src/shapes.ts":[["*",false,"*"]]},[]]
+uses:<ROOT>/packages/app/src/main.ts | [{"packages/app/src/local.ts":[["default",true,null,false],["start",true,null,false],["helper",true,null,false]],"packages/core/dist/index.d.ts":[["countSides",true,null,false],["formatDate",true,null,false],["formatTitle",true,null,false],["fromB",true,null,false],["logger",true,null,false]]},["@acme/core","tiny-colors"]]
+uses:<ROOT>/packages/app/src/outline.ts | [{"packages/core/dist/index.d.ts":[["Shape",false,"Outline",false]]},["@acme/core"]]
+uses:<ROOT>/packages/app/src/type-uses.ts | [{"packages/app/src/outline.ts":[["Outline",true,null,true]],"packages/core/dist/index.d.ts":[["Box",true,null,true],["Size",true,null,true],["Shape",true,null,true]]},["@acme/core"]]
+uses:<ROOT>/packages/core/src/cycle-a.ts | [{"packages/core/src/cycle-b.ts":[["*",false,"*",false]]},[]]
+uses:<ROOT>/packages/core/src/cycle-b.ts | [{"packages/core/src/cycle-a.ts":[["*",false,"*",false]]},[]]
+uses:<ROOT>/packages/core/src/index.ts | [{"packages/core/src/cycle-a.ts":[["*",false,"*",false]],"packages/core/src/format.ts":[["formatTitle",false,"formatTitle",false],["default",false,"formatDate",false]],"packages/core/src/logger.ts":[["logger",false,"logger",false]],"packages/core/src/shapes.ts":[["*",false,"*",false]]},[]]
 == table nodes ==
 id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | package_id
 class:<ROOT>/packages/core/src/shapes.ts:Box | class | Box | <ROOT>/packages/core/src/shapes.ts | 7 | 9 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"class"} | ["exported"] | NULL | core

@@ -122,7 +122,7 @@ path | content_hash | size | modified_at | indexed_at
 <ROOT>/src/utils.ts | sha256:fbde00768fc35ceb3876243b7b7544b423c75858b6f5b22ca0807c51c6803be8 | 440 | <TIME> | <TIME>
 == table meta ==
 key | value
-graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"6.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 interface:<ROOT>/src/utils.ts | sha256:fbde00768fc35ceb3876243b7b7544b423c75858b6f5b22ca0807c51c6803be8 e3b0c44298fc1c14 {"MAX_RETRIES":"52ef836425d176eb","calculateSum":"625442229653e051","formatName":"6692ab2cd9b6ae0b"}
 project_root | <ROOT>
 reach_state | {"format":"2","reachRows":4,"depthSum":4,"nodes":8,"unsafe":false}

@@ -230,7 +230,8 @@ path | content_hash | size | modified_at | indexed_at
 == table meta ==
 key | value
 contract_layer_initialized | 1
-graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+convex:<ROOT>/src/schema.ts | 1
+graph | {"schemaVersion":"6.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 interface:<ROOT>/src/app/practice/route.ts | sha256:29911e9e1ad9cf78a860a79de37881d451af30bb73db5d912d3f21d8413ef8a3 e3b0c44298fc1c14 {"POST":"772fdf314acdf157","mode":"4f54ca3d19066d9c"}
 interface:<ROOT>/src/app/users/page.tsx | sha256:225722e29c1d38756e3bb7d5dfa1f5f665c47d483396074d1a4ed63847c39de1 e3b0c44298fc1c14 {"default":"4258d13815dcd025"}
 interface:<ROOT>/src/auth.ts | sha256:46c980bf5b11cf73cc549cc04ae2eb3687320667c267bd37fb03cbb0858f7119 e3b0c44298fc1c14 {"Admin":"0f487833c56b29f8","Authenticatable":"c576b443e2a38399","User":"37caa59c49ca5ee0"}
@@ -247,15 +248,15 @@ interface:<ROOT>/src/utils.test.ts | sha256:6ce826b050bdd4cd3b39987e9915a719e10e
 interface:<ROOT>/src/utils.ts | sha256:fbde00768fc35ceb3876243b7b7544b423c75858b6f5b22ca0807c51c6803be8 e3b0c44298fc1c14 {"MAX_RETRIES":"52ef836425d176eb","calculateSum":"625442229653e051","formatName":"6692ab2cd9b6ae0b"}
 project_root | <ROOT>
 reach_state | {"format":"2","reachRows":75,"depthSum":124,"nodes":80,"unsafe":false}
-uses:<ROOT>/src/app/practice/route.ts | [{"src/schema.ts":[["teamSchema",true,null]]},[]]
-uses:<ROOT>/src/app/users/page.tsx | [{"src/components/ProfileCard.tsx":[["ProfileCard",true,null]]},[]]
-uses:<ROOT>/src/auth.ts | [{"src/utils.ts":[["formatName",true,null]]},[]]
-uses:<ROOT>/src/components/ProfileCard.tsx | [{"src/components/Avatar.tsx":[["Avatar",true,null]],"src/hooks/useProfile.ts":[["useProfile",true,null]]},[]]
-uses:<ROOT>/src/hooks/useProfile.ts | [{"src/profile.ts":[["buildProfile",true,null]]},[]]
-uses:<ROOT>/src/profile.ts | [{"src/types.ts":[["UserProfile",true,null]],"src/utils.ts":[["formatName",true,null]]},[]]
+uses:<ROOT>/src/app/practice/route.ts | [{"src/schema.ts":[["teamSchema",true,null,false]]},[]]
+uses:<ROOT>/src/app/users/page.tsx | [{"src/components/ProfileCard.tsx":[["ProfileCard",true,null,false]]},[]]
+uses:<ROOT>/src/auth.ts | [{"src/utils.ts":[["formatName",true,null,false]]},[]]
+uses:<ROOT>/src/components/ProfileCard.tsx | [{"src/components/Avatar.tsx":[["Avatar",true,null,false]],"src/hooks/useProfile.ts":[["useProfile",true,null,false]]},[]]
+uses:<ROOT>/src/hooks/useProfile.ts | [{"src/profile.ts":[["buildProfile",true,null,false]]},[]]
+uses:<ROOT>/src/profile.ts | [{"src/types.ts":[["UserProfile",true,null,true]],"src/utils.ts":[["formatName",true,null,false]]},[]]
 uses:<ROOT>/src/schema.ts | [{},["convex/server","convex/values","zod"]]
-uses:<ROOT>/src/service.ts | [{"src/profile.ts":[["greetGuest",true,null]]},[]]
-uses:<ROOT>/src/utils.test.ts | [{"src/utils.ts":[["calculateSum",true,null],["formatName",true,null]]},[]]
+uses:<ROOT>/src/service.ts | [{"src/profile.ts":[["greetGuest",true,null,false]]},[]]
+uses:<ROOT>/src/utils.test.ts | [{"src/utils.ts":[["calculateSum",true,null,false],["formatName",true,null,false]]},[]]
 == table nodes ==
 id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | package_id
 class:<ROOT>/src/auth.ts:Admin | class | Admin | <ROOT>/src/auth.ts | 28 | 46 | An administrator that is always authenticated. | {"version":1,"hasJsDoc":true,"description":"An administrator that is always authenticated.","params":[],"tags":[],"declarationForm":"class"} | ["exported"] | NULL | project

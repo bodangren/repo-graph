@@ -67,13 +67,13 @@ path | content_hash | size | modified_at | indexed_at
 == table meta ==
 key | value
 contract_layer_initialized | 1
-graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"6.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 interface:<ROOT>/src/garbled.ts | sha256:effd016a54c65c856461fcad8f2e3c778749e257624ddf279e89dafd22aad799 e3b0c44298fc1c14 {"Half":"68e301c0f9a2bd1f","after":"f0261f7ca06bd03f","limit":"b6727aaf74f81d5b","scale":"dd89225fece175d2"}
 interface:<ROOT>/src/unclosed.ts | sha256:8b1d89bd6584545bf4c6ecb66ed7e49580de97e1796937a59f289ad0a89feaf7 e3b0c44298fc1c14 {"total":"9d9093e6b98f60f5"}
 interface:<ROOT>/src/valid.ts | sha256:a968c8f2bbfa307017a7a4af8f5fe13762891e3fa754fc495b9c1d80a460f073 e3b0c44298fc1c14 {"add":"5c73478e457ab571"}
 project_root | <ROOT>
 reach_state | {"format":"2","reachRows":7,"depthSum":8,"nodes":14,"unsafe":false}
-uses:<ROOT>/src/unclosed.ts | [{"src/valid.ts":[["add",true,null]]},[]]
+uses:<ROOT>/src/unclosed.ts | [{"src/valid.ts":[["add",true,null,false]]},[]]
 == table nodes ==
 id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | package_id
 class:<ROOT>/src/garbled.ts:Half | class | Half | <ROOT>/src/garbled.ts | 3 | 6 | NULL | {"version":1,"hasJsDoc":false,"description":"","params":[],"tags":[],"declarationForm":"class"} | ["exported"] | NULL | project

@@ -337,16 +337,7 @@ fn install_hooks_git_fails() {
 fn install_hooks_old_git() {
     let mut case = Case::new("tools", "install_hooks_old_git", "");
     case.git(&["init", "-q", "-b", "main"]);
-    let path = std::env::var_os("PATH").expect("a path");
-    let git = std::env::split_paths(&path).map(|directory| directory.join("git")).find(|git| git.is_file()).expect("git on the path");
-    case.write(
-        "../home/bin/git",
-        &format!(
-            "#!/bin/sh\nfor arg do\n  shift\n  if [ \"$arg\" = --path-format=absolute ]; then echo \"$arg\"; else set -- \"$@\" \"$arg\"; fi\ndone\nexec '{}' \"$@\"\n",
-            git.display()
-        ),
-    );
-    std::fs::set_permissions(case.path("../home/bin/git"), std::fs::Permissions::from_mode(0o755)).expect("make git executable");
+    case.link("../home/bin/git", common::tests_dir().join("fixtures/old-git.sh").to_str().expect("UTF-8 fixture path"));
     case.run(&["install-hooks"]);
     case.run(&["install-hooks", "--json"]);
     assert!(!case.path(".git/hooks/pre-commit").exists(), "a hook was installed");

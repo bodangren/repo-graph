@@ -8,10 +8,10 @@ use crate::model::Result;
 use rusqlite::Connection;
 
 /// Schema version recorded in new graphs and used for conflict detection.
-pub const SCHEMA_VERSION: &str = "5.0.0";
+pub const SCHEMA_VERSION: &str = "6.0.0";
 
 /// `user_version` of a database with the tables of this version.
-const USER_VERSION: i64 = 6;
+const USER_VERSION: i64 = 7;
 
 /// Base tables.
 const TABLES: &str = "

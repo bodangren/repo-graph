@@ -258,7 +258,7 @@ fn unsupported_path() {
 #[test]
 fn other_schema_version() {
     let mut case = small("other_schema_version");
-    case.sql("graph.db", "UPDATE meta SET value = replace(value, '\"5.0.0\"', '\"1.0.0\"') WHERE key = 'graph'");
+    case.sql("graph.db", "UPDATE meta SET value = replace(value, '\"6.0.0\"', '\"1.0.0\"') WHERE key = 'graph'");
     update(&mut case, &["src/utils.ts"], Run::default());
     case.dump("graph.db");
     case.check();

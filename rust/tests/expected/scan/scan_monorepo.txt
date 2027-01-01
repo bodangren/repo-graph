@@ -64,12 +64,12 @@ path | content_hash | size | modified_at | indexed_at
 == table meta ==
 key | value
 contract_layer_initialized | 1
-graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"6.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 interface:<ROOT>/convex/src/api.ts | sha256:a951ef248f814392b4cdc7e16cbfb90d470a04153d25fdc5d3fa6f98b3a582cf e3b0c44298fc1c14 {"api":"923d812ac49ba4f5"}
 interface:<ROOT>/frontend/src/app.ts | sha256:2ddf412c32f7c50a3792da8c20c7a16061a3cdbd8fefdbc48330b5fe4160b141 e3b0c44298fc1c14 {"bootstrap":"9b422d84f7908429"}
 project_root | <ROOT>
 reach_state | {"format":"2","reachRows":2,"depthSum":2,"nodes":4,"unsafe":false}
-uses:<ROOT>/frontend/src/app.ts | [{"convex/src/api.ts":[["api",true,null]]},[]]
+uses:<ROOT>/frontend/src/app.ts | [{"convex/src/api.ts":[["api",true,null,false]]},[]]
 == table nodes ==
 id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | package_id
 file:<ROOT>/convex/src/api.ts | file | api.ts | <ROOT>/convex/src/api.ts | 1 | 6 | NULL | NULL | NULL | NULL | convex

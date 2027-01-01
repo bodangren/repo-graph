@@ -934,6 +934,80 @@ fn an_update_takes_a_new_type_beside_a_value() {
     assert!(!consumed(&case).iter().any(|edge| edge.starts_with("function:kind ")), "{:?}", consumed(&case));
 }
 
+/// One value name, its users as a value, and its users as a type.
+const BESIDE: [(&str, &str); 14] = [
+    ("app/src/model.ts", "export const Kind = make();\nexport const Other = 1;\nfunction make() { return () => 1; }\n"),
+    ("app/src/hub.ts", "export { Kind, Kind as Alias } from \"./model\";\n"),
+    ("app/src/star.ts", "export * from \"./model\";\n"),
+    ("app/src/space.ts", "export * as space from \"./model\";\n"),
+    ("app/src/called.ts", "import { Kind } from \"./hub\";\n\nexport function called() { Kind(); Kind.more(); return [Kind]; }\n"),
+    ("app/src/queried.ts", "import { Kind } from \"./star\";\nimport { space } from \"./space\";\n\nexport function queried(a: typeof Kind, b: typeof space.Kind) { space.Kind(); }\n"),
+    ("app/src/typed.ts", "import type { Kind } from \"./hub\";\n\nexport function typed(a: Kind) {}\n"),
+    ("app/src/renamed.ts", "import { Alias as Local } from \"./hub\";\n\nexport class Impl implements Local {}\n"),
+    ("app/src/spaced.ts", "import * as all from \"./star\";\n\nexport interface Wide extends all.Kind {}\n"),
+    ("app/src/passed.ts", "import { space } from \"./space\";\n\nexport function passed(a: space.Kind) {}\n"),
+    ("app/src/relay.ts", "import { Kind } from \"./star\";\nexport { Kind as Relayed };\n"),
+    ("app/src/relayed.ts", "import { Relayed } from \"./relay\";\n\nexport function relayed(a: Relayed) { Relayed(); }\n"),
+    ("app/src/awaited.ts", "export async function awaited(a: typeof import(\"./model\")) { const model = await import(\"./model\"); model.Kind(); }\n"),
+    ("app/src/lazy.ts", "export function lazy(a: import(\"./model\").Kind) {}\n"),
+];
+
+/// The files that an update of `model.ts` rewrote, without the directory of the sources.
+fn rewritten(case: &Case) -> Vec<String> {
+    let done = case.execute(&["update", "graph.db", "--json", "packages/app/src/model.ts"], Run::default());
+    assert_eq!(done.code, 0, "{}{}", done.stdout, done.stderr);
+    let report: serde_json::Value = serde_json::from_str(&done.stdout).expect("json");
+    assert_eq!(report["mode"], "incremental", "{report}");
+    case.assert_equals_full_scan("graph.db");
+    let prefix = format!("{}/packages/app/src/", case.root_str());
+    report["affectedFiles"].as_array().expect("files").iter().map(|path| path.as_str().expect("a path").replace(&prefix, "")).collect()
+}
+
+/// A type beside a value of the same name changes nothing for the files that use only the value.
+#[test]
+fn a_type_beside_a_value_rewrites_only_its_type_users() {
+    let case = workspace("a_type_beside_a_value_rewrites_only_its_type_users", &BESIDE);
+    let type_users = ["lazy.ts", "model.ts", "passed.ts", "relayed.ts", "renamed.ts", "spaced.ts", "typed.ts"];
+    case.append("packages/app/src/model.ts", "export type Kind = 1;\n");
+    assert_eq!(rewritten(&case), type_users);
+    // Another body keeps the id of the type, so no edge of another file changes.
+    case.replace("packages/app/src/model.ts", "type Kind = 1", "type Kind = 2");
+    assert_eq!(rewritten(&case), ["model.ts"]);
+    case.replace("packages/app/src/model.ts", "export type Kind = 2;", "export interface Kind {}");
+    assert_eq!(rewritten(&case), type_users);
+    case.replace("packages/app/src/model.ts", "export interface Kind {}\n", "");
+    assert_eq!(rewritten(&case), type_users);
+}
+
+/// A file without export statements answers a call of a name with any of its declarations, also with a type.
+#[test]
+fn a_type_in_a_file_without_exports_rewrites_the_value_users() {
+    let case = workspace(
+        "a_type_in_a_file_without_exports_rewrites_the_value_users",
+        &[
+            ("app/src/model.ts", "const Kind = 1;\n"),
+            ("app/src/called.ts", "import { Kind } from \"./model\";\n\nexport function called() { Kind(); }\n"),
+        ],
+    );
+    case.append("packages/app/src/model.ts", "type Kind = 1;\n");
+    assert_eq!(rewritten(&case), ["called.ts", "model.ts"]);
+}
+
+/// An exported type can be the first export of a name, which then hides the value of an `export *`.
+#[test]
+fn a_type_that_hides_a_starred_value_rewrites_the_value_users() {
+    let case = workspace(
+        "a_type_that_hides_a_starred_value_rewrites_the_value_users",
+        &[
+            ("app/src/model.ts", "export * from \"./values\";\n"),
+            ("app/src/values.ts", "export function Kind() {}\n"),
+            ("app/src/called.ts", "import { Kind } from \"./model\";\n\nexport function called() { Kind(); }\n"),
+        ],
+    );
+    case.append("packages/app/src/model.ts", "export type Kind = 1;\n");
+    assert_eq!(rewritten(&case), ["called.ts", "model.ts"]);
+}
+
 #[test]
 fn an_update_follows_a_file_behind_an_import_type() {
     let lazy = "export function lazy(a: import(\"./model\").Model) {}\n";

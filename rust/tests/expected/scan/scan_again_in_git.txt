@@ -54,11 +54,11 @@ path | content_hash | size | modified_at | indexed_at
 == table meta ==
 key | value
 contract_layer_initialized | 1
-graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"6.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 interface:<ROOT>/frontend/src/app.ts | sha256:2ddf412c32f7c50a3792da8c20c7a16061a3cdbd8fefdbc48330b5fe4160b141 e3b0c44298fc1c14 {"bootstrap":"9b422d84f7908429"}
 project_root | <ROOT>
 reach_state | {"format":"2","reachRows":0,"depthSum":0,"nodes":2,"unsafe":false}
-uses:<ROOT>/frontend/src/app.ts | [{"convex/src/api.ts":[["api",true,null]]},[]]
+uses:<ROOT>/frontend/src/app.ts | [{"convex/src/api.ts":[["api",true,null,false]]},[]]
 == table nodes ==
 id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | package_id
 file:<ROOT>/frontend/src/app.ts | file | app.ts | <ROOT>/frontend/src/app.ts | 1 | 11 | NULL | NULL | NULL | NULL | frontend

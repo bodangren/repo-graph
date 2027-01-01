@@ -10,9 +10,9 @@ use std::collections::{BTreeMap, BTreeSet};
 /// Stands for every name of a module: namespace imports, `export *`, and `await import()`.
 pub const EVERY: &str = "*";
 
-/// A name of a module that a file takes: the name, whether the file's own calls can reach it, and the name under
-/// which the file passes it on.
-pub type Use = (String, bool, Option<String>);
+/// A name of a module that a file takes: the name, whether the file's own calls can reach it, the name under
+/// which the file passes it on, and whether a type position of the file can name it.
+pub type Use = (String, bool, Option<String>, bool);
 
 /// The module statements of one file.
 #[derive(Default)]
@@ -40,18 +40,21 @@ impl Uses {
 
     /// Whether another file can reach a declaration of an imported module through this file.
     pub fn passes(&self) -> bool {
-        self.from.values().flatten().any(|(_, _, passed)| passed.is_some())
+        self.from.values().flatten().any(|(_, _, passed, _)| passed.is_some())
     }
 }
 
 /// The module statements of a file, or `None` when it has none.
 ///
-/// `module` gives the key of a specifier in [`Uses::from`].
+/// `module` gives the key of a specifier in [`Uses::from`]. `typed` holds the first names of the type positions, and
+/// `typed_imports` the specifiers of `import("...").name` in a type position.
 pub fn collect(
     program: &Program,
     exports: &FxHashMap<Box<str>, Export>,
     values: &FxHashMap<Box<str>, Value>,
     dynamic: &[&str],
+    typed: &FxHashSet<&str>,
+    typed_imports: &FxHashSet<&str>,
     module: &mut dyn FnMut(&str) -> String,
 ) -> Option<Uses> {
     // The exported names that resolve through each local name.
@@ -66,7 +69,7 @@ pub fn collect(
     }
     let mut uses = Uses::default();
     let mut found = false;
-    let mut add = |uses: &mut Uses, specifier: &str, items: Vec<(&str, bool, Option<&str>)>| {
+    let mut add = |uses: &mut Uses, specifier: &str, items: Vec<(&str, bool, Option<&str>, bool)>| {
         found = true;
         if !specifier.starts_with('.') && !specifier.starts_with('/') {
             uses.packages.insert(specifier.to_string());
@@ -77,8 +80,8 @@ pub fn collect(
         if key.contains("/node_modules/") {
             return;
         }
-        let items = items.into_iter().filter(|(_, _, passed)| is_named || passed.is_some());
-        let mut items = items.map(|(name, is_used, passed)| (name.to_string(), is_used, passed.map(str::to_string))).peekable();
+        let items = items.into_iter().filter(|(_, _, passed, _)| is_named || passed.is_some());
+        let mut items = items.map(|(name, is_used, passed, is_type)| (name.to_string(), is_used, passed.map(str::to_string), is_type)).peekable();
         if is_named || items.peek().is_some() {
             uses.from.entry(key).or_default().extend(items);
         }
@@ -96,14 +99,15 @@ pub fn collect(
                     let name: &str = name.as_str();
                     // A default import of a file without export statements finds the symbol with its local name.
                     let other = (name == "default").then_some(local);
+                    let is_type = typed.contains(local);
                     for name in std::iter::once(name).chain(other) {
                         match passed.get(local) {
-                            Some(exported) => items.extend(exported.iter().map(|exported| (name.to_string(), Some(*exported)))),
-                            None => items.push((name.to_string(), None)),
+                            Some(exported) => items.extend(exported.iter().map(|exported| (name.to_string(), Some(*exported), is_type))),
+                            None => items.push((name.to_string(), None, is_type)),
                         }
                     }
                 }
-                add(&mut uses, &import.source.value, items.iter().map(|(name, passed)| (name.as_str(), true, *passed)).collect());
+                add(&mut uses, &import.source.value, items.iter().map(|(name, passed, is_type)| (name.as_str(), true, *passed, *is_type)).collect());
             }
             Statement::ExportNamedDeclaration(export) => {
                 if let Some(source) = &export.source {
@@ -112,30 +116,32 @@ pub fn collect(
                         .iter()
                         .map(|specifier| (specifier.local.name().to_string(), specifier.exported.name().to_string()))
                         .collect();
-                    add(&mut uses, &source.value, names.iter().map(|(name, exported)| (name.as_str(), false, Some(exported.as_str()))).collect());
+                    add(&mut uses, &source.value, names.iter().map(|(name, exported)| (name.as_str(), false, Some(exported.as_str()), false)).collect());
                 }
             }
             Statement::ExportAllDeclaration(export) => {
                 // Every change of a module can change what `export * as name from` gives under its one name.
                 let name = export.exported.as_ref().map(|name| name.name());
                 let passed = name.as_ref().map_or(EVERY, |name| name.as_str());
-                add(&mut uses, &export.source.value, vec![(EVERY, false, Some(passed))]);
+                add(&mut uses, &export.source.value, vec![(EVERY, false, Some(passed), false)]);
             }
             _ => {}
         }
     }
     let mut seen = FxHashSet::default();
     for specifier in dynamic.iter().filter(|specifier| seen.insert(**specifier)) {
-        add(&mut uses, specifier, vec![(EVERY, true, None)]);
+        add(&mut uses, specifier, vec![(EVERY, true, None, typed_imports.contains(*specifier))]);
     }
     found.then_some(uses)
 }
 
 /// The names of a module that a change can give another meaning.
+///
+/// Each name says whether only its type declarations changed, which only a type position can meet.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Change {
     Every,
-    Names(BTreeSet<String>),
+    Names(BTreeMap<String, bool>),
 }
 
 impl Change {
@@ -143,11 +149,12 @@ impl Change {
         matches!(self, Change::Names(names) if names.is_empty())
     }
 
-    /// Whether a use of `name` can meet the change.
-    pub fn takes(&self, name: &str) -> bool {
+    /// Whether a use of `name` can meet the change: `Some(true)` only when the use is in a type position.
+    pub fn takes(&self, name: &str) -> Option<bool> {
         match self {
-            Change::Every => true,
-            Change::Names(names) => !names.is_empty() && (name == EVERY || names.contains(name)),
+            Change::Every => Some(false),
+            Change::Names(names) if name == EVERY => (!names.is_empty()).then(|| names.values().all(|is_type| *is_type)),
+            Change::Names(names) => names.get(name).copied(),
         }
     }
 
@@ -155,21 +162,32 @@ impl Change {
     pub fn starred(&self) -> Self {
         match self {
             Change::Every => Change::Every,
-            Change::Names(names) => Change::Names(names.iter().filter(|name| *name != "default").cloned().collect()),
+            Change::Names(names) => {
+                Change::Names(names.iter().filter(|(name, _)| *name != "default").map(|(name, is_type)| (name.clone(), *is_type)).collect())
+            }
         }
     }
 
     /// Add `other` and return the part that is new.
     pub fn add(&mut self, other: Self) -> Self {
         match (&mut *self, other) {
-            (Change::Every, _) => Change::Names(BTreeSet::new()),
+            (Change::Every, _) => Change::Names(BTreeMap::new()),
             (_, Change::Every) => {
                 *self = Change::Every;
                 Change::Every
             }
-            (Change::Names(known), Change::Names(names)) => {
-                Change::Names(names.into_iter().filter(|name| known.insert(name.clone())).collect())
-            }
+            (Change::Names(known), Change::Names(names)) => Change::Names(
+                names
+                    .into_iter()
+                    .filter(|(name, is_type)| {
+                        let is_new = known.get(name).is_none_or(|known| *known && !is_type);
+                        if is_new {
+                            known.insert(name.clone(), *is_type);
+                        }
+                        is_new
+                    })
+                    .collect(),
+            ),
         }
     }
 }

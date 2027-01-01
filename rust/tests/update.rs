@@ -268,18 +268,24 @@ fn other_schema_version() {
 fn initialized_only() {
     let mut case = Case::new("update", "initialized_only", "small");
     case.prepare(&["init", "graph.db"]);
-    update(&mut case, &["src/utils.ts"], Run::default());
-    case.dump("graph.db");
-    case.check();
+    let before = case.database("graph.db");
+    let done = update(&mut case, &["src/utils.ts"], Run::default());
+    assert_ne!(done.code, 0, "{}", done.stdout);
+    let text = format!("{}\n{}", done.stderr, done.stdout);
+    assert!(text.contains("project_root"), "{text}");
+    assert_eq!(case.database("graph.db"), before, "the database changed");
 }
 
 #[test]
 fn missing_meta_table() {
     let mut case = small("missing_meta_table");
     case.sql("graph.db", "DROP TABLE meta");
-    update(&mut case, &["src/utils.ts"], Run::default());
-    case.dump("graph.db");
-    case.check();
+    let before = case.database("graph.db");
+    let done = update(&mut case, &["src/utils.ts"], Run::default());
+    assert_ne!(done.code, 0, "{}", done.stdout);
+    let text = format!("{}\n{}", done.stderr, done.stdout);
+    assert!(text.contains("project_root"), "{text}");
+    assert_eq!(case.database("graph.db"), before, "the database changed");
 }
 
 /// The update stores the commit id of the current `HEAD`.

@@ -120,10 +120,9 @@ If the bounded path cannot safely proceed, the result uses
   and replaces the database.
 
 A project scan uses the stored `project_root` of the database. When the
-database has no stored `project_root`, the update keeps its earlier behavior.
-A stored schema version mismatch and an outside or unsupported named path
-update in place. A `PRAGMA user_version` mismatch or a configuration change
-scans the current directory.
+database has no stored `project_root`, `update` fails with an actionable error
+and makes no changes. It never substitutes the current directory for a missing
+root and never clears graph data.
 
 In the `affected-closure-too-large` fallback and the stale-edge
 `unsafe-resolution` fallback, `mode: "full-rescan"` marks the fallback. The

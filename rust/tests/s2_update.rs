@@ -109,6 +109,49 @@ fn linked_root_matches_real_root() {
 }
 
 #[test]
+fn named_paths_report_unapplied_files() {
+    let case = Case::new("s2_update", "unapplied", "");
+    case.write("project/tsconfig.json", r#"{"include":["src"]}"#);
+    case.write("project/web-src/main.ts", "export function main(){}");
+    case.link("project/src", "web-src");
+    case.prepare(&["scan", "project", "graph.db"]);
+    case.write("project/web-src/main.ts", "export function changed(){}");
+    case.write("project/excluded.ts", "export function excluded(){}");
+    for path in ["project/web-src/main.ts", "project/excluded.ts", "project/missing.ts"] {
+        let done = case.execute(&["update", "graph.db", "--json", path], Run::default());
+        assert_eq!(done.code, 0, "{}", done.stderr);
+        assert!(done.stderr.lines().any(|line| line.contains("did not apply") && line.contains(path)), "{}", done.stderr);
+        assert!(!done.stderr.contains("Run a full scan"));
+    }
+}
+
+#[test]
+fn unsafe_named_paths_rescan_unnamed_changes() {
+    for path in ["outside.ts", "project/other.json"] {
+        let case = Case::new("s2_update", "unsafe_named", "");
+        case.write("project/tsconfig.json", r#"{"include":["src"]}"#);
+        case.write("project/src/main.ts", "export function main(){}");
+        case.prepare(&["scan", "project", "graph.db"]);
+        case.write(path, "{}");
+        case.write("project/src/main.ts", "export function changed(){}");
+        case.write("project/src/new.ts", "export function fresh(){}");
+        let args = ["update", "graph.db", "--json", path];
+        let done = case.execute(&args, Run::default());
+        assert_eq!(done.code, 0, "{}", done.stderr);
+        let report: Value = serde_json::from_str(&done.stdout).expect("json");
+        assert_eq!(report["fallbackReason"], "unsafe-resolution");
+        assert_eq!(report["filesScanned"], 2);
+        assert!(
+            done.stderr.lines().any(|line| line.contains("Update fallback —") && (line.contains("path outside project root") || line.contains("unsupported source path")) && line.contains(path)),
+            "{}",
+            done.stderr
+        );
+        case.prepare(&["scan", "project", "real.db"]);
+        assert_eq!(case.database("graph.db"), case.database("real.db"));
+    }
+}
+
+#[test]
 fn linked_root_keeps_names_below_the_root() {
     let case = Case::new("s2_update", "linked_names", "");
     case.write("project/tsconfig.json", r#"{"include":["src"]}"#);
@@ -384,6 +427,17 @@ fn new_export_takes_only_the_importers_of_its_name() {
 }
 
 #[test]
+fn query_refresh_over_owner_budget_keeps_the_database_open() {
+    let case = scanned("query_refresh_over_owner_budget");
+    case.append("src/colors.ts", VOLUME);
+    let args = ["query", "graph.db", "SELECT count(*) FROM nodes"];
+    let done = case.execute(&args, Run { env: &[("REPO_GRAPH_MAX_RELATIONSHIP_OWNERS", "0")], ..Run::default() });
+    assert_eq!(done.code, 0, "{}", done.stderr);
+    assert!(!done.stderr.contains("Warning:"), "{}", done.stderr);
+    case.assert_equals_full_scan("graph.db");
+}
+
+#[test]
 fn importers_of_a_changed_name_count_against_the_owner_budget() {
     let case = scanned("importers_of_a_changed_name_count_against_the_owner_budget");
     case.append("src/colors.ts", VOLUME);
@@ -391,7 +445,144 @@ fn importers_of_a_changed_name_count_against_the_owner_budget() {
     let done = case.execute(&args, Run { env: &[("REPO_GRAPH_MAX_RELATIONSHIP_OWNERS", "1")], ..Run::default() });
     let report: Value = serde_json::from_str(&done.stdout).expect("json");
     assert_eq!(report["mode"], "full-rescan", "{report}");
+    assert_eq!(report["fallbackReason"], "affected-closure-too-large", "{report}");
     case.assert_equals_full_scan("graph.db");
+}
+
+#[test]
+fn over_budget_update_keeps_the_bounded_closure() {
+    let case = scanned("over_budget_bounded_closure");
+    case.write("src/unnamed.ts", "export function fresh(){}");
+    case.append("src/colors.ts", VOLUME);
+    let args = ["update", "graph.db", "--json", "src/colors.ts"];
+    let done = case.execute(&args, Run { env: &[("REPO_GRAPH_MAX_RELATIONSHIP_OWNERS", "1")], ..Run::default() });
+    let report: Value = serde_json::from_str(&done.stdout).expect("json");
+    assert_eq!(report["mode"], "full-rescan", "{report}");
+    assert_eq!(report["fallbackReason"], "affected-closure-too-large", "{report}");
+    assert!(!report["scannedFiles"].as_array().unwrap().iter().any(|path| path.as_str().unwrap().ends_with("/unnamed.ts")), "{report}");
+    assert!(case.lines("SELECT name FROM nodes WHERE name = 'fresh'").is_empty());
+    assert_eq!(call_targets(&case, "use-volume.ts"), ["volume src/colors.ts"]);
+}
+
+#[test]
+fn over_budget_deletion_matches_full_scan() {
+    let case = Case::new("s2_update", "over_budget_deletion", "small");
+    case.prepare(&["scan", ".", "graph.db"]);
+    case.remove("src/profile.ts");
+    let args = ["update", "graph.db", "--json", "src/profile.ts"];
+    let done = case.execute(&args, Run { env: &[("REPO_GRAPH_MAX_RELATIONSHIP_OWNERS", "0")], ..Run::default() });
+    assert_eq!(done.code, 0, "{}", done.stderr);
+    assert!(done.stderr.contains("Update fallback — affected closure exceeded safety budget"), "{}", done.stderr);
+    let report: Value = serde_json::from_str(&done.stdout).expect("json");
+    assert_eq!(report["mode"], "full-rescan", "{report}");
+    assert_eq!(report["fallbackReason"], "affected-closure-too-large", "{report}");
+    assert!(!report["scannedFiles"].as_array().unwrap().iter().any(|path| path.as_str().unwrap().ends_with("/src/app/users/page.tsx")), "{report}");
+    case.assert_equals_full_scan("graph.db");
+}
+
+#[test]
+fn stale_edge_deletion_scans_indexed_files() {
+    let case = Case::new("s2_update", "stale_edge_deletion", "small");
+    case.prepare(&["scan", ".", "graph.db"]);
+    case.sql(
+        "graph.db",
+        "INSERT INTO edges (source, target, type) SELECT 'external:convex/server:defineTable', id, 'calls' FROM nodes WHERE file_path LIKE '%/src/render/html.ts' ORDER BY id LIMIT 1",
+    );
+    case.remove("src/render/html.ts");
+    let args = ["update", "graph.db", "--json", "src/render/html.ts"];
+    let done = case.execute(&args, Run::default());
+    assert_eq!(done.code, 0, "{}", done.stderr);
+    assert!(done.stderr.contains("Update fallback — a deleted file keeps edges from files outside the scanned closure"), "{}", done.stderr);
+    let report: Value = serde_json::from_str(&done.stdout).expect("json");
+    assert_eq!(report["mode"], "full-rescan", "{report}");
+    assert_eq!(report["fallbackReason"], "unsafe-resolution", "{report}");
+    case.assert_equals_full_scan("graph.db");
+
+    let case = Case::new("s2_update", "stale_edge_deletion_unnamed", "small");
+    case.prepare(&["scan", ".", "graph.db"]);
+    case.sql(
+        "graph.db",
+        "INSERT INTO edges (source, target, type) SELECT 'external:convex/server:defineTable', id, 'calls' FROM nodes WHERE file_path LIKE '%/src/render/html.ts' ORDER BY id LIMIT 1",
+    );
+    case.remove("src/render/html.ts");
+    case.write("src/fresh.ts", "export function fresh(){}");
+    case.append("src/render/text.ts", "\nexport function upper(): void {}\n");
+    let report = update(&case, &["src/render/html.ts"]);
+    assert_eq!(report["mode"], "full-rescan", "{report}");
+    assert_eq!(report["fallbackReason"], "unsafe-resolution", "{report}");
+    assert!(!report["scannedFiles"].as_array().unwrap().iter().any(|path| path.as_str().unwrap().ends_with("/fresh.ts")), "{report}");
+    assert!(case.lines("SELECT name FROM nodes WHERE name = 'fresh'").is_empty());
+    assert!(!case.lines("SELECT name FROM nodes WHERE name = 'upper'").is_empty());
+}
+
+#[test]
+fn missing_metadata_applies_only_the_named_file() {
+    let case = Case::new("s2_update", "metadata_dropped", "small");
+    case.prepare(&["scan", ".", "graph.db"]);
+    case.sql("graph.db", "DROP TABLE meta");
+    case.append("src/utils.ts", "\nexport function namedEdit(): void {}\n");
+    case.append("src/render/text.ts", "\nexport function unnamedEdit(): void {}\n");
+    case.write("src/fresh.ts", "export function fresh(): void {}\n");
+    let report = update(&case, &["src/utils.ts"]);
+    assert_eq!(report["mode"], "full-rescan", "{report}");
+    assert_eq!(report["fallbackReason"], "missing-required-metadata", "{report}");
+    assert_eq!(report["filesScanned"], 1, "{report}");
+    assert!(report["scannedFiles"].as_array().unwrap().iter().any(|path| path.as_str().unwrap().ends_with("/src/utils.ts")), "{report}");
+    assert_eq!(case.lines("SELECT name FROM nodes WHERE name = 'namedEdit'"), ["namedEdit"]);
+    assert!(case.lines("SELECT name FROM nodes WHERE name = 'unnamedEdit'").is_empty());
+    assert!(case.lines("SELECT name FROM nodes WHERE name = 'fresh'").is_empty());
+}
+
+#[test]
+fn schema_version_mismatch_rescans_unnamed_changes() {
+    let case = Case::new("s2_update", "schema_version_mismatch", "small");
+    case.prepare(&["scan", ".", "graph.db"]);
+    case.sql("graph.db", "UPDATE meta SET value = replace(value, '\"6.0.0\"', '\"1.0.0\"') WHERE key = 'graph'");
+    case.append("src/utils.ts", "\nexport function namedEdit(): void {}\n");
+    case.append("src/render/text.ts", "\nexport function unnamedEdit(): void {}\n");
+    case.write("src/fresh.ts", "export function fresh(): void {}\n");
+    let report = update(&case, &["src/utils.ts"]);
+    assert_eq!(report["mode"], "full-rescan", "{report}");
+    assert_eq!(report["fallbackReason"], "incompatible-schema", "{report}");
+    assert!(report["scannedFiles"].as_array().unwrap().iter().any(|path| path.as_str().unwrap().ends_with("/fresh.ts")), "{report}");
+    case.assert_equals_full_scan("graph.db");
+}
+
+/// An update from another directory must keep the rows of the database's own project.
+#[test]
+fn update_from_another_directory_keeps_the_project() {
+    for (name, drop_meta, named) in [
+        ("foreign_cwd_missing_metadata", true, "project/src/utils.ts"),
+        ("foreign_cwd_outside_path", false, "other/src/other.ts"),
+    ] {
+        let case = Case::new("s2_update", name, "small");
+        case.write("../other/tsconfig.json", r#"{"include":["src"]}"#);
+        case.write("../other/src/other.ts", "export function sibling(): void {}\n");
+        case.prepare(&["scan", ".", "graph.db"]);
+        if drop_meta {
+            case.sql("graph.db", "DROP TABLE meta");
+        }
+        case.append("src/utils.ts", "\nexport function namedEdit(): void {}\n");
+        case.append("src/render/text.ts", "\nexport function unnamedEdit(): void {}\n");
+        let args = ["update", "project/graph.db", "--json", named];
+        let done = case.execute(&args, Run { cwd: "..", ..Run::default() });
+        assert_eq!(done.code, 0, "{name}: {}", done.stderr);
+        let report: Value = serde_json::from_str(&done.stdout).expect("json");
+        let files = case.lines("SELECT path FROM files ORDER BY path");
+        assert!(files.iter().all(|path| path.starts_with("<ROOT>/")), "{name}: {files:?}");
+        assert!(files.iter().any(|path| path == "<ROOT>/src/utils.ts"), "{name}: {files:?}");
+        assert_eq!(case.lines("SELECT name FROM nodes WHERE name = 'namedEdit'"), ["namedEdit"], "{name}");
+        if drop_meta {
+            assert_eq!(report["fallbackReason"], "missing-required-metadata", "{name}: {report}");
+            assert_eq!(report["filesScanned"], 1, "{name}: {report}");
+            assert!(case.lines("SELECT name FROM nodes WHERE name = 'unnamedEdit'").is_empty(), "{name}");
+            assert!(case.lines("SELECT name FROM nodes WHERE name = 'sibling'").is_empty(), "{name}");
+        } else {
+            assert_eq!(report["fallbackReason"], "unsafe-resolution", "{name}: {report}");
+            assert_eq!(case.lines("SELECT value FROM meta WHERE key = 'project_root'"), ["<ROOT>"], "{name}");
+            case.assert_equals_full_scan("graph.db");
+        }
+    }
 }
 
 #[test]

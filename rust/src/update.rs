@@ -46,6 +46,8 @@ struct Plan {
     affected: Vec<String>,
     /// A configuration changed, which can change the target of any import.
     is_everything: bool,
+    /// The update must replace the database with a project scan.
+    project_scan: bool,
     /// The files that are only `--include` file nodes after this update.
     bare: Vec<String>,
     /// Files that a full scan no longer reads, because nothing imports them.
@@ -104,8 +106,9 @@ pub fn refresh(db_path: &str, paths: &[String]) -> Result<()> {
 /// Run the `update` command.
 pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
     let stored_scan = db::open(db_path).and_then(|db| Ok((meta::project_root(&db)?, ScanOptions::stored(&db))));
-    let (root, options) = stored_scan.unwrap_or_default();
-    let root = js::resolve(&root.unwrap_or_else(|| ".".into()));
+    let (stored_root, options) = stored_scan.unwrap_or_default();
+    let has_stored_root = stored_root.as_deref().is_some_and(|root| !root.is_empty());
+    let root = js::resolve(stored_root.as_deref().unwrap_or("."));
     let paths: Vec<_> = paths
         .iter()
         .map(|path| {
@@ -167,6 +170,15 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
         let (mut changes, compared) = if reason.is_none() { compare(&db, &reader, followed, &stored)? } else { Default::default() };
         changes.configured = config::configured_types(&config.custom_edges);
         let mut plan = plan(&db, paths, followed, &root, reason, &limits, &changes)?;
+        if let Some(reason) = plan.fallback
+            && plan.project_scan
+            && has_stored_root
+            && !is_refresh()
+        {
+            drop(reader);
+            drop(db);
+            return rescan(db_path, &root, &options, paths, json, started, reason);
+        }
         if plan.is_everything && scanned.is_none() {
             scanned = Some(take_watches());
         }
@@ -230,6 +242,12 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
     // A file node that the scan parsed now gets the rows of a source file.
     let is_promoted = |path: &&String| parsed.contains(path.as_str()) && included.was_bare.contains(*path);
     let promoted: Vec<String> = included.bare.iter().filter(is_promoted).cloned().collect();
+    for path in &changed {
+        let config_change = is_configuration(path) && std::path::Path::new(path).starts_with(&root);
+        if !config_change && !parsed.contains(path.as_str()) && !stored.contains(path) && !included.was_bare.contains(path) && !written.contains(path) {
+            progress!("Update warning: did not apply {path}. The graph has no file at this path.");
+        }
+    }
     drop(parsed);
     if !promoted.is_empty() {
         plan.affected.extend(promoted.iter().cloned());
@@ -406,7 +424,16 @@ fn rescan(
         ..Mutations::default()
     };
     let changed = incremental::normalize(paths);
-    let plan = Plan { fallback: Some(reason), sources: files.clone(), affected: files, is_everything: true, bare: Vec::new(), unreached: Vec::new(), imports: None };
+    let plan = Plan {
+        fallback: Some(reason),
+        sources: files.clone(),
+        affected: files,
+        is_everything: true,
+        project_scan: true,
+        bare: Vec::new(),
+        unreached: Vec::new(),
+        imports: None,
+    };
     let report = report(&db, &before, &plan, &changed, &mutations, 1, started)?;
     Ok(output(&report, &plan, json))
 }
@@ -537,12 +564,14 @@ fn plan(
     changes: &Changes,
 ) -> Result<Plan> {
     let mut closure: Option<Closure> = None;
+    let mut named_unsafe = false;
     if reason.is_none() {
         progress!("Update closure_discovery started — discovering bounded update closure");
         let found = incremental::discover(db, changed, limits.closure, root, changes)?;
         let deleted: Vec<&String> = changed.iter().filter(|path| !files::is_file(path)).collect();
         if !found.within_budget {
-            reason = Some(if found.unsafe_reason.is_some() { UNSAFE_RESOLUTION } else { CLOSURE_TOO_LARGE });
+            named_unsafe = found.unsafe_reason.is_some();
+            reason = Some(if named_unsafe { UNSAFE_RESOLUTION } else { CLOSURE_TOO_LARGE });
             let message = found.unsafe_reason.as_deref().unwrap_or("affected closure exceeded safety budget");
             progress!("Update fallback — {message}");
         } else if incremental::leaves_stale_edges(db, &deleted, &found, &changes.configured)? {
@@ -601,7 +630,8 @@ fn plan(
             return fail(format!("update closure exceeds REPO_GRAPH_UPDATE_MAX_FILES={ceiling}; run repo-graph scan"));
         }
     }
-    Ok(Plan { fallback: reason, sources, affected, is_everything, bare: Vec::new(), unreached: Vec::new(), imports: None })
+    let project_scan = matches!(reason, Some(INCOMPATIBLE_SCHEMA)) || (named_unsafe && !is_everything);
+    Ok(Plan { fallback: reason, sources, affected, is_everything, project_scan, bare: Vec::new(), unreached: Vec::new(), imports: None })
 }
 
 /// Whether a file decides how imports are resolved.

@@ -536,18 +536,9 @@ impl Canonicalizer {
         if let Some(known) = self.cache.borrow().get(input) {
             return known.clone();
         }
-        let canonical = real_path(&js::resolve_from(&self.root, &input.replace('\\', "/")));
+        let canonical = files::real_path(&js::resolve_from(&self.root, &input.replace('\\', "/")));
         self.cache.borrow_mut().insert(input.to_string(), canonical.clone());
         canonical
-    }
-}
-
-/// Resolve symlinks; a path that does not exist resolves through its nearest existing parent.
-fn real_path(absolute: &str) -> String {
-    match std::fs::canonicalize(absolute) {
-        Ok(real) => real.to_string_lossy().into_owned(),
-        Err(_) if absolute == "/" => absolute.to_string(),
-        Err(_) => js::join(&real_path(js::dirname(absolute)), js::basename(absolute)),
     }
 }
 

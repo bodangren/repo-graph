@@ -1,9 +1,19 @@
 //! Per-file scan metadata.
 
+use crate::js;
 use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
+
+/// Resolve symlinks; a path that does not exist resolves through its nearest existing parent.
+pub fn real_path(absolute: &str) -> String {
+    match std::fs::canonicalize(absolute) {
+        Ok(real) => real.to_string_lossy().into_owned(),
+        Err(_) if absolute == "/" => absolute.to_string(),
+        Err(_) => js::join(&real_path(js::dirname(absolute)), js::basename(absolute)),
+    }
+}
 
 /// What a command prints in place of the text of a `.env*` file.
 pub const ENV_TEXT: &str = "(text of a .env file is not shown)";

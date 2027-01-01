@@ -137,12 +137,12 @@ fn old_diff() {
     assert_refused_json(&case, &["diff", "graph.db", "HEAD"], 2);
 }
 
-/// The rule is "not 6", so a database of a later version is old too.
+/// The rule is "not 7", so a database of a later version is old too.
 #[test]
 fn a_database_of_a_later_version_is_old() {
     let case = project("a_database_of_a_later_version_is_old");
     case.scan();
-    case.sql("graph.db", "PRAGMA user_version = 7");
+    case.sql("graph.db", "PRAGMA user_version = 8");
     assert_refused(&case, &["stats", "graph.db"], 4);
 }
 
@@ -163,7 +163,7 @@ fn update_of_a_version_2_database_does_a_full_scan() {
     assert_eq!(report["mode"], "full-rescan", "{report}");
     assert_eq!(report["fallbackReason"], "incompatible-schema", "{report}");
     case.assert_equals_full_scan("graph.db");
-    assert_eq!(user_version(&case), ["6"]);
+    assert_eq!(user_version(&case), ["7"]);
 }
 
 /// Only `user_version` tells the version here: the stored schema version is the current one.
@@ -174,14 +174,14 @@ fn update_reads_the_version_of_the_database() {
     case.sql("graph.db", "PRAGMA user_version = 0");
     let report = update(&case);
     assert_eq!(report["fallbackReason"], "incompatible-schema", "{report}");
-    assert_eq!(user_version(&case), ["6"]);
+    assert_eq!(user_version(&case), ["7"]);
 }
 
 #[test]
 fn scan_replaces_a_version_2_database() {
     let case = version2("scan_replaces_a_version_2_database");
     case.scan();
-    assert_eq!(user_version(&case), ["6"]);
+    assert_eq!(user_version(&case), ["7"]);
     assert_eq!(execute(&case, &["stats", "graph.db"]).code, 0);
 }
 
@@ -267,17 +267,33 @@ fn reach_has_no_rowid() {
 }
 
 #[test]
-fn scan_records_version_6() {
-    let case = scanned("scan_records_version_6");
-    assert_eq!(user_version(&case), ["6"]);
-    assert_eq!(case.lines("SELECT json_extract(value, '$.schemaVersion') FROM meta WHERE key = 'graph'"), ["5.0.0"]);
+fn scan_records_version_7() {
+    let case = scanned("scan_records_version_7");
+    assert_eq!(user_version(&case), ["7"]);
+    assert_eq!(case.lines("SELECT json_extract(value, '$.schemaVersion') FROM meta WHERE key = 'graph'"), ["6.0.0"]);
 }
 
 /// `init` may run again on its own database, and the database stays readable.
 #[test]
-fn init_records_version_6() {
-    let case = initialized("init_records_version_6");
-    assert_eq!(user_version(&case), ["6"]);
+fn init_records_version_7() {
+    let case = initialized("init_records_version_7");
+    assert_eq!(user_version(&case), ["7"]);
     case.prepare(&["init", "graph.db"]);
     case.prepare(&["stats", "graph.db"]);
+}
+
+/// A released build writes version 6. Its `uses` rows lack a field, and its update cannot read the rows of this build, so
+/// neither build takes the database of the other: a query refuses it, and `update` scans again.
+#[test]
+fn a_database_of_version_6_is_refused_and_an_update_scans_again() {
+    let case = scanned("a_database_of_version_6_is_refused_and_an_update_scans_again");
+    case.sql("graph.db", "PRAGMA user_version = 6; UPDATE meta SET value = replace(value, '\"6.0.0\"', '\"5.0.0\"') WHERE key = 'graph'");
+    case.append("src/a.ts", "export function added(): void {}\n");
+    assert_refused(&case, &["stats", "graph.db"], 4);
+    assert_refused_json(&case, &["search", "graph.db", "helper"], 4);
+    let report = update(&case);
+    assert_eq!(report["mode"], "full-rescan", "{report}");
+    assert_eq!(report["fallbackReason"], "incompatible-schema", "{report}");
+    assert_eq!(user_version(&case), ["7"]);
+    case.assert_equals_full_scan("graph.db");
 }

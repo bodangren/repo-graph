@@ -295,13 +295,37 @@ fn a_database_without_project_root_gets_no_check_and_no_message() {
 }
 
 #[test]
-fn scan_writes_watched_rows_and_version_six() {
-    let case = project("scan_writes_watched_rows_and_version_six");
+fn update_replaces_watches_when_projects_split() {
+    let case = project("update_replaces_watches_when_projects_split");
+    case.remove("tsconfig.json");
+    case.write("src/tsconfig.json", r#"{"extends":"../base.json"}"#);
+    case.write("base.json", "{}");
+    let check = |path: &str| {
+        let update = case.execute(&["update", "graph.db", path], Run::default());
+        assert_eq!(update.code, 0, "{}", update.stderr);
+        case.assert_equals_full_scan("graph.db");
+        let query = case.execute(&["stats", "graph.db"], Run::default());
+        assert_eq!(query.code, 0, "{}", query.stderr);
+        assert!(!query.stderr.contains("out of date"), "{}", query.stderr);
+    };
+    check("src/tsconfig.json");
+    case.write("base.json", "{ }");
+    check("base.json");
+    case.remove("base.json");
+    check("base.json");
+    case.remove("src/tsconfig.json");
+    case.write("tsconfig.json", FILES[0].1);
+    check("tsconfig.json");
+}
+
+#[test]
+fn scan_writes_watched_rows_and_version_seven() {
+    let case = project("scan_writes_watched_rows_and_version_seven");
     let version: Vec<String> = case.lines("SELECT json_extract(value, '$.schemaVersion') FROM meta WHERE key = 'graph'");
-    assert_eq!(version, ["5.0.0"]);
+    assert_eq!(version, ["6.0.0"]);
 
     let user_version: Vec<String> = case.lines("PRAGMA user_version");
-    assert_eq!(user_version, ["6"]);
+    assert_eq!(user_version, ["7"]);
 
     let watched = case.lines("SELECT kind, path FROM watched ORDER BY kind, path");
     // config rows for tsconfig.json (and any package.json) must be present

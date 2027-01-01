@@ -100,7 +100,7 @@ key | value
 config_hash | sha256:b66d3052733cd7e15d142dd632bbc91d298ba511d540dc7ebf94ad5fc5f5984d
 contract_layer_initialized | 1
 contract_unresolved | {"<ROOT>/src/client.ts":1}
-graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"6.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 interface:<ROOT>/src/app/api/allowed/route.ts | sha256:cd7875a05b7c577ad8aa10db3ba78ef33d28e88c8e47adcad2ced3f3aff5175d e3b0c44298fc1c14 {"GET":"7423cf8b8ccfd85c"}
 interface:<ROOT>/src/app/api/orphan/route.ts | sha256:cd7875a05b7c577ad8aa10db3ba78ef33d28e88c8e47adcad2ced3f3aff5175d e3b0c44298fc1c14 {"GET":"9fbb4ce2f332778c"}
 interface:<ROOT>/src/app/api/users/[id]/route.ts | sha256:cd7875a05b7c577ad8aa10db3ba78ef33d28e88c8e47adcad2ced3f3aff5175d e3b0c44298fc1c14 {"GET":"6b087fb6ae429578"}
@@ -110,7 +110,7 @@ interface:<ROOT>/src/client.ts | sha256:1d7d001c14712a6d2257f0f65774e8f44ead0f2e
 interface:<ROOT>/src/env.ts | sha256:91bc0b7ca9b05c46e45a5811c053f7e1e203ee9a1811f730de39a8e71af08521 e3b0c44298fc1c14 {"readSettings":"58f4dc4238b74172"}
 project_root | <ROOT>
 reach_state | {"format":"2","reachRows":7,"depthSum":7,"nodes":40,"unsafe":false}
-uses:<ROOT>/src/app/practice/page.tsx | [{"src/client.ts":[["loadUser",true,null],["loadUsers",true,null],["saveUser",true,null]]},[]]
+uses:<ROOT>/src/app/practice/page.tsx | [{"src/client.ts":[["loadUser",true,null,false],["loadUsers",true,null,false],["saveUser",true,null,false]]},[]]
 == table nodes ==
 id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | package_id
 env:DATABASE_URL | contract | env:DATABASE_URL |  | NULL | NULL | NULL | NULL | NULL | NULL | NULL

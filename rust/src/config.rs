@@ -151,6 +151,10 @@ impl Generator {
         Self { definitions, candidates, imports }
     }
 
+    pub fn shares_scanner_type(&self) -> bool {
+        self.definitions.iter().any(|rule| SCANNER_EDGE_TYPES.contains(&rule.kind.as_str()))
+    }
+
     /// The ids of the nodes that an edge can have.
     pub fn ids(&self) -> impl Iterator<Item = &str> {
         self.candidates.iter().map(|node| &*node.id)

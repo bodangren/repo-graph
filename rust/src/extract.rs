@@ -13,7 +13,7 @@ use crate::tsparse::FullStarts;
 use crate::tsresolve::Resolver;
 use crate::tspath;
 use crate::typeuse::{self, TypeUse};
-use crate::uses::{self, Uses};
+use crate::uses;
 use oxc_allocator::Allocator;
 use oxc_ast::AstKind;
 use oxc_ast::ast::*;
@@ -70,6 +70,7 @@ pub struct Call {
 /// A name that a node uses without a plain call: a JSX tag, a hook, a table, or a call with a literal.
 pub struct Reference {
     pub source: Arc<str>,
+    pub table: bool,
     /// Type of the edge.
     pub kind: &'static str,
     pub expression: Box<str>,
@@ -92,6 +93,7 @@ pub struct StageTimes(pub [u64; 6]);
 #[derive(Default)]
 pub struct FileGraph {
     pub path: Arc<str>,
+    pub package: Arc<str>,
     /// Id of the file node.
     pub file_id: Arc<str>,
     pub nodes: Vec<Node>,
@@ -111,6 +113,7 @@ pub struct FileGraph {
     /// The expressions of the calls and the names of the type uses, each one once. One buffer needs much less memory than a string for each call.
     pub call_text: String,
     pub references: Vec<Reference>,
+    pub tables: Vec<(String, Arc<str>)>,
     pub type_uses: Vec<TypeUse>,
     pub owners: Vec<Owner>,
     pub unresolved_fetches: u64,
@@ -120,7 +123,7 @@ pub struct FileGraph {
     pub content_hash: String,
     /// Size and time of the file, taken before its bytes were read.
     pub stat: Option<(i64, i64)>,
-    pub uses: Option<Uses>,
+    pub uses: Option<String>,
 }
 
 /// How imports of a file resolve.
@@ -142,6 +145,7 @@ impl Modules<'_> {
 
 /// Inputs shared by every file of one configuration.
 pub struct Options<'r> {
+    pub root: &'r str,
     pub modules: Modules<'r>,
     /// Collect the import closure while extracting.
     pub closure: bool,
@@ -197,7 +201,7 @@ pub fn extract_file(allocator: &Allocator, path: Arc<str>, package: Arc<str>, by
     let content = without_mark(&decoded);
     let source = SourceText::new(content);
     let file_id: Arc<str> = format!("file:{path}").into();
-    let mut graph = FileGraph { path: path.clone(), file_id: file_id.clone(), content_hash: crate::files::hash_bytes(bytes), ..FileGraph::default() };
+    let mut graph = FileGraph { path: path.clone(), package: package.clone(), file_id: file_id.clone(), content_hash: crate::files::hash_bytes(bytes), ..FileGraph::default() };
     let file_node = Node {
         id: file_id.clone(),
         kind: Cow::Borrowed("file"),
@@ -254,11 +258,27 @@ pub fn extract_file(allocator: &Allocator, path: Arc<str>, package: Arc<str>, by
     let bound = bound.filter(|local| !graph.externals.contains_key(*local)).collect();
     graph.type_uses = extractor.type_uses(&scopes, &mut memo, &bound, &graph.values, &mut text);
     graph.call_text = text.finish();
-    graph.uses = uses::collect(program, &graph.exports, &graph.values, &imported, &mut |specifier| memo.key(specifier));
+    let typed: FxHashSet<&str> = graph
+        .type_uses
+        .iter()
+        .filter(|used| !used.position.is_value())
+        .filter_map(|used| link::root_name(&graph.call_text[used.name.start as usize..used.name.end as usize]))
+        .collect();
+    let typed_imports: FxHashSet<&str> = tree
+        .import_types
+        .iter()
+        .filter(|&&index| !matches!(tree.kind(tree.entries[index as usize].parent), AstKind::TSTypeQuery(_)))
+        .filter_map(|&index| match tree.kind(index) {
+            AstKind::TSImportType(import) => import.qualifier.is_some().then(|| import.source.value.as_str()),
+            _ => None,
+        })
+        .collect();
+    graph.uses = uses::collect(program, &graph.exports, &graph.values, &imported, &typed, &typed_imports, &mut |specifier| memo.key(specifier))
+        .map(|found| found.serialize(options.root));
     graph.unresolved_fetches = extractor.code_contracts(&derived);
     let mut marks = [started; 7];
     marks[1] = Instant::now();
-    extractor.schemas(&derived);
+    extractor.schemas(&derived, &scopes, &mut graph.tables);
     marks[2] = Instant::now();
     extractor.framework_edges(&scopes, &mut memo);
     marks[3] = Instant::now();
@@ -628,7 +648,7 @@ impl ImportMemo<'_, '_> {
         })
     }
 
-    /// The key of a specifier in [`Uses::from`]: the file of its edge target, or `!` and the specifier.
+    /// The key of a specifier in [`uses::Uses::from`]: the file of its edge target, or `!` and the specifier.
     fn key(&mut self, specifier: &str) -> String {
         let (target, _) = self.classify(specifier);
         target.strip_prefix("file:").map_or_else(|| format!("!{specifier}"), str::to_string)
@@ -695,8 +715,7 @@ impl ImportMemo<'_, '_> {
 #[derive(Default)]
 pub struct Derived {
     schemas: Vec<Schema>,
-    fields: Vec<Field>,
-    references: Vec<(String, String)>,
+    validators: Vec<String>,
     pub routes: Vec<Route>,
     /// Declarations the scanner cannot turn into nodes; `audit` reports them.
     pub unsupported: Vec<Unsupported>,
@@ -704,6 +723,9 @@ pub struct Derived {
 
 struct Schema {
     name: String,
+    key: String,
+    table: bool,
+    fields: Vec<Field>,
     lines: (u32, u32),
     exported: bool,
     /// Where the declaration at the top of the file starts whose value this schema is; `None` for a namesake inside one.
@@ -713,6 +735,8 @@ struct Schema {
 struct Field {
     /// `schema.field`.
     name: String,
+    key: String,
+    reference: Option<(String, u32, String)>,
     lines: (u32, u32),
 }
 
@@ -739,6 +763,21 @@ const ROUTE_METHODS: [&str; 7] = ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD
 /// Extract schemas, fields, field references, and routes of a parsed file.
 pub fn derive<'a>(path: &str, source: &SourceText<'a>, tree: &Tree<'a>, items: &[Item<'_, 'a>]) -> Derived {
     let mut derived = Derived::default();
+    if let AstKind::Program(program) = tree.kind(0) {
+        for statement in &program.body {
+            let Statement::ImportDeclaration(import) = statement else { continue };
+            if import.source.value != "convex/values" || import.import_kind.is_type() {
+                continue;
+            }
+            for item in import.specifiers.iter().flatten() {
+                if let ImportDeclarationSpecifier::ImportSpecifier(item) = item
+                    && !item.import_kind.is_type() && item.imported.name() == "v"
+                {
+                    derived.validators.push(item.local.name.to_string());
+                }
+            }
+        }
+    }
     let lines = |span: Span| (source.line(span.start), source.line(span.end));
     let text = |span: Span| source.slice(span.start, span.end);
 
@@ -746,9 +785,9 @@ pub fn derive<'a>(path: &str, source: &SourceText<'a>, tree: &Tree<'a>, items: &
         let TopLevel::Variable(variable) = &item.declaration else { continue };
         for declarator in &variable.declarations {
             if let Some(Expression::ObjectExpression(object)) = &declarator.init
-                && is_object_schema(source, text(declarator.id.span()), object)
+                && is_object_schema(source, text(declarator.id.span()), object, &derived.validators)
             {
-                derived.add_schema(source, text(declarator.id.span()), object, lines(declarator.span), true, Some(declarator.span.start));
+                derived.add_schema(source, text(declarator.id.span()), object, lines(declarator.span), true, Some(declarator.span.start), false);
             }
         }
     }
@@ -766,7 +805,7 @@ pub fn derive<'a>(path: &str, source: &SourceText<'a>, tree: &Tree<'a>, items: &
         let exported = in_exported_statement(tree, index);
         match (object, name) {
             (Some(object), Some(name)) if !name.is_empty() => {
-                derived.add_schema(source, &name, object, lines(call.span), exported, top_declaration(tree, index));
+                derived.add_schema(source, &name, object, lines(call.span), exported, top_declaration(tree, index), form == "defineTable");
             }
             (object, name) => derived.unsupported.push(Unsupported {
                 kind: Some("field"),
@@ -786,13 +825,13 @@ pub fn derive<'a>(path: &str, source: &SourceText<'a>, tree: &Tree<'a>, items: &
 
 /// Whether an exported object literal describes a shape: its name says so, or a validator of `z` or `v` gives a value.
 /// Any other object is plain data.
-fn is_object_schema(source: &SourceText, name: &str, object: &ObjectExpression) -> bool {
+fn is_object_schema(source: &SourceText, name: &str, object: &ObjectExpression, validators: &[String]) -> bool {
     name.to_ascii_lowercase().contains("schema")
         || object.properties.iter().any(|property| {
             let ObjectPropertyKind::ObjectProperty(property) = property else { return false };
             let value = property.value.span();
             let text = source.slice(value.start, value.end);
-            text.starts_with("z.") || text.starts_with("v.")
+            text.starts_with("z.") || text.starts_with("v.") || text.split_once('.').is_some_and(|(root, _)| validators.iter().any(|v| v == root))
         })
 }
 
@@ -890,42 +929,37 @@ fn is_word(text: &str) -> bool {
 type Identity = (String, &'static str, String, Option<(u32, u32)>);
 
 impl Derived {
-    fn add_schema(&mut self, source: &SourceText, name: &str, object: &ObjectExpression, lines: (u32, u32), exported: bool, declaration: Option<u32>) {
-        // A name has one schema node. A declaration at the top of the file owns it, with its fields and their references:
-        // the users of the name mean that declaration, not a namesake inside an expression or a function.
-        match self.schemas.iter_mut().find(|schema| schema.name == name) {
-            None => self.schemas.push(Schema { name: name.to_string(), lines, exported, declaration }),
-            Some(schema) if declaration.is_none() => {
-                if schema.declaration.is_some() {
-                    return;
-                }
-            }
-            Some(schema) => {
-                if schema.declaration.is_none() {
-                    let is_other = |field: &str| field.strip_prefix(name).is_none_or(|rest| !rest.starts_with('.'));
-                    self.fields.retain(|field| is_other(&field.name));
-                    self.references.retain(|(field, _)| is_other(field));
-                }
-                (schema.lines, schema.exported, schema.declaration) = (lines, exported, declaration);
-            }
+    #[allow(clippy::too_many_arguments)]
+    fn add_schema(&mut self, source: &SourceText, name: &str, object: &ObjectExpression, lines: (u32, u32), exported: bool, declaration: Option<u32>, table: bool) {
+        if declaration.is_some() {
+            self.schemas.retain(|schema| schema.name != name);
+        } else if self.schemas.iter().any(|schema| schema.name == name && schema.declaration.is_some()) {
+            return;
         }
+        let key = if self.schemas.iter().any(|schema| schema.name == name) { format!("{name}@{}", object.span.start) } else { name.to_string() };
+        let mut fields = Vec::new();
         for property in &object.properties {
             let ObjectPropertyKind::ObjectProperty(property) = property else { continue };
             if !is_assignment_property(property) {
                 continue;
             }
             let field = format!("{name}.{}", raw_key(source, property));
+            let mut reference = None;
             let lines = (source.line(property.span.start), source.line(property.span.end));
             if let Plain::Call(call) = plain(&property.value) {
                 let callee = call.callee.span();
-                if source.slice(callee.start, callee.end) == "v.id"
+                if let Some(receiver) = source.slice(callee.start, callee.end).strip_suffix(".id")
+                    && (receiver == "v" || self.validators.iter().any(|v| v == receiver))
                     && let Some(Argument::StringLiteral(target)) = call.arguments.first()
                 {
-                    self.references.push((field.clone(), target.value.to_string()));
+                    reference = Some((receiver.to_string(), tree::index_of(&call.node_id), target.value.to_string()));
                 }
             }
-            self.fields.push(Field { name: field, lines });
+            let repeated = key != name && self.schemas.iter().flat_map(|schema| &schema.fields).any(|other| other.name == field);
+            let field_key = if repeated { format!("{key}.{}", raw_key(source, property)) } else { field.clone() };
+            fields.push(Field { key: field_key, name: field, lines, reference });
         }
+        self.schemas.push(Schema { name: name.to_string(), key, lines, exported, declaration, table, fields });
     }
 
     fn add_route(&mut self, method: &str, path: &str, lines: Option<(u32, u32)>, tags: &[String]) {
@@ -1059,7 +1093,7 @@ impl Derived {
 
     /// Ids of the derived field and route nodes with their type, name, and lines.
     pub fn identities(&self, path: &str) -> Vec<Identity> {
-        let fields = self.fields.iter().map(|field| (format!("field:{path}:{}", field.name), "field", field.name.clone(), Some(field.lines)));
+        let fields = self.schemas.iter().flat_map(|schema| &schema.fields).map(|field| (format!("field:{path}:{}", field.key), "field", field.name.clone(), Some(field.lines)));
         let routes = self.routes.iter().map(|route| (format!("route:{path}:{}:{}", route.method, route.path), "route", route.name.clone(), route.lines));
         fields.chain(routes).collect()
     }
@@ -1346,7 +1380,7 @@ impl<'s, 'a> Extractor<'s, 'a> {
                 }
             }
             let Some(target) = memo.imported(specifier) else { continue };
-            let mut bindings = Vec::new();
+            let mut bindings = Vec::with_capacity(import.specifiers.as_ref().map_or(0, |items| items.len()));
             for item in import.specifiers.iter().flatten() {
                 match item {
                     ImportDeclarationSpecifier::ImportSpecifier(item) => {
@@ -1369,6 +1403,7 @@ impl<'s, 'a> Extractor<'s, 'a> {
         if memo.options.closure {
             self.closure(program, memo, closure);
         }
+        groups.shrink_to_fit();
         (groups, externals)
     }
 
@@ -1741,9 +1776,12 @@ impl<'s, 'a> Extractor<'s, 'a> {
         derive(&self.path, self.source, self.tree, self.items)
     }
 
-    fn schemas(&mut self, derived: &Derived) {
+    fn schemas(&mut self, derived: &Derived, scopes: &Scopes<'a>, tables: &mut Vec<(String, Arc<str>)>) {
         for schema in &derived.schemas {
-            let id: Arc<str> = format!("schema:{}:{}", self.path, schema.name).into();
+            let id: Arc<str> = format!("schema:{}:{}", self.path, schema.key).into();
+            if schema.table {
+                tables.push((schema.name.clone(), id.clone()));
+            }
             self.nodes.push(Node {
                 id: id.clone(),
                 kind: Cow::Borrowed("schema"),
@@ -1757,13 +1795,9 @@ impl<'s, 'a> Extractor<'s, 'a> {
             });
             self.edges.push(edge(&self.file_id, id, "contains", None));
         }
-        for field in &derived.fields {
-            let schema = field.name.split('.').next().unwrap_or_default();
-            if !derived.schemas.iter().any(|candidate| candidate.name == schema) {
-                continue;
-            }
-            let id: Arc<str> = format!("field:{}:{}", self.path, field.name).into();
-            let source: Arc<str> = format!("schema:{}:{schema}", self.path).into();
+        for (schema, field) in derived.schemas.iter().flat_map(|schema| schema.fields.iter().map(move |field| (schema, field))) {
+            let id: Arc<str> = format!("field:{}:{}", self.path, field.key).into();
+            let source: Arc<str> = format!("schema:{}:{}", self.path, schema.key).into();
             self.nodes.push(Node {
                 id: id.clone(),
                 kind: Cow::Borrowed("field"),
@@ -1776,14 +1810,18 @@ impl<'s, 'a> Extractor<'s, 'a> {
             });
             self.edges.push(edge(&source, id, "has_field", None));
         }
-        // A field declared twice keeps only its last reference.
-        let mut last: FxHashMap<&str, &str> = FxHashMap::default();
-        for (field, target) in &derived.references {
-            last.insert(field, target);
+        let mut last = FxHashMap::default();
+        for field in derived.schemas.iter().flat_map(|schema| &schema.fields) {
+            if let Some((receiver, index, target)) = &field.reference {
+                let table = derived.validators.contains(receiver) && matches!(scopes.root(self.tree, *index, receiver, &mut |_| None), Root::Module);
+                if table || receiver == "v" {
+                    last.insert(&field.key, (target.as_str(), table));
+                }
+            }
         }
-        for (field, target) in last {
+        for (field, (target, table)) in last {
             let source: Arc<str> = format!("field:{}:{field}", self.path).into();
-            self.references.push(Reference { source, kind: "references", expression: target.into(), root: Root::Module, fields: None });
+            self.references.push(Reference { source, table, kind: "references", expression: target.into(), root: Root::Module, fields: None });
         }
     }
 
@@ -1837,7 +1875,7 @@ impl<'s, 'a> Extractor<'s, 'a> {
         let mut found = Vec::new();
         let mut add = |index: u32, kind: &'static str, expression: String| {
             let root = self.root_of(index, &expression, scopes, memo);
-            found.push(Reference { source: self.owner_id(index), kind, expression: expression.into(), root, fields: None });
+            found.push(Reference { source: self.owner_id(index), table: false, kind, expression: expression.into(), root, fields: None });
         };
         for &index in &self.tree.calls {
             let AstKind::CallExpression(call) = self.tree.kind(index) else { continue };
@@ -1876,7 +1914,7 @@ impl<'s, 'a> Extractor<'s, 'a> {
             let source = self.owner_id(body);
             let mut add = |index: u32, expression: &str, fields: String| {
                 let root = self.root_of(index, expression, scopes, memo);
-                found.push(Reference { source: source.clone(), kind: "calls", expression: expression.into(), root, fields: Some(fields) });
+                found.push(Reference { source: source.clone(), table: false, kind: "calls", expression: expression.into(), root, fields: Some(fields) });
             };
             for &index in self.tree.within(&self.tree.calls, body) {
                 let AstKind::CallExpression(call) = self.tree.kind(index) else { continue };

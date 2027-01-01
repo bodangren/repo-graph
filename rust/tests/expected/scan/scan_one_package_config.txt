@@ -50,7 +50,7 @@ path | content_hash | size | modified_at | indexed_at
 == table meta ==
 key | value
 contract_layer_initialized | 1
-graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"6.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 interface:<ROOT>/web/src/a.ts | sha256:a4500c21cfffd88c3798b023b769a915a7a99f07ef548a471373c3f0221a9815 e3b0c44298fc1c14 {"alpha":"8519138abff88ee2"}
 project_root | <ROOT>
 reach_state | {"format":"2","reachRows":0,"depthSum":0,"nodes":2,"unsafe":false}

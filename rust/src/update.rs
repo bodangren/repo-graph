@@ -12,7 +12,7 @@ use crate::js;
 use crate::link;
 use crate::memory;
 use crate::meta;
-use crate::model::{Edge, Output, Result, Snapshot, fail};
+use crate::model::{Output, Result, Snapshot, fail};
 use crate::persist;
 use crate::reconcile::{self, Mutations, Scope};
 use crate::scan::{self, ScanOptions};
@@ -22,7 +22,6 @@ use crate::watch;
 use rusqlite::Connection;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::{Value, json};
-use std::borrow::Cow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
@@ -107,6 +106,22 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
     let stored_scan = db::open(db_path).and_then(|db| Ok((meta::project_root(&db)?, ScanOptions::stored(&db))));
     let (root, options) = stored_scan.unwrap_or_default();
     let root = js::resolve(&root.unwrap_or_else(|| ".".into()));
+    let paths: Vec<_> = paths
+        .iter()
+        .map(|path| {
+            let absolute = js::resolve(path);
+            if std::path::Path::new(&absolute).starts_with(&root) {
+                return absolute;
+            }
+            for (end, _) in absolute.match_indices('/').skip(1) {
+                if std::fs::canonicalize(&absolute[..end]).is_ok_and(|prefix| prefix == std::path::Path::new(&root)) {
+                    return format!("{root}{}", &absolute[end..]);
+                }
+            }
+            absolute
+        })
+        .collect();
+    let paths = paths.as_slice();
     if let Some(path) = options.config.as_deref().filter(|path| !files::is_file(path)) {
         eprintln!("Update warning: the --config file of the scan is missing: {path}. Its custom edges are not in the graph.");
     }
@@ -133,31 +148,72 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
         progress!("Graph state diverged — falling back to full scan");
     }
     let changed = incremental::normalize(paths);
-    let mut watched = watch::Update::take(&changed, &options.include, options.config.as_deref());
+    let take_watches = || watch::Scanned::take(&root, &options.include, options.config.as_deref());
+    let mut scanned = changed.iter().any(|path| is_configuration(path)).then(take_watches);
     let mut stored = stored_files(&db);
     let reader = scan::Reader::open(&root)?;
-    let included = included(&db, &reader, &root, &options.include, &changed, &stored)?;
+    let table_files = if reason == Some(MISSING_METADATA) {
+        Vec::new()
+    } else {
+        db::rows(&db, "SELECT substr(key,8) FROM meta WHERE key GLOB 'convex:*'", [], |row| db::required(row, 0))?
+    };
+    let mut included = included(&db, &reader, &root, &options.include, &changed, &stored)?;
     // A bare file that the scan reads now is new to the graph.
     for path in &included.bare {
         stored.remove(path);
     }
-    let followed = &included.followed;
-    watched.add(followed);
-    let (mut changes, compared) = if reason.is_none() { compare(&db, &reader, followed, &stored)? } else { Default::default() };
-    changes.configured = config::configured_types(&config.custom_edges);
-    let mut plan = plan(&db, paths, followed, &root, reason, &limits, &changes)?;
-    plan.sources.retain(|path| !included.bare.contains(path));
-    plan.affected.extend(included.touched.iter().cloned());
-    plan.affected = incremental::normalize(&plan.affected);
-    // The scan needs the memory more than the pages that planning has read.
-    db.execute_batch("PRAGMA shrink_memory")?;
-    match plan.fallback {
-        Some(reason) => progress!("Update full-scan fallback: {reason}"),
-        None => progress!("Update bounded_scan started"),
-    }
-    let subset = scan::Subset { files: &plan.sources, affected: &plan.affected, stored: &stored, is_everything: plan.is_everything };
-    let scan::Partial { mut snapshot, mut read, batches } = reader.scan_subset(&subset)?;
+    let (mut plan, compared, scan::Partial { mut snapshot, mut read, batches }) = loop {
+        let followed = &included.followed;
+        let (mut changes, compared) = if reason.is_none() { compare(&db, &reader, followed, &stored)? } else { Default::default() };
+        changes.configured = config::configured_types(&config.custom_edges);
+        let mut plan = plan(&db, paths, followed, &root, reason, &limits, &changes)?;
+        if plan.is_everything && scanned.is_none() {
+            scanned = Some(take_watches());
+        }
+        plan.sources.retain(|path| !included.bare.contains(path));
+        plan.affected.extend(included.touched.iter().cloned());
+        plan.affected = incremental::normalize(&plan.affected);
+        // The scan needs the memory more than the pages that planning has read.
+        db.execute_batch("PRAGMA shrink_memory")?;
+        match plan.fallback {
+            Some(reason) => progress!("Update full-scan fallback: {reason}"),
+            None => progress!("Update bounded_scan started"),
+        }
+        let subset = scan::Subset { files: &plan.sources, affected: &plan.affected, stored: &stored, is_everything: plan.is_everything };
+        let mut partial = reader.scan_subset(&subset)?;
+        let writes_tables = |file: &persist::ScannedFile| {
+            file.has_tables && (!stored.contains(&*file.path) || plan.affected.iter().any(|path| path == &*file.path))
+        };
+        if !plan.is_everything && !table_files.is_empty()
+            && (partial.snapshot.records.iter().any(writes_tables) || table_files.iter().any(|path| plan.affected.contains(path)))
+            && table_files.iter().any(|path| !plan.affected.contains(path))
+        {
+            plan.affected.extend(table_files.iter().cloned());
+            plan.sources.extend(table_files.iter().filter(|path| files::is_file(path)).cloned());
+            incremental::sort_unique(&mut plan.affected);
+            incremental::sort_unique(&mut plan.sources);
+            partial = reader.scan_subset(&scan::Subset { files: &plan.sources, affected: &plan.affected, stored: &stored, is_everything: false })?;
+        }
+        if !plan.is_everything {
+            let affected: FxHashSet<&str> = plan.affected.iter().map(String::as_str).collect();
+            let mut recorded = db.prepare("SELECT 1 FROM files WHERE path = ? AND content_hash <> ?")?;
+            let mut extra = Vec::new();
+            for file in &partial.snapshot.records {
+                let path = &*file.path;
+                if affected.contains(path) && !followed.iter().any(|known| known == path) && recorded.exists([path, &file.content_hash])? {
+                    extra.push(path.to_string());
+                }
+            }
+            if !extra.is_empty() {
+                included.followed.extend(extra);
+                incremental::sort_unique(&mut included.followed);
+                continue;
+            }
+        }
+        break (plan, compared, partial);
+    };
     let (unreached, imports) = follow_imports(&db, &reader, &root, &plan, &snapshot, &stored, &included.bare)?;
+    let scanned = scanned.map(|rows| (rows, reader.take_extended()));
     drop(reader);
     closure::remove(&mut snapshot, &mut read, &unreached);
     // The bare files that the scan did not read are file nodes, and every full rescan writes them again.
@@ -203,8 +259,12 @@ pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
     memory::release_freed();
     memory::check("update-scan")?;
     let mut rewritten: Vec<String> = changed.iter().chain(&included.followed).chain(&included.touched).chain(&promoted).cloned().collect();
+    if plan.is_everything {
+        rewritten.extend(read.iter().map(ToString::to_string));
+    }
     incremental::sort_unique(&mut rewritten);
-    let mutations = publish(&mut db, snapshot, &read, &config, &plan, &rewritten, &root, &watched)?;
+    let watched = watch::Update { scanned, patterns: options.include, config: options.config };
+    let mutations = publish(&mut db, snapshot, &read, &config, &plan, &rewritten, &root, watched)?;
     let report = report(&db, &before, &plan, &changed, &mutations, batches, started)?;
     Ok(output(&report, &plan, json))
 }
@@ -517,7 +577,15 @@ fn plan(
         affected.extend(changed.iter().cloned());
         affected = incremental::normalize(&affected);
     }
-    let is_everything = changed.iter().any(|path| is_configuration(path));
+    let mut is_everything = changed.iter().any(|path| is_configuration(path));
+    if !is_everything && reason != Some(MISSING_METADATA) {
+        for path in paths.iter().filter(|path| !extract::has_script_extension(path)) {
+            if db.prepare_cached("SELECT 1 FROM watched WHERE path = ? AND kind = 'config'")?.exists([path])? {
+                is_everything = true;
+                break;
+            }
+        }
+    }
     if is_everything {
         reason.get_or_insert(UNSAFE_RESOLUTION);
         let indexed: Vec<String> = stored_files(db).into_iter().filter(|path| extract::has_script_extension(path)).collect();
@@ -550,26 +618,22 @@ fn stored_files(db: &Connection) -> FxHashSet<String> {
 #[allow(clippy::too_many_arguments)]
 fn publish(
     db: &mut Connection,
-    mut snapshot: Snapshot,
+    snapshot: Snapshot,
     read: &[Arc<str>],
     config: &Config,
     plan: &Plan,
     changed: &[String],
     root: &str,
-    watched: &watch::Update,
+    watched: watch::Update,
 ) -> Result<Mutations> {
-    let types = config::configured_types(&config.custom_edges);
-    let custom = if config.custom_edges.is_empty() { Generator::default() } else { custom_edges(db, &snapshot, config, plan)? };
-    let is_bounded = plan.fallback.is_none();
-    // Generating also reports a definition that cannot be used. An update of every file writes the edges with a type of
-    // the scanner with its own rows; those of the configured types are written while the stored ones are compared.
-    let keeps_scanner_types = !is_bounded && !types.is_empty();
-    custom.each(&mut |source, target, kind| {
-        if keeps_scanner_types && !types.iter().any(|known| known == kind) {
-            snapshot.edges.push(Edge { source: source.clone(), target: target.clone(), kind: Cow::Owned(kind.to_string()), metadata: None });
+    let mut types = Vec::new();
+    for rule in &config.custom_edges {
+        if !types.contains(&rule.kind) {
+            types.push(rule.kind.clone());
         }
-        Ok(())
-    })?;
+    }
+    let custom = if types.is_empty() { Generator::default() } else { custom_edges(db, &snapshot, config, plan)? };
+    let is_bounded = plan.fallback.is_none();
     if is_bounded {
         progress!("Update bounded_scan completed");
     }
@@ -584,7 +648,7 @@ fn publish(
         dropped.extend(plan.affected.iter().filter(|path| extract::has_script_extension(path) && !scanned.contains(path.as_str())).cloned());
     }
     let scope = Scope { root, reconciled: &plan.affected, is_everything: plan.is_everything, changed, read, dropped: &dropped, configured, bare: &plan.bare, imports: plan.imports.as_ref().map(Option::as_deref), watched };
-    let mutations = reconcile::apply(db, snapshot, &scope)?;
+    let mutations = reconcile::apply(db, snapshot, scope)?;
     if is_bounded {
         progress!("Update persistence completed");
     }
@@ -597,7 +661,12 @@ fn custom_edges(db: &Connection, snapshot: &Snapshot, config: &Config, plan: &Pl
     // A full scan applies the custom edges before it adds the `--include` files.
     let bare: FxHashSet<&str> = plan.bare.iter().map(String::as_str).collect();
     candidates.retain(|node| !bare.contains(&*node.file_path));
-    let mut imports: Vec<(Arc<str>, Arc<str>)> = db::rows(db, "SELECT source, target FROM edges WHERE type = 'imports'", [], |row| {
+    let sql = if config.custom_edges.iter().any(|rule| rule.kind == "imports") {
+        "SELECT source, target FROM edges WHERE type = 'imports' AND configured = 0"
+    } else {
+        "SELECT source, target FROM edges WHERE type = 'imports'"
+    };
+    let mut imports: Vec<(Arc<str>, Arc<str>)> = db::rows(db, sql, [], |row| {
         Ok((db::required(row, 0)?.into(), db::required(row, 1)?.into()))
     })?;
     // The stored imports of a rewritten file are its old ones.

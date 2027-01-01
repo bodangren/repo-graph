@@ -141,7 +141,7 @@ path | content_hash | size | modified_at | indexed_at
 == table meta ==
 key | value
 contract_layer_initialized | 1
-graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"6.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 interface:<ROOT>/src/app.ts | sha256:f7191378abe2357d9c51915af9ffe20e09335b96b04a059d1d82cb9f5f6243b3 e3b0c44298fc1c14 {"App":"4aabdf89425edb80","main":"0afbbf66b6b522ba"}
 interface:<ROOT>/src/c0.ts | sha256:d00eb1a59312ba8e7646bc346265cae69ba9c38d4e7816c73f82af31beb383af e3b0c44298fc1c14 {"c0":"03e09f9488a7d22b"}
 interface:<ROOT>/src/c1.ts | sha256:35ee7cf0f61294989a15a8574a56f44aeaa0be5988668e652c0038ab9b249194 e3b0c44298fc1c14 {"c1":"0922d0309e1c57e1"}
@@ -151,11 +151,11 @@ interface:<ROOT>/src/c4.ts | sha256:fbca0b4bd2615cebae610378eb8ac35c8a4bd0544957
 interface:<ROOT>/src/c5.ts | sha256:428c796a2d0313e50be9ac86a43d47df98356e825f9332083ce9847672d09489 e3b0c44298fc1c14 {"c5":"cff0326f3124e270"}
 project_root | <ROOT>
 reach_state | {"format":"2","reachRows":25,"depthSum":45,"nodes":16,"unsafe":false}
-uses:<ROOT>/src/c1.ts | [{"src/c0.ts":[["c0",true,null]]},[]]
-uses:<ROOT>/src/c2.ts | [{"src/c1.ts":[["c1",true,null]]},[]]
-uses:<ROOT>/src/c3.ts | [{"src/c2.ts":[["c2",true,null]]},[]]
-uses:<ROOT>/src/c4.ts | [{"src/c3.ts":[["c3",true,null]]},[]]
-uses:<ROOT>/src/c5.ts | [{"src/c4.ts":[["c4",true,null]]},[]]
+uses:<ROOT>/src/c1.ts | [{"src/c0.ts":[["c0",true,null,false]]},[]]
+uses:<ROOT>/src/c2.ts | [{"src/c1.ts":[["c1",true,null,false]]},[]]
+uses:<ROOT>/src/c3.ts | [{"src/c2.ts":[["c2",true,null,false]]},[]]
+uses:<ROOT>/src/c4.ts | [{"src/c3.ts":[["c3",true,null,false]]},[]]
+uses:<ROOT>/src/c5.ts | [{"src/c4.ts":[["c4",true,null,false]]},[]]
 == table nodes ==
 id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | package_id
 class:<ROOT>/src/app.ts:App | class | App | <ROOT>/src/app.ts | 11 | 11 | Empty application fixture class. | {"version":1,"hasJsDoc":true,"description":"Empty application fixture class.","params":[],"tags":[],"declarationForm":"class"} | ["exported"] | NULL | root

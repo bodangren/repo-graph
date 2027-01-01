@@ -216,3 +216,27 @@ fn an_update_keeps_every_edge_to_a_module_of_a_dynamic_import() {
     update_equals_full_scan(&case, &["a/src/flow.tsx"]);
     assert_eq!(renders(), targets);
 }
+
+#[test]
+fn an_update_keeps_the_rows_of_unchanged_nodes() {
+    let case = project("an_update_keeps_the_rows_of_unchanged_nodes");
+    case.write("src/model.ts", "export function kept() {}\nexport function gone() {}\n");
+    case.write("src/user.ts", "import { gone, kept } from \"./model\";\n\nexport function user() {\n  kept();\n  gone();\n}\n");
+    update_equals_full_scan(&case, &["src/model.ts", "src/user.ts"]);
+    case.sql("graph.db", "CREATE TABLE removed (id TEXT); CREATE TRIGGER removal AFTER DELETE ON nodes BEGIN INSERT INTO removed VALUES (old.id); END");
+    case.replace("src/model.ts", "export function gone() {}\n", "");
+    let done = case.execute(&["update", "graph.db", "--json", "src/model.ts"], Run::default());
+    assert_eq!(done.code, 0, "{}{}", done.stdout, done.stderr);
+    let report: Value = serde_json::from_str(&done.stdout).expect("json");
+    // The importer is rewritten, but only the removed function and the shorter file have new node rows.
+    assert_eq!(report["affectedFiles"].as_array().expect("files").len(), 2, "{report}");
+    assert_eq!(case.lines("SELECT id FROM removed ORDER BY id"), ["file:<ROOT>/src/model.ts", "function:<ROOT>/src/model.ts:gone"]);
+    // The table holds no text of its own, so only a match and its own check see the index.
+    let found = |term: &str| case.lines(&format!("SELECT rowid IN (SELECT rowid FROM nodes) FROM nodes_fts WHERE nodes_fts MATCH 'name:{term}'"));
+    assert_eq!(found("kept"), ["1"]);
+    assert_eq!(found("user"), ["1", "1"]);
+    assert_eq!(found("gone"), Vec::<String>::new());
+    case.sql("graph.db", "INSERT INTO nodes_fts(nodes_fts, rank) VALUES ('integrity-check', 1)");
+    case.sql("graph.db", "DROP TRIGGER removal; DROP TABLE removed");
+    case.assert_equals_full_scan("graph.db");
+}

@@ -307,7 +307,7 @@ fn assemble(
         if !graph.closure.is_empty() {
             closures.push((graph.path.clone(), std::mem::take(&mut graph.closure)));
         }
-        uses.extend(graph.uses.take().map(|found| (graph.path.clone(), found.serialize(root))));
+        uses.extend(graph.uses.take().map(|found| (graph.path.clone(), found)));
         for mut node in std::mem::take(&mut graph.nodes) {
             if !env_files.contains(&node.id) {
                 texts.node(&mut node);
@@ -457,17 +457,25 @@ fn resolve_names(
         .iter_mut()
         .map(|graph| {
             let calls = (std::mem::take(&mut graph.calls), std::mem::take(&mut graph.call_text));
-            (calls, std::mem::take(&mut graph.references), std::mem::take(&mut graph.type_uses))
+            (calls, std::mem::take(&mut graph.owners), std::mem::take(&mut graph.references), std::mem::take(&mut graph.type_uses))
         })
         .collect();
+    let mut tables = FxHashMap::default();
+    let mut table_ids = FxHashSet::default();
+    for graph in graphs.iter() {
+        for (name, id) in &graph.tables {
+            table_ids.insert(id);
+            tables.entry((&*graph.package, name.as_str())).and_modify(|target| *target = None).or_insert(Some(id));
+        }
+    }
     let linker = Linker::new(graphs);
     let mut externals = FxHashSet::default();
     let mut metadata = String::new();
     let mut types: Vec<Edge> = Vec::new();
-    for (file, (graph, ((mut calls, call_text), references, type_uses))) in graphs.iter().zip(found).enumerate() {
+    for (file, (graph, ((mut calls, call_text), owners, references, type_uses))) in graphs.iter().zip(found).enumerate() {
         let mut unresolved = Vec::new();
         // The source of a call, and the name that `this` can refer to.
-        let owner_of = |call: &Call| graph.owners.get(call.owner as usize).map_or((&graph.file_id, ""), |owner| (&owner.id, &*owner.name));
+        let owner_of = |call: &Call| owners.get(call.owner as usize).map_or((&graph.file_id, ""), |owner| (&owner.id, &*owner.name));
         calls.sort_by(|left, right| left.start.cmp(&right.start).then_with(|| js::locale_compare(owner_of(left).0, owner_of(right).0)));
         for call in calls {
             let (source, name) = owner_of(&call);
@@ -508,9 +516,21 @@ fn resolve_names(
             edges.push(Edge { source: source.clone(), target, kind: Cow::Borrowed(kind), metadata });
         }
         for reference in references {
+            if reference.table {
+                let source = reference.source;
+                let kind = Cow::Borrowed(reference.kind);
+                if let Some(Some(target)) = tables.get(&(&*graph.package, &*reference.expression)) {
+                    edges.push(Edge { source, target: Arc::clone(target), kind, metadata: None });
+                } else {
+                    unresolved.push(Unresolved { source, kind, expression: reference.expression.into(), line: None, metadata: None });
+                }
+                continue;
+            }
             let braced = |fields: &String| Arc::<str>::from(format!("{{{fields}}}"));
             let (target, metadata) = match linker.target(file, &reference.expression, "", &reference.root) {
-                Target::Repository(answer) => (answer.target.clone(), reference.fields.as_ref().map(braced)),
+                Target::Repository(answer) if !reference.source.starts_with("field:") || !table_ids.contains(answer.target) => {
+                    (answer.target.clone(), reference.fields.as_ref().map(braced))
+                }
                 Target::External(function) => {
                     // Only a `calls` edge says how its target was found.
                     let found = (reference.kind == "calls").then(|| {
@@ -519,7 +539,7 @@ fn resolve_names(
                     });
                     (external_node(function, &mut externals, nodes, texts), found)
                 }
-                Target::Unknown => {
+                Target::Unknown | Target::Repository(_) => {
                     let metadata = reference.fields.as_ref().map(braced);
                     let (source, expression) = (reference.source, reference.expression.into());
                     unresolved.push(Unresolved { source, kind: Cow::Borrowed(reference.kind), expression, line: None, metadata });
@@ -529,7 +549,7 @@ fn resolve_names(
             edges.push(Edge { source: reference.source, target, kind: Cow::Borrowed(reference.kind), metadata });
         }
         for used in type_uses {
-            let (source, name) = graph.owners.get(used.owner as usize).map_or((&graph.file_id, ""), |owner| (&owner.id, &*owner.name));
+            let (source, name) = owners.get(used.owner as usize).map_or((&graph.file_id, ""), |owner| (&owner.id, &*owner.name));
             let written = &call_text[used.name.start as usize..used.name.end as usize];
             let kind = used.position.edge();
             let (target, metadata) = match linker.type_target(file, used.position, written, name, used.root.as_deref()) {
@@ -611,17 +631,15 @@ fn finish(graphs: Vec<FileGraph>, root: &str, order: EdgeOrder, rows: &mut Sink)
     Ok(Scanned { snapshot, files })
 }
 
-fn scan_batched(host: &Host, root: &str, projects: &[Project], closure: bool, rows: &mut Sink) -> Result<Scanned> {
+fn extract_batched(host: &Host, root: &str, projects: &[Project], closure: bool) -> Result<Vec<FileGraph>> {
     let resolvers: Vec<Resolver> = projects.iter().map(|project| Resolver::new(host, &project.options).in_workspace(root)).collect();
-    let groups: Vec<Options> = resolvers.iter().map(|resolver| Options { modules: Modules::Planned(resolver), closure }).collect();
+    let groups: Vec<Options> = resolvers.iter().map(|resolver| Options { root, modules: Modules::Planned(resolver), closure }).collect();
     let configs: Vec<String> = projects.iter().map(|project| project.config_path.clone()).collect();
     let packages = PackageNames::new(&configs);
     let graphs = extract_all(&groups, assign_owners(projects), &|path| packages.of(path), &follow_closure)
         .map_err(|(group, error)| Error::Message(format!("Could not scan TypeScript configuration {}: {error}", projects[group].config_path)))?;
     report_batches(&graphs, projects);
-    let scanned = finish(graphs.into_iter().map(|(_, graph)| graph).collect(), root, EdgeOrder::Binary, rows)?;
-    eprintln!("Scanned {} TypeScript configurations with at most 1 active Project", projects.len());
-    Ok(scanned)
+    Ok(graphs.into_iter().map(|(_, graph)| graph).collect())
 }
 
 /// Package ids by directory; files of one directory share one string.
@@ -678,13 +696,13 @@ fn project_files(host: &Host, root: &str) -> (Vec<String>, Vec<String>) {
     (files, Vec::new())
 }
 
-fn scan_project(host: &Host, root: &str, files: Vec<String>, configs: &[String], rows: &mut Sink) -> Result<Scanned> {
+fn scan_project(host: &Host, root: &str, files: Vec<String>, configs: &[String]) -> Result<Vec<FileGraph>> {
     let packages = PackageNames::new(configs);
     let graphs = extract_project(host, root, files, &CompilerOptions::default(), &|path| packages.of(path))?;
     for (stage, time) in STAGES.iter().zip(sum_times(graphs.iter())) {
         stage_line(stage, None, to_ms(time));
     }
-    finish(graphs, root, EdgeOrder::Locale, rows)
+    Ok(graphs)
 }
 
 /// Extract files with the import rules of one in-memory Project.
@@ -700,7 +718,7 @@ fn extract_project(
     let jobs: Vec<Job> = files.into_iter().map(|path| Job { path: path.into(), group: 0 }).collect();
     let indexed: FxHashSet<Arc<str>> = jobs.iter().map(|job| job.path.clone()).collect();
     let resolver = Resolver::new(host, options).in_workspace(root);
-    let groups = [Options { modules: Modules::Project { resolver: &resolver, indexed: &indexed }, closure: false }];
+    let groups = [Options { root, modules: Modules::Project { resolver: &resolver, indexed: &indexed }, closure: false }];
     let graphs = extract_all(&groups, jobs, package_of, &follow_closure).map_err(|(_, error)| error)?;
     Ok(graphs.into_iter().map(|(_, graph)| graph).collect())
 }
@@ -809,6 +827,10 @@ impl Reader {
         Ok(Self { host, root, layout })
     }
 
+    pub fn take_extended(&self) -> Vec<(String, watch::Stamp)> {
+        self.host.take_extended()
+    }
+
     /// Scan a part of the files.
     pub fn scan_subset(&self, subset: &Subset) -> Result<Partial> {
         let Extracted { mut graphs, order, has_files, batches } = self.extract(subset, true)?;
@@ -908,7 +930,7 @@ impl Reader {
         .iter()
         .map(|resolver| {
             let modules = if is_batched { Modules::Planned(resolver) } else { Modules::Project { resolver, indexed: &indexed } };
-            Options { modules, closure }
+            Options { root, modules, closure }
         })
         .collect();
 
@@ -962,7 +984,7 @@ impl ScanOptions {
 /// Run the `scan` command.
 pub fn run(project_dir: &str, db_path: &str, config_path: Option<&str>, include_patterns: &[String]) -> Result<()> {
     let started = Instant::now();
-    let root = js::resolve(project_dir);
+    let root = files::real_path(&js::resolve(project_dir));
     let host = Host::new();
     // Before the projects, so that a file that appears during the scan is new later.
     let watched = watch::Scanned::take(&root, include_patterns, config_path);
@@ -972,18 +994,23 @@ pub fn run(project_dir: &str, db_path: &str, config_path: Option<&str>, include_
     let rows: &mut Sink = &mut |rows| spill.write(rows);
     // The files that a configuration lists, when the scan also reads the files that their imports reach.
     let mut listed: FxHashSet<Arc<str>> = FxHashSet::default();
-    let Scanned { mut snapshot, files } = match layout(&host, &root)? {
+    let (graphs, order, count) = match layout(&host, &root)? {
         Layout::Batched { projects, closure } => {
             stage_line("project_discovery", None, elapsed_ms(planning));
             if closure {
                 listed.extend(assign_owners(&projects).into_iter().map(|job| job.path));
             }
-            scan_batched(&host, &root, &projects, closure, rows)?
+            (extract_batched(&host, &root, &projects, closure)?, EdgeOrder::Binary, Some(projects.len()))
         }
-        Layout::Single { files, configs } => scan_project(&host, &root, files, &configs, rows)?,
+        Layout::Single { files, configs } => (scan_project(&host, &root, files, &configs)?, EdgeOrder::Locale, None),
     };
     let extended = host.take_extended();
     drop(host);
+    memory::release_freed();
+    let Scanned { mut snapshot, files } = finish(graphs, &root, order, rows)?;
+    if let Some(count) = count {
+        eprintln!("Scanned {count} TypeScript configurations with at most 1 active Project");
+    }
     // Taken before the file is read, so a change during the scan is found by the next update.
     let config_hash = config::content_hash(&root, config_path);
     if let Some(config) = config::load(&root, config_path)?.filter(|config| !config.custom_edges.is_empty()) {

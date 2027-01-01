@@ -57,13 +57,13 @@ path | content_hash | size | modified_at | indexed_at
 == table meta ==
 key | value
 contract_layer_initialized | 1
-graph | {"schemaVersion":"5.0.0","commitSha":null,"lastIndexedAt":<TIME>}
+graph | {"schemaVersion":"6.0.0","commitSha":null,"lastIndexedAt":<TIME>}
 import_closure | {"src/app.ts":["shared/outside.ts"]}
 interface:<ROOT>/shared/outside.ts | sha256:3fca19a64374712644d02201fc6a4e16c5782cf59e94d57ebc5afb7864b7e161 e3b0c44298fc1c14 {"outside":"84781f3bfea7b9ba"}
 interface:<ROOT>/src/app.ts | sha256:f62680de2796ef3219b4a153e657cda4671934a60b3eae0a2bbfb5c4b6c72adf e3b0c44298fc1c14 {"app":"cef2ce693ede1293"}
 project_root | <ROOT>
 reach_state | {"format":"2","reachRows":2,"depthSum":2,"nodes":4,"unsafe":false}
-uses:<ROOT>/src/app.ts | [{"shared/outside.ts":[["outside",true,null]]},[]]
+uses:<ROOT>/src/app.ts | [{"shared/outside.ts":[["outside",true,null,false]]},[]]
 == table nodes ==
 id | type | name | file_path | line_start | line_end | summary | documentation | tags | complexity | package_id
 file:<ROOT>/shared/outside.ts | file | outside.ts | <ROOT>/shared/outside.ts | 1 | 2 | NULL | NULL | NULL | NULL | project

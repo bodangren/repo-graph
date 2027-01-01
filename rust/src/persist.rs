@@ -20,13 +20,15 @@ use std::sync::Arc;
 /// A scanned file: the hash of the bytes that were scanned, and the size and time from before they were read.
 pub struct ScannedFile {
     pub path: Arc<str>,
+    pub has_tables: bool,
     pub content_hash: String,
     pub stat: Option<(i64, i64)>,
 }
 
 impl ScannedFile {
     pub fn of(graph: &FileGraph) -> Self {
-        Self { path: graph.path.clone(), content_hash: graph.content_hash.clone(), stat: graph.stat }
+        let has_tables = !graph.tables.is_empty() || graph.references.iter().any(|r| r.source.starts_with("field:"));
+        Self { path: graph.path.clone(), content_hash: graph.content_hash.clone(), stat: graph.stat, has_tables }
     }
 }
 
@@ -153,6 +155,11 @@ fn write_rows(
         insert_edge(&mut insert, edge)?;
     }
     // The configured edges follow the scanned ones. Only those that a traversal follows stay in memory, for `reach`.
+    drop(insert);
+    if configured.shares_scanner_type() {
+        db.execute_batch("ALTER TABLE edges ADD COLUMN configured INTEGER NOT NULL DEFAULT 0")?;
+    }
+    let mut insert = db.prepare(configured_insert(&configured))?;
     let mut followed = Vec::new();
     let mut added = 0;
     configured.each(&mut |source, target, kind| {
@@ -188,6 +195,9 @@ fn write_rows(
     db.execute("INSERT INTO nodes_fts(nodes_fts) VALUES('rebuild')", [])?;
     schema::create_indexes(db)?;
     for file in &scanned {
+        if file.has_tables {
+            meta::set(db, &format!("convex:{}", file.path), "1")?;
+        }
         record_file(db, &file.path, Some(file))?;
     }
     for path in extra {
@@ -238,6 +248,15 @@ pub const INSERT_NODE: &str = "INSERT INTO nodes
 /// Insert statement for one edge, in [`insert_edge`]'s parameter order.
 pub const INSERT_EDGE: &str = "INSERT INTO edges (source, target, type, metadata) VALUES (?, ?, ?, ?)";
 
+pub fn configured_insert(generator: &crate::config::Generator) -> &'static str {
+    if generator.shares_scanner_type() {
+        "INSERT INTO edges (source, target, type, metadata, configured) VALUES (?, ?, ?, ?, 1)"
+    } else {
+        INSERT_EDGE
+    }
+}
+
+
 /// Insert statement for one unresolved row, in [`insert_unresolved`]'s parameter order.
 pub const INSERT_UNRESOLVED: &str = "INSERT INTO unresolved (source, type, expression, line, metadata) VALUES (?, ?, ?, ?, ?)";
 
@@ -247,23 +266,39 @@ pub fn insert_unresolved(insert: &mut rusqlite::Statement, row: &Unresolved) -> 
     Ok(())
 }
 
-/// Insert one node with a statement prepared from [`INSERT_NODE`]. Without a `rowid`, SQLite chooses the next one.
-pub fn insert_node(insert: &mut rusqlite::Statement, node: &Node, rowid: Option<i64>) -> Result<()> {
-    insert.execute(params![
-        &*node.id,
-        &*node.kind,
+/// Whether the row at one `rowid` holds exactly one node, in the parameter order of [`INSERT_NODE`].
+pub const SAME_NODE: &str = "SELECT 1 FROM nodes WHERE rowid = ?12 AND
+  (id, type, name, file_path, line_start, line_end, summary, documentation, tags, complexity, package_id)
+  IS (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)";
+
+/// Call `run` with the values of one node in the parameter order of [`INSERT_NODE`].
+fn with_node<T>(node: &Node, rowid: Option<i64>, run: impl FnOnce(&[&dyn rusqlite::ToSql]) -> T) -> T {
+    let (id, kind, file_path, package_id) = (&*node.id, &*node.kind, &*node.file_path, node.package_id.as_deref());
+    run(params![
+        id,
+        kind,
         node.name,
-        &*node.file_path,
+        file_path,
         node.line_start,
         node.line_end,
         node.summary,
         node.documentation,
         node.tags,
         node.complexity,
-        node.package_id.as_deref(),
+        package_id,
         rowid,
-    ])?;
+    ])
+}
+
+/// Insert one node with a statement prepared from [`INSERT_NODE`]. Without a `rowid`, SQLite chooses the next one.
+pub fn insert_node(insert: &mut rusqlite::Statement, node: &Node, rowid: Option<i64>) -> Result<()> {
+    with_node(node, rowid, |values| insert.execute(values))?;
     Ok(())
+}
+
+/// Whether the row at `rowid` holds `node`, asked with a statement prepared from [`SAME_NODE`].
+pub fn is_same_node(select: &mut rusqlite::Statement, node: &Node, rowid: i64) -> Result<bool> {
+    Ok(with_node(node, Some(rowid), |values| select.exists(values))?)
 }
 
 /// Insert one edge with a statement prepared from [`INSERT_EDGE`].

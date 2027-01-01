@@ -519,7 +519,7 @@ fn stale_edge_deletion_scans_indexed_files() {
 fn missing_metadata_applies_only_the_named_file() {
     let case = Case::new("s2_update", "metadata_dropped", "small");
     case.prepare(&["scan", ".", "graph.db"]);
-    case.sql("graph.db", "DROP TABLE meta");
+    case.sql("graph.db", "DELETE FROM meta WHERE key = 'graph'");
     case.append("src/utils.ts", "\nexport function namedEdit(): void {}\n");
     case.append("src/render/text.ts", "\nexport function unnamedEdit(): void {}\n");
     case.write("src/fresh.ts", "export function fresh(): void {}\n");
@@ -548,41 +548,72 @@ fn schema_version_mismatch_rescans_unnamed_changes() {
     case.assert_equals_full_scan("graph.db");
 }
 
+/// Missing project_root must never substitute the current directory or clear data.
+#[test]
+fn missing_project_root_never_substitutes_cwd() {
+    for (name, setup, cwd, named) in [
+        ("empty_cwd_named", "drop_meta", "empty", Some("../project/src/utils.ts")),
+        ("empty_cwd_unnamed", "drop_meta", "empty", None::<&str>),
+        ("unrelated_cwd_named", "drop_meta", "other", Some("../project/src/utils.ts")),
+        ("unrelated_cwd_unnamed", "drop_meta", "other", None::<&str>),
+        ("version_mismatch_missing_root", "version_mismatch", "other", Some("../project/src/utils.ts")),
+        ("config_changed_missing_root", "config_changed", "other", Some("../project/src/utils.ts")),
+    ] {
+        let case = Case::new("s2_update", name, "small");
+        case.prepare(&["scan", ".", "graph.db"]);
+        std::fs::create_dir_all(case.root.parent().unwrap().join("empty")).unwrap();
+        case.write("../other/tsconfig.json", r#"{"include":["src"]}"#);
+        case.write("../other/src/other.ts", "export function sibling(): void {}\n");
+        let before_files = case.lines("SELECT path FROM files ORDER BY path");
+        let before_nodes = case.lines("SELECT count(*) FROM nodes");
+        let before_edges = case.lines("SELECT count(*) FROM edges");
+        match setup {
+            "drop_meta" => case.sql("graph.db", "DROP TABLE meta"),
+            "version_mismatch" => {
+                case.sql("graph.db", "DELETE FROM meta WHERE key = 'project_root'");
+                case.sql("graph.db", "PRAGMA user_version = 1");
+            }
+            "config_changed" => {
+                case.sql("graph.db", "DELETE FROM meta WHERE key = 'project_root'");
+                case.sql("graph.db", "UPDATE meta SET value = 'stale' WHERE key = 'config_hash'");
+            }
+            _ => unreachable!(),
+        }
+        let mut args = vec!["update", "../project/graph.db", "--json"];
+        if let Some(path) = named {
+            args.push(path);
+        }
+        let done = case.execute(&args, Run { cwd: &format!("../{cwd}"), ..Run::default() });
+        assert_ne!(done.code, 0, "{name}: expected error\nstdout: {}\nstderr: {}", done.stdout, done.stderr);
+        let text = format!("{}\n{}", done.stderr, done.stdout);
+        assert!(text.contains("project_root"), "{name}: missing actionable project_root error: {text}");
+        assert_eq!(case.lines("SELECT path FROM files ORDER BY path"), before_files, "{name}: files changed");
+        assert_eq!(case.lines("SELECT count(*) FROM nodes"), before_nodes, "{name}: nodes changed");
+        assert_eq!(case.lines("SELECT count(*) FROM edges"), before_edges, "{name}: edges changed");
+        assert!(case.lines("SELECT name FROM nodes WHERE name = 'sibling'").is_empty(), "{name}: foreign data");
+    }
+}
+
 /// An update from another directory must keep the rows of the database's own project.
 #[test]
 fn update_from_another_directory_keeps_the_project() {
-    for (name, drop_meta, named) in [
-        ("foreign_cwd_missing_metadata", true, "project/src/utils.ts"),
-        ("foreign_cwd_outside_path", false, "other/src/other.ts"),
-    ] {
-        let case = Case::new("s2_update", name, "small");
-        case.write("../other/tsconfig.json", r#"{"include":["src"]}"#);
-        case.write("../other/src/other.ts", "export function sibling(): void {}\n");
-        case.prepare(&["scan", ".", "graph.db"]);
-        if drop_meta {
-            case.sql("graph.db", "DROP TABLE meta");
-        }
-        case.append("src/utils.ts", "\nexport function namedEdit(): void {}\n");
-        case.append("src/render/text.ts", "\nexport function unnamedEdit(): void {}\n");
-        let args = ["update", "project/graph.db", "--json", named];
-        let done = case.execute(&args, Run { cwd: "..", ..Run::default() });
-        assert_eq!(done.code, 0, "{name}: {}", done.stderr);
-        let report: Value = serde_json::from_str(&done.stdout).expect("json");
-        let files = case.lines("SELECT path FROM files ORDER BY path");
-        assert!(files.iter().all(|path| path.starts_with("<ROOT>/")), "{name}: {files:?}");
-        assert!(files.iter().any(|path| path == "<ROOT>/src/utils.ts"), "{name}: {files:?}");
-        assert_eq!(case.lines("SELECT name FROM nodes WHERE name = 'namedEdit'"), ["namedEdit"], "{name}");
-        if drop_meta {
-            assert_eq!(report["fallbackReason"], "missing-required-metadata", "{name}: {report}");
-            assert_eq!(report["filesScanned"], 1, "{name}: {report}");
-            assert!(case.lines("SELECT name FROM nodes WHERE name = 'unnamedEdit'").is_empty(), "{name}");
-            assert!(case.lines("SELECT name FROM nodes WHERE name = 'sibling'").is_empty(), "{name}");
-        } else {
-            assert_eq!(report["fallbackReason"], "unsafe-resolution", "{name}: {report}");
-            assert_eq!(case.lines("SELECT value FROM meta WHERE key = 'project_root'"), ["<ROOT>"], "{name}");
-            case.assert_equals_full_scan("graph.db");
-        }
-    }
+    let case = Case::new("s2_update", "foreign_cwd_outside_path", "small");
+    case.write("../other/tsconfig.json", r#"{"include":["src"]}"#);
+    case.write("../other/src/other.ts", "export function sibling(): void {}\n");
+    case.prepare(&["scan", ".", "graph.db"]);
+    case.append("src/utils.ts", "\nexport function namedEdit(): void {}\n");
+    case.append("src/render/text.ts", "\nexport function unnamedEdit(): void {}\n");
+    let args = ["update", "project/graph.db", "--json", "other/src/other.ts"];
+    let done = case.execute(&args, Run { cwd: "..", ..Run::default() });
+    assert_eq!(done.code, 0, "{}", done.stderr);
+    let report: Value = serde_json::from_str(&done.stdout).expect("json");
+    let files = case.lines("SELECT path FROM files ORDER BY path");
+    assert!(files.iter().all(|path| path.starts_with("<ROOT>/")), "{files:?}");
+    assert!(files.iter().any(|path| path == "<ROOT>/src/utils.ts"), "{files:?}");
+    assert_eq!(case.lines("SELECT name FROM nodes WHERE name = 'namedEdit'"), ["namedEdit"]);
+    assert_eq!(report["fallbackReason"], "unsafe-resolution", "{report}");
+    assert_eq!(case.lines("SELECT value FROM meta WHERE key = 'project_root'"), ["<ROOT>"]);
+    case.assert_equals_full_scan("graph.db");
 }
 
 #[test]

@@ -106,8 +106,20 @@ pub fn refresh(db_path: &str, paths: &[String]) -> Result<()> {
 /// Run the `update` command.
 pub fn run(db_path: &str, paths: &[String], json: bool) -> Result<Output> {
     let stored_scan = db::open(db_path).and_then(|db| Ok((meta::project_root(&db)?, ScanOptions::stored(&db))));
-    let (stored_root, options) = stored_scan.unwrap_or_default();
+    let (stored_root, options) = match stored_scan {
+        Ok(pair) => pair,
+        Err(error) => {
+            if error.to_string().contains("no such table") {
+                (None, ScanOptions::default())
+            } else {
+                return Err(error);
+            }
+        }
+    };
     let has_stored_root = stored_root.as_deref().is_some_and(|root| !root.is_empty());
+    if !has_stored_root {
+        return fail("update cannot continue without a stored project_root; run `repo-graph scan <project> <db>` to rebuild the graph");
+    }
     let root = js::resolve(stored_root.as_deref().unwrap_or("."));
     let paths: Vec<_> = paths
         .iter()
